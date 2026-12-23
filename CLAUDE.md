@@ -1,0 +1,47 @@
+# IRON FRONT – WORLD WAR II
+
+Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; geen content uit bestaande games.
+
+- **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
+- **Taal:** GDScript met expliciete types
+- **Platformen:** Windows en macOS
+- **Huidige release:** 0.1 – Core Prototype
+
+## Commando's
+
+```
+tools/run_tests.sh [pad-naar-godot]
+```
+
+Dit importeert het project, draait de tests en start kort de hoofdscene. Vertrouw niet op alleen de exitcode van Godot: die kan 0 zijn terwijl een script niet compileert. Het script controleert daarom ook het log.
+
+## Werkafspraken
+
+- `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
+- Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
+- Geen force pushes of andere destructieve Git-acties zonder toestemming.
+- Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
+- Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
+- Bouw niets voor latere releases. Een werkende game gaat boven extra functies.
+- Commit de `.uid`-bestanden die Godot naast scripts maakt; negeer `.godot/`.
+
+## Code
+
+- Input, simulatie, weergave en data blijven gescheiden. Zie `docs/architecture.md`.
+- Spellogica rekent in cellen, nooit in pixels. Zie `docs/grid-system.md`.
+- Kleine scripts met één verantwoordelijkheid.
+- Code en bestandsnamen in het Engels, documentatie en commentaar in het Nederlands.
+- Nieuwe logica krijgt een test in `tests/unit/test_*.gd`.
+
+## Besluiten
+
+| Datum | Besluit | Reden |
+|---|---|---|
+| 2026-12-23 | Godot 4.8 vastgezet | Nieuw project, dus geen migratielast |
+| 2026-12-23 | Vlakke kaart, kliffen als obstakel | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
+| 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
+| 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
+| 2026-12-23 | Resources voor speldata, JSON voor savegames en instellingen | Typecontrole in de editor |
+| 2026-12-23 | Mobile-renderer | Lichter dan Forward+; we gebruiken alleen 2D. Opnieuw beoordelen bij de prestatietest |
+| 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
+| 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |

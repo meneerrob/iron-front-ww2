@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://msxgpmemudpd"]
+
+[ext_resource type="Script" uid="uid://6po6ajnsx33f" path="res://src/ui/build_info_label.gd" id="1_build"]
+
+[node name="Main" type="Node2D"]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="BuildInfoLabel" type="Label" parent="UI"]
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 832.0
+offset_bottom = 182.0
+theme_override_font_sizes/font_size = 32
+script = ExtResource("1_build")

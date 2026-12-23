@@ -1,0 +1,10 @@
+# Zelfde regeleinden op macOS en Windows
+* text=auto eol=lf
+
+# Binaire assets
+*.png binary
+*.webp binary
+*.wav binary
+*.ogg binary
+*.ttf binary
+*.otf binary
