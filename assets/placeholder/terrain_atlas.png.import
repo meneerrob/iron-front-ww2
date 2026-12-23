@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://qf83gqa08aai"
+
+[deps]
+
+source_file="res://assets/placeholder/terrain_atlas.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

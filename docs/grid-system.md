@@ -4,7 +4,8 @@
 
 - Een cel is op het scherm een ruit van 128×64 pixels (2:1).
 - De kaart is vlak. Kliffen en water zijn obstakels.
-- De testkaart is 64×64 cellen.
+- De testkaart is 64×64 cellen en staat vast in `src/world/test_map_builder.gd`: een rivier met brug, kliffen met een smalle doorgang en een paar losse obstakels.
+- De tijdelijke tegels komen uit `tools/make_placeholder_terrain.py`. Een tegel is 2 pixels ruimer getekend dan zijn cel, zodat er bij zoomen geen naden ontstaan.
 
 ## Coördinaten
 
@@ -33,7 +34,7 @@ Een langwerpig object kan met één dieptepunt fout sorteren. Zulke objecten wor
 
 ## Celgegevens
 
-Terreintype, begaanbaarheid, bewegingskosten en bezetting.
+`MapData` bewaart per cel het terreintype. Begaanbaarheid en bewegingskosten horen bij het type (`data/terrain/`). Bewegingskosten zijn minimaal 1.0, anders vindt pathfinding niet altijd de kortste route. Bezetting volgt bij de units.
 
 ## Pathfinding
 

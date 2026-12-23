@@ -19,6 +19,7 @@ Dit importeert het project, draait de tests en start kort de hoofdscene. Vertrou
 
 - `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
 - Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
+- Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
 - Geen force pushes of andere destructieve Git-acties zonder toestemming.
 - Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
 - Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
