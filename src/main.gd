@@ -21,6 +21,9 @@ var _tick_time: float = 0.0
 @onready var _camera: RtsCamera = $Camera
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
 
+@onready var _stress_test: StressTest = $StressTest
+@onready var _stress_label: Label = $UI/StressTestLabel
+
 
 func _ready() -> void:
 	var map: MapData = TestMapBuilder.build(terrain_catalog)
@@ -32,6 +35,7 @@ func _ready() -> void:
 	_camera.setup(map.size)
 	_selection_input.setup(selection, simulation.units)
 	_command_input.setup(selection)
+	_stress_test.setup(simulation, add_unit, _stress_label)
 	selection.changed.connect(_on_selection_changed)
 	_command_input.command_issued.connect(_on_command_issued)
 	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)

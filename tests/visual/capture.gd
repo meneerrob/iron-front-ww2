@@ -16,6 +16,7 @@ func _run() -> void:
 	await game.start()
 	await _selection(game)
 	await _movement(game)
+	await _stress(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -76,6 +77,17 @@ func _movement(game: VisualScenario) -> void:
 		farthest = maxf(farthest, unit.position.distance_to(goal))
 	_expect(farthest < 6.0, "groep staat bij het doel, verste op %.1f cellen" % farthest)
 	await game.screenshot("07-aangekomen")
+
+
+func _stress(game: VisualScenario) -> void:
+	await game.key(KEY_P)
+	_expect(game.main.simulation.units.size() == 100, "prestatietest heeft 100 units")
+	await game.wait(6.0)
+	await game.screenshot("08-prestatietest")
+	var moving: int = 0
+	for unit: Unit in game.main.simulation.units:
+		moving += 1 if unit.movement.is_stepping else 0
+	_expect(moving > 50, "units zijn onderweg: %d" % moving)
 
 
 func _expect(condition: bool, message: String) -> void:

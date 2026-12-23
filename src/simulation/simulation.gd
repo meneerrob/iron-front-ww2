@@ -41,8 +41,8 @@ func tick() -> void:
 	_movement.tick(units, TICK_SECONDS)
 
 
-func get_path_queue_size() -> int:
-	return _movement.get_queue_size()
+func find_free_cells(center: Vector2i, count: int) -> Array[Vector2i]:
+	return Formation.find_free_cells(center, count, map, _grid, [])
 
 
 func is_everyone_idle() -> bool:

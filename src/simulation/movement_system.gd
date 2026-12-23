@@ -23,10 +23,6 @@ func _init(map: MapData, grid: UnitGrid) -> void:
 	_path_finder = PathFinder.new(map)
 
 
-func get_queue_size() -> int:
-	return _path_queue.size()
-
-
 func set_target(unit: Unit, target: Vector2i, order_id: int) -> void:
 	unit.movement.order_id = order_id
 	_retarget(unit, target)
