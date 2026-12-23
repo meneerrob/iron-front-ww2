@@ -14,6 +14,7 @@ func _initialize() -> void:
 	var strong: AiProfile = _create_player_profile()
 	strong.army_per_minute = 4.5
 	strong.max_army = 45
+	strong.truck_count = 4
 	strong.first_attack_seconds = 420.0
 	strong.first_attack_size = 22
 	strong.attack_growth = 5

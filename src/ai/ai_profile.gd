@@ -9,7 +9,7 @@ extends Resource
 @export var build_order: Array[BuildingType] = []
 @export var power_plant: BuildingType
 @export var truck: UnitType
-@export var truck_count: int = 3
+@export var truck_count: int = 2
 
 @export_group("Leger")
 @export var infantry: UnitType
