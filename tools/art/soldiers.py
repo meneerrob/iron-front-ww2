@@ -1,0 +1,92 @@
+"""Infanterie. Maten in meters, voorkant richting +x."""
+import math
+
+from studio import Kit, material
+
+METERS = 0.29  # iets groter dan op schaal, voor de leesbaarheid
+
+
+def limb(k, a, b, r0, r1, mat):
+    k.tube(a, b, r0, r1, mat, 12)
+    k.ball(a, r0, mat, 1, 2)
+    k.ball(b, r1, mat, 1, 2)
+
+
+def soldier(side="us", weapon="rifle", step=0.0, aim=False):
+    """Step loopt van 0 tot 1 over één volledige looppas; aim heft het wapen."""
+    k = Kit("soldier", METERS)
+    if side == "us":
+        cloth = material("us_cloth", (122, 112, 76), (100, 92, 62), scale=7, roughness=0.95, dirt=0.7)
+        legs = material("us_legs", (106, 100, 68), (88, 82, 56), scale=7, roughness=0.95, dirt=0.8)
+        helmet = material("us_helmet", (82, 86, 52), (66, 70, 42), scale=8, dirt=0.4)
+        pack = material("us_pack", (148, 134, 96), (120, 108, 76), scale=7, dirt=0.7)
+    else:
+        cloth = material("de_cloth", (98, 108, 96), (78, 88, 80), scale=7, roughness=0.95, dirt=0.7)
+        legs = material("de_legs", (84, 90, 88), (66, 72, 72), scale=7, roughness=0.95, dirt=0.8)
+        helmet = material("de_helmet", (72, 78, 74), (54, 60, 58), scale=8, dirt=0.4)
+        pack = material("de_pack", (96, 82, 58), (74, 62, 44), scale=7, dirt=0.7)
+    skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
+    boot = material("boot", (58, 44, 34), dirt=0.6)
+    wood = material("stock", (118, 78, 46), (90, 58, 34), scale=9)
+    steel = material("steel", (62, 62, 62), metallic=0.7, roughness=0.42, dirt=0.3, wear=0.5)
+    swing = math.sin(2 * math.pi * step) if step else 0.0
+    lift = max(0.0, math.cos(2 * math.pi * step)) if step else 0.0
+    bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
+    lean = 0.09 if step else 0.02
+    hip = 0.92 + bob
+    for s in (-1, 1):
+        phase = s * swing
+        raised = 0.16 * (lift if s * math.cos(2 * math.pi * step) > 0 else 0) if step else 0
+        foot = (0.36 * phase + (0 if step else s * 0.1), s * 0.11, 0.09 + raised)
+        knee = (foot[0] * 0.5 + 0.1 + raised * 0.6, s * 0.115, 0.5 + raised * 0.4)
+        limb(k, (0, s * 0.1, hip), knee, 0.105, 0.08, legs)
+        limb(k, knee, foot, 0.082, 0.066, legs)
+        k.box(foot[0] - 0.09, foot[0] + 0.17, foot[1] - 0.055, foot[1] + 0.055, foot[2] - 0.09, foot[2] + 0.03, boot, bevel=0.03)
+    chest = (lean + 0.02, 0, hip + 0.48)
+    rings = []
+    for z, rx, ry in ((-0.04, 0.13, 0.17), (0.08, 0.135, 0.175), (0.12, 0.15, 0.185), (0.32, 0.16, 0.21), (0.48, 0.14, 0.21), (0.56, 0.08, 0.1)):
+        x = lean * (z + 0.04) * 1.8
+        rings.append([(x + rx * math.cos(2 * math.pi * i / 16), ry * math.sin(2 * math.pi * i / 16), hip + z) for i in range(16)])
+    k.loft(rings, cloth, smooth=True)
+    k.tube((lean * 0.2, 0, hip + 0.06), (lean * 0.2, 0, hip + 0.11), 0.185, 0.185, pack, 18)
+    for y in (-0.13, 0.0, 0.13):
+        k.box(0.12, 0.2, y - 0.05, y + 0.05, hip + 0.02, hip + 0.13, pack, bevel=0.015)
+    k.box(-0.3 + lean, -0.12 + lean, -0.16, 0.16, hip + 0.16, hip + 0.5, pack, bevel=0.04)
+    k.tube((-0.21 + lean, -0.2, hip + 0.54), (-0.21 + lean, 0.2, hip + 0.54), 0.07, 0.07, cloth, 14, bevel=0.02)
+    k.ball((-0.12, -0.19, hip + 0.02), 0.075, pack, 1.2, 2)
+    head = (lean + 0.06, 0, hip + 0.72)
+    k.tube((lean + 0.03, 0, hip + 0.52), head, 0.06, 0.06, skin, 10)
+    k.ball(head, 0.115, skin, 1.15, 3)
+    if side == "us":
+        k.ball((head[0] - 0.01, 0, head[2] + 0.05), (0.165, 0.15), helmet, 0.9, 3)
+        k.tube((head[0] - 0.005, 0, head[2] + 0.02), (head[0] - 0.005, 0, head[2] + 0.045), 0.178, 0.165, helmet, 20)
+    else:
+        k.ball((head[0] - 0.01, 0, head[2] + 0.055), (0.16, 0.148), helmet, 0.92, 3)
+        k.tube((head[0] - 0.025, 0, head[2] - 0.03), (head[0] - 0.015, 0, head[2] + 0.05), 0.185, 0.158, helmet, 20)
+    shoulder = hip + 0.45
+    if weapon == "bazooka":
+        tube = material("us_tube", (84, 88, 54), scale=5)
+        z = shoulder + 0.13
+        k.tube((-0.65, -0.21, z), (0.85, -0.21, z + 0.02), 0.052, 0.052, tube, 14)
+        k.tube((-0.7, -0.21, z), (-0.62, -0.21, z), 0.075, 0.06, tube, 14)
+        k.box(0.12, 0.17, -0.235, -0.185, z - 0.17, z, wood)
+        hands = ((0.14, -0.21, z - 0.13), (0.42, -0.16, z - 0.05))
+    elif aim:
+        z = shoulder + 0.12
+        k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)
+        k.tube((0.3, -0.12, z), (0.78, -0.1, z + 0.015), 0.03, 0.02, wood, 10)
+        k.tube((0.6, -0.105, z + 0.02), (1.02, -0.09, z + 0.03), 0.014, 0.012, steel, 8)
+        hands = ((0.16, -0.14, z - 0.05), (0.52, -0.1, z - 0.02))
+    else:
+        a, b = (0.12, -0.26, hip + 0.1), (0.34, 0.3, hip + 0.56)
+        c = tuple(a[i] + (b[i] - a[i]) * 0.72 for i in range(3))
+        k.tube(a, c, 0.042, 0.028, wood, 10)
+        k.tube(c, b, 0.016, 0.013, steel, 8)
+        hands = (tuple(a[i] + (b[i] - a[i]) * 0.25 for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.6 for i in range(3)))
+    for s, hand in zip((-1, 1), hands):
+        start = (lean, s * 0.23, shoulder)
+        elbow = ((start[0] + hand[0]) / 2 - 0.03, (start[1] + hand[1]) / 2 + s * 0.09, (start[2] + hand[2]) / 2 - 0.1)
+        limb(k, start, elbow, 0.075, 0.06, cloth)
+        limb(k, elbow, hand, 0.06, 0.045, cloth)
+        k.ball(hand, 0.048, skin, 1, 2)
+    return k
