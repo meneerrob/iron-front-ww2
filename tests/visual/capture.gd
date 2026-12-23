@@ -71,6 +71,11 @@ func _mission(game: VisualScenario) -> void:
 	_expect(pause.visible and paused, "Escape pauzeert")
 	_expect(_is_on_screen(pause), "pauzemenu past in beeld: %s" % pause.get_global_rect())
 	await game.screenshot("19-pauze")
+	await _press(pause, "Instellingen")
+	var settings: SettingsPanel = ui.find_children("*", "SettingsPanel", false, false)[0]
+	_expect(not pause.visible and _is_on_screen(settings), "instellingen openen")
+	await game.key(KEY_ESCAPE)
+	_expect(pause.visible and paused, "Escape gaat terug naar het pauzemenu")
 	await game.key(KEY_ESCAPE)
 	_expect(not pause.visible and not paused, "Escape gaat weer verder")
 
