@@ -147,10 +147,11 @@ func _base_building(game: VisualScenario) -> void:
 func _check_menu(game: VisualScenario) -> void:
 	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	var panel: Control = game.main.get_node("UI/BuildPanel")
-	_expect(screen.encloses(panel.get_global_rect()), "menu past in beeld: %s" % panel.get_global_rect())
+	var area: Rect2 = panel.get_global_rect()
+	_expect(screen.encloses(area), "menu past in beeld: %s" % area)
 	for node: Node in panel.find_children("*", "ProductButton", true, false):
 		var button: ProductButton = node as ProductButton
-		if not panel.get_global_rect().encloses(button.get_global_rect()):
+		if not area.encloses(button.get_global_rect()):
 			_expect(false, "knop valt buiten het menu: %s" % button.type.display_name)
 		for line: String in button.get_name_lines():
 			if button.get_text_width(line) > button.size.x - 4:
