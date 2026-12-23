@@ -10,9 +10,13 @@ func show_cell(map: MapData, cell: Vector2i) -> void:
 static func describe(map: MapData, cell: Vector2i) -> String:
 	if not map.is_in_bounds(cell):
 		return "Buiten de kaart"
-	var obstacle: Obstacle = map.get_obstacle(cell)
+	var occupant: RefCounted = map.get_occupant(cell)
 	var content: String = map.get_terrain(cell).display_name
-	if obstacle != null:
-		content = obstacle.type.display_name
+	if occupant is Obstacle:
+		content = (occupant as Obstacle).type.display_name
+	elif occupant is Building:
+		content = (occupant as Building).type.display_name
+	elif occupant is SupplyPoint:
+		content = "Voorraad (%d)" % (occupant as SupplyPoint).amount
 	var access: String = "begaanbaar" if map.is_walkable(cell) else "geblokkeerd"
 	return "Cel %d, %d\n%s, %s" % [cell.x, cell.y, content, access]

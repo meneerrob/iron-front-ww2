@@ -4,10 +4,15 @@
 [ext_resource type="Texture2D" uid="uid://wwi14xxsw7dx" path="res://assets/placeholder/m5_stuart_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://2u14xfvlsw8y" path="res://data/weapons/gun_37mm.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://lw4hkq4frycl" path="res://assets/placeholder/m5_stuart_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://khud3itdyik0" path="res://assets/placeholder/m5_stuart_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "M5 Stuart"
+category = 3
+cost = 500
+build_time = 7.0
+icon = ExtResource("9_icon")
 speed = 4.2
 max_health = 190.0
 armor = 1

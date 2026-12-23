@@ -4,10 +4,15 @@
 [ext_resource type="Texture2D" uid="uid://nr7j7dlnsvju" path="res://assets/placeholder/panzer_iv_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://iid5t3b2xmvr" path="res://assets/placeholder/panzer_iv_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://12bo762v4ffm" path="res://assets/placeholder/panzer_iv_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "Panzer IV"
+category = 3
+cost = 800
+build_time = 10.0
+icon = ExtResource("9_icon")
 speed = 2.8
 max_health = 320.0
 armor = 2

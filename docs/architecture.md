@@ -26,6 +26,9 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/world/` | Kaart, terrein, bezetting |
 | `src/navigation/` | Pathfinding |
 | `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging, bezetting en gevecht |
+| `src/buildings/` | Gebouwen en hun weergave |
+| `src/economy/` | Geld, stroom, productie en voorraden |
+| `src/scenarios/` | Beginsituaties |
 | `src/effects/` | Explosies, rook, projectielen en wrakken |
 | `src/units/` | Logica, beweging en weergave van units |
 | `src/input/` | Selectie en commando's |
@@ -54,6 +57,15 @@ Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weer
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units.
 
 Waarden staan in `data/units/` en `data/weapons/`.
+
+## Economie en bouwen
+
+- **Producten:** gebouwen en units zijn allebei een `ProductType` met kosten, bouwtijd en vereiste gebouwen. Een `Faction` bepaalt wat een partij kan maken.
+- **Productie:** elke categorie heeft een eigen wachtrij. De speler betaalt direct en krijgt bij annuleren alles terug.
+- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw.
+- **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
+- **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
+- **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
 
 ## Prestaties
 

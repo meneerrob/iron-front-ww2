@@ -1,0 +1,61 @@
+class_name Entity
+extends RefCounted
+## Alles wat bij een partij hoort en vernietigd kan worden: units en gebouwen.
+
+enum Team { PLAYER, ENEMY }
+
+var team: Team
+## Positie in celruimte. Hele getallen zijn het midden van een cel.
+var position: Vector2
+## Positie bij de vorige simulatietik, voor vloeiende weergave.
+var previous_position: Vector2
+var combat: CombatState
+
+
+func is_enemy_of(other: Entity) -> bool:
+	return team != other.team
+
+
+func get_display_name() -> String:
+	return ""
+
+
+func get_max_health() -> float:
+	return 1.0
+
+
+func get_armor() -> WeaponType.Armor:
+	return WeaponType.Armor.NONE
+
+
+## Het wapen, of null.
+func get_weapon() -> WeaponType:
+	return null
+
+
+func has_turret() -> bool:
+	return false
+
+
+## Graden per seconde.
+func get_turret_speed() -> float:
+	return 0.0
+
+
+## Hoek waar een koepel naar terugdraait zonder doel.
+func get_rest_angle() -> float:
+	return combat.turret_angle
+
+
+## Afstand van de loop tot het midden (x) en hoogte (y), in pixels.
+func get_muzzle() -> Vector2:
+	return Vector2(16.0, 20.0)
+
+
+## Punt van dit object dat het dichtst bij een positie ligt.
+func get_closest_point(_from: Vector2) -> Vector2:
+	return position
+
+
+func distance_from(point: Vector2) -> float:
+	return point.distance_to(get_closest_point(point))

@@ -1,10 +1,10 @@
 class_name AttackCommand
 extends Command
-## Bevel: val deze unit aan en achtervolg hem als dat nodig is.
+## Bevel: val dit doel aan en achtervolg het als dat nodig is.
 
-var target: Unit
+var target: Entity
 
 
-func _init(for_units: Array[Unit], at_target: Unit) -> void:
+func _init(for_units: Array[Unit], at_target: Entity) -> void:
 	super(for_units)
 	target = at_target

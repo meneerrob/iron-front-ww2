@@ -14,3 +14,4 @@ is_rocket = false
 against_none = 1.0
 against_light = 0.25
 against_heavy = 0.08
+against_building = 0.12

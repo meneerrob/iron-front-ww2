@@ -1,5 +1,5 @@
 class_name TestScenario
-extends RefCounted
+extends Scenario
 ## Vaste opstelling op de testkaart. De eigen units staan rondom obstakels, zodat
 ## fouten in de dieptesortering opvallen. De vijand bewaakt de brug en de
 ## doorgang in het noorden.
@@ -34,7 +34,7 @@ const GERMAN_CELLS: Array[Vector2i] = [
 ]
 
 
-static func create_obstacles() -> Array[Obstacle]:
+func create_obstacles() -> Array[Obstacle]:
 	var obstacles: Array[Obstacle] = [
 		Obstacle.new(HOUSE, HOUSE_CELL),
 		Obstacle.new(HEDGE_X, HEDGE_X_CELL),
@@ -45,7 +45,7 @@ static func create_obstacles() -> Array[Obstacle]:
 	return obstacles
 
 
-static func create_units() -> Array[Unit]:
+func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
 	# Infanterie rondom het huis, met de blik naar buiten.
 	var house_area: Rect2i = Rect2i(HOUSE_CELL, HOUSE.footprint)
@@ -68,9 +68,9 @@ static func create_units() -> Array[Unit]:
 		units.append(Unit.new(RIFLEMAN, Vector2(x, 39), Vector2(0, 1)))
 
 	for cell: Vector2i in PANZER_CELLS:
-		units.append(Unit.new(PANZER, cell, Vector2(-1, 0), Unit.Team.ENEMY))
+		units.append(Unit.new(PANZER, cell, Vector2(-1, 0), Entity.Team.ENEMY))
 	for cell: Vector2i in GERMAN_CELLS:
-		units.append(Unit.new(GERMAN, cell, Vector2(-1, 0), Unit.Team.ENEMY))
+		units.append(Unit.new(GERMAN, cell, Vector2(-1, 0), Entity.Team.ENEMY))
 	return units
 
 

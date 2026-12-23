@@ -1,19 +1,13 @@
 class_name Unit
-extends RefCounted
+extends Entity
 ## Toestand van één unit, zonder iets te weten van sprites of pixels.
 
-enum Team { PLAYER, ENEMY }
-
 var type: UnitType
-var team: Team
-## Positie in celruimte. Hele getallen zijn het midden van een cel.
-var position: Vector2
-## Positie bij de vorige simulatietik, voor vloeiende weergave.
-var previous_position: Vector2
 ## Kijkrichting in celruimte.
 var facing: Vector2
 var movement: UnitMovement
-var combat: UnitCombat
+## Alleen voor vrachtwagens, anders null.
+var harvest: HarvestState
 
 
 func _init(
@@ -28,12 +22,42 @@ func _init(
 	previous_position = at_position
 	facing = facing_direction
 	movement = UnitMovement.new(get_cell())
-	combat = UnitCombat.new(type.max_health, facing.angle())
+	combat = CombatState.new(type.max_health, facing.angle())
+	if type.cargo_capacity > 0:
+		harvest = HarvestState.new()
 
 
 func get_cell() -> Vector2i:
 	return Vector2i(position.round())
 
 
-func is_enemy_of(other: Unit) -> bool:
-	return team != other.team
+func get_display_name() -> String:
+	return type.display_name
+
+
+func get_max_health() -> float:
+	return type.max_health
+
+
+func get_armor() -> WeaponType.Armor:
+	return type.armor
+
+
+func get_weapon() -> WeaponType:
+	return type.weapon
+
+
+func has_turret() -> bool:
+	return type.has_turret()
+
+
+func get_turret_speed() -> float:
+	return type.turret_speed
+
+
+func get_rest_angle() -> float:
+	return facing.angle()
+
+
+func get_muzzle() -> Vector2:
+	return Vector2(type.muzzle_length, type.muzzle_height)

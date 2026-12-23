@@ -114,7 +114,7 @@ func _handle_key(key: InputEventKey) -> void:
 
 
 func _own_units() -> Array[Unit]:
-	return _simulation.get_team_units(Unit.Team.PLAYER)
+	return _simulation.get_team_units(Entity.Team.PLAYER)
 
 
 func _drag_rect() -> Rect2:

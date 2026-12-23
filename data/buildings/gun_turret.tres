@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://bwknlvbwoaej"]
+
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
+[ext_resource type="Texture2D" uid="uid://aim0und57tg3" path="res://assets/placeholder/gun_nest.png" id="2_x"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
+[ext_resource type="Resource" uid="uid://6l64mk0r2vla" path="res://data/buildings/barracks.tres" id="4_x"]
+[ext_resource type="Resource" uid="uid://tyynp0vudtpu" path="res://data/weapons/gun_57mm.tres" id="5_x"]
+[ext_resource type="Texture2D" uid="uid://ciq53svdwwod" path="res://assets/placeholder/gun_us.png" id="6_x"]
+[ext_resource type="Texture2D" uid="uid://fvautm5niiq7" path="res://assets/placeholder/gun_turret_icon.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_x")
+display_name = "Defensive Turret"
+category = 1
+cost = 500
+build_time = 8.0
+prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
+icon = ExtResource("9_icon")
+footprint = Vector2i(1, 1)
+max_health = 350.0
+power = -20
+weapon = ExtResource("5_x")
+texture = ExtResource("2_x")
+anchor = Vector2(72, 24)
+turret_texture = ExtResource("6_x")
+turret_anchor = Vector2(72, 68)

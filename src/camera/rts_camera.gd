@@ -23,11 +23,11 @@ var _has_focus: bool = true
 
 
 ## Moet worden aangeroepen voordat de camera bruikbaar is.
-func setup(map_size: Vector2i) -> void:
+func setup(map_size: Vector2i, start_cell: Vector2) -> void:
 	_map_size = map_size
 	_target_zoom = start_zoom
 	zoom = Vector2.ONE * start_zoom
-	position = IsoMath.cell_to_screen(Vector2(map_size - Vector2i.ONE) * 0.5)
+	position = IsoMath.cell_to_screen(start_cell)
 
 
 func _notification(what: int) -> void:

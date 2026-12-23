@@ -1,21 +1,22 @@
 class_name PathFinder
 extends RefCounted
-## Zoekt routes over de kaart met A*.
+## Zoekt routes over de kaart met A*. Volgt wijzigingen op de kaart vanzelf.
 
+var _map: MapData
 var _grid: AStarGrid2D = AStarGrid2D.new()
 
 
 func _init(map: MapData) -> void:
+	_map = map
 	_grid.region = Rect2i(Vector2i.ZERO, map.size)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
-	for y: int in range(map.size.y):
-		for x: int in range(map.size.x):
-			var cell: Vector2i = Vector2i(x, y)
-			_grid.set_point_solid(cell, not map.is_walkable(cell))
-			_grid.set_point_weight_scale(cell, map.get_terrain(cell).movement_cost)
+	for cell: Vector2i in MapData.cells_in(_grid.region):
+		_grid.set_point_weight_scale(cell, map.get_terrain(cell).movement_cost)
+	_update_area(_grid.region)
+	map.area_changed.connect(_update_area)
 
 
 ## Route zonder de startcel. Is het doel onbereikbaar, dan eindigt de route zo
@@ -32,3 +33,8 @@ func find_path(from: Vector2i, to: Vector2i, avoid: Array[Vector2i] = []) -> Arr
 	if not path.is_empty() and path[0] == from:
 		path.remove_at(0)
 	return path
+
+
+func _update_area(area: Rect2i) -> void:
+	for cell: Vector2i in MapData.cells_in(area):
+		_grid.set_point_solid(cell, not _map.is_walkable(cell))
