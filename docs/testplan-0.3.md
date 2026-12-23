@@ -12,4 +12,6 @@
 
 | Datum | Onderdeel | Automatisch | Speeltest | Opmerkingen |
 |---|---|---|---|---|
-| 2026-12-23 | Alles | Geslaagd (CI, 73 tests en nagespeeld scenario) | Open | De Mac was niet bereikbaar; het uiterlijk is nog niet bekeken |
+| 2026-12-23 | Bouwmenu, plaatsen, economie en productie | Geslaagd (CI, 73 tests en nagespeeld scenario) | Geslaagd | Volledige basis gebouwd op de Mac, met soldaten, bazooka en Sherman. Daarna aangepast: opbrengst van vrachtwagens verlaagd, menu beter leesbaar |
+| 2026-12-23 | Verdediging | Geslaagd (CI) | Open | Alleen automatisch getest |
+| | Balans | | Open | Oordeel van Rob |

@@ -2,8 +2,8 @@ class_name HarvestSystem
 extends RefCounted
 ## Laat vrachtwagens zelfstandig heen en weer rijden tussen voorraad en depot.
 
-const LOAD_SECONDS: float = 2.0
-const UNLOAD_SECONDS: float = 1.2
+const LOAD_SECONDS: float = 3.5
+const UNLOAD_SECONDS: float = 2.0
 const RETRY_SECONDS: float = 0.5
 ## Vanaf een cel direct naast het gebouw of de voorraad.
 const REACH: float = 1.0

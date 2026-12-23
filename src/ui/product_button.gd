@@ -11,6 +11,7 @@ const HOVER: Color = Color(0.29, 0.33, 0.24)
 const BORDER: Color = Color(0.42, 0.46, 0.34)
 const READY: Color = Color(0.5, 0.95, 0.4)
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.55)
+const LOCKED_SHADE: Color = Color(0.05, 0.06, 0.04, 0.42)
 const TEXT: Color = Color(0.93, 0.92, 0.84)
 const EXPENSIVE: Color = Color(1.0, 0.5, 0.4)
 const FONT_SIZE: int = 14
@@ -80,12 +81,13 @@ func _draw() -> void:
 		_draw_text(lines[i], size.y - 21 - 15 * (lines.size() - 1 - i), TEXT)
 	_draw_text(str(type.cost), size.y - 6, TEXT if _is_affordable else EXPENSIVE)
 	if _is_ready:
+		draw_rect(Rect2(3, size.y * 0.42 - 16, size.x - 6, 22), Color(0.0, 0.0, 0.0, 0.8))
 		_draw_text("PLAATSEN", size.y * 0.42, READY)
 	elif _count > 1:
 		draw_string(_font(), Vector2(size.x - 24, 20), "%d" % _count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
 	draw_rect(area.grow(-1), READY if _is_ready else BORDER, false, 2.0)
 	if not _is_unlocked and not _is_ready:
-		draw_rect(area, SHADE)
+		draw_rect(area, LOCKED_SHADE)
 
 
 func _draw_icon(area: Rect2) -> void:

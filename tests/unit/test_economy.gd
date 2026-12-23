@@ -95,7 +95,7 @@ func test_truck_brings_supplies_to_the_depot() -> void:
 	simulation.add_building(Building.new(DEPOT, Vector2i(14, 10)))
 	simulation.add_unit(Unit.new(TRUCK, Vector2(18, 12), Vector2.RIGHT))
 	_run(simulation, 600)
-	check(simulation.teams[PLAYER].credits >= 300, "eerste vracht")
+	check(simulation.teams[PLAYER].credits >= 200, "eerste vracht")
 	_run(simulation, 1800)
 	check_equal(simulation.teams[PLAYER].credits, 700, "alles opgehaald")
 	check(point.is_empty(), "voorraad is op")
@@ -110,8 +110,8 @@ func test_five_trucks_share_one_depot() -> void:
 	_run(simulation, 1200)
 	var after_minute: int = simulation.teams[PLAYER].credits
 	_run(simulation, 1200)
-	check(after_minute >= 2000, "eerste minuut: %d" % after_minute)
-	check(simulation.teams[PLAYER].credits > after_minute * 1.7, "blijft lopen")
+	check(after_minute >= 1800, "eerste minuut: %d" % after_minute)
+	check(simulation.teams[PLAYER].credits > after_minute * 1.6, "blijft lopen")
 
 
 func test_orders_interrupt_and_resume_harvesting() -> void:
