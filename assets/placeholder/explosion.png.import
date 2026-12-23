@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://q16qxtml6cs4"
+
+[deps]
+
+source_file="res://assets/placeholder/explosion.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

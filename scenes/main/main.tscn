@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://81sovnq6gin6" path="res://src/input/command_input.gd" id="12_command"]
 [ext_resource type="Script" uid="uid://bxrb7rxtf201" path="res://src/ui/order_marker.gd" id="13_marker"]
 [ext_resource type="Script" uid="uid://nlhomysjwuij" path="res://src/debug/stress_test.gd" id="14_stress"]
+[ext_resource type="Script" uid="uid://1os2i7ljkl45" path="res://src/effects/effects_view.gd" id="15_effects"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -47,6 +48,9 @@ script = ExtResource("9_camera")
 
 [node name="CellCursor" type="Node2D" parent="."]
 script = ExtResource("5_cursor")
+
+[node name="Effects" type="Node" parent="."]
+script = ExtResource("15_effects")
 
 [node name="StressTest" type="Node" parent="."]
 script = ExtResource("14_stress")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://l0k2hoeinqt6"
+
+[deps]
+
+source_file="res://assets/placeholder/m4_sherman_hull.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

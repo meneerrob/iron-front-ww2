@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ffurtdgtxkd8"
+
+[deps]
+
+source_file="res://assets/placeholder/m4_sherman_turret.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

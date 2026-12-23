@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://wwi14xxsw7dx"
+
+[deps]
+
+source_file="res://assets/placeholder/m5_stuart_hull.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

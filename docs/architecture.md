@@ -25,7 +25,8 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/core/` | Coördinaten, events |
 | `src/world/` | Kaart, terrein, bezetting |
 | `src/navigation/` | Pathfinding |
-| `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging en bezetting |
+| `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging, bezetting en gevecht |
+| `src/effects/` | Explosies, rook, projectielen en wrakken |
 | `src/units/` | Logica, beweging en weergave van units |
 | `src/input/` | Selectie en commando's |
 | `src/camera/` | Camera |
@@ -41,7 +42,18 @@ Mappen ontstaan zodra er inhoud voor is.
 
 ## Units en animatie
 
-Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weergave kiest een frame op basis van richting en toestand. Voertuigen krijgen in 0.2 een losse koepel.
+Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weergave kiest een frame op basis van richting en toestand. Voertuigen hebben een losse koepel.
+
+## Gevecht
+
+`CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
+
+- **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
+- **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
+- **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af. Bij meer dan 14 cellen afstand geeft hij op.
+- **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units.
+
+Waarden staan in `data/units/` en `data/weapons/`.
 
 ## Prestaties
 

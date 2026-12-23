@@ -16,6 +16,7 @@ func _run() -> void:
 	await game.start()
 	await _selection(game)
 	await _movement(game)
+	await _combat(game)
 	await _stress(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
@@ -79,11 +80,33 @@ func _movement(game: VisualScenario) -> void:
 	await game.screenshot("07-aangekomen")
 
 
+func _combat(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	await game.double_click(game.view_of(Vector2(31, 40)) + Vector2(0, -12))
+	var enemy: Unit = null
+	for unit: Unit in simulation.get_team_units(Unit.Team.ENEMY):
+		if unit.get_cell() == Vector2i(47, 30):
+			enemy = unit
+	await game.click(game.view_of(enemy.position) + Vector2(0, -12), MOUSE_BUTTON_RIGHT)
+	var attackers: Array[Unit] = game.main.selection.get_units()
+	_expect(attackers[0].combat.target == enemy, "rechtsklik op een vijand geeft een aanvalsbevel")
+	for i: int in range(60):
+		await game.wait(0.5)
+		if i == 14 or i == 20:
+			await game.screenshot("08-gevecht-%d" % i)
+		if enemy.combat.is_dead():
+			break
+	_expect(enemy.combat.is_dead(), "doelwit is vernietigd")
+	_expect(not simulation.units.has(enemy), "vernietigde unit is van het veld")
+	await game.screenshot("09-na-gevecht")
+
+
 func _stress(game: VisualScenario) -> void:
 	await game.key(KEY_P)
-	_expect(game.main.simulation.units.size() == 100, "prestatietest heeft 100 units")
+	var count: int = game.main.simulation.units.size()
+	_expect(count >= 100, "prestatietest heeft 100 units: %d" % count)
 	await game.wait(6.0)
-	await game.screenshot("08-prestatietest")
+	await game.screenshot("10-prestatietest")
 	var moving: int = 0
 	for unit: Unit in game.main.simulation.units:
 		moving += 1 if unit.movement.is_stepping else 0

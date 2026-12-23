@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.1 – Core Prototype.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.2 – Combat.
 
 ## Starten
 
@@ -19,8 +19,9 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Meerdere units | Sleepkader, of Shift+klik om toe te voegen of weg te halen |
 | Alle units van hetzelfde type in beeld | Dubbelklik |
 | Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
+| Aanvallen | Rechtermuisknop op een vijand |
 | Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
-| Prestatietest met 100 units | P |
+| Prestatietest: gevecht met 100 units | P |
 
 ## Testen
 

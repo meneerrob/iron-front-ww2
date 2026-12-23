@@ -7,7 +7,7 @@ const DRAG_THRESHOLD: float = 8.0
 const BOX_COLOR: Color = Color(0.55, 1.0, 0.45)
 
 var _selection: Selection
-var _units: Array[Unit] = []
+var _simulation: Simulation
 var _is_pressed: bool = false
 var _is_dragging: bool = false
 var _press_view: Vector2 = Vector2.ZERO
@@ -15,9 +15,9 @@ var _press_world: Vector2 = Vector2.ZERO
 var _mouse_view: Vector2 = Vector2.ZERO
 
 
-func setup(selection: Selection, units: Array[Unit]) -> void:
+func setup(selection: Selection, simulation: Simulation) -> void:
 	_selection = selection
-	_units = units
+	_simulation = simulation
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,13 +68,13 @@ func _release(is_adding: bool) -> void:
 	if _is_dragging:
 		_is_dragging = false
 		queue_redraw()
-		_apply(UnitPicker.pick_in_rect(_units, _drag_rect()), is_adding)
+		_apply(UnitPicker.pick_in_rect(_own_units(), _drag_rect()), is_adding)
 	else:
 		_click(_to_world(_mouse_view), is_adding)
 
 
 func _click(world: Vector2, is_adding: bool) -> void:
-	var unit: Unit = UnitPicker.pick(_units, world)
+	var unit: Unit = UnitPicker.pick(_own_units(), world)
 	if unit == null:
 		_apply([], is_adding)
 	elif is_adding:
@@ -84,12 +84,12 @@ func _click(world: Vector2, is_adding: bool) -> void:
 
 
 func _select_same_type(world: Vector2, is_adding: bool) -> bool:
-	var unit: Unit = UnitPicker.pick(_units, world)
+	var unit: Unit = UnitPicker.pick(_own_units(), world)
 	if unit == null:
 		return false
 	var to_world: Transform2D = get_canvas_transform().affine_inverse()
 	var visible_area: Rect2 = to_world * get_viewport_rect()
-	_apply(UnitPicker.pick_same_type(_units, unit.type, visible_area), is_adding)
+	_apply(UnitPicker.pick_same_type(_own_units(), unit.type, visible_area), is_adding)
 	return true
 
 
@@ -111,6 +111,10 @@ func _handle_key(key: InputEventKey) -> void:
 		_selection.store_group(number)
 	else:
 		_selection.recall_group(number)
+
+
+func _own_units() -> Array[Unit]:
+	return _simulation.get_team_units(Unit.Team.PLAYER)
 
 
 func _drag_rect() -> Rect2:

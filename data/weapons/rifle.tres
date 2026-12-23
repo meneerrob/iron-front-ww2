@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://24nyqjv7cajn"]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Geweer"
+damage = 8.0
+attack_range = 5.0
+reload_time = 0.7
+projectile_speed = 0.0
+splash_radius = 0.0
+is_rocket = false
+against_none = 1.0
+against_light = 0.25
+against_heavy = 0.08

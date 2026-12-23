@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://nr7j7dlnsvju"
+
+[deps]
+
+source_file="res://assets/placeholder/panzer_iv_hull.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

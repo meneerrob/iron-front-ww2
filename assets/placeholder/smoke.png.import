@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://hkvsxdu4dffh"
+
+[deps]
+
+source_file="res://assets/placeholder/smoke.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

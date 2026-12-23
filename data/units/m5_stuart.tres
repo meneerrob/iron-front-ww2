@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://wtlwu5d2xtv3"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://wwi14xxsw7dx" path="res://assets/placeholder/m5_stuart_hull.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://2u14xfvlsw8y" path="res://data/weapons/gun_37mm.tres" id="3_weapon"]
+[ext_resource type="Texture2D" uid="uid://lw4hkq4frycl" path="res://assets/placeholder/m5_stuart_turret.png" id="4_turret"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "M5 Stuart"
+speed = 4.2
+max_health = 190.0
+armor = 1
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 220.0
+texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
+anchor = Vector2(72, 68)
+body_rect = Rect2(-40, -38, 80, 58)
+ring_radius = 46.0
+muzzle_height = 24.0
+muzzle_length = 32.0

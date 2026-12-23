@@ -17,6 +17,7 @@ var _tick_time: float = 0.0
 @onready var _order_marker: OrderMarker = $World/OrderMarker
 @onready var _selection_input: SelectionInput = $World/SelectionInput
 @onready var _command_input: CommandInput = $World/CommandInput
+@onready var _effects: EffectsView = $Effects
 @onready var _cell_cursor: CellCursor = $CellCursor
 @onready var _camera: RtsCamera = $Camera
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
@@ -30,11 +31,13 @@ func _ready() -> void:
 	_terrain_layer.show_map(map)
 	_add_obstacles(map)
 	simulation = Simulation.new(map)
+	simulation.unit_died.connect(_on_unit_died)
+	_effects.setup(simulation, _object_layer)
 	for unit: Unit in TestScenario.create_units():
 		add_unit(unit)
 	_camera.setup(map.size)
-	_selection_input.setup(selection, simulation.units)
-	_command_input.setup(selection)
+	_selection_input.setup(selection, simulation)
+	_command_input.setup(selection, simulation)
 	_stress_test.setup(simulation, add_unit, _stress_label)
 	selection.changed.connect(_on_selection_changed)
 	_command_input.command_issued.connect(_on_command_issued)
@@ -47,7 +50,9 @@ func _process(delta: float) -> void:
 	while _tick_time >= Simulation.TICK_SECONDS:
 		_tick_time -= Simulation.TICK_SECONDS
 		simulation.tick()
-	_object_layer.update_units(_tick_time / Simulation.TICK_SECONDS)
+	var weight: float = _tick_time / Simulation.TICK_SECONDS
+	_object_layer.update_units(weight)
+	_effects.update(weight)
 
 
 func add_unit(unit: Unit) -> void:
@@ -69,9 +74,18 @@ func _on_selection_changed() -> void:
 	_object_layer.show_selection(selection.get_units())
 
 
-func _on_command_issued(command: MoveCommand) -> void:
+func _on_command_issued(command: Command) -> void:
 	simulation.execute(command)
-	_order_marker.show_at(command.goal)
+	if command is MoveCommand:
+		_order_marker.show_at((command as MoveCommand).goal, OrderMarker.MOVE_COLOR)
+	elif command is AttackCommand:
+		var target: Unit = (command as AttackCommand).target
+		_order_marker.show_at(target.get_cell(), OrderMarker.ATTACK_COLOR)
+
+
+func _on_unit_died(unit: Unit) -> void:
+	selection.remove(unit)
+	_effects.add_wreck(unit, _object_layer.remove_unit(unit))
 
 
 func _on_hovered_cell_changed(cell: Vector2i) -> void:
