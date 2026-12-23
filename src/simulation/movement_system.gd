@@ -144,14 +144,14 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 		return false # De blokkade is onderweg en lost zichzelf op.
 
 	if other.is_idle():
+		if next == mine.target:
+			_retarget_to_free_cell(unit)
+			return false
 		if other.order_id == mine.order_id and mine.order_id != 0:
 			# Een groepsgenoot is al binnen: hij schuift door, ik neem zijn plek.
 			_retarget(blocker, mine.target)
 			mine.target = next
 			mine.path = [next]
-			return false
-		if next == mine.target:
-			_retarget_to_free_cell(unit)
 			return false
 
 	var is_head_on: bool = not other.path.is_empty() and other.path[0] == mine.cell
