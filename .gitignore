@@ -4,6 +4,7 @@
 
 # Exports
 /build/
+/capture.log
 /dist/
 *.pck
 
