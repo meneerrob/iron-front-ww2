@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.2 – Combat.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.3 – Base Building.
 
 ## Starten
 
@@ -20,6 +20,9 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Alle units van hetzelfde type in beeld | Dubbelklik |
 | Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
 | Aanvallen | Rechtermuisknop op een vijand |
+| Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
+| Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
+| Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |
 | Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
 | Prestatietest: gevecht met 100 units | P |
 
@@ -38,3 +41,4 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 - [Grid en isometrische wereld](docs/grid-system.md)
 - [Testplan 0.1](docs/testplan-0.1.md)
 - [Testplan 0.2](docs/testplan-0.2.md)
+- [Testplan 0.3](docs/testplan-0.3.md)

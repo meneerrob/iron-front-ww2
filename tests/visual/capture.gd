@@ -121,6 +121,7 @@ func _base_building(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
 	var state: TeamState = simulation.teams[Entity.Team.PLAYER]
 	await game.screenshot("11-basis-start")
+	_check_menu(game)
 	await game.build("power_plant", Vector2(18, 41))
 	_expect(state.buildings.size() == 2, "Power Plant staat")
 	await game.build("supply_depot", Vector2(13, 42))
@@ -141,6 +142,19 @@ func _base_building(game: VisualScenario) -> void:
 	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
 	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
 	await game.screenshot("13-economie")
+
+
+func _check_menu(game: VisualScenario) -> void:
+	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	var panel: Control = game.main.get_node("UI/BuildPanel")
+	_expect(screen.encloses(panel.get_global_rect()), "menu past in beeld: %s" % panel.get_global_rect())
+	for node: Node in panel.find_children("*", "ProductButton", true, false):
+		var button: ProductButton = node as ProductButton
+		if not panel.get_global_rect().encloses(button.get_global_rect()):
+			_expect(false, "knop valt buiten het menu: %s" % button.type.display_name)
+		for line: String in button.get_name_lines():
+			if button.get_text_width(line) > button.size.x - 4:
+				_expect(false, "tekst past niet op de knop: %s" % line)
 
 
 func _expect(condition: bool, message: String) -> void:

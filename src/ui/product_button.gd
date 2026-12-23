@@ -5,7 +5,7 @@ extends Control
 signal chosen(type: ProductType)
 signal cancelled(type: ProductType)
 
-const SIZE: Vector2 = Vector2(94, 92)
+const SIZE: Vector2 = Vector2(94, 106)
 const BACKGROUND: Color = Color(0.2, 0.23, 0.17)
 const HOVER: Color = Color(0.29, 0.33, 0.24)
 const BORDER: Color = Color(0.42, 0.46, 0.34)
@@ -43,6 +43,18 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	queue_redraw()
 
 
+## De naam, op twee regels als hij niet op één regel past.
+func get_name_lines() -> PackedStringArray:
+	var text: String = type.display_name
+	if get_text_width(text) <= SIZE.x - 6 or not text.contains(" "):
+		return [text]
+	return text.split(" ", true, 1)
+
+
+func get_text_width(text: String) -> float:
+	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
+
+
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
@@ -59,11 +71,13 @@ func _draw() -> void:
 	var area: Rect2 = Rect2(Vector2.ZERO, size)
 	var is_hovered: bool = _is_unlocked and area.has_point(get_local_mouse_position())
 	draw_rect(area, HOVER if is_hovered else BACKGROUND)
-	_draw_icon(Rect2(6, 4, size.x - 12, size.y - 42))
+	_draw_icon(Rect2(6, 4, size.x - 12, size.y - 56))
 	if _count > 0 and not _is_ready:
 		# De schaduw zakt weg naarmate de productie vordert.
 		draw_rect(Rect2(0, 0, size.x, size.y * (1.0 - _progress)), SHADE)
-	_draw_text(type.display_name, size.y - 22, TEXT)
+	var lines: PackedStringArray = get_name_lines()
+	for i: int in range(lines.size()):
+		_draw_text(lines[i], size.y - 21 - 15 * (lines.size() - 1 - i), TEXT)
 	_draw_text(str(type.cost), size.y - 6, TEXT if _is_affordable else EXPENSIVE)
 	if _is_ready:
 		_draw_text("PLAATSEN", size.y * 0.42, READY)
