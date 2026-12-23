@@ -3,14 +3,29 @@ extends SceneTree
 ## tempo en balans te beoordelen zonder zelf te spelen.
 
 const PROFILE: AiProfile = preload("res://data/ai/medium.tres")
+const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
 const MINUTES: int = 24
 const TICKS_PER_MINUTE: int = 1200
-## Dan verovert de speler de bewaakte voorraad in het noorden.
+## Dan verovert de speler een licht bewaakte voorraad.
 const CAPTURE_MINUTE: int = 4
-const NORTH_SUPPLY: Vector2i = Vector2i(15, 17)
+const CAPTURE_CELLS: Dictionary[GDScript, Vector2i] = {
+	BaseScenario: Vector2i(15, 17),
+	FirstStrikeScenario: Vector2i(20, 34),
+}
+
+var _script: GDScript = BaseScenario
 
 
 func _initialize() -> void:
+	print("== Vrij gevecht")
+	_play_all()
+	print("== Operation First Strike")
+	_script = FirstStrikeScenario
+	_play_all()
+	quit()
+
+
+func _play_all() -> void:
 	print("Speler die even sterk speelt")
 	_play(_create_player_profile())
 	print("Speler die goed doorbouwt en laat aanvalt")
@@ -25,14 +40,13 @@ func _initialize() -> void:
 	_play(strong)
 	print("Speler die niets doet")
 	_play(null)
-	quit()
 
 
 ## Zonder profiel doet de speler niets.
 func _play(profile: AiProfile) -> void:
-	var test: Object = preload("res://tests/unit/test_ai.gd").new()
-	var simulation: Simulation = test.call("_create_battle")
-	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, PROFILE)
+	var scenario: Scenario = _script.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, scenario.get_enemy_profile())
 	var player: AiPlayer = null
 	if profile != null:
 		player = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)
@@ -49,7 +63,7 @@ func _play(profile: AiProfile) -> void:
 		var slowest: int = 0
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
-			simulation.execute(AttackMoveCommand.new(group, NORTH_SUPPLY))
+			simulation.execute(AttackMoveCommand.new(group, CAPTURE_CELLS[_script]))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()

@@ -3,6 +3,28 @@ extends RefCounted
 ## Beginsituatie van een spel. Subklassen vullen in wat ze nodig hebben.
 
 
+func get_title() -> String:
+	return ""
+
+
+## Tekst vooraf. Leeg betekent meteen beginnen.
+func get_briefing() -> String:
+	return ""
+
+
+func create_objectives() -> Array[Objective]:
+	return []
+
+
+func create_map(catalog: TerrainCatalog) -> MapData:
+	return TestMapBuilder.build(catalog)
+
+
+## Kliffen en bruggen: alleen beeld, het terrein bepaalt al waar units komen.
+func create_scenery() -> Array[Obstacle]:
+	return TestMapBuilder.create_scenery()
+
+
 func create_obstacles() -> Array[Obstacle]:
 	return []
 

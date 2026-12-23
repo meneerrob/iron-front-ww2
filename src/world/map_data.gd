@@ -7,6 +7,7 @@ signal area_changed(area: Rect2i)
 
 var size: Vector2i
 var catalog: TerrainCatalog
+var obstacles: Array[Obstacle] = []
 
 var _terrain: PackedByteArray = PackedByteArray()
 ## Obstacle, Building of SupplyPoint per cel.
@@ -78,7 +79,10 @@ func vacate(area: Rect2i) -> void:
 
 
 func add_obstacle(obstacle: Obstacle) -> bool:
-	return occupy(obstacle.get_area(), obstacle)
+	if not occupy(obstacle.get_area(), obstacle):
+		return false
+	obstacles.append(obstacle)
+	return true
 
 
 ## Wat er op een cel staat: Obstacle, Building, SupplyPoint of null.

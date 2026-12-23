@@ -15,8 +15,7 @@ func start(scenario: Scenario) -> void:
 	if main != null:
 		main.queue_free()
 		await tree.process_frame
-	var path: String = ProjectSettings.get_setting("application/run/main_scene")
-	main = (load(path) as PackedScene).instantiate()
+	main = (load(GameSession.GAME_SCENE) as PackedScene).instantiate()
 	main.scenario = scenario
 	tree.root.add_child(main)
 	await wait(0.5)

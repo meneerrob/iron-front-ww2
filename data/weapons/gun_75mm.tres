@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://6hxo73mo0ax8"]
 
 [ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" uid="uid://gv4phbsrjnh2" path="res://assets/audio/cannon_heavy.wav" id="s0"]
 
 [resource]
 script = ExtResource("1_type")
@@ -15,3 +16,4 @@ against_none = 0.6
 against_light = 1.1
 against_heavy = 1.0
 against_building = 0.9
+sounds = Array[AudioStream]([ExtResource("s0")])
