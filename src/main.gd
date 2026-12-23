@@ -13,7 +13,10 @@ var scenario: Scenario = BaseScenario.new()
 var simulation: Simulation
 var selection: Selection = Selection.new()
 
+var _enemy: AiPlayer
 var _tick_time: float = 0.0
+var _play_seconds: float = 0.0
+var _is_over: bool = false
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
 @onready var _track_marks: TrackMarks = $World/TrackMarks
@@ -29,6 +32,8 @@ var _tick_time: float = 0.0
 @onready var _camera: RtsCamera = $Camera
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
+@onready var _alert_label: AlertLabel = $UI/AlertLabel
+@onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
 @onready var _stress_label: Label = $UI/StressTestLabel
 
@@ -47,6 +52,12 @@ func _ready() -> void:
 	_load_scenario()
 	simulation.building_added.connect(_object_layer.add_building.bind(true))
 	simulation.building_destroyed.connect(_on_building_destroyed)
+
+	simulation.combat.entity_damaged.connect(_on_entity_damaged)
+	simulation.team_defeated.connect(_on_team_defeated)
+	_end_screen.restart_requested.connect(get_tree().reload_current_scene)
+	if scenario.get_enemy_profile() != null:
+		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, scenario.get_enemy_profile())
 
 	_camera.setup(map.size, scenario.get_start_cell())
 	_selection_input.setup(selection, simulation)
@@ -68,6 +79,10 @@ func _process(delta: float) -> void:
 	while _tick_time >= Simulation.TICK_SECONDS:
 		_tick_time -= Simulation.TICK_SECONDS
 		simulation.tick()
+		_play_seconds += Simulation.TICK_SECONDS
+		# De prestatietest geeft zelf bevelen aan beide legers.
+		if _enemy != null and not _is_over and not _stress_test.is_running:
+			_enemy.tick()
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
 	_effects.update(weight)
@@ -138,6 +153,18 @@ func _on_unit_died(unit: Unit) -> void:
 func _on_building_destroyed(building: Building) -> void:
 	_effects.add_building_explosion(building)
 	_object_layer.remove_building(building)
+
+
+func _on_entity_damaged(victim: Entity) -> void:
+	var is_truck: bool = victim is Unit and (victim as Unit).harvest != null
+	if victim.team == PLAYER and (victim is Building or is_truck):
+		_alert_label.alert("Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!")
+
+
+func _on_team_defeated(team: Entity.Team) -> void:
+	if not _is_over:
+		_is_over = true
+		_end_screen.show_result(team != PLAYER, _play_seconds)
 
 
 func _on_hovered_cell_changed(cell: Vector2i) -> void:

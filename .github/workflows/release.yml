@@ -1,0 +1,98 @@
+name: Testversie
+
+# Bouwt bij een push naar release/** de versies voor Windows en macOS en zet ze klaar als concept.
+on:
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_RELEASE: 4.8-stable
+
+jobs:
+  bouwen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Godot downloaden en controleren
+        run: tools/ci_install_godot.sh
+      - name: Tests draaien
+        run: tools/run_tests.sh
+      - name: Exportsjablonen installeren
+        run: tools/ci_install_templates.sh
+      - name: Exporteren
+        run: |
+          set -o pipefail
+          mkdir -p build/export build/Windows
+          "$GODOT" --headless --path . --export-release Windows build/Windows/IronFront.exe 2>&1 | tee export.log
+          "$GODOT" --headless --path . --export-release macOS build/export/IronFront-Mac.zip 2>&1 | tee -a export.log
+          ! grep -Eq 'SCRIPT ERROR|Parse Error|Failed to export|configuration errors' export.log
+          cp tools/release/LEESMIJ.txt build/Windows/
+          (cd build/Windows && zip -q ../export/IronFront-Windows.zip IronFront.exe LEESMIJ.txt)
+          zip -qj build/export/IronFront-Mac.zip tools/release/LEESMIJ.txt
+          ls -l build/export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testversie
+          path: build/export
+          retention-days: 7
+
+  starten:
+    # Start elke versie kort op het echte systeem.
+    needs: bouwen
+    strategy:
+      matrix:
+        include:
+          - {os: windows-latest, zip: IronFront-Windows.zip}
+          - {os: macos-latest, zip: IronFront-Mac.zip}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: testversie
+      - name: Uitpakken en starten
+        run: |
+          set -o pipefail
+          mkdir spel
+          if [ "$RUNNER_OS" = macOS ]; then
+            ditto -x -k "${{ matrix.zip }}" spel
+            app="$(find spel -name '*.app' -maxdepth 1)"
+            codesign --verify --deep --strict "$app"
+            exe="$(find "$app/Contents/MacOS" -type f | head -1)"
+          else
+            7z x -ospel "${{ matrix.zip }}" > /dev/null
+            exe=spel/IronFront.exe
+          fi
+          "$exe" --headless --quit-after 300 --log-file "$PWD/spel.log"
+          cat spel.log
+          grep -q 'Godot Engine' spel.log
+          ! grep -Eq 'SCRIPT ERROR|Parse Error|Failed loading' spel.log
+
+  concept:
+    needs: starten
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: testversie
+          path: export
+      - name: Concept klaarzetten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#release/}"
+          grep -q "config/version=\"$version\"" project.godot
+          # De tag ontstaat pas als het concept gepubliceerd wordt.
+          gh release create "v$version" export/*.zip --draft --prerelease \
+            --target "$GITHUB_SHA" --title "Iron Front $version (testversie)" \
+            --notes-file <(echo '```'; cat tools/release/LEESMIJ.txt; echo '```')

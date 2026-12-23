@@ -6,7 +6,25 @@ from scenery import leaf_mats, tiled_roof, window
 from studio import Kit, material
 
 
+# Duitse gebouwen hebben dezelfde vorm, maar grijze verf en een grijze vlag.
+side = "us"
+GERMAN = {
+    "wall": ((142, 142, 136), (112, 114, 112)), "olive": ((92, 100, 110), (64, 72, 82)),
+    "olive2": ((72, 78, 88), (54, 60, 68)), "iron": ((104, 112, 122), (82, 84, 86)),
+    "roof": ((72, 76, 82), (54, 58, 64)), "drum": ((74, 82, 92), (56, 62, 70)),
+    "canvas": ((108, 112, 106), (80, 86, 84)), "yellow": ((150, 156, 160), (116, 120, 124)),
+}
+
+
 def mats():
+    result = us_mats()
+    if side == "de":
+        for name, (light, dark) in GERMAN.items():
+            result[name] = material(f"de_{name}", light, dark, scale=2.6, contrast=0.7, wear=0.35, dirt=0.6)
+    return result
+
+
+def us_mats():
     return {
         "pad": material("concrete", (134, 128, 114), (108, 103, 92), scale=2.4, contrast=0.5, bump=0.3, dirt=0.7),
         "earth": material("earth", (122, 102, 72), (96, 78, 54), scale=5, bump=0.9, bump_scale=12),
@@ -126,7 +144,7 @@ def barracks():
         y = 1.01 + i * 0.052
         flag.append([(1.8 + 0.025 * math.sin(i * 1.1), y, 1.27 - i * 0.006), (1.8 + 0.025 * math.sin(i * 1.1), y, 1.03 - i * 0.008)])
     k.poly([p for pair in flag for p in pair], [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(8)],
-           material("flag", (66, 104, 58), (52, 86, 48), scale=4, dirt=0.1))
+           material("flag", *(((66, 104, 58), (52, 86, 48)) if side == "us" else ((70, 76, 86), (44, 48, 56))), scale=4, dirt=0.1))
     sandbags(k, m, [(1.86, 0.2 + i * 0.14, math.pi / 2) for i in range(5)])
     sandbags(k, m, [(1.86, 1.28 + i * 0.14, math.pi / 2) for i in range(4)])
     crate(k, m, 1.58, 0.86, 0.04, 0.16)

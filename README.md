@@ -34,6 +34,10 @@ tools/run_tests.sh /pad/naar/Godot
 
 Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 
+## Testversie maken
+
+Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `project.godot`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
+
 ## Documentatie
 
 - [Werkafspraken en besluiten](CLAUDE.md)
@@ -43,3 +47,4 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 - [Testplan 0.1](docs/testplan-0.1.md)
 - [Testplan 0.2](docs/testplan-0.2.md)
 - [Testplan 0.3](docs/testplan-0.3.md)
+- [Testplan 0.4](docs/testplan-0.4.md)

@@ -22,6 +22,7 @@ func _run() -> void:
 	await _stress(game)
 	await game.start(BaseScenario.new())
 	await _base_building(game)
+	await _victory(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -142,6 +143,20 @@ func _base_building(game: VisualScenario) -> void:
 	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
 	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
 	await game.screenshot("13-economie")
+
+
+func _victory(game: VisualScenario) -> void:
+	var enemy: TeamState = game.main.simulation.teams[Entity.Team.ENEMY]
+	_expect(enemy.buildings.size() > 3, "vijand bouwt zijn basis: %d" % enemy.buildings.size())
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(50, 14))
+	await game.wait(1.5)
+	await game.screenshot("14-vijandelijke-basis")
+	for building: Building in enemy.buildings:
+		building.combat.health = 0.0
+	await game.wait(1.0)
+	_expect((game.main.get_node("UI/EndScreen") as Control).visible, "uitslag verschijnt")
+	await game.screenshot("15-overwinning")
 
 
 func _check_menu(game: VisualScenario) -> void:

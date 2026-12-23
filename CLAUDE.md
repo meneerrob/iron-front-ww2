@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.3.1 – Base Building met definitieve beeldstijl
+- **Huidige release:** 0.4 – Enemy AI
 
 ## Commando's
 
@@ -60,3 +60,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Alle sprites worden met Blender-scripts gerenderd (`tools/art/`) | Eén stijl, reproduceerbaar en volledig eigen werk |
 | 2026-12-23 | Terrein wordt door een shader gekleurd in plaats van met losse tegels | Vloeiende overgangen en bewegend water zonder grote atlas |
 | 2026-12-23 | Brug is een eigen terreinsoort waarop niet gebouwd mag worden | Een gebouw op de brug zou de kaart afsluiten |
+| 2026-12-23 | De computer geeft dezelfde bevelen als de speler en krijgt geen voordelen | Eerlijk, en AI blijft los van de simulatie |
+| 2026-12-23 | Sterkte van de computer staat in een `AiProfile`; nu alleen gemiddeld | Later makkelijk uit te breiden |
+| 2026-12-23 | Vrachtwagens kiezen niet vanzelf een voorraad die de vijand bewaakt | Anders rijden ze ongemerkt hun einde tegemoet |
+| 2026-12-23 | Testversies worden gebouwd vanaf een branch `release/<versie>` | De tag ontstaat pas bij publiceren door Rob |

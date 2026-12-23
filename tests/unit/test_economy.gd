@@ -146,6 +146,20 @@ func test_truck_waits_when_the_depot_is_gone() -> void:
 	check(simulation.teams[PLAYER].credits > 0, "gaat verder bij een nieuw depot")
 
 
+func test_truck_avoids_a_guarded_supply_point() -> void:
+	var simulation: Simulation = _create(0)
+	var guarded: SupplyPoint = SupplyPoint.new(Vector2i(25, 10), 5000)
+	simulation.add_supply_point(guarded)
+	var safe: SupplyPoint = SupplyPoint.new(Vector2i(14, 30), 5000)
+	simulation.add_supply_point(safe)
+	simulation.add_building(Building.new(DEPOT, Vector2i(14, 10)))
+	simulation.add_unit(Unit.new(TestScenario.GERMAN, Vector2(29, 10), Vector2.LEFT, ENEMY))
+	simulation.add_unit(Unit.new(TRUCK, Vector2(18, 12), Vector2.RIGHT))
+	_run(simulation, 900)
+	check_equal(guarded.amount, 5000, "bewaakte voorraad overgeslagen")
+	check(safe.amount < 5000, "veilige voorraad gebruikt")
+
+
 func test_new_depot_comes_with_a_truck() -> void:
 	var simulation: Simulation = _create(5000)
 	_build(simulation, POWER, Vector2i(14, 10))

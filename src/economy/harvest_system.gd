@@ -7,12 +7,15 @@ const UNLOAD_SECONDS: float = 2.0
 const RETRY_SECONDS: float = 0.5
 ## Vanaf een cel direct naast het gebouw of de voorraad.
 const REACH: float = 1.0
+## Voorraden met een gewapende vijand binnen deze afstand slaan vrachtwagens over.
+const DANGER_RADIUS: float = 7.0
 
 var _movement: MovementSystem
 var _map: MapData
 var _grid: UnitGrid
 var _teams: Dictionary[Entity.Team, TeamState]
 var _sources: Array[SupplyPoint]
+var _units: Array[Unit] = []
 
 
 func _init(
@@ -50,6 +53,7 @@ func pause(unit: Unit) -> void:
 
 
 func tick(units: Array[Unit], delta: float) -> void:
+	_units = units
 	for unit: Unit in units:
 		if unit.harvest != null and unit.harvest.step != HarvestState.Step.PAUSED:
 			_advance(unit, delta)
@@ -130,10 +134,21 @@ func _find_source(unit: Unit) -> SupplyPoint:
 	var best_distance: float = INF
 	for source: SupplyPoint in _sources:
 		var distance: float = unit.position.distance_to(source.get_area().get_center())
-		if not source.is_empty() and distance < best_distance:
+		if source.is_empty() or distance >= best_distance:
+			continue
+		if not _is_guarded(source, unit.team):
 			best = source
 			best_distance = distance
 	return best
+
+
+func _is_guarded(source: SupplyPoint, team: Entity.Team) -> bool:
+	var center: Vector2 = source.get_area().get_center()
+	for unit: Unit in _units:
+		if unit.team != team and unit.type.weapon != null:
+			if unit.position.distance_to(center) <= DANGER_RADIUS:
+				return true
+	return false
 
 
 func _find_depot(unit: Unit) -> Building:

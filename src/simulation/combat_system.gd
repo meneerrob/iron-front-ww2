@@ -6,6 +6,7 @@ extends RefCounted
 signal shot_fired(shooter: Entity, target: Entity)
 signal projectile_launched(projectile: Projectile)
 signal projectile_hit(projectile: Projectile)
+signal entity_damaged(victim: Entity)
 
 ## Zoeken naar doelen is het duurst en gebeurt daarom om de paar tikken.
 const SCAN_INTERVAL: int = 5
@@ -13,6 +14,9 @@ const AIM_TOLERANCE: float = deg_to_rad(8.0)
 const RETALIATION_LIMIT: float = 14.0
 ## Units binnen deze afstand schieten een geraakte bondgenoot te hulp.
 const ASSIST_RADIUS: float = 5.0
+## Zo dicht bij het doel is een aanvalsbeweging klaar.
+const ASSAULT_ARRIVAL: float = 2.0
+const MAX_ASSAULT_ATTEMPTS: int = 5
 
 var _movement: MovementSystem
 var _projectiles: Array[Projectile] = []
@@ -27,6 +31,7 @@ func _init(movement: MovementSystem) -> void:
 func order_attack(unit: Unit, target: Entity) -> void:
 	if unit.type.weapon == null or target.combat.is_dead() or not unit.is_enemy_of(target):
 		return
+	unit.combat.stop_assault()
 	_pursue(unit, target, false)
 
 
@@ -42,6 +47,8 @@ func tick(entities: Array[Entity], delta: float) -> void:
 		_drop_lost_target(entity)
 		if combat.target == null and (i + _tick_count) % SCAN_INTERVAL == 0:
 			combat.target = _find_target(entity)
+			if combat.is_assaulting():
+				_continue_assault(entity as Unit)
 		_engage(entity, delta)
 	_advance_projectiles(delta)
 
@@ -62,7 +69,8 @@ func _drop_lost_target(entity: Entity) -> void:
 func _find_target(entity: Entity) -> Entity:
 	var unit: Unit = entity as Unit
 	if unit != null and not unit.type.can_fire_while_moving and not unit.movement.is_idle():
-		return null
+		if not unit.combat.is_assaulting():
+			return null
 	var best: Entity = null
 	var best_score: float = INF
 	for other: Entity in _entities:
@@ -98,6 +106,22 @@ func _engage(entity: Entity, delta: float) -> void:
 	var is_aimed: bool = _aim(entity, combat.target.position - entity.position, delta)
 	if is_aimed and combat.reload_left <= 0.0:
 		_fire(entity)
+
+
+## Bij een aanvalsbeweging: stilhouden voor een doel, anders verder naar het eind.
+func _continue_assault(unit: Unit) -> void:
+	var combat: CombatState = unit.combat
+	if combat.target != null:
+		combat.is_pursuing = true
+		combat.is_retaliating = true
+		combat.assault_attempts = 0
+	elif unit.movement.is_idle():
+		var distance: float = unit.position.distance_to(combat.assault_goal)
+		if distance <= ASSAULT_ARRIVAL or combat.assault_attempts >= MAX_ASSAULT_ATTEMPTS:
+			combat.stop_assault()
+			return
+		combat.assault_attempts += 1
+		_movement.set_target(unit, combat.assault_goal, 0)
 
 
 func _chase(unit: Unit) -> void:
@@ -166,6 +190,7 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 	if victim.combat.is_dead():
 		return
 	victim.combat.health -= weapon.get_damage_against(victim.get_armor()) * share
+	entity_damaged.emit(victim)
 	if not victim.combat.is_dead():
 		_retaliate(victim, attacker)
 
@@ -179,7 +204,9 @@ func _retaliate(victim: Entity, attacker: Entity) -> void:
 		var unit: Unit = entity as Unit
 		if unit == null or unit.team != victim.team or unit.type.weapon == null:
 			continue
-		if unit.combat.is_dead() or unit.combat.target != null or not unit.movement.is_idle():
+		if unit.combat.is_dead() or unit.combat.target != null:
+			continue
+		if not unit.movement.is_idle() and not unit.combat.is_assaulting():
 			continue
 		if victim.distance_from(unit.position) <= ASSIST_RADIUS:
 			_pursue(unit, attacker, true)
