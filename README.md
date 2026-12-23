@@ -36,7 +36,7 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 
 ## Testversie maken
 
-Push een tag zoals `v0.3.1`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
+Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `project.godot`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
 
 ## Documentatie
 

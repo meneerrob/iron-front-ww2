@@ -1,9 +1,9 @@
 name: Testversie
 
-# Bouwt bij een tag de versies voor Windows en macOS en zet ze klaar als concept.
+# Bouwt bij een push naar release/** de versies voor Windows en macOS en zet ze klaar als concept.
 on:
   push:
-    tags: ["v*"]
+    branches: ["release/**"]
 
 permissions:
   contents: read
@@ -90,6 +90,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" export/*.zip --draft --prerelease \
-            --title "Iron Front ${GITHUB_REF_NAME#v} (testversie)" \
+          version="${GITHUB_REF_NAME#release/}"
+          grep -q "config/version=\"$version\"" project.godot
+          # De tag ontstaat pas als het concept gepubliceerd wordt.
+          gh release create "v$version" export/*.zip --draft --prerelease \
+            --target "$GITHUB_SHA" --title "Iron Front $version (testversie)" \
             --notes-file <(echo '```'; cat tools/release/LEESMIJ.txt; echo '```')
