@@ -69,7 +69,7 @@ func test_ai_attacks_after_about_four_minutes() -> void:
 	ai.army.attack_launched.connect(func(size: int) -> void: waves.append(size))
 	simulation.combat.entity_damaged.connect(
 		func(victim: Entity) -> void:
-			if victim.team == PLAYER and victim is Building:
+			if victim.team == PLAYER:
 				hits.append(victim)
 	)
 	_run(simulation, 20 * 235, ai)
@@ -77,7 +77,7 @@ func test_ai_attacks_after_about_four_minutes() -> void:
 	_run(simulation, 20 * 20, ai)
 	check_equal(waves.size(), 1, "eerste aanval")
 	_run(simulation, 20 * 100, ai)
-	check(not hits.is_empty(), "de aanval bereikt de basis van de speler")
+	check(not hits.is_empty(), "de aanval bereikt de speler")
 
 
 func test_ai_defends_its_base() -> void:

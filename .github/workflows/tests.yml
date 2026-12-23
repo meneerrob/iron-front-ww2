@@ -22,6 +22,7 @@ jobs:
       - name: Tests draaien
         run: tools/run_tests.sh
       - name: Computer tegen computer
+        if: success() || failure()
         run: |
           set -o pipefail
           "$GODOT" --headless --path . --script res://tests/balance/duel.gd 2>&1 | tee duel.log
