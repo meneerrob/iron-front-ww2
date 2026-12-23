@@ -61,6 +61,7 @@ func _ready() -> void:
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
 	_build_panel.setup(faction)
+	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
 	_objective_panel.setup(_objectives)
 	_battle_sound.setup(simulation)

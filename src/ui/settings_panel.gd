@@ -10,22 +10,33 @@ const SLIDERS: Dictionary[String, String] = {
 	"music_volume": "Muziek en omgeving",
 }
 
+var _fullscreen: Button
+
 
 func _ready() -> void:
 	add_title("INSTELLINGEN")
 	for key: String in SLIDERS:
 		_add_slider(key, SLIDERS[key])
-	var toggle: CheckButton = CheckButton.new()
-	toggle.text = "Schermvullend"
-	toggle.focus_mode = Control.FOCUS_NONE
-	toggle.add_theme_font_size_override("font_size", 24)
-	toggle.button_pressed = GameSettings.get_value("is_fullscreen")
-	toggle.toggled.connect(
-		func(is_on: bool) -> void: GameSettings.set_value("is_fullscreen", is_on)
-	)
-	column.add_child(toggle)
+	_fullscreen = add_button("", _toggle_fullscreen)
+	_show_fullscreen()
 	add_button("Terug", _close)
 	place_in_center()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close()
+
+
+func _toggle_fullscreen() -> void:
+	GameSettings.set_value("is_fullscreen", not GameSettings.get_value("is_fullscreen"))
+	_show_fullscreen()
+
+
+func _show_fullscreen() -> void:
+	var state: String = "aan" if GameSettings.get_value("is_fullscreen") else "uit"
+	_fullscreen.text = "Schermvullend: %s" % state
 
 
 func _add_slider(key: String, text: String) -> void:
