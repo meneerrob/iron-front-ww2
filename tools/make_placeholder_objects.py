@@ -22,6 +22,7 @@ DIRECTIONS = 8
 OLIVE, OLIVE_DARK, TRACK = (98, 100, 62), (78, 80, 50), (52, 49, 44)
 STEEL, SKIN, KHAKI, CLOTH = (60, 60, 56), (196, 152, 118), (138, 122, 84), (104, 102, 68)
 WOOD, STONE, ROOF, DARK = (92, 68, 44), (176, 164, 142), (138, 74, 56), (48, 44, 42)
+GREY, GREY_DARK, FIELD = (104, 112, 122), (74, 80, 90), (88, 96, 86)
 LEAF = [(62, 92, 42), (72, 104, 48), (54, 82, 38)]
 
 
@@ -130,20 +131,33 @@ def render(model, size, anchor, angle=0.0, scale=1.0, shadow=None, grain=4, seed
     return result
 
 
-def sherman() -> Model:
-    """Maten in meters, voorkant richting +x."""
+def tank_hull(length, width, top, wheels, hull, color, dark) -> Model:
+    """Romp in meters, voorkant richting +x. Hull is het zijaanzicht (x, z)."""
     m = Model()
-    track = [(-2.75, 0.55), (-2.3, 0.05), (2.1, 0.05), (2.8, 0.6), (2.6, 0.98), (-2.6, 0.98)]
+    half = length / 2
+    track = [(-half, 0.55), (-half * 0.84, 0.05), (half * 0.78, 0.05),
+             (half, 0.6), (half * 0.94, top), (-half * 0.94, top)]
     for side in (-1, 1):
-        inner, outer = side * 0.8, side * 1.3
+        inner, outer = side * (width - 0.5), side * width
         m.side_profile(track, min(inner, outer), max(inner, outer), TRACK)
-        for i in range(6):
-            x = -1.9 + i * 0.72
-            m.tube((x, side * 1.28, 0.36), (x, side * 1.36, 0.36), 0.29, 0.29, OLIVE_DARK)
-    m.box(-2.4, 2.3, -0.8, 0.8, 0.4, 1.0, OLIVE_DARK)
+        for i in range(wheels):
+            x = -half * 0.7 + i * (half * 1.4) / (wheels - 1)
+            m.tube((x, side * (width - 0.02), 0.36), (x, side * (width + 0.06), 0.36),
+                   half * 0.62 / wheels, half * 0.62 / wheels, dark)
+    m.box(-half * 0.87, half * 0.84, -width + 0.5, width - 0.5, 0.4, top, dark)
+    m.side_profile(hull, -width + 0.02, width - 0.02, color)
+    return m
+
+
+def sherman_hull() -> Model:
     hull = [(-2.75, 0.98), (-2.65, 1.62), (1.35, 1.72), (2.55, 0.98)]
-    m.side_profile(hull, -1.28, 1.28, OLIVE)
+    m = tank_hull(5.5, 1.3, 0.98, 6, hull, OLIVE, OLIVE_DARK)
     m.box(-2.5, -1.35, -0.85, 0.85, 1.6, 1.7, OLIVE_DARK)
+    return m
+
+
+def sherman_turret() -> Model:
+    m = Model()
     m.tube((0.05, 0, 1.68), (0.0, 0, 2.42), 1.08, 0.88, OLIVE, 18)
     m.box(-1.35, -0.6, -0.5, 0.5, 1.95, 2.35, OLIVE)
     m.box(0.8, 1.25, -0.42, 0.42, 1.82, 2.32, OLIVE_DARK)
@@ -152,20 +166,67 @@ def sherman() -> Model:
     return m
 
 
-def rifleman() -> Model:
-    """Ongeveer 1 hoog, voorkant richting +x."""
+def stuart_hull() -> Model:
+    hull = [(-2.1, 0.85), (-2.1, 1.45), (0.95, 1.5), (1.35, 1.1), (2.1, 0.85)]
+    m = tank_hull(4.3, 1.12, 0.85, 4, hull, OLIVE, OLIVE_DARK)
+    m.box(-2.0, -1.0, -0.7, 0.7, 1.45, 1.56, OLIVE_DARK)
+    return m
+
+
+def stuart_turret() -> Model:
     m = Model()
-    m.box(-0.02, 0.12, 0.03, 0.14, 0.0, 0.42, KHAKI)
-    m.box(-0.12, 0.02, -0.14, -0.03, 0.0, 0.42, KHAKI)
-    m.box(-0.03, 0.16, 0.03, 0.14, 0.0, 0.08, WOOD)
-    m.box(-0.13, 0.06, -0.14, -0.03, 0.0, 0.08, WOOD)
-    m.tube((0, 0, 0.4), (0.02, 0, 0.76), 0.15, 0.18, CLOTH)
-    m.box(-0.27, -0.12, -0.13, 0.13, 0.46, 0.74, KHAKI)
-    m.tube((0.02, 0.18, 0.7), (0.22, 0.1, 0.55), 0.06, 0.05, CLOTH, 8)
-    m.tube((0.02, -0.18, 0.7), (0.16, -0.08, 0.5), 0.06, 0.05, CLOTH, 8)
+    m.tube((-0.05, 0, 1.48), (-0.05, 0, 2.1), 0.8, 0.72, OLIVE, 8)
+    m.box(0.6, 0.92, -0.26, 0.26, 1.6, 2.0, OLIVE_DARK)
+    m.tube((0.9, 0, 1.82), (2.1, 0, 1.84), 0.075, 0.06, STEEL, 10)
+    m.tube((-0.25, 0.2, 2.08), (-0.25, 0.2, 2.26), 0.28, 0.26, OLIVE_DARK)
+    return m
+
+
+def panzer_hull() -> Model:
+    hull = [(-2.85, 0.95), (-2.8, 1.5), (1.45, 1.55), (1.6, 1.12), (2.75, 0.95)]
+    m = tank_hull(5.8, 1.42, 0.95, 8, hull, GREY, GREY_DARK)
+    m.box(-2.7, -1.2, -0.9, 0.9, 1.5, 1.62, GREY_DARK)
+    for side in (-1, 1):
+        # Balkenkreuz: wit kruis met een smaller zwart kruis erop.
+        for size, thick, y, color in ((0.26, 0.1, 1.405, (210, 208, 198)), (0.2, 0.05, 1.41, DARK)):
+            for dx, dz in ((size, thick), (thick, size)):
+                m.polygon([(0.2 - dx, side * y, 1.25 - dz), (0.2 + dx, side * y, 1.25 - dz),
+                           (0.2 + dx, side * y, 1.25 + dz), (0.2 - dx, side * y, 1.25 + dz)], color)
+    return m
+
+
+def panzer_turret() -> Model:
+    m = Model()
+    low = [(1.0, -0.85), (1.0, 0.85), (0.1, 1.05), (-0.95, 0.85), (-0.95, -0.85), (0.1, -1.05)]
+    m.loft([(x, y, 1.55) for x, y in low], [(x * 0.88, y * 0.82, 2.25) for x, y in low], GREY)
+    m.box(-1.6, -0.9, -0.6, 0.6, 1.65, 2.1, GREY_DARK)
+    m.box(0.9, 1.2, -0.38, 0.38, 1.68, 2.12, GREY_DARK)
+    m.tube((1.2, 0, 1.92), (3.6, 0, 1.96), 0.1, 0.08, STEEL, 10)
+    m.tube((3.6, 0, 1.96), (3.85, 0, 1.96), 0.14, 0.14, STEEL, 10)
+    m.tube((-0.55, 0, 2.2), (-0.55, 0, 2.5), 0.34, 0.32, GREY_DARK)
+    return m
+
+
+def soldier(cloth, trousers, helmet, weapon, step=0.0) -> Model:
+    """Ongeveer 1 hoog, voorkant richting +x. Step is de beenstand, -1 tot 1."""
+    m = Model()
+    for side in (-1, 1):
+        reach = side * step * 0.17 + (0.05 if side > 0 else -0.05) * (1 - abs(step))
+        lift = 0.05 * max(0.0, side * step)
+        hip, foot = (0.0, side * 0.08, 0.44), (reach, side * 0.085, 0.05 + lift)
+        m.tube(hip, foot, 0.075, 0.06, trousers, 8)
+        m.box(reach - 0.05, reach + 0.12, side * 0.085 - 0.05, side * 0.085 + 0.05,
+              lift, lift + 0.08, WOOD)
+    m.tube((0, 0, 0.4), (0.02, 0, 0.76), 0.15, 0.18, cloth)
+    m.box(-0.27, -0.12, -0.13, 0.13, 0.46, 0.74, trousers)
+    m.tube((0.02, 0.18, 0.7), (0.22, 0.1, 0.55), 0.06, 0.05, cloth, 8)
+    m.tube((0.02, -0.18, 0.7), (0.16, -0.08, 0.5), 0.06, 0.05, cloth, 8)
     m.ball((0.03, 0, 0.86), 0.095, SKIN)
-    m.ball((0.02, 0, 0.91), 0.14, OLIVE_DARK, 0.75)
-    m.tube((0.1, -0.16, 0.48), (0.42, 0.26, 0.66), 0.03, 0.022, WOOD, 8)
+    m.ball((0.02, 0, 0.91), 0.14, helmet, 0.75)
+    if weapon == "bazooka":
+        m.tube((-0.42, -0.17, 0.78), (0.48, -0.17, 0.82), 0.05, 0.05, OLIVE_DARK, 10)
+    else:
+        m.tube((0.06, -0.14, 0.52), (0.5, 0.12, 0.62), 0.03, 0.022, WOOD, 8)
     return m
 
 
@@ -215,18 +276,37 @@ def tree() -> Model:
     return m
 
 
-def save_directions(name, model, size, anchor, scale, shadow) -> None:
-    sheet = Image.new("RGBA", (size[0] * DIRECTIONS, size[1]))
-    for i in range(DIRECTIONS):
-        frame = render(model, size, anchor, i * 2 * math.pi / DIRECTIONS, scale, shadow)
-        sheet.paste(frame, (i * size[0], 0))
+def save_sheet(name, models, size, anchor, scale, shadow=None, directions=8) -> None:
+    """Eén kolom per richting, één rij per model (de animatiestappen)."""
+    sheet = Image.new("RGBA", (size[0] * directions, size[1] * len(models)))
+    for row, model in enumerate(models):
+        for i in range(directions):
+            frame = render(model, size, anchor, i * 2 * math.pi / directions, scale, shadow)
+            sheet.paste(frame, (i * size[0], row * size[1]))
     sheet.save(OUTPUT / name)
+
+
+def save_tank(name, hull, turret) -> None:
+    size, anchor, scale = (144, 112), (72, 68), 1 / 5.8
+    save_sheet(f"{name}_hull.png", [hull], size, anchor, scale, (46, 24, 0, 2))
+    save_sheet(f"{name}_turret.png", [turret], size, anchor, scale, None, 16)
+
+
+def save_soldier(name, cloth, trousers, helmet, weapon) -> None:
+    # Rij 0 staat stil, rijen 1 tot en met 4 zijn een looppas.
+    steps = [0.0, 1.0, 0.0, -1.0, 0.0]
+    models = [soldier(cloth, trousers, helmet, weapon, step) for step in steps]
+    save_sheet(f"{name}.png", models, (64, 64), (32, 50), 0.5, (12, 6, 1, 0))
 
 
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    save_directions("m4_sherman.png", sherman(), (144, 112), (72, 68), 1 / 5.8, (46, 24, 0, 2))
-    save_directions("rifle_infantry.png", rifleman(), (64, 64), (32, 50), 0.5, (12, 6, 1, 0))
+    save_tank("m4_sherman", sherman_hull(), sherman_turret())
+    save_tank("m5_stuart", stuart_hull(), stuart_turret())
+    save_tank("panzer_iv", panzer_hull(), panzer_turret())
+    save_soldier("rifle_infantry", CLOTH, KHAKI, OLIVE_DARK, "rifle")
+    save_soldier("bazooka_infantry", CLOTH, KHAKI, OLIVE_DARK, "bazooka")
+    save_soldier("german_infantry", FIELD, (74, 78, 72), (58, 62, 58), "rifle")
     # Anker: achterste hoek van de voetafdruk. Marge rondom voor overstekende delen.
     render(house(), (336, 272), (136, 104)).save(OUTPUT / "house.png")
     render(hedge(5, 1), (400, 256), (72, 56)).save(OUTPUT / "hedge_x.png")

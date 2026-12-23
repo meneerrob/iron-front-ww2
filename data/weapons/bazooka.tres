@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://0ajff1o8gvjw"]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Bazooka"
+damage = 45.0
+attack_range = 5.5
+reload_time = 2.6
+projectile_speed = 10.0
+splash_radius = 0.7
+is_rocket = true
+against_none = 0.35
+against_light = 1.2
+against_heavy = 1.0

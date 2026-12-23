@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://6hxo73mo0ax8"]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "75 mm kanon"
+damage = 50.0
+attack_range = 6.5
+reload_time = 2.2
+projectile_speed = 18.0
+splash_radius = 0.9
+is_rocket = false
+against_none = 0.6
+against_light = 1.1
+against_heavy = 1.0

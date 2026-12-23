@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nfpbg3702ycg"
-path="res://.godot/imported/m4_sherman.png-3d6f3b859699ce6b677e416d2fd6088f.ctex"
+uid="uid://q16qxtml6cs4"
+path="res://.godot/imported/explosion.png-52f8da4c8c394092e75b527fa390e687.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/placeholder/m4_sherman.png"
-dest_files=["res://.godot/imported/m4_sherman.png-3d6f3b859699ce6b677e416d2fd6088f.ctex"]
+source_file="res://assets/placeholder/explosion.png"
+dest_files=["res://.godot/imported/explosion.png-52f8da4c8c394092e75b527fa390e687.ctex"]
 
 [params]
 

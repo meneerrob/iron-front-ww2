@@ -2,13 +2,16 @@ class_name OrderMarker
 extends Node2D
 ## Laat kort zien waar een bevel naartoe gaat.
 
-const COLOR: Color = Color(0.55, 1.0, 0.45)
+const MOVE_COLOR: Color = Color(0.55, 1.0, 0.45)
+const ATTACK_COLOR: Color = Color(1.0, 0.35, 0.25)
 const DURATION: float = 0.6
 
 var _time_left: float = 0.0
+var _color: Color = MOVE_COLOR
 
 
-func show_at(cell: Vector2i) -> void:
+func show_at(cell: Vector2i, color: Color) -> void:
+	_color = color
 	position = IsoMath.cell_to_screen(cell)
 	_time_left = DURATION
 	queue_redraw()
@@ -28,4 +31,4 @@ func _draw() -> void:
 	for point: Vector2 in IsoMath.cell_outline():
 		ring.append(point * (0.3 + 0.7 * progress))
 	ring.append(ring[0])
-	draw_polyline(ring, Color(COLOR, progress), 4.0, true)
+	draw_polyline(ring, Color(_color, progress), 4.0, true)

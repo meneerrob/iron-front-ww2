@@ -16,11 +16,15 @@ func get_average_fps() -> float:
 	return _frame_times.size() / total if total > 0.0 else 0.0
 
 
-## FPS tijdens de traagste 1% van de frames; laat haperingen zien.
+## Gemiddelde FPS over de traagste 1% van de frames; laat haperingen zien.
 func get_low_fps() -> float:
 	if _frame_times.is_empty():
 		return 0.0
 	var sorted: PackedFloat32Array = _frame_times.duplicate()
 	sorted.sort()
-	var index: int = mini(floori(sorted.size() * 0.99), sorted.size() - 1)
-	return 1.0 / sorted[index]
+	sorted.reverse()
+	var count: int = maxi(1, floori(sorted.size() * 0.01))
+	var total: float = 0.0
+	for i: int in range(count):
+		total += sorted[i]
+	return count / total

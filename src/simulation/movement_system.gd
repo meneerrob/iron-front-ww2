@@ -28,6 +28,18 @@ func set_target(unit: Unit, target: Vector2i, order_id: int) -> void:
 	_retarget(unit, target)
 
 
+## Stopt zodra een lopende stap klaar is.
+func halt(unit: Unit) -> void:
+	_stop(unit)
+
+
+## Haalt een unit van het veld en geeft zijn cellen vrij.
+func remove(unit: Unit) -> void:
+	_path_queue.erase(unit)
+	_grid.release(unit.movement.cell, unit)
+	_grid.release(unit.movement.next_cell, unit)
+
+
 func tick(units: Array[Unit], delta: float) -> void:
 	_find_paths()
 	for unit: Unit in units:
@@ -60,6 +72,8 @@ func _find_paths() -> void:
 func _find_path(unit: Unit) -> void:
 	var movement: UnitMovement = unit.movement
 	movement.needs_path = false
+	if not movement.has_target:
+		return # Intussen gestopt.
 	var start: Vector2i = movement.get_upcoming_cell()
 	if movement.avoid_units:
 		var avoid: Array[Vector2i] = _grid.get_stationary_cells(unit)

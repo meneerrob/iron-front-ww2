@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://cq1eglauhuuy"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://nr7j7dlnsvju" path="res://assets/placeholder/panzer_iv_hull.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
+[ext_resource type="Texture2D" uid="uid://iid5t3b2xmvr" path="res://assets/placeholder/panzer_iv_turret.png" id="4_turret"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Panzer IV"
+speed = 2.8
+max_health = 320.0
+armor = 2
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 140.0
+texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
+anchor = Vector2(72, 68)
+body_rect = Rect2(-50, -44, 100, 68)
+ring_radius = 56.0
+muzzle_height = 26.0
+muzzle_length = 52.0

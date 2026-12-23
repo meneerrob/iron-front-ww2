@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://ggfjs20wwv2t"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://d3gconqf3ajh" path="res://assets/placeholder/bazooka_infantry.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://0ajff1o8gvjw" path="res://data/weapons/bazooka.tres" id="3_weapon"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Bazooka Infantry"
+speed = 2.0
+max_health = 60.0
+armor = 0
+weapon = ExtResource("3_weapon")
+texture = ExtResource("2_texture")
+walk_frames = 4
+anchor = Vector2(32, 50)
+body_rect = Rect2(-15, -44, 30, 50)
+ring_radius = 19.0
+muzzle_height = 23.0
+muzzle_length = 18.0
