@@ -49,4 +49,9 @@ Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met d
 - `jumping_enabled` blijft uit, omdat bewegingskosten dan niet meetellen.
 - Padaanvragen lopen via een wachtrij met een limiet per tik.
 - Bij een groepsbevel krijgt elke unit een eigen doelcel.
-- Een unit reserveert zijn volgende cel. Is die bezet, dan wacht hij kort, zoekt een nieuwe route of laat een stilstaande unit opzij gaan.
+- Een unit reserveert zijn volgende cel. Is die bezet, dan probeert hij achtereenvolgens:
+  1. wachten, als de ander nog onderweg is;
+  2. van doel wisselen met een groepsgenoot die al is aangekomen;
+  3. een route om stilstaande units heen;
+  4. van plaats wisselen, als laatste redmiddel in een smalle doorgang.
+- Een onbereikbaar doel wordt de dichtstbijzijnde plek die wel bereikbaar is.

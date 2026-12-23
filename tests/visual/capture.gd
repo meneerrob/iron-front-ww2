@@ -15,6 +15,7 @@ func _run() -> void:
 	var game: VisualScenario = VisualScenario.new(self)
 	await game.start()
 	await _selection(game)
+	await _movement(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -53,6 +54,28 @@ func _selection(game: VisualScenario) -> void:
 	_expect(selection.get_units().size() == 1, "cijfertoets roept de groep op")
 	await game.click(game.view_of(Vector2(38, 28)))
 	_expect(selection.is_empty(), "klik op lege grond maakt leeg")
+
+
+func _movement(game: VisualScenario) -> void:
+	var from: Vector2 = game.view_of(Vector2(20, 34))
+	var to: Vector2 = game.view_of(Vector2(30, 36))
+	await game.drag_start(from, to)
+	await game.drag_end(to)
+	var units: Array[Unit] = game.main.selection.get_units()
+	var goal: Vector2i = Vector2i(36, 26)
+	await game.click(game.view_of(goal), MOUSE_BUTTON_RIGHT)
+	await game.wait(2.5)
+	await game.screenshot("06-onderweg")
+	for i: int in range(40):
+		if game.main.simulation.is_everyone_idle():
+			break
+		await game.wait(0.5)
+	_expect(game.main.simulation.is_everyone_idle(), "iedereen is aangekomen")
+	var farthest: float = 0.0
+	for unit: Unit in units:
+		farthest = maxf(farthest, unit.position.distance_to(goal))
+	_expect(farthest < 6.0, "groep staat bij het doel, verste op %.1f cellen" % farthest)
+	await game.screenshot("07-aangekomen")
 
 
 func _expect(condition: bool, message: String) -> void:

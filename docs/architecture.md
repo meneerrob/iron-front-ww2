@@ -24,7 +24,8 @@ input  ->  commando  ->  simulatie  ->  weergave
 |---|---|
 | `src/core/` | Coördinaten, events |
 | `src/world/` | Kaart, terrein, bezetting |
-| `src/navigation/` | Pathfinding en padwachtrij |
+| `src/navigation/` | Pathfinding |
+| `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging en bezetting |
 | `src/units/` | Logica, beweging en weergave van units |
 | `src/input/` | Selectie en commando's |
 | `src/camera/` | Camera |

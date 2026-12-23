@@ -22,6 +22,11 @@ func add_unit(unit: Unit) -> void:
 	_unit_views[unit] = view
 
 
+func update_units(weight: float) -> void:
+	for view: UnitView in _unit_views.values():
+		view.refresh(weight)
+
+
 func show_selection(selected: Array[Unit]) -> void:
 	for unit: Unit in _unit_views:
 		_unit_views[unit].is_selected = selected.has(unit)

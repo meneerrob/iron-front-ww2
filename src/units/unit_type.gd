@@ -3,6 +3,8 @@ extends Resource
 ## Eigenschappen van een unitsoort.
 
 @export var display_name: String = ""
+## Cellen per seconde op terrein met bewegingskosten 1.
+@export var speed: float = 2.0
 ## Eén rij met een frame per kijkrichting, in de volgorde van Facing.
 @export var texture: Texture2D
 @export var direction_count: int = 8

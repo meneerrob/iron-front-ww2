@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_type")
 display_name = "M4 Sherman"
+speed = 3.0
 texture = ExtResource("2_texture")
 anchor = Vector2(72, 68)
 body_rect = Rect2(-48, -44, 96, 68)
