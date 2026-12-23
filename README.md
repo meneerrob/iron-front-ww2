@@ -9,6 +9,13 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 2. Kies **Import** en selecteer `project.godot` in deze map.
 3. Druk op **F5** om de game te starten.
 
+## Besturing
+
+| Actie | Invoer |
+|---|---|
+| Camera bewegen | WASD, pijltjestoetsen, muis tegen de schermrand of met twee vingers vegen op het trackpad |
+| Zoomen | Scrollwiel of knijpen op het trackpad |
+
 ## Testen
 
 ```
