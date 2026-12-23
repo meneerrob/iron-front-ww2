@@ -39,11 +39,12 @@ static func save_to_disk() -> void:
 ## Leest instellingen; onbekende of ongeldige waarden worden de standaard.
 static func parse(json: String) -> Dictionary[String, Variant]:
 	var values: Dictionary[String, Variant] = DEFAULTS.duplicate()
-	var stored: Variant = JSON.parse_string(json) if not json.is_empty() else null
-	if stored is not Dictionary:
+	var reader: JSON = JSON.new()
+	if reader.parse(json) != OK or reader.data is not Dictionary:
 		return values
+	var stored: Dictionary = reader.data
 	for key: String in DEFAULTS:
-		var value: Variant = (stored as Dictionary).get(key)
+		var value: Variant = stored.get(key)
 		if value is float and DEFAULTS[key] is float:
 			values[key] = clampf(value, 0.0, 1.0)
 		elif value is bool and DEFAULTS[key] is bool:

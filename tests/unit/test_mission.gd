@@ -45,9 +45,10 @@ func test_objectives_are_reached_in_order() -> void:
 	var simulation: Simulation = _create()
 	var objectives: Array[Objective] = FirstStrikeScenario.new().create_objectives()
 	check_equal(_update(objectives, simulation), 0, "nog niets gehaald")
-	for file_name: String in ["supply_depot", "barracks"]:
-		var type: BuildingType = load("res://data/buildings/%s.tres" % file_name)
-		simulation.add_building(Building.new(type, simulation.find_free_cells(Vector2i(8, 54), 1)[0]))
+	var depot: BuildingType = load("res://data/buildings/supply_depot.tres")
+	var barracks: BuildingType = load("res://data/buildings/barracks.tres")
+	check(simulation.add_building(Building.new(depot, Vector2i(8, 53))), "depot past")
+	check(simulation.add_building(Building.new(barracks, Vector2i(8, 57))), "kazerne past")
 	check_equal(_update(objectives, simulation), 1, "basis gebouwd")
 	check_equal(_update(objectives, simulation), 0, "wordt één keer gemeld")
 	for building: Building in simulation.teams[ENEMY].buildings:

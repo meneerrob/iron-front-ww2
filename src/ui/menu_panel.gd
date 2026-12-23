@@ -3,13 +3,14 @@ extends PanelContainer
 ## Basis voor vensters midden in beeld. Werkt ook als het spel gepauzeerd is.
 
 const WIDTH: float = 560.0
+const MARGIN: float = 44.0
 
 var column: VBoxContainer
 
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_theme_stylebox_override("panel", UiStyle.create_panel(44.0))
+	add_theme_stylebox_override("panel", UiStyle.create_panel(MARGIN))
 	custom_minimum_size.x = WIDTH
 	column = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
@@ -37,6 +38,8 @@ func add_title(text: String, color: Color = UiStyle.GOLD, font_size: int = 46) -
 func add_text(text: String, font_size: int = 24) -> Label:
 	var label: Label = UiStyle.create_label(text, font_size)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Zonder vaste breedte rekent Godot de hoogte uit met één letter per regel.
+	label.custom_minimum_size.x = custom_minimum_size.x - 2.0 * MARGIN
 	column.add_child(label)
 	return label
 

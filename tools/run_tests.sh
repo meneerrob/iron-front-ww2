@@ -33,6 +33,8 @@ run() {
 
 status=0
 echo "== Importeren"
+# De allereerste keer mist het lettertype van het project nog; dat is geen fout.
+"$godot" --headless --path . --import >/dev/null 2>&1
 run --import || status=1
 echo "== Tests"
 run --script res://tests/run_tests.gd || status=1

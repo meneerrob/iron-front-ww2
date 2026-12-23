@@ -8,11 +8,11 @@ const MINUTES: int = 24
 const TICKS_PER_MINUTE: int = 1200
 ## Dan verovert de speler een licht bewaakte voorraad.
 const CAPTURE_MINUTE: int = 4
-const CAPTURE_CELLS: Dictionary[GDScript, Vector2i] = {
+
+var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	BaseScenario: Vector2i(15, 17),
 	FirstStrikeScenario: Vector2i(20, 34),
 }
-
 var _script: GDScript = BaseScenario
 
 
@@ -63,7 +63,7 @@ func _play(profile: AiProfile) -> void:
 		var slowest: int = 0
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
-			simulation.execute(AttackMoveCommand.new(group, CAPTURE_CELLS[_script]))
+			simulation.execute(AttackMoveCommand.new(group, _capture_cells[_script]))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
