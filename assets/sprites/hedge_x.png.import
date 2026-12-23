@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://tbkha7sol2fe"
+
+[deps]
+
+source_file="res://assets/sprites/hedge_x.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

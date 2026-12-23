@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://6ke6k17i8oa3"
+
+[deps]
+
+source_file="res://assets/sprites/barracks_shadow.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

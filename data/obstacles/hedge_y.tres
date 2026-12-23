@@ -1,11 +1,14 @@
 [gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://y2h34kh38tqk"]
 
 [ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
-[ext_resource type="Texture2D" uid="uid://xibsrw3uy2wa" path="res://assets/placeholder/hedge_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://ox3grpxeikao" path="res://assets/sprites/hedge_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://potcm5ukwjky" path="res://assets/sprites/hedge_y_shadow.png" id="3_shadow"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "Heg"
 footprint = Vector2i(1, 5)
 texture = ExtResource("2_texture")
-anchor = Vector2(328, 56)
+anchor = Vector2(344, 40)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(344, 55)

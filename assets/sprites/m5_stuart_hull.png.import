@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bb0tfqbsv0s5"
+
+[deps]
+
+source_file="res://assets/sprites/m5_stuart_hull.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

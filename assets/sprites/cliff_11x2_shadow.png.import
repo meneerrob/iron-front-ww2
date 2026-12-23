@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://kkav5eb7kesp"
+
+[deps]
+
+source_file="res://assets/sprites/cliff_11x2_shadow.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.3 – Base Building.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.4 – Enemy AI.
 
 ## Starten
 
@@ -39,6 +39,7 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 - [Werkafspraken en besluiten](CLAUDE.md)
 - [Architectuur](docs/architecture.md)
 - [Grid en isometrische wereld](docs/grid-system.md)
+- [Beeld en sprites](docs/art-pipeline.md)
 - [Testplan 0.1](docs/testplan-0.1.md)
 - [Testplan 0.2](docs/testplan-0.2.md)
 - [Testplan 0.3](docs/testplan-0.3.md)

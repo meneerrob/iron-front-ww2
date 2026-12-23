@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://v0b6mpch8xn5"
+
+[deps]
+
+source_file="res://assets/sprites/rifle_infantry.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

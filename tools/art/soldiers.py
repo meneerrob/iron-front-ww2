@@ -3,7 +3,7 @@ import math
 
 from studio import Kit, material
 
-METERS = 0.29  # iets groter dan op schaal, voor de leesbaarheid
+METERS = 0.33  # iets groter dan op schaal, voor de leesbaarheid
 
 
 def limb(k, a, b, r0, r1, mat):
@@ -16,14 +16,14 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
     """Step loopt van 0 tot 1 over één volledige looppas; aim heft het wapen."""
     k = Kit("soldier", METERS)
     if side == "us":
-        cloth = material("us_cloth", (122, 112, 76), (100, 92, 62), scale=7, roughness=0.95, dirt=0.7)
-        legs = material("us_legs", (106, 100, 68), (88, 82, 56), scale=7, roughness=0.95, dirt=0.8)
-        helmet = material("us_helmet", (82, 86, 52), (66, 70, 42), scale=8, dirt=0.4)
-        pack = material("us_pack", (148, 134, 96), (120, 108, 76), scale=7, dirt=0.7)
+        cloth = material("us_cloth", (150, 138, 96), (126, 116, 80), scale=7, roughness=0.95, dirt=0.7)
+        legs = material("us_legs", (132, 124, 86), (110, 103, 72), scale=7, roughness=0.95, dirt=0.8)
+        helmet = material("us_helmet", (104, 108, 66), (84, 88, 54), scale=8, dirt=0.4)
+        pack = material("us_pack", (176, 160, 116), (146, 132, 94), scale=7, dirt=0.7)
     else:
-        cloth = material("de_cloth", (98, 108, 96), (78, 88, 80), scale=7, roughness=0.95, dirt=0.7)
-        legs = material("de_legs", (84, 90, 88), (66, 72, 72), scale=7, roughness=0.95, dirt=0.8)
-        helmet = material("de_helmet", (72, 78, 74), (54, 60, 58), scale=8, dirt=0.4)
+        cloth = material("de_cloth", (118, 130, 128), (96, 108, 108), scale=7, roughness=0.95, dirt=0.7)
+        legs = material("de_legs", (98, 106, 110), (80, 88, 92), scale=7, roughness=0.95, dirt=0.8)
+        helmet = material("de_helmet", (84, 92, 94), (66, 74, 76), scale=8, dirt=0.4)
         pack = material("de_pack", (96, 82, 58), (74, 62, 44), scale=7, dirt=0.7)
     skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
     boot = material("boot", (58, 44, 34), dirt=0.6)

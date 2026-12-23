@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://e7x3172nqwpg"
+
+[deps]
+
+source_file="res://assets/sprites/bazooka_infantry.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

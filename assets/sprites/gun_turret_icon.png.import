@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://2wv0n8p1njuo"
+
+[deps]
+
+source_file="res://assets/sprites/gun_turret_icon.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

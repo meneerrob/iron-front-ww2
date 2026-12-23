@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://cq1eglauhuuy"]
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
-[ext_resource type="Texture2D" uid="uid://nr7j7dlnsvju" path="res://assets/placeholder/panzer_iv_hull.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://hayjbyvqentn" path="res://assets/sprites/panzer_iv_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
-[ext_resource type="Texture2D" uid="uid://iid5t3b2xmvr" path="res://assets/placeholder/panzer_iv_turret.png" id="4_turret"]
-[ext_resource type="Texture2D" uid="uid://12bo762v4ffm" path="res://assets/placeholder/panzer_iv_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" uid="uid://vxsr333oxbn6" path="res://assets/sprites/panzer_iv_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://sni8y8kualat" path="res://assets/sprites/panzer_iv_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -21,8 +21,12 @@ can_fire_while_moving = true
 turret_speed = 140.0
 texture = ExtResource("2_texture")
 turret_texture = ExtResource("4_turret")
-anchor = Vector2(72, 68)
-body_rect = Rect2(-50, -44, 100, 68)
-ring_radius = 56.0
-muzzle_height = 26.0
-muzzle_length = 52.0
+anchor = Vector2(56, 58)
+body_rect = Rect2(-46, -40, 92, 60)
+ring_radius = 50.0
+muzzle_height = 27.6
+muzzle_length = 0.72
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.5

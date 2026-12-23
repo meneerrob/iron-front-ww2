@@ -200,3 +200,74 @@ def panzer_turret():
     for y in (-0.5, 0.5):
         k.box(0.1, 0.5, y - 0.18, y + 0.18, 2.29, 2.33, m["dark"])
     return k
+
+
+def stuart_hull():
+    m, k = paints("us"), Kit("hull", METERS)
+    for side in (-1, 1):
+        add_track(k, m, side, 0.72, 1.12, 2.2, 0.9, 4, 0.31, 0.32)
+        star(k, m, (-1.0, side * 1.085, 1.2), 0.22, "y")
+    k.box(-2.0, 1.85, -0.74, 0.74, 0.4, 0.95, m["dark"])
+    k.profile([(-2.15, 0.9), (-2.12, 1.48), (0.8, 1.54), (1.25, 1.12), (2.05, 0.92)], -1.07, 1.07, m["body"], bevel=0.04)
+    k.tube((1.8, -0.72, 0.72), (1.8, 0.72, 0.72), 0.3, 0.3, m["body"], bevel=0.04)
+    k.box(-2.05, -1.0, -0.72, 0.72, 1.48, 1.56, m["dark"])
+    for i in range(5):
+        k.box(-1.95 + i * 0.18, -1.86 + i * 0.18, -0.64, 0.64, 1.55, 1.6, m["body"], bevel=0.008)
+    for y in (-0.45, 0.45):
+        k.box(0.55, 0.92, y - 0.22, y + 0.22, 1.5, 1.6, m["body"], bevel=0.03)
+        k.tube((1.42, y * 1.9, 1.16), (1.56, y * 1.9, 1.17), 0.085, 0.085, m["white"])
+    k.tube((1.2, -0.45, 1.22), (1.6, -0.45, 1.24), 0.04, 0.03, m["steel"])
+    k.box(-1.7, -0.9, 0.78, 1.02, 1.52, 1.72, m["canvas"], bevel=0.07)
+    k.tube((-2.12, -0.5, 1.3), (-2.12, 0.5, 1.3), 0.14, 0.14, m["canvas"])
+    return k
+
+
+def stuart_turret():
+    m, k = paints("us"), Kit("turret", METERS)
+    ring = [(math.cos(2 * math.pi * i / 10 + 0.31), math.sin(2 * math.pi * i / 10 + 0.31)) for i in range(10)]
+    k.loft([[(c * r - 0.08, s * r, z) for c, s in ring] for z, r in ((1.52, 0.8), (2.06, 0.76), (2.14, 0.66))], m["body"], bevel=0.025)
+    k.box(0.55, 0.86, -0.3, 0.3, 1.64, 2.02, m["body"], bevel=0.08)
+    k.tube((0.82, 0, 1.85), (1.15, 0, 1.86), 0.12, 0.09, m["body"], bevel=0.02)
+    k.tube((1.1, 0, 1.86), (2.2, 0, 1.88), 0.06, 0.048, m["steel"])
+    for y in (-0.3, 0.3):
+        k.tube((-0.25, y, 2.12), (-0.25, y, 2.24), 0.26, 0.24, m["body"], bevel=0.025)
+    k.tube((-0.75, 0, 2.05), (-0.75, 0, 2.42), 0.028, 0.028, m["steel"])
+    k.tube((-1.0, 0, 2.45), (-0.05, 0, 2.47), 0.04, 0.022, m["steel"])
+    k.tube((-0.65, -0.45, 2.1), (-0.85, -0.46, 3.0), 0.012, 0.006, m["steel"], 6)
+    return k
+
+
+def truck():
+    m, k = paints("us"), Kit("hull", METERS)
+    for x in (-2.0, -1.12, 1.9):
+        for side in (-1, 1):
+            k.tube((x, side * 0.72, 0.46), (x, side * 1.04, 0.46), 0.45, 0.45, m["rubber"], 24, bevel=0.05)
+            k.tube((x, side * 0.95, 0.46), (x, side * 1.07, 0.46), 0.25, 0.2, m["body"], bevel=0.02)
+            k.tube((x, side * 1.0, 0.46), (x, side * 1.11, 0.46), 0.09, 0.08, m["dark"])
+    for side in (-1, 1):
+        k.box(-2.7, 2.6, side * 0.42 - 0.07, side * 0.42 + 0.07, 0.56, 0.76, m["dark"])
+        k.box(1.35, 2.5, side * 0.86 - 0.22, side * 0.86 + 0.22, 0.92, 0.99, m["body"], bevel=0.03)
+        k.box(0.3, 1.4, side * 0.98 - 0.1, side * 0.98 + 0.1, 0.66, 0.72, m["body"])
+        k.tube((2.5, side * 0.72, 1.16), (2.62, side * 0.72, 1.16), 0.11, 0.11, m["white"])
+        k.box(0.55, 1.15, side * 0.955 - 0.012, side * 0.955 + 0.012, 1.52, 1.9, m["glass"])
+        star(k, m, (0.85, side * 0.985, 1.18), 0.2, "y")
+    k.box(1.35, 2.55, -0.6, 0.6, 0.76, 1.42, m["body"], bevel=0.09)
+    for i in range(7):
+        k.box(2.55, 2.59, -0.42 + i * 0.13, -0.36 + i * 0.13, 0.84, 1.34, m["dark"], bevel=0.004)
+    k.box(2.6, 2.7, -1.0, 1.0, 0.62, 0.78, m["dark"], bevel=0.02)
+    k.box(0.35, 1.35, -0.95, 0.95, 0.74, 1.46, m["body"], bevel=0.04)
+    k.profile([(0.35, 1.46), (1.28, 1.46), (1.16, 2.02), (0.35, 2.06)], -0.93, 0.93, m["canvas"], bevel=0.06)
+    k.poly([(1.297, -0.78, 1.52), (1.297, 0.78, 1.52), (1.2, 0.74, 1.95), (1.2, -0.74, 1.95)], [(0, 1, 2, 3)], m["glass"])
+    k.box(-2.75, 0.22, -1.05, 1.05, 0.8, 0.92, m["dark"])
+    k.box(-2.75, 0.22, -1.08, 1.08, 0.92, 1.3, m["wood"], bevel=0.015)
+    for x in (-2.6, -1.9, -1.2, -0.5, 0.1):
+        for side in (-1, 1):
+            k.box(x - 0.04, x + 0.04, side * 1.09 - 0.03, side * 1.09 + 0.03, 0.8, 1.34, m["body"], bevel=0.008)
+    rings = []
+    for i in range(29):
+        x = -2.72 + 2.9 * i / 28
+        sag = 0.035 * math.cos(2 * math.pi * i / 7)  # doek tussen de bogen
+        rings.append([(x, -1.05 * math.cos(math.pi * j / 14) * (1 + sag * 0.4),
+                       1.3 + (1.12 + sag) * math.sin(math.pi * j / 14) ** 0.62) for j in range(15)])
+    k.loft(rings, m["canvas"], smooth=True)
+    return k

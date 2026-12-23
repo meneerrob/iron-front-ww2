@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bc7evafrelnk"
+
+[deps]
+
+source_file="res://assets/sprites/tile_mask.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=false
+process/fix_alpha_border=true

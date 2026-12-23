@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://vxsr333oxbn6"
+
+[deps]
+
+source_file="res://assets/sprites/panzer_iv_turret.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

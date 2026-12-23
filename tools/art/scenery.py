@@ -188,3 +188,57 @@ def house():
     k.leaves([(0.28, y1 + 0.02, 0.2 + 0.09 * i, 0.09) for i in range(6)], 700, 0.022, leaf_mats("hedge"), 4)
     k.tube((2.72, y1 + 0.1, 0), (2.72, y1 + 0.1, 0.22), 0.075, 0.075, timber, 16, bevel=0.005)
     return k
+
+
+def bridge(length=6, width=2):
+    """Houten brug langs de x-as, vlak genoeg om eroverheen te lopen."""
+    k, rng = Kit("bridge"), random.Random(8)
+    deck = material("deck", (146, 118, 82), (104, 82, 56), scale=5, contrast=0.8, bump=0.5, dirt=0.7)
+    beam = material("beam", (104, 80, 54), (78, 58, 40), scale=6, bump=0.5, dirt=0.7)
+    for y in (0.1, width / 2, width - 0.1):
+        k.box(0, length, y - 0.06, y + 0.06, -0.16, -0.04, beam)
+    n = int(length / 0.125)
+    for i in range(n):
+        x = i * length / n
+        k.box(x + 0.006, x + length / n - 0.006, 0.02 + rng.uniform(-0.03, 0.03), width - 0.02 + rng.uniform(-0.03, 0.03),
+              -0.045, rng.uniform(-0.006, 0.006), deck, bevel=0.006)
+    for y in (0.05, width - 0.05):
+        k.box(0.05, length - 0.05, y - 0.045, y + 0.045, 0.0, 0.07, beam)
+    for x in (1.2, length / 2, length - 1.2):
+        for y in (0.03, width - 0.03):
+            k.tube((x, y, -0.5), (x, y, 0.02), 0.07, 0.07, beam, 12)
+    return k
+
+
+def tuft(seed=1, dry=False, flowers=None):
+    k, rng = Kit("tuft"), random.Random(seed)
+    colors = [(132, 122, 62), (112, 108, 54)] if dry else [(96, 112, 46), (78, 96, 38)]
+    mats = [material(f"grass{int(dry)}{i}", c, dirt=0, bump=0) for i, c in enumerate(colors)]
+    for _ in range(46):
+        t, r = rng.uniform(0, 6.3), abs(rng.gauss(0, 0.07))
+        x, y, h = r * math.cos(t), r * math.sin(t), rng.uniform(0.06, 0.15)
+        a, lean = rng.uniform(0, 6.3), rng.uniform(0.01, 0.06)
+        dx, dy = 0.007 * math.cos(a), 0.007 * math.sin(a)
+        k.poly([(x - dx, y - dy, 0), (x + dx, y + dy, 0), (x + lean * math.cos(t), y + lean * math.sin(t), h)], [(0, 1, 2)], mats[rng.randrange(2)])
+    if flowers:
+        mat = material(f"flower{flowers}", flowers, dirt=0, bump=0)
+        for _ in range(9):
+            t, r = rng.uniform(0, 6.3), rng.uniform(0, 0.13)
+            k.ball((r * math.cos(t), r * math.sin(t), rng.uniform(0.07, 0.14)), 0.013, mat, 0.6, 1)
+    return k
+
+
+def pebbles(seed=1):
+    k, rng = Kit("pebbles"), random.Random(seed)
+    stone = material("rock", (138, 124, 100), (92, 82, 68), scale=2.6, contrast=0.8, bump=1.0, bump_scale=12,
+                     dirt=0.75, dirt_color=(58, 52, 36), wear=0.3, roughness=0.95)
+    for i in range(6):
+        k.ball((rng.gauss(0, 0.1), rng.gauss(0, 0.1), 0.01), rng.uniform(0.015, 0.05), stone, rng.uniform(0.5, 0.9), 1)
+    return k
+
+
+def shrub(seed=1):
+    k, rng, mats = Kit("shrub"), random.Random(seed), leaf_mats("tree")
+    blobs = [(rng.gauss(0, 0.06), rng.gauss(0, 0.06), rng.uniform(0.05, 0.12), rng.uniform(0.06, 0.1)) for _ in range(4)]
+    k.leaves(blobs, 420, 0.024, mats, seed)
+    return k

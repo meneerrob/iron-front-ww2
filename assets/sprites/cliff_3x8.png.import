@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://nkjxhvg0cbxo"
+
+[deps]
+
+source_file="res://assets/sprites/cliff_3x8.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

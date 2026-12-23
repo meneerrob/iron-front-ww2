@@ -2,6 +2,9 @@ class_name ObjectLayer
 extends Node2D
 ## Bevat alles wat op diepte sorteert: obstakels, gebouwen, voorraden en units.
 
+## Laag onder alle objecten, voor schaduwen en platte elementen.
+@export var ground: Node2D
+
 var _unit_views: Dictionary[Unit, UnitView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _supply_views: Array[SupplyPointView] = []
@@ -12,12 +15,23 @@ func _init() -> void:
 
 
 func add_obstacle(obstacle: Obstacle) -> void:
-	var view: ObstacleView = ObstacleView.new()
-	view.setup(obstacle)
-	add_child(view)
+	var type: ObstacleType = obstacle.type
+	if type.shadow_texture != null:
+		_add_shadow(type.shadow_texture, type.shadow_anchor, obstacle.cell)
+	var view: Node2D = Node2D.new()
+	view.position = StripSprites.get_corner(obstacle.cell)
+	if type.is_flat:
+		var sprite: Sprite2D = Art.create_sheet_sprite(type.texture, 1, type.anchor)
+		sprite.hframes = 1
+		view.add_child(sprite)
+		ground.add_child(view)
+	else:
+		StripSprites.add_to(view, type.texture, type.anchor, type.footprint)
+		add_child(view)
 
 
 func add_supply_point(point: SupplyPoint) -> void:
+	_add_shadow(SupplyPointView.SHADOW, SupplyPointView.SHADOW_ANCHOR, point.cell)
 	var view: SupplyPointView = SupplyPointView.new()
 	view.setup(point)
 	add_child(view)
@@ -27,6 +41,7 @@ func add_supply_point(point: SupplyPoint) -> void:
 func add_building(building: Building, is_animated: bool) -> void:
 	var view: BuildingView = BuildingView.new()
 	view.setup(building)
+	view.shadow = _add_shadow(building.type.shadow_texture, building.type.shadow_anchor, building.cell)
 	add_child(view)
 	_building_views[building] = view
 	if is_animated:
@@ -34,6 +49,7 @@ func add_building(building: Building, is_animated: bool) -> void:
 
 
 func remove_building(building: Building) -> void:
+	_building_views[building].shadow.queue_free()
 	_building_views[building].queue_free()
 	_building_views.erase(building)
 
@@ -66,3 +82,9 @@ func update(weight: float) -> void:
 func show_selection(selected: Array[Unit]) -> void:
 	for unit: Unit in _unit_views:
 		_unit_views[unit].is_selected = selected.has(unit)
+
+
+func _add_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:
+	var shadow: Sprite2D = StripSprites.create_shadow(texture, anchor, cell)
+	ground.add_child(shadow)
+	return shadow

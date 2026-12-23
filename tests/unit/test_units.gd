@@ -24,12 +24,33 @@ func test_unit_view_shows_position_and_direction() -> void:
 	view.setup(unit)
 	check_equal(view.position, IsoMath.cell_to_screen(Vector2(3, 5)), "positie")
 	var sprite: Sprite2D = view.get_child(0) as Sprite2D
-	check_equal(sprite.frame, 2, "frame")
+	check_equal(sprite.frame, 8, "frame")
 	unit.position = Vector2(4, 5)
 	unit.facing = Vector2(1, 0)
 	view.refresh()
 	check_equal(view.position, IsoMath.cell_to_screen(Vector2(4, 5)), "nieuwe positie")
 	check_equal(sprite.frame, 0, "nieuw frame")
+	view.free()
+
+
+func test_soldier_aims_at_a_target_in_range() -> void:
+	var soldier: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(3, 5), Vector2(0, 1))
+	var enemy: Unit = Unit.new(
+		TestScenario.GERMAN, Vector2(3, 7), Vector2(0, -1), Entity.Team.ENEMY
+	)
+	var view: UnitView = UnitView.new()
+	view.setup(soldier)
+	var sprite: Sprite2D = view.get_child(0) as Sprite2D
+	check_equal(sprite.frame, 2, "staat stil")
+	soldier.combat.target = enemy
+	view.refresh()
+	check_equal(sprite.frame, 7 * 8 + 2, "richt")
+	enemy.position = Vector2(3, 40)
+	view.refresh()
+	check_equal(sprite.frame, 2, "doel te ver weg")
+	var released: Array[Sprite2D] = view.release_sprites()
+	check_equal(released[0].frame, 8 * 8 + 2, "gevallen")
+	released[0].free()
 	view.free()
 
 
@@ -50,7 +71,7 @@ func test_obstacle_needs_free_space() -> void:
 	check(map.add_obstacle(Obstacle.new(TestScenario.HOUSE, Vector2i(0, 0))), "eerste huis")
 	check(not map.add_obstacle(Obstacle.new(TestScenario.HOUSE, Vector2i(2, 1))), "overlap")
 	check(not map.add_obstacle(Obstacle.new(TestScenario.HOUSE, Vector2i(8, 0))), "buiten de kaart")
-	check(not map.add_obstacle(Obstacle.new(TestScenario.TREE, Vector2i(8, 8))), "op water")
+	check(not map.add_obstacle(Obstacle.new(TestScenario.TREES[0], Vector2i(8, 8))), "op water")
 	check(map.is_walkable(Vector2i(3, 1)), "mislukte plaatsing blokkeert niets")
 
 

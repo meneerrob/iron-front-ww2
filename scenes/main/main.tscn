@@ -18,6 +18,16 @@
 [ext_resource type="Script" uid="uid://g33y8jlvk1kv" path="res://src/input/building_placer.gd" id="16_placer"]
 [ext_resource type="Script" uid="uid://odcwykc6bkob" path="res://src/ui/build_panel.gd" id="17_panel"]
 [ext_resource type="Resource" uid="uid://cpoaa22xrcfx" path="res://data/factions/usa.tres" id="18_faction"]
+[ext_resource type="Shader" uid="uid://ikj6aapa5i18" path="res://src/terrain/terrain.gdshader" id="19_shader"]
+[ext_resource type="Texture2D" uid="uid://4wpw84iyaaxf" path="res://assets/sprites/noise_soft.png" id="20_soft"]
+[ext_resource type="Texture2D" uid="uid://76rcsy3dq2wn" path="res://assets/sprites/noise_fine.png" id="21_fine"]
+[ext_resource type="Script" uid="uid://akqj61edmssh" path="res://src/terrain/ground_details.gd" id="22_details"]
+[ext_resource type="Script" uid="uid://hdngwvt3rnkc" path="res://src/terrain/track_marks.gd" id="23_tracks"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
+shader = ExtResource("19_shader")
+shader_parameter/noise_soft = ExtResource("20_soft")
+shader_parameter/noise_fine = ExtResource("21_fine")
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -25,11 +35,20 @@ terrain_catalog = ExtResource("7_catalog")
 faction = ExtResource("18_faction")
 
 [node name="World" type="Node2D" parent="."]
+texture_filter = 4
 
 [node name="TerrainLayer" type="TileMapLayer" parent="World"]
-texture_filter = 4
+material = SubResource("ShaderMaterial_terrain")
 tile_set = ExtResource("8_tileset")
 script = ExtResource("3_terrain")
+
+[node name="TrackMarks" type="MultiMeshInstance2D" parent="World"]
+script = ExtResource("23_tracks")
+
+[node name="GroundDetails" type="Node2D" parent="World"]
+script = ExtResource("22_details")
+
+[node name="GroundLayer" type="Node2D" parent="World"]
 
 [node name="CellHighlight" type="Node2D" parent="World"]
 script = ExtResource("4_highlight")
@@ -37,9 +56,9 @@ script = ExtResource("4_highlight")
 [node name="OrderMarker" type="Node2D" parent="World"]
 script = ExtResource("13_marker")
 
-[node name="ObjectLayer" type="Node2D" parent="World"]
-texture_filter = 4
+[node name="ObjectLayer" type="Node2D" parent="World" node_paths=PackedStringArray("ground")]
 script = ExtResource("10_objects")
+ground = NodePath("../GroundLayer")
 
 [node name="SelectionInput" type="Node2D" parent="World"]
 script = ExtResource("11_selection")

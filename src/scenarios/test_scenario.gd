@@ -7,7 +7,13 @@ extends Scenario
 const HOUSE: ObstacleType = preload("res://data/obstacles/house.tres")
 const HEDGE_X: ObstacleType = preload("res://data/obstacles/hedge_x.tres")
 const HEDGE_Y: ObstacleType = preload("res://data/obstacles/hedge_y.tres")
-const TREE: ObstacleType = preload("res://data/obstacles/tree.tres")
+const TREES: Array[ObstacleType] = [
+	preload("res://data/obstacles/tree_0.tres"),
+	preload("res://data/obstacles/tree_1.tres"),
+	preload("res://data/obstacles/tree_2.tres"),
+	preload("res://data/obstacles/tree_3.tres"),
+	preload("res://data/obstacles/tree_4.tres"),
+]
 const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const SHERMAN: UnitType = preload("res://data/units/m4_sherman.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
@@ -40,8 +46,8 @@ func create_obstacles() -> Array[Obstacle]:
 		Obstacle.new(HEDGE_X, HEDGE_X_CELL),
 		Obstacle.new(HEDGE_Y, HEDGE_Y_CELL),
 	]
-	for cell: Vector2i in TREE_CELLS:
-		obstacles.append(Obstacle.new(TREE, cell))
+	for i: int in range(TREE_CELLS.size()):
+		obstacles.append(Obstacle.new(TREES[i % TREES.size()], TREE_CELLS[i]))
 	return obstacles
 
 
