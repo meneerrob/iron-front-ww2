@@ -52,6 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif key != null and key.pressed and key.physical_keycode == KEY_ESCAPE:
 		stop()
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:

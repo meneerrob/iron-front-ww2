@@ -28,9 +28,11 @@ func _process(delta: float) -> void:
 	modulate.a = clampf(_time_left, 0.0, 1.0)
 
 
-func alert(message: String) -> void:
+## Geeft false als er net al een waarschuwing was.
+func alert(message: String) -> bool:
 	if _since_last < REPEAT_SECONDS:
-		return
+		return false
 	_since_last = 0.0
 	_time_left = VISIBLE_SECONDS
 	text = message
+	return true

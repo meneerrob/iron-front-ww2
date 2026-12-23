@@ -1,0 +1,16 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://hlvrbrg6e46n"
+
+[deps]
+
+source_file="res://assets/audio/explosion_large_1.wav"
+
+[params]
+
+edit/loop_mode=1
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,14 @@
+[remap]
+
+importer="font_data_dynamic"
+type="FontFile"
+uid="uid://fsbu4vubch4t"
+
+[deps]
+
+source_file="res://assets/fonts/barlow_semi_condensed_semibold.woff2"
+
+[params]
+
+antialiasing=1
+generate_mipmaps=true

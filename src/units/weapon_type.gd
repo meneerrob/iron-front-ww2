@@ -17,6 +17,8 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING }
 @export var is_rocket: bool = false
 
 @export_group("Effect per pantser")
+## Varianten van het schot; er klinkt er steeds één.
+@export var sounds: Array[AudioStream] = []
 @export var against_none: float = 1.0
 @export var against_light: float = 1.0
 @export var against_heavy: float = 1.0

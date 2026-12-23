@@ -1,0 +1,16 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bc4ak780tsw0"
+
+[deps]
+
+source_file="res://assets/audio/march_loop.wav"
+
+[params]
+
+edit/loop_mode=2
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

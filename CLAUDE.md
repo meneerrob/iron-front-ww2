@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.4 – Enemy AI
+- **Huidige release:** 0.5 – Vertical Slice
 
 ## Commando's
 
@@ -64,3 +64,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Sterkte van de computer staat in een `AiProfile`; nu alleen gemiddeld | Later makkelijk uit te breiden |
 | 2026-12-23 | Vrachtwagens kiezen niet vanzelf een voorraad die de vijand bewaakt | Anders rijden ze ongemerkt hun einde tegemoet |
 | 2026-12-23 | Testversies worden gebouwd vanaf een branch `release/<versie>` | De tag ontstaat pas bij publiceren door Rob |
+| 2026-12-23 | Geluid wordt voorlopig met een script gemaakt (`tools/audio/`) | Gratis en eigen werk; Rob vervangt het later |
+| 2026-12-23 | Lettertypen Black Ops One en Barlow Semi Condensed (OFL) | Vrij te gebruiken en mee te leveren |
+| 2026-12-23 | Interface wordt in code opgebouwd met `UiStyle` en `MenuPanel` | Eén plek voor vormgeving |

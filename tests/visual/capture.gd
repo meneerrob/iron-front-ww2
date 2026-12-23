@@ -12,10 +12,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	await _menu()
 	var game: VisualScenario = VisualScenario.new(self)
 	await game.start(TestScenario.new())
 	# Het menu ligt anders over de vijand heen waar het scenario op klikt.
-	(game.main.get_node("UI/BuildPanel") as Control).hide()
+	for panel: String in ["BuildPanel", "Minimap", "SelectionPanel"]:
+		(game.main.get_node("UI/" + panel) as Control).modulate.a = 0.0
+		(game.main.get_node("UI/" + panel) as Control).position.y += 5000.0
 	await _selection(game)
 	await _movement(game)
 	await _combat(game)
@@ -23,9 +26,71 @@ func _run() -> void:
 	await game.start(BaseScenario.new())
 	await _base_building(game)
 	await _victory(game)
+	await game.start(FirstStrikeScenario.new())
+	await _mission(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
+
+
+func _menu() -> void:
+	var menu: Control = (load(GameSession.MENU_SCENE) as PackedScene).instantiate()
+	root.add_child(menu)
+	await create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	var buttons: Array[Node] = menu.find_children("*", "Button", true, false)
+	_expect(buttons.size() == 4, "startmenu heeft vier knoppen: %d" % buttons.size())
+	for button: Node in buttons:
+		var area: Rect2 = (button as Button).get_global_rect()
+		_expect(screen.encloses(area), "knop in beeld: %s" % (button as Button).text)
+	menu.queue_free()
+	await process_frame
+
+
+func _mission(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(briefing.visible and paused, "briefing zet het spel stil")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await game.screenshot("16-briefing")
+	await _press(briefing, "Begin de missie")
+	_expect(not briefing.visible and not paused, "missie is begonnen")
+	await game.screenshot("17-missie")
+
+	var map: Minimap = ui.get_node("Minimap")
+	var camera: Camera2D = game.main.get_node("Camera")
+	await game.click(map.global_position + map.to_minimap(Vector2(57, 12)))
+	var cell: Vector2 = IsoMath.screen_to_cell(camera.position)
+	_expect(cell.distance_to(Vector2(57, 12)) < 3.0, "minimap verplaatst de camera: %s" % cell)
+	await game.wait(0.3)
+	await game.screenshot("18-missie-vijand")
+
+	await game.key(KEY_ESCAPE)
+	var pause: PauseMenu = ui.get_node("PauseMenu")
+	_expect(pause.visible and paused, "Escape pauzeert")
+	_expect(_is_on_screen(pause), "pauzemenu past in beeld: %s" % pause.get_global_rect())
+	await game.screenshot("19-pauze")
+	await game.key(KEY_ESCAPE)
+	_expect(not pause.visible and not paused, "Escape gaat weer verder")
+
+	var selection: Selection = game.main.selection
+	selection.replace(game.main.simulation.get_team_units(Entity.Team.PLAYER))
+	await process_frame
+	var info: SelectionPanel = ui.get_node("SelectionPanel")
+	_expect(info.visible and _is_on_screen(info), "selectie in beeld: %s" % info.get_global_rect())
+	await game.screenshot("20-selectie")
+
+
+func _press(parent: Node, text: String) -> void:
+	for button: Node in parent.find_children("*", "Button", true, false):
+		if (button as Button).text == text:
+			(button as Button).pressed.emit()
+	await process_frame
+
+
+func _is_on_screen(control: Control) -> bool:
+	return Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(control.get_global_rect())
 
 
 func _selection(game: VisualScenario) -> void:

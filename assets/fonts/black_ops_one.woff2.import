@@ -1,0 +1,14 @@
+[remap]
+
+importer="font_data_dynamic"
+type="FontFile"
+uid="uid://br7sal6pllqm"
+
+[deps]
+
+source_file="res://assets/fonts/black_ops_one.woff2"
+
+[params]
+
+antialiasing=1
+generate_mipmaps=true

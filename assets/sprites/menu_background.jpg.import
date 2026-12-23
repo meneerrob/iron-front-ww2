@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://g8n177l5vafh"
+
+[deps]
+
+source_file="res://assets/sprites/menu_background.jpg"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

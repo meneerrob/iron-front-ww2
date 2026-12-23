@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.4 – Enemy AI.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.5 – Vertical Slice.
 
 ## Starten
 
@@ -24,6 +24,10 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
 | Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |
 | Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
+| Minimap | Klik of sleep verplaatst de camera; rechtermuisknop stuurt de selectie |
+| Naar de laatste waarschuwing | Spatiebalk |
+| Pauze | Escape |
+| Technische informatie | F3 |
 | Prestatietest: gevecht met 100 units | P |
 
 ## Testen
@@ -48,3 +52,4 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.2](docs/testplan-0.2.md)
 - [Testplan 0.3](docs/testplan-0.3.md)
 - [Testplan 0.4](docs/testplan-0.4.md)
+- [Testplan 0.5](docs/testplan-0.5.md)

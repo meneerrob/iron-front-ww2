@@ -7,11 +7,6 @@ signal product_cancelled(type: ProductType)
 
 const WIDTH: float = 326.0
 const COLUMNS: int = 3
-const BACKGROUND: Color = Color(0.12, 0.14, 0.1, 0.95)
-const BORDER: Color = Color(0.36, 0.4, 0.29)
-const MONEY_COLOR: Color = Color(0.98, 0.85, 0.42)
-const POWER_COLOR: Color = Color(0.55, 0.92, 0.45)
-const LOW_POWER_COLOR: Color = Color(1.0, 0.45, 0.35)
 const SECTIONS: Dictionary[ProductType.Category, String] = {
 	ProductType.Category.BUILDING: "Gebouwen",
 	ProductType.Category.INFANTRY: "Infanterie",
@@ -28,8 +23,9 @@ func setup(faction: Faction) -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
-	_credits = _add_label(column, 34, MONEY_COLOR)
-	_power = _add_label(column, 18, POWER_COLOR)
+	_credits = UiStyle.create_title("", 36)
+	column.add_child(_credits)
+	_power = _add_label(column, 19, UiStyle.TEXT)
 	for category: ProductType.Category in SECTIONS:
 		_add_section(column, SECTIONS[category], faction.get_products(category))
 
@@ -40,13 +36,13 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	_power.text = "Stroom %d / %d" % [state.power_used, state.power_produced]
 	if state.has_low_power():
 		_power.text += "  TEKORT: halve snelheid"
-	_power.modulate = LOW_POWER_COLOR if state.has_low_power() else Color.WHITE
+	_power.modulate = UiStyle.BAD if state.has_low_power() else UiStyle.GOOD
 	for button: ProductButton in _buttons:
 		button.refresh(simulation, team)
 
 
 func _add_section(column: VBoxContainer, title: String, products: Array[ProductType]) -> void:
-	_add_label(column, 18, Color(0.75, 0.78, 0.66)).text = title
+	_add_label(column, 19, UiStyle.TEXT_DIM).text = title
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 6)
@@ -62,20 +58,13 @@ func _add_section(column: VBoxContainer, title: String, products: Array[ProductT
 
 
 func _add_label(parent: Node, font_size: int, color: Color) -> Label:
-	var label: Label = Label.new()
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
+	var label: Label = UiStyle.create_label("", font_size, color)
 	parent.add_child(label)
 	return label
 
 
 func _apply_style() -> void:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = BACKGROUND
-	style.border_color = BORDER
-	style.border_width_left = 3
-	style.set_content_margin_all(14.0)
-	add_theme_stylebox_override("panel", style)
+	add_theme_stylebox_override("panel", UiStyle.create_panel())
 	set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	offset_left = -WIDTH
 	mouse_filter = Control.MOUSE_FILTER_STOP

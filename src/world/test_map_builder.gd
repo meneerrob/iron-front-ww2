@@ -40,18 +40,10 @@ static func river_start(y: int) -> int:
 
 
 static func _add_dirt(map: MapData) -> void:
-	_add_disc(map, Vector2i(12, 44), 7)
-	_add_disc(map, Vector2i(52, 14), 7)
-	_add_disc(map, Vector2i(24, 18), 4)
-	_add_disc(map, Vector2i(54, 50), 4)
-
-
-static func _add_disc(map: MapData, center: Vector2i, radius: int) -> void:
-	for y: int in range(center.y - radius, center.y + radius + 1):
-		for x: int in range(center.x - radius, center.x + radius + 1):
-			var cell: Vector2i = Vector2i(x, y)
-			if (cell - center).length_squared() <= radius * radius:
-				map.set_terrain(cell, TerrainCatalog.Id.DIRT)
+	MapPainter.fill_disc(map, Vector2i(12, 44), 7, TerrainCatalog.Id.DIRT)
+	MapPainter.fill_disc(map, Vector2i(52, 14), 7, TerrainCatalog.Id.DIRT)
+	MapPainter.fill_disc(map, Vector2i(24, 18), 4, TerrainCatalog.Id.DIRT)
+	MapPainter.fill_disc(map, Vector2i(54, 50), 4, TerrainCatalog.Id.DIRT)
 
 
 static func _add_river(map: MapData) -> void:
