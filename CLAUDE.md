@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.1 – Core Prototype
+- **Huidige release:** 0.2 – Combat
 
 ## Commando's
 
@@ -49,3 +49,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Simulatie op een vaste tik van 20 per seconde | Voorspelbaar, los van de framerate en goed testbaar |
 | 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
 | 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |
+| 2026-12-23 | Schade hangt af van wapen en pantserklasse (geen, licht, zwaar) | Eenvoudig te balanceren, duidelijke rolverdeling |
+| 2026-12-23 | Schoten worden niet door terrein geblokkeerd | Snel en toegankelijk; past bij een vlakke kaart |
+| 2026-12-23 | Voertuigen hebben een losse koepel met 16 richtingen en vuren rijdend; infanterie vuurt stilstaand | Herkenbaar verschil tussen tanks en infanterie |
+| 2026-12-23 | Simulatie meldt gebeurtenissen via signalen; effecten luisteren mee | Gevechtslogica blijft zonder weergave te testen |

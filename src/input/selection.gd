@@ -40,6 +40,15 @@ func toggle(unit: Unit) -> void:
 	changed.emit()
 
 
+## Haalt een unit overal weg, ook uit de groepen.
+func remove(unit: Unit) -> void:
+	for group: Array in _groups.values():
+		group.erase(unit)
+	if _units.has(unit):
+		_units.erase(unit)
+		changed.emit()
+
+
 ## Een lege selectie overschrijft een bestaande groep niet.
 func store_group(number: int) -> void:
 	if not _units.is_empty():

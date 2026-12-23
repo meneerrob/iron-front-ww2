@@ -1,14 +1,15 @@
 class_name StressTest
 extends Node
-## Vult de kaart aan tot 100 units, laat ze heen en weer lopen en meet de FPS.
+## Laat twee legers van 50 units vechten en meet de FPS. Verliezen worden
+## aangevuld, zodat er steeds ongeveer 100 units zijn.
 ## Starten en stoppen met de toets P.
 
-const UNIT_COUNT: int = 100
+const UNITS_PER_TEAM: int = 50
 const WEST: Vector2i = Vector2i(10, 47)
 const EAST: Vector2i = Vector2i(53, 20)
 const WARM_UP_SECONDS: float = 3.0
 const MEASURE_SECONDS: float = 20.0
-const RETURN_SECONDS: float = 30.0
+const ORDER_SECONDS: float = 1.0
 
 var is_running: bool = false
 
@@ -17,7 +18,6 @@ var _add_unit: Callable
 var _label: Label
 var _elapsed: float = 0.0
 var _since_order: float = 0.0
-var _is_reversed: bool = false
 var _statistics: FrameStatistics
 var _result: String = ""
 
@@ -43,8 +43,9 @@ func _process(delta: float) -> void:
 		return
 	_elapsed += delta
 	_since_order += delta
-	if _simulation.is_everyone_idle() or _since_order > RETURN_SECONDS:
-		_send_units()
+	if _since_order > ORDER_SECONDS:
+		_since_order = 0.0
+		_keep_fighting()
 	_measure(delta)
 	_update_label()
 
@@ -54,9 +55,7 @@ func _start() -> void:
 	_elapsed = 0.0
 	_result = ""
 	_statistics = FrameStatistics.new()
-	_spawn(WEST, floori((UNIT_COUNT - _simulation.units.size()) * 0.5))
-	_spawn(EAST, UNIT_COUNT - _simulation.units.size())
-	_send_units()
+	_keep_fighting()
 	_label.show()
 
 
@@ -65,26 +64,34 @@ func _stop() -> void:
 	_label.hide()
 
 
-func _spawn(center: Vector2i, count: int) -> void:
-	if count <= 0:
-		return
-	var types: Array[UnitType] = [
-		TestScenario.RIFLEMAN, TestScenario.RIFLEMAN, TestScenario.SHERMAN,
+func _keep_fighting() -> void:
+	var ours: Array[UnitType] = [
+		TestScenario.RIFLEMAN, TestScenario.BAZOOKA, TestScenario.SHERMAN, TestScenario.STUART,
 	]
-	var cells: Array[Vector2i] = _simulation.find_free_cells(center, count)
+	var theirs: Array[UnitType] = [
+		TestScenario.GERMAN, TestScenario.GERMAN, TestScenario.PANZER,
+	]
+	_reinforce(Unit.Team.PLAYER, WEST, ours)
+	_reinforce(Unit.Team.ENEMY, EAST, theirs)
+	_attack(Unit.Team.PLAYER, Unit.Team.ENEMY)
+	_attack(Unit.Team.ENEMY, Unit.Team.PLAYER)
+
+
+func _reinforce(team: Unit.Team, home: Vector2i, types: Array[UnitType]) -> void:
+	var missing: int = UNITS_PER_TEAM - _simulation.get_team_units(team).size()
+	if missing <= 0:
+		return
+	var cells: Array[Vector2i] = _simulation.find_free_cells(home, missing)
 	for i: int in range(cells.size()):
-		_add_unit.call(Unit.new(types[i % types.size()], cells[i], Vector2.DOWN))
+		_add_unit.call(Unit.new(types[i % types.size()], cells[i], Vector2.DOWN, team))
 
 
-## Twee groepen wisselen van kant, dus ze komen elkaar op de brug tegen.
-func _send_units() -> void:
-	_since_order = 0.0
-	_is_reversed = not _is_reversed
-	var half: int = floori(_simulation.units.size() * 0.5)
-	var first: Array[Unit] = _simulation.units.slice(0, half)
-	var second: Array[Unit] = _simulation.units.slice(half)
-	_simulation.execute(MoveCommand.new(first, EAST if _is_reversed else WEST))
-	_simulation.execute(MoveCommand.new(second, WEST if _is_reversed else EAST))
+## Wie niets te doen heeft, valt een willekeurige vijand aan.
+func _attack(team: Unit.Team, enemy_team: Unit.Team) -> void:
+	var enemies: Array[Unit] = _simulation.get_team_units(enemy_team)
+	for unit: Unit in _simulation.get_team_units(team):
+		if unit.combat.target == null:
+			_simulation.execute(AttackCommand.new([unit], enemies.pick_random()))
 
 
 func _measure(delta: float) -> void:

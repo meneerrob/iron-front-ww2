@@ -1,13 +1,23 @@
 [gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://nd33sjnuer4h"]
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
-[ext_resource type="Texture2D" uid="uid://nfpbg3702ycg" path="res://assets/placeholder/m4_sherman.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://l0k2hoeinqt6" path="res://assets/placeholder/m4_sherman_hull.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
+[ext_resource type="Texture2D" uid="uid://ffurtdgtxkd8" path="res://assets/placeholder/m4_sherman_turret.png" id="4_turret"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "M4 Sherman"
 speed = 3.0
+max_health = 320.0
+armor = 2
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 150.0
 texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
 anchor = Vector2(72, 68)
 body_rect = Rect2(-48, -44, 96, 68)
 ring_radius = 54.0
+muzzle_height = 28.0
+muzzle_length = 48.0

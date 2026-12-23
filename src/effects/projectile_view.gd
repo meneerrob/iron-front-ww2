@@ -1,0 +1,50 @@
+class_name ProjectileView
+extends Node2D
+## Tekent een granaat of raket onderweg.
+
+signal smoke_left(at: Vector2)
+
+const SHELL_COLOR: Color = Color(1.0, 0.87, 0.5)
+const SMOKE_INTERVAL: float = 0.03
+
+var projectile: Projectile
+
+var _height: float = 0.0
+var _offset: Vector2 = Vector2.ZERO
+var _since_smoke: float = 0.0
+var _total_distance: float = 1.0
+
+
+func setup(for_projectile: Projectile) -> void:
+	z_index = 1
+	projectile = for_projectile
+	_height = projectile.shooter.type.muzzle_height
+	_total_distance = maxf(projectile.position.distance_to(projectile.goal), 0.1)
+	refresh(1.0)
+
+
+func refresh(weight: float) -> void:
+	var cell_position: Vector2 = projectile.previous_position.lerp(projectile.position, weight)
+	# Van loophoogte naar romphoogte van het doel.
+	var left: float = clampf(cell_position.distance_to(projectile.goal) / _total_distance, 0.0, 1.0)
+	var height: float = lerpf(12.0, _height, left)
+	var next: Vector2 = IsoMath.cell_to_screen(cell_position) + Vector2(0.0, -height)
+	if next != position:
+		_offset = (next - position).normalized()
+	position = next
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not projectile.weapon.is_rocket:
+		return
+	_since_smoke += delta
+	if _since_smoke >= SMOKE_INTERVAL:
+		_since_smoke = 0.0
+		smoke_left.emit(position)
+
+
+func _draw() -> void:
+	var length: float = 10.0 if projectile.weapon.is_rocket else 16.0
+	draw_line(-_offset * length, Vector2.ZERO, SHELL_COLOR, 3.5, true)
+	draw_circle(Vector2.ZERO, 2.5, Color.WHITE)
