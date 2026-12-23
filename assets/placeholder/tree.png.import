@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://qvmyulh3hcq4"
+
+[deps]
+
+source_file="res://assets/placeholder/tree.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

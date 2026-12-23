@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://w73py78g7k80"
+
+[deps]
+
+source_file="res://assets/placeholder/rifle_infantry.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

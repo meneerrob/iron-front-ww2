@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://xibsrw3uy2wa"
+
+[deps]
+
+source_file="res://assets/placeholder/hedge_y.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

@@ -30,7 +30,13 @@ De oorsprong is het midden van cel (0, 0). Snelheid is in cellen per seconde, zo
 3. Objecten en units samen, gesorteerd op diepte
 4. Effecten en UI
 
-Een langwerpig object kan met één dieptepunt fout sorteren. Zulke objecten worden in stroken geknipt, elk met een eigen dieptepunt.
+De celmarkering ligt tussen laag 2 en 3, dus onder units en obstakels.
+
+Een langwerpig object kan met één dieptepunt fout sorteren. Obstakels worden daarom in verticale stroken van een halve cel (64 pixels) geknipt, elk met een eigen dieptepunt (`DepthStrips`). Dit klopt voor units tot 120 pixels breed. Bredere units hebben een eigen oplossing nodig.
+
+## Kijkrichtingen
+
+Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met de klok mee. Sprite sheets hebben één rij met een frame per richting. De tijdelijke sprites hebben 8 richtingen en komen uit `tools/make_placeholder_objects.py`.
 
 ## Celgegevens
 
