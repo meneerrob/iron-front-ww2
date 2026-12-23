@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://f7jli1nokp81"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://snc754qji26a" path="res://assets/placeholder/house.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Huis"
+footprint = Vector2i(3, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(136, 104)

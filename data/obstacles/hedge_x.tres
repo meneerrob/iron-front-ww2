@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://3w1od8137unb"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://7lx7xwgs4a3a" path="res://assets/placeholder/hedge_x.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Heg"
+footprint = Vector2i(5, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(72, 56)

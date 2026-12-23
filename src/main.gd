@@ -6,6 +6,7 @@ extends Node2D
 var _map: MapData
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
+@onready var _object_layer: ObjectLayer = $World/ObjectLayer
 @onready var _cell_highlight: CellHighlight = $World/CellHighlight
 @onready var _cell_cursor: CellCursor = $CellCursor
 @onready var _camera: RtsCamera = $Camera
@@ -15,8 +16,19 @@ var _map: MapData
 func _ready() -> void:
 	_map = TestMapBuilder.build(terrain_catalog)
 	_terrain_layer.show_map(_map)
+	_place_test_scenario()
 	_camera.setup(_map.size)
 	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)
+
+
+func _place_test_scenario() -> void:
+	for obstacle: Obstacle in TestScenario.create_obstacles():
+		if _map.add_obstacle(obstacle):
+			_object_layer.add_obstacle(obstacle)
+		else:
+			push_error("Geen plaats voor %s op %s" % [obstacle.type.display_name, obstacle.cell])
+	for unit: Unit in TestScenario.create_units():
+		_object_layer.add_unit(unit)
 
 
 func _on_hovered_cell_changed(cell: Vector2i) -> void:
