@@ -20,3 +20,6 @@ Elke stap heeft automatische tests waar dat zinvol is, plus een korte speeltest 
 | 2026-12-23 | 2. Wereld | Geslaagd (CI, 13 tests) | Geslaagd | Vier hoeken, brug, water en buiten de kaart gecontroleerd; geen fouten of waarschuwingen |
 | 2026-12-23 | 3. Camera | Geslaagd (CI, 19 tests) | Geslaagd | WASD en pijltjes, scrollwiel, schermrand links/boven/onder, kaartgrenzen. Door Rob getest: rechterrand en trackpad goed, zoomen prettig, vegen veel te snel (door Rob op 1.5 gezet, was 30) |
 | 2026-12-23 | 4. Units en diepte | Geslaagd (CI, 28 tests) | Geslaagd | Huis, heggen, boom, infanterie en tanks bekeken op normale en dichtbije zoom; ver uitgezoomd niet apart beoordeeld |
+| 2026-12-23 | 5. Selectie | Geslaagd (CI, incl. nagebootste invoer) | Geslaagd | Klik en sleepkader op de Mac bekeken; Shift, dubbelklik en groepen automatisch getest |
+| 2026-12-23 | 6. Beweging | Geslaagd (CI) | Geslaagd | 20 units door de doorgang, twee groepen tegemoet en 100 units over de brug automatisch getest; groep op de Mac bekeken |
+| 2026-12-23 | 7. Prestaties | Geslaagd (CI, 44 tests) | Geslaagd | MacBook Pro M1 Pro, 100 units: gemiddeld 117 FPS, traagste 1% 85 FPS |

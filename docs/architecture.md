@@ -30,6 +30,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/input/` | Selectie en commando's |
 | `src/camera/` | Camera |
 | `src/ui/` | HUD en debuginformatie |
+| `src/debug/` | Prestatietest |
 | `scenes/` | Godot-scenes |
 | `data/` | Resources met speldata |
 | `assets/` | `placeholder/`, later `final/` |
