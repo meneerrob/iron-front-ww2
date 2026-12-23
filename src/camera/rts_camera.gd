@@ -12,7 +12,7 @@ const ZOOM_SHARPNESS: float = 16.0
 @export var max_zoom: float = 1.5
 @export var start_zoom: float = 0.8
 @export var wheel_zoom_step: float = 1.15
-@export var trackpad_pan_speed: float = 30.0
+@export var trackpad_pan_speed: float = 10.0
 
 var _map_size: Vector2i = Vector2i.ONE
 var _velocity: Vector2 = Vector2.ZERO
