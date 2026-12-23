@@ -17,3 +17,4 @@ Elke stap heeft automatische tests waar dat zinvol is, plus een korte speeltest 
 | Datum | Stap | Automatisch | Speeltest | Opmerkingen |
 |---|---|---|---|---|
 | 2026-12-23 | 1. Fundament | Geslaagd (CI) | Geslaagd | MacBook Pro M1 Pro, Godot 4.8 stable, Metal; geen fouten of waarschuwingen |
+| 2026-12-23 | 2. Wereld | Geslaagd (CI, 13 tests) | Geslaagd | Vier hoeken, brug, water en buiten de kaart gecontroleerd; geen fouten of waarschuwingen |
