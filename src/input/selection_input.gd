@@ -1,0 +1,121 @@
+class_name SelectionInput
+extends Node2D
+## Vertaalt muis en cijfertoetsen naar de selectie en tekent het sleepkader.
+
+## Afstand in beeldpixels voordat een klik een sleepkader wordt.
+const DRAG_THRESHOLD: float = 8.0
+const BOX_COLOR: Color = Color(0.55, 1.0, 0.45)
+
+var _selection: Selection
+var _units: Array[Unit] = []
+var _is_pressed: bool = false
+var _is_dragging: bool = false
+var _press_view: Vector2 = Vector2.ZERO
+var _press_world: Vector2 = Vector2.ZERO
+var _mouse_view: Vector2 = Vector2.ZERO
+
+
+func setup(selection: Selection, units: Array[Unit]) -> void:
+	_selection = selection
+	_units = units
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var button: InputEventMouseButton = event as InputEventMouseButton
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			_mouse_view = button.position
+			if button.pressed:
+				_press(button)
+			else:
+				_release(button.shift_pressed)
+	elif event is InputEventMouseMotion:
+		_mouse_view = (event as InputEventMouseMotion).position
+		if _is_pressed and _mouse_view.distance_to(_press_view) > DRAG_THRESHOLD:
+			_is_dragging = true
+	elif event is InputEventKey:
+		_handle_key(event as InputEventKey)
+
+
+# Ook zonder muisbeweging, want de camera kan tijdens het slepen bewegen.
+func _process(_delta: float) -> void:
+	if _is_dragging:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not _is_dragging:
+		return
+	var rect: Rect2 = _drag_rect()
+	draw_rect(rect, Color(BOX_COLOR, 0.15))
+	draw_rect(rect, BOX_COLOR, false, 2.0 / get_canvas_transform().get_scale().x)
+
+
+func _press(button: InputEventMouseButton) -> void:
+	var world: Vector2 = _to_world(button.position)
+	if button.double_click and _select_same_type(world, button.shift_pressed):
+		return
+	_is_pressed = true
+	_is_dragging = false
+	_press_view = button.position
+	_press_world = world
+
+
+func _release(is_adding: bool) -> void:
+	if not _is_pressed:
+		return
+	_is_pressed = false
+	if _is_dragging:
+		_is_dragging = false
+		queue_redraw()
+		_apply(UnitPicker.pick_in_rect(_units, _drag_rect()), is_adding)
+	else:
+		_click(_to_world(_mouse_view), is_adding)
+
+
+func _click(world: Vector2, is_adding: bool) -> void:
+	var unit: Unit = UnitPicker.pick(_units, world)
+	if unit == null:
+		_apply([], is_adding)
+	elif is_adding:
+		_selection.toggle(unit)
+	else:
+		_selection.replace([unit])
+
+
+func _select_same_type(world: Vector2, is_adding: bool) -> bool:
+	var unit: Unit = UnitPicker.pick(_units, world)
+	if unit == null:
+		return false
+	var to_world: Transform2D = get_canvas_transform().affine_inverse()
+	var visible_area: Rect2 = to_world * get_viewport_rect()
+	_apply(UnitPicker.pick_same_type(_units, unit.type, visible_area), is_adding)
+	return true
+
+
+func _apply(units: Array[Unit], is_adding: bool) -> void:
+	if is_adding:
+		_selection.add(units)
+	else:
+		_selection.replace(units)
+
+
+func _handle_key(key: InputEventKey) -> void:
+	if not key.pressed or key.echo:
+		return
+	var number: int = key.physical_keycode - KEY_0
+	if number < 1 or number > 9:
+		return
+	# Cmd werkt ook, omdat macOS Ctrl+cijfer soms zelf gebruikt.
+	if key.ctrl_pressed or key.meta_pressed:
+		_selection.store_group(number)
+	else:
+		_selection.recall_group(number)
+
+
+func _drag_rect() -> Rect2:
+	return Rect2(_press_world, _to_world(_mouse_view) - _press_world).abs()
+
+
+func _to_world(view_position: Vector2) -> Vector2:
+	return get_canvas_transform().affine_inverse() * view_position

@@ -8,3 +8,5 @@ script = ExtResource("1_type")
 display_name = "M4 Sherman"
 texture = ExtResource("2_texture")
 anchor = Vector2(72, 68)
+body_rect = Rect2(-48, -44, 96, 68)
+ring_radius = 54.0

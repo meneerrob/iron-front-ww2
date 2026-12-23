@@ -10,6 +10,7 @@
 [ext_resource type="TileSet" uid="uid://pshx1laea88y" path="res://data/terrain/terrain_tileset.tres" id="8_tileset"]
 [ext_resource type="Script" uid="uid://yyoge2rme860" path="res://src/camera/rts_camera.gd" id="9_camera"]
 [ext_resource type="Script" uid="uid://h4smq8lbpblq" path="res://src/world/object_layer.gd" id="10_objects"]
+[ext_resource type="Script" uid="uid://61a31by4aj73" path="res://src/input/selection_input.gd" id="11_selection"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -28,6 +29,9 @@ script = ExtResource("4_highlight")
 [node name="ObjectLayer" type="Node2D" parent="World"]
 texture_filter = 4
 script = ExtResource("10_objects")
+
+[node name="SelectionInput" type="Node2D" parent="World"]
+script = ExtResource("11_selection")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("9_camera")
