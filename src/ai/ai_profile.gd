@@ -17,6 +17,9 @@ extends Resource
 ## Zoveel infanterie als er nog geen tanks zijn, en daarna per tank erbij.
 @export var base_infantry: int = 6
 @export var infantry_per_tank: float = 1.5
+## Het leger mag met de speeltijd groeien, zodat de druk geleidelijk toeneemt.
+@export var starting_army: float = 4.0
+@export var army_per_minute: float = 2.5
 @export var max_army: int = 32
 
 @export_group("Aanvallen")
@@ -25,3 +28,7 @@ extends Resource
 @export var first_attack_size: int = 5
 @export var attack_growth: int = 3
 @export var max_attack_size: int = 24
+
+
+func get_army_limit(seconds: float) -> int:
+	return mini(max_army, floori(starting_army + army_per_minute * seconds / 60.0))

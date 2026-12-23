@@ -3,25 +3,35 @@ extends SceneTree
 ## tempo en balans te beoordelen zonder zelf te spelen.
 
 const PROFILE: AiProfile = preload("res://data/ai/medium.tres")
-const MINUTES: int = 14
+const MINUTES: int = 24
 const TICKS_PER_MINUTE: int = 1200
 
 
 func _initialize() -> void:
-	print("Actieve speler tegen de computer")
-	_play(true)
+	print("Speler die even sterk speelt")
+	_play(_create_player_profile())
+	print("Speler die goed doorbouwt en laat aanvalt")
+	var strong: AiProfile = _create_player_profile()
+	strong.army_per_minute = 4.5
+	strong.max_army = 45
+	strong.first_attack_seconds = 420.0
+	strong.first_attack_size = 22
+	strong.attack_growth = 5
+	strong.max_attack_size = 40
+	_play(strong)
 	print("Speler die niets doet")
-	_play(false)
+	_play(null)
 	quit()
 
 
-func _play(has_active_player: bool) -> void:
+## Zonder profiel doet de speler niets.
+func _play(profile: AiProfile) -> void:
 	var test: Object = preload("res://tests/unit/test_ai.gd").new()
 	var simulation: Simulation = test.call("_create_battle")
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, PROFILE)
 	var player: AiPlayer = null
-	if has_active_player:
-		player = AiPlayer.new(simulation, Entity.Team.PLAYER, _create_player_profile())
+	if profile != null:
+		player = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)
 	var state: Dictionary[String, String] = {"result": ""}
 	ai.army.attack_launched.connect(
 		func(size: int) -> void: print("    aanval van de computer met %d units" % size)

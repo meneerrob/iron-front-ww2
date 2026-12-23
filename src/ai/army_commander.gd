@@ -33,7 +33,8 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	_attackers = _attackers.filter(_is_alive)
 	var reserve: Array[Unit] = get_reserve()
-	_train(reserve.size() + _attackers.size(), reserved_credits)
+	var has_room: bool = reserve.size() + _attackers.size() < _profile.get_army_limit(elapsed)
+	_train(has_room, reserved_credits)
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
@@ -74,7 +75,7 @@ func find_threat() -> Unit:
 	return null
 
 
-func _train(army_size: int, reserved_credits: int) -> void:
+func _train(has_room: bool, reserved_credits: int) -> void:
 	var trucks: int = 0
 	var tanks: int = 0
 	var soldiers: int = 0
@@ -88,7 +89,7 @@ func _train(army_size: int, reserved_credits: int) -> void:
 	if trucks < _profile.truck_count:
 		# Zonder inkomsten houdt alles op, dus dit gaat vóór gebouwen.
 		_enqueue(_profile.truck, 0)
-	if army_size >= _profile.max_army:
+	if not has_room:
 		return
 	if trucks > 0:
 		_enqueue(_profile.tank, reserved_credits)
