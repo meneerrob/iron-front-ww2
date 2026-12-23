@@ -1,2 +1,25 @@
 # iron-front-ww2
 iron-front-ww2
+
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.1 – Core Prototype.
+
+## Starten
+
+1. Open Godot 4.8 (standaardversie, niet .NET).
+2. Kies **Import** en selecteer `project.godot` in deze map.
+3. Druk op **F5** om de game te starten.
+
+## Testen
+
+```
+tools/run_tests.sh /pad/naar/Godot
+```
+
+Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
+
+## Documentatie
+
+- [Werkafspraken en besluiten](CLAUDE.md)
+- [Architectuur](docs/architecture.md)
+- [Grid en isometrische wereld](docs/grid-system.md)
+- [Testplan 0.1](docs/testplan-0.1.md)

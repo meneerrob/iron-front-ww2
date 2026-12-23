@@ -1,0 +1,18 @@
+# Testplan Release 0.1
+
+Elke stap heeft automatische tests waar dat zinvol is, plus een korte speeltest in Godot.
+
+| Stap | Speeltest: klaar als |
+|---|---|
+| 1. Fundament | Het project opent zonder fouten en F5 toont de projectnaam en versie |
+| 2. Wereld | De muis wijst overal op de kaart de juiste cel aan |
+| 3. Camera | WASD, schermrand en zoom werken soepel en de camera blijft binnen de kaart |
+| 4. Units en diepte | Units staan correct voor en achter kleine en grote obstakels |
+| 5. Selectie | Klik, sleepkader, Shift, dubbelklik en Ctrl+1–9 werken op elk zoomniveau |
+| 6. Beweging | 20 units komen door een smalle doorgang en niemand blijft vastzitten |
+| 7. Prestaties | 100 bewegende units op 60 FPS |
+
+## Resultaten
+
+| Datum | Stap | Automatisch | Speeltest | Opmerkingen |
+|---|---|---|---|---|

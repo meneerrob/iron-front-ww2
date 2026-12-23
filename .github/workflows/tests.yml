@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_RELEASE: 4.8-stable
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot downloaden en controleren
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          cd "$RUNNER_TEMP/godot"
+          file="Godot_v${GODOT_RELEASE}_linux.x86_64"
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          curl -fsSLO --retry 3 "$base/$file.zip"
+          curl -fsSLO --retry 3 "$base/SHA512-SUMS.txt"
+          grep " $file.zip\$" SHA512-SUMS.txt | sha512sum --check --strict -
+          unzip -q "$file.zip"
+          echo "GODOT=$PWD/$file" >> "$GITHUB_ENV"
+
+      - name: Tests draaien
+        run: tools/run_tests.sh

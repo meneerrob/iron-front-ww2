@@ -1,0 +1,45 @@
+# Grid en isometrische wereld
+
+## Tegels
+
+- Een cel is op het scherm een ruit van 128×64 pixels (2:1).
+- De kaart is vlak. Kliffen en water zijn obstakels.
+- De testkaart is 64×64 cellen.
+
+## Coördinaten
+
+Er zijn twee ruimtes:
+
+- **Celruimte:** hier rekent alle spellogica. Posities mogen gebroken zijn, bijvoorbeeld halverwege twee cellen.
+- **Schermruimte:** alleen voor tekenen en muisinvoer.
+
+Eén module in `src/core/` vertaalt tussen beide:
+
+```
+scherm.x = (cel.x - cel.y) * 64
+scherm.y = (cel.x + cel.y) * 32
+```
+
+De oorsprong is het midden van cel (0, 0). Snelheid is in cellen per seconde, zodat een unit in elke richting even snel over de grond beweegt.
+
+## Lagen
+
+1. TileMapLayer voor de grond
+2. TileMapLayer voor grondetails, zoals wegen
+3. Objecten en units samen, gesorteerd op diepte
+4. Effecten en UI
+
+Een langwerpig object kan met één dieptepunt fout sorteren. Zulke objecten worden in stroken geknipt, elk met een eigen dieptepunt.
+
+## Celgegevens
+
+Terreintype, begaanbaarheid, bewegingskosten en bezetting.
+
+## Pathfinding
+
+- AStarGrid2D in celruimte.
+- Diagonaal bewegen mag alleen als beide aangrenzende cellen vrij zijn.
+- `jumping_enabled` blijft uit, omdat bewegingskosten dan niet meetellen.
+- Padaanvragen lopen via een wachtrij met een limiet per tik.
+- Bij een groepsbevel krijgt elke unit een eigen doelcel.
+- Een unit reserveert zijn volgende cel. Is die bezet, dan wacht hij kort, zoekt een nieuwe route of laat een stilstaande unit opzij gaan.
