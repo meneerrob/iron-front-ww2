@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://nd33sjnuer4h"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://nfpbg3702ycg" path="res://assets/placeholder/m4_sherman.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "M4 Sherman"
+speed = 3.0
+texture = ExtResource("2_texture")
+anchor = Vector2(72, 68)
+body_rect = Rect2(-48, -44, 96, 68)
+ring_radius = 54.0

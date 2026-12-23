@@ -1,0 +1,35 @@
+class_name UnitMovement
+extends RefCounted
+## Bewegingstoestand van één unit. Alleen MovementSystem wijzigt deze.
+
+## Cel die de unit bezet houdt. Tijdens een stap ook next_cell.
+var cell: Vector2i
+var next_cell: Vector2i
+var is_stepping: bool = false
+var step_cost: float = 1.0
+
+var has_target: bool = false
+var target: Vector2i
+## Resterende cellen, zonder de cel waar de unit nu staat.
+var path: Array[Vector2i] = []
+## Units uit hetzelfde bevel mogen onderling van doelcel wisselen.
+var order_id: int = 0
+
+var needs_path: bool = false
+var avoid_units: bool = false
+var wait_ticks: int = 0
+
+
+func _init(start: Vector2i) -> void:
+	cell = start
+	next_cell = start
+	target = start
+
+
+## Cel waar de unit staat zodra een lopende stap klaar is.
+func get_upcoming_cell() -> Vector2i:
+	return next_cell if is_stepping else cell
+
+
+func is_idle() -> bool:
+	return not has_target and not is_stepping

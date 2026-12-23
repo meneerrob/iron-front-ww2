@@ -1,0 +1,51 @@
+# IRON FRONT – WORLD WAR II
+
+Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; geen content uit bestaande games.
+
+- **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
+- **Taal:** GDScript met expliciete types
+- **Platformen:** Windows en macOS
+- **Huidige release:** 0.1 – Core Prototype
+
+## Commando's
+
+```
+tools/run_tests.sh [pad-naar-godot]
+```
+
+Dit importeert het project, draait de tests en start kort de hoofdscene. Vertrouw niet op alleen de exitcode van Godot: die kan 0 zijn terwijl een script niet compileert. Het script controleert daarom ook het log.
+
+GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/visual/`) en bewaart schermafbeeldingen bij de run. Breid dat scenario uit bij nieuwe bediening.
+
+## Werkafspraken
+
+- `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
+- Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
+- Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
+- Geen force pushes of andere destructieve Git-acties zonder toestemming.
+- Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
+- Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
+- Bouw niets voor latere releases. Een werkende game gaat boven extra functies.
+- Commit de `.uid`-bestanden die Godot naast scripts maakt; negeer `.godot/`.
+
+## Code
+
+- Input, simulatie, weergave en data blijven gescheiden. Zie `docs/architecture.md`.
+- Spellogica rekent in cellen, nooit in pixels. Zie `docs/grid-system.md`.
+- Kleine scripts met één verantwoordelijkheid.
+- Code en bestandsnamen in het Engels, documentatie en commentaar in het Nederlands.
+- Nieuwe logica krijgt een test in `tests/unit/test_*.gd`.
+
+## Besluiten
+
+| Datum | Besluit | Reden |
+|---|---|---|
+| 2026-12-23 | Godot 4.8 vastgezet | Nieuw project, dus geen migratielast |
+| 2026-12-23 | Vlakke kaart, kliffen als obstakel | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
+| 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
+| 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
+| 2026-12-23 | Resources voor speldata, JSON voor savegames en instellingen | Typecontrole in de editor |
+| 2026-12-23 | Mobile-renderer | Lichter dan Forward+; we gebruiken alleen 2D. Prestatietest: 117 FPS met 100 units op een M1 Pro |
+| 2026-12-23 | Simulatie op een vaste tik van 20 per seconde | Voorspelbaar, los van de framerate en goed testbaar |
+| 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
+| 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |

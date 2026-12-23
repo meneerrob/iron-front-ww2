@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3 uid="uid://ho14l6efrtxc"]
+
+[ext_resource type="Script" uid="uid://63m7xm6kismk" path="res://src/world/terrain_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Klif"
+walkable = false
+movement_cost = 1.0
+atlas_row = 4
+variant_count = 4

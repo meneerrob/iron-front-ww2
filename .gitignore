@@ -1,0 +1,24 @@
+# Godot: lokale cache, wordt automatisch opnieuw opgebouwd
+.godot/
+/android/
+
+# Exports
+/build/
+/capture.log
+/dist/
+*.pck
+
+# Bevat wachtwoorden en certificaatgegevens voor exports
+export_credentials.cfg
+.env
+*.p12
+*.p8
+
+# Logs
+*.log
+
+# Besturingssysteem en editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

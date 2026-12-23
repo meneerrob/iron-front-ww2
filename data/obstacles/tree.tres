@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://oalbwr8fsd0s"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://qvmyulh3hcq4" path="res://assets/placeholder/tree.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Boom"
+footprint = Vector2i(1, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(72, 104)
