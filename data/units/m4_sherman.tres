@@ -4,10 +4,18 @@
 [ext_resource type="Texture2D" uid="uid://l0k2hoeinqt6" path="res://assets/placeholder/m4_sherman_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://ffurtdgtxkd8" path="res://assets/placeholder/m4_sherman_turret.png" id="4_turret"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="5_product"]
+[ext_resource type="Resource" uid="uid://882db2meqgv6" path="res://data/buildings/power_plant.tres" id="6_power_plant"]
+[ext_resource type="Texture2D" uid="uid://7rpkbuolwv0p" path="res://assets/placeholder/m4_sherman_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "M4 Sherman"
+category = 3
+cost = 800
+build_time = 10.0
+prerequisites = Array[ExtResource("5_product")]([ExtResource("6_power_plant")])
+icon = ExtResource("9_icon")
 speed = 3.0
 max_health = 320.0
 armor = 2

@@ -15,10 +15,14 @@
 [ext_resource type="Script" uid="uid://bxrb7rxtf201" path="res://src/ui/order_marker.gd" id="13_marker"]
 [ext_resource type="Script" uid="uid://nlhomysjwuij" path="res://src/debug/stress_test.gd" id="14_stress"]
 [ext_resource type="Script" uid="uid://1os2i7ljkl45" path="res://src/effects/effects_view.gd" id="15_effects"]
+[ext_resource type="Script" uid="uid://g33y8jlvk1kv" path="res://src/input/building_placer.gd" id="16_placer"]
+[ext_resource type="Script" uid="uid://odcwykc6bkob" path="res://src/ui/build_panel.gd" id="17_panel"]
+[ext_resource type="Resource" uid="uid://cpoaa22xrcfx" path="res://data/factions/usa.tres" id="18_faction"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 terrain_catalog = ExtResource("7_catalog")
+faction = ExtResource("18_faction")
 
 [node name="World" type="Node2D" parent="."]
 
@@ -42,6 +46,9 @@ script = ExtResource("11_selection")
 
 [node name="CommandInput" type="Node2D" parent="World"]
 script = ExtResource("12_command")
+
+[node name="BuildingPlacer" type="Node2D" parent="World"]
+script = ExtResource("16_placer")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("9_camera")
@@ -79,3 +86,6 @@ offset_top = 320.0
 offset_right = 932.0
 offset_bottom = 470.0
 theme_override_font_sizes/font_size = 32
+
+[node name="BuildPanel" type="PanelContainer" parent="UI"]
+script = ExtResource("17_panel")

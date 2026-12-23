@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://4v1jiuvd7ieh"]
+
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
+[ext_resource type="Texture2D" uid="uid://payqs58e23i1" path="res://assets/placeholder/war_factory.png" id="2_x"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
+[ext_resource type="Resource" uid="uid://jse24xeu6mgc" path="res://data/buildings/supply_depot.tres" id="4_x"]
+[ext_resource type="Resource" uid="uid://6l64mk0r2vla" path="res://data/buildings/barracks.tres" id="5_x"]
+
+[resource]
+script = ExtResource("1_x")
+display_name = "War Factory"
+category = 1
+cost = 1000
+build_time = 15.0
+prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x"), ExtResource("5_x")])
+icon = ExtResource("2_x")
+footprint = Vector2i(3, 3)
+max_health = 900.0
+power = -50
+produces = 3
+texture = ExtResource("2_x")
+anchor = Vector2(200, 104)

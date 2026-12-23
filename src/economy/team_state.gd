@@ -1,0 +1,51 @@
+class_name TeamState
+extends RefCounted
+## Geld, stroom en gebouwen van één partij.
+
+const LOW_POWER_SPEED: float = 0.5
+
+var credits: int = 0
+var power_produced: int = 0
+var power_used: int = 0
+var buildings: Array[Building] = []
+
+
+func add_building(building: Building) -> void:
+	buildings.append(building)
+	_update_power()
+
+
+func remove_building(building: Building) -> void:
+	buildings.erase(building)
+	_update_power()
+
+
+func has_low_power() -> bool:
+	return power_used > power_produced
+
+
+## Snelheid van productie en geschut.
+func get_work_speed() -> float:
+	return LOW_POWER_SPEED if has_low_power() else 1.0
+
+
+func owns(type: ProductType) -> bool:
+	return buildings.any(func(building: Building) -> bool: return building.type == type)
+
+
+## Het eerste gebouw dat deze categorie kan produceren, of null.
+func get_producer(category: ProductType.Category) -> Building:
+	for building: Building in buildings:
+		if building.type.produces == category:
+			return building
+	return null
+
+
+func _update_power() -> void:
+	power_produced = 0
+	power_used = 0
+	for building: Building in buildings:
+		power_produced += maxi(building.type.power, 0)
+		power_used += maxi(-building.type.power, 0)
+	for building: Building in buildings:
+		building.combat.reload_speed = get_work_speed()

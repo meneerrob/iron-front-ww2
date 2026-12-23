@@ -4,9 +4,17 @@
 [ext_resource type="Texture2D" uid="uid://rsdalcuqtxee" path="res://assets/placeholder/german_infantry.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://24nyqjv7cajn" path="res://data/weapons/rifle.tres" id="3_weapon"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_texture")
+region = Rect2(138, 2, 44, 56)
+
 [resource]
 script = ExtResource("1_type")
 display_name = "Duitse infanterie"
+category = 2
+cost = 100
+build_time = 3.0
+icon = SubResource("AtlasTexture_icon")
 speed = 2.2
 max_health = 60.0
 armor = 0

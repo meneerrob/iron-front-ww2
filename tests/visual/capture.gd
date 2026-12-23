@@ -13,11 +13,15 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var game: VisualScenario = VisualScenario.new(self)
-	await game.start()
+	await game.start(TestScenario.new())
+	# Het menu ligt anders over de vijand heen waar het scenario op klikt.
+	(game.main.get_node("UI/BuildPanel") as Control).hide()
 	await _selection(game)
 	await _movement(game)
 	await _combat(game)
 	await _stress(game)
+	await game.start(BaseScenario.new())
+	await _base_building(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -84,7 +88,7 @@ func _combat(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
 	await game.double_click(game.view_of(Vector2(31, 40)) + Vector2(0, -12))
 	var enemy: Unit = null
-	for unit: Unit in simulation.get_team_units(Unit.Team.ENEMY):
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
 		if unit.get_cell() == Vector2i(47, 30):
 			enemy = unit
 	await game.click(game.view_of(enemy.position) + Vector2(0, -12), MOUSE_BUTTON_RIGHT)
@@ -111,6 +115,47 @@ func _stress(game: VisualScenario) -> void:
 	for unit: Unit in game.main.simulation.units:
 		moving += 1 if unit.movement.is_stepping else 0
 	_expect(moving > 20, "units zijn onderweg: %d" % moving)
+
+
+func _base_building(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var state: TeamState = simulation.teams[Entity.Team.PLAYER]
+	await game.screenshot("11-basis-start")
+	_check_menu(game)
+	await game.build("power_plant", Vector2(18, 41))
+	_expect(state.buildings.size() == 2, "Power Plant staat")
+	await game.build("supply_depot", Vector2(13, 42))
+	_expect(state.buildings.size() == 3, "Supply Depot staat")
+	await game.build("barracks", Vector2(22, 40))
+	_expect(state.buildings.size() == 4, "Barracks staan")
+	await game.screenshot("12-basis")
+	var soldiers: int = simulation.get_team_units(Entity.Team.PLAYER).size()
+	await game.click(game.button_of("rifle_infantry"))
+	await game.click(game.button_of("rifle_infantry"))
+	var credits: int = state.credits
+	var trained: int = 0
+	for i: int in range(120):
+		await game.wait(0.5)
+		trained = simulation.get_team_units(Entity.Team.PLAYER).size() - soldiers
+		if state.credits > credits and trained == 2:
+			break
+	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
+	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
+	await game.screenshot("13-economie")
+
+
+func _check_menu(game: VisualScenario) -> void:
+	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
+	var panel: Control = game.main.get_node("UI/BuildPanel")
+	var area: Rect2 = panel.get_global_rect()
+	_expect(screen.encloses(area), "menu past in beeld: %s" % area)
+	for node: Node in panel.find_children("*", "ProductButton", true, false):
+		var button: ProductButton = node as ProductButton
+		if not area.encloses(button.get_global_rect()):
+			_expect(false, "knop valt buiten het menu: %s" % button.type.display_name)
+		for line: String in button.get_name_lines():
+			if button.get_text_width(line) > button.size.x - 4:
+				_expect(false, "tekst past niet op de knop: %s" % line)
 
 
 func _expect(condition: bool, message: String) -> void:

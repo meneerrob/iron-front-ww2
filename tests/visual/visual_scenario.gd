@@ -11,9 +11,13 @@ func _init(scene_tree: SceneTree) -> void:
 	tree = scene_tree
 
 
-func start() -> void:
+func start(scenario: Scenario) -> void:
+	if main != null:
+		main.queue_free()
+		await tree.process_frame
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
 	main = (load(path) as PackedScene).instantiate()
+	main.scenario = scenario
 	tree.root.add_child(main)
 	await wait(0.5)
 
@@ -63,6 +67,27 @@ func key(code: Key, ctrl: bool = false) -> void:
 		event.ctrl_pressed = ctrl
 		tree.root.push_input(event, true)
 	await tree.process_frame
+
+
+## Bouwt via het menu en plaatst met het midden op deze cel.
+func build(file_name: String, center: Vector2) -> void:
+	await click(button_of(file_name))
+	for i: int in range(80):
+		await wait(0.5)
+		if main.simulation.production.get_ready_building(Entity.Team.PLAYER) != null:
+			break
+	await click(button_of(file_name))
+	await click(view_of(center))
+	await wait(0.3)
+
+
+## Midden van de knop van een product in het bouwmenu.
+func button_of(file_name: String) -> Vector2:
+	for button: Node in main.find_children("*", "ProductButton", true, false):
+		var product: ProductType = (button as ProductButton).type
+		if product.resource_path.get_file().get_basename() == file_name:
+			return (button as ProductButton).get_global_rect().get_center()
+	return Vector2.ZERO
 
 
 func screenshot(file_name: String) -> void:

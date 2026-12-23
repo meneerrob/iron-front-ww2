@@ -40,7 +40,7 @@ func test_obstacle_blocks_its_footprint() -> void:
 	check(not map.is_walkable(Vector2i(2, 3)), "eerste cel")
 	check(not map.is_walkable(Vector2i(4, 4)), "laatste cel")
 	check(map.is_walkable(Vector2i(5, 4)), "naast het huis")
-	check_equal(map.get_obstacle(Vector2i(3, 3)), house, "obstakel op de cel")
+	check_equal(map.get_occupant(Vector2i(3, 3)), house as RefCounted, "obstakel op de cel")
 	check_equal(CellInfoLabel.describe(map, Vector2i(3, 3)), "Cel 3, 3\nHuis, geblokkeerd", "tekst")
 
 
@@ -56,11 +56,11 @@ func test_obstacle_needs_free_space() -> void:
 
 func test_scenario_is_valid() -> void:
 	var map: MapData = TestMapBuilder.build(load(CATALOG_PATH))
-	for obstacle: Obstacle in TestScenario.create_obstacles():
+	for obstacle: Obstacle in TestScenario.new().create_obstacles():
 		var label: String = "%s op %s past niet" % [obstacle.type.display_name, obstacle.cell]
 		check(map.add_obstacle(obstacle), label)
 	var taken: Dictionary[Vector2i, bool] = {}
-	for unit: Unit in TestScenario.create_units():
+	for unit: Unit in TestScenario.new().create_units():
 		var cell: Vector2i = unit.get_cell()
 		check(map.is_walkable(cell), "%s staat vast op %s" % [unit.type.display_name, cell])
 		check(not taken.has(cell), "twee units op %s" % cell)

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.2 – Combat
+- **Huidige release:** 0.3 – Base Building
 
 ## Commando's
 
@@ -53,3 +53,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Schoten worden niet door terrein geblokkeerd | Snel en toegankelijk; past bij een vlakke kaart |
 | 2026-12-23 | Voertuigen hebben een losse koepel met 16 richtingen en vuren rijdend; infanterie vuurt stilstaand | Herkenbaar verschil tussen tanks en infanterie |
 | 2026-12-23 | Simulatie meldt gebeurtenissen via signalen; effecten luisteren mee | Gevechtslogica blijft zonder weergave te testen |
+| 2026-12-23 | Geld komt van Supply Trucks die vaste voorraadpunten leeghalen | Geeft de speler iets om te veroveren en te beschermen |
+| 2026-12-23 | Productie wordt vooraf betaald, annuleren geeft alles terug | Duidelijker dan geleidelijk betalen |
+| 2026-12-23 | Units en gebouwen delen de basisklasse `Entity` | Eén gevechtssysteem voor beide |
+| 2026-12-23 | Een `Scenario` bepaalt de beginsituatie | Zelfde spelcode voor missies en tests |

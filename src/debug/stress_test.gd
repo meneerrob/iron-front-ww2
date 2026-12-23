@@ -14,7 +14,6 @@ const ORDER_SECONDS: float = 1.0
 var is_running: bool = false
 
 var _simulation: Simulation
-var _add_unit: Callable
 var _label: Label
 var _elapsed: float = 0.0
 var _since_order: float = 0.0
@@ -22,9 +21,8 @@ var _statistics: FrameStatistics
 var _result: String = ""
 
 
-func setup(simulation: Simulation, add_unit: Callable, label: Label) -> void:
+func setup(simulation: Simulation, label: Label) -> void:
 	_simulation = simulation
-	_add_unit = add_unit
 	_label = label
 	_label.hide()
 
@@ -71,23 +69,23 @@ func _keep_fighting() -> void:
 	var theirs: Array[UnitType] = [
 		TestScenario.GERMAN, TestScenario.GERMAN, TestScenario.PANZER,
 	]
-	_reinforce(Unit.Team.PLAYER, WEST, ours)
-	_reinforce(Unit.Team.ENEMY, EAST, theirs)
-	_attack(Unit.Team.PLAYER, Unit.Team.ENEMY)
-	_attack(Unit.Team.ENEMY, Unit.Team.PLAYER)
+	_reinforce(Entity.Team.PLAYER, WEST, ours)
+	_reinforce(Entity.Team.ENEMY, EAST, theirs)
+	_attack(Entity.Team.PLAYER, Entity.Team.ENEMY)
+	_attack(Entity.Team.ENEMY, Entity.Team.PLAYER)
 
 
-func _reinforce(team: Unit.Team, home: Vector2i, types: Array[UnitType]) -> void:
+func _reinforce(team: Entity.Team, home: Vector2i, types: Array[UnitType]) -> void:
 	var missing: int = UNITS_PER_TEAM - _simulation.get_team_units(team).size()
 	if missing <= 0:
 		return
 	var cells: Array[Vector2i] = _simulation.find_free_cells(home, missing)
 	for i: int in range(cells.size()):
-		_add_unit.call(Unit.new(types[i % types.size()], cells[i], Vector2.DOWN, team))
+		_simulation.add_unit(Unit.new(types[i % types.size()], cells[i], Vector2.DOWN, team))
 
 
 ## Wie niets te doen heeft, valt een willekeurige vijand aan.
-func _attack(team: Unit.Team, enemy_team: Unit.Team) -> void:
+func _attack(team: Entity.Team, enemy_team: Entity.Team) -> void:
 	var enemies: Array[Unit] = _simulation.get_team_units(enemy_team)
 	for unit: Unit in _simulation.get_team_units(team):
 		if unit.combat.target == null:

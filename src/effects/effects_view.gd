@@ -33,10 +33,22 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 		_add_explosion(IsoMath.cell_to_screen(unit.position), 1.25)
 
 
-func _on_shot_fired(shooter: Unit, target: Unit) -> void:
+## Een reeks ontploffingen verspreid over het gebouw.
+func add_building_explosion(building: Building) -> void:
+	var cells: Array[Vector2i] = MapData.cells_in(building.get_area())
+	cells.shuffle()
+	for i: int in range(cells.size()):
+		var at: Vector2 = IsoMath.cell_to_screen(cells[i])
+		var tween: Tween = create_tween()
+		tween.tween_interval(i * 0.07)
+		tween.tween_callback(_add_explosion.bind(at, randf_range(0.9, 1.5)))
+		tween.tween_callback(_add_smoke.bind(at + Vector2(0.0, -20.0), 2.2))
+
+
+func _on_shot_fired(shooter: Entity, target: Entity) -> void:
 	var tracer: Tracer = Tracer.new()
 	var from: Vector2 = _get_muzzle(shooter, target)
-	if shooter.type.weapon.projectile_speed > 0.0:
+	if shooter.get_weapon().projectile_speed > 0.0:
 		tracer.setup(from, from, 11.0)
 	else:
 		tracer.setup(from, IsoMath.cell_to_screen(target.position) + Vector2(0.0, -18.0), 4.0)
@@ -60,10 +72,11 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 			return
 
 
-func _get_muzzle(shooter: Unit, target: Unit) -> Vector2:
+func _get_muzzle(shooter: Entity, target: Entity) -> Vector2:
 	var direction: Vector2 = IsoMath.cell_to_screen(target.position - shooter.position).normalized()
-	var muzzle: Vector2 = direction * shooter.type.muzzle_length
-	return IsoMath.cell_to_screen(shooter.position) + muzzle - Vector2(0.0, shooter.type.muzzle_height)
+	var muzzle: Vector2 = shooter.get_muzzle()
+	var ground: Vector2 = IsoMath.cell_to_screen(shooter.position) + direction * muzzle.x
+	return ground - Vector2(0.0, muzzle.y)
 
 
 func _add_explosion(at: Vector2, size: float) -> void:

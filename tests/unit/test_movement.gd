@@ -175,6 +175,6 @@ func _open_map(size: Vector2i) -> MapData:
 
 func _test_map() -> MapData:
 	var map: MapData = TestMapBuilder.build(load(CATALOG_PATH))
-	for obstacle: Obstacle in TestScenario.create_obstacles():
+	for obstacle: Obstacle in TestScenario.new().create_obstacles():
 		map.add_obstacle(obstacle)
 	return map

@@ -1,0 +1,82 @@
+class_name BuildingPlacer
+extends Node2D
+## Laat het gebouw dat klaar is aan de muis hangen tot de speler een plek kiest.
+
+signal placement_chosen(cell: Vector2i)
+
+const VALID_COLOR: Color = Color(0.4, 1.0, 0.4, 0.4)
+const INVALID_COLOR: Color = Color(1.0, 0.3, 0.25, 0.45)
+const GHOST_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
+
+var _simulation: Simulation
+var _type: BuildingType
+var _cell: Vector2i = Vector2i.ZERO
+
+
+func setup(simulation: Simulation) -> void:
+	_simulation = simulation
+	z_index = 2
+
+
+func start(type: BuildingType) -> void:
+	_type = type
+	_update_cell(get_viewport().get_mouse_position())
+
+
+func stop() -> void:
+	_type = null
+	queue_redraw()
+
+
+func is_active() -> bool:
+	return _type != null
+
+
+# Staat in de scene na de andere invoer en krijgt gebeurtenissen dus eerder.
+func _unhandled_input(event: InputEvent) -> void:
+	if _type == null:
+		return
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	var key: InputEventKey = event as InputEventKey
+	if event is InputEventMouseMotion:
+		_update_cell((event as InputEventMouseMotion).position)
+	elif button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		_update_cell(button.position)
+		if button.pressed and _simulation.can_place(Entity.Team.PLAYER, _type, _cell):
+			placement_chosen.emit(_cell)
+			stop()
+		get_viewport().set_input_as_handled()
+	elif button != null and button.button_index == MOUSE_BUTTON_RIGHT:
+		if button.pressed:
+			stop()
+		get_viewport().set_input_as_handled()
+	elif key != null and key.pressed and key.physical_keycode == KEY_ESCAPE:
+		stop()
+
+
+func _process(_delta: float) -> void:
+	# De camera of units kunnen intussen bewogen zijn.
+	if _type != null:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if _type == null:
+		return
+	var area: Rect2i = Rect2i(_cell, _type.footprint)
+	var is_near: bool = _simulation.is_near_base(Entity.Team.PLAYER, area)
+	for cell: Vector2i in MapData.cells_in(area):
+		var is_valid: bool = is_near and _simulation.is_cell_buildable(cell)
+		var outline: PackedVector2Array = PackedVector2Array()
+		for point: Vector2 in IsoMath.cell_outline():
+			outline.append(point * 0.96 + IsoMath.cell_to_screen(cell))
+		draw_colored_polygon(outline, VALID_COLOR if is_valid else INVALID_COLOR)
+	draw_texture(_type.texture, StripSprites.get_corner(_cell) - _type.anchor, GHOST_COLOR)
+
+
+## Het midden van het gebouw hangt onder de muis.
+func _update_cell(view_position: Vector2) -> void:
+	var world: Vector2 = get_canvas_transform().affine_inverse() * view_position
+	var offset: Vector2 = Vector2(_type.footprint - Vector2i.ONE) * 0.5
+	_cell = Vector2i((IsoMath.screen_to_cell(world) - offset).round())
+	queue_redraw()

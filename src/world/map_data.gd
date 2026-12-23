@@ -1,12 +1,16 @@
 class_name MapData
 extends RefCounted
-## Terrein en obstakels van een kaart, los van hoe ze worden getekend.
+## Terrein van een kaart en wat er vast op staat, los van hoe het wordt getekend.
+
+## Een gebied is geblokkeerd geraakt of juist vrijgekomen.
+signal area_changed(area: Rect2i)
 
 var size: Vector2i
 var catalog: TerrainCatalog
 
 var _terrain: PackedByteArray = PackedByteArray()
-var _obstacle_by_cell: Dictionary[Vector2i, Obstacle] = {}
+## Obstacle, Building of SupplyPoint per cel.
+var _occupant_by_cell: Dictionary[Vector2i, RefCounted] = {}
 
 
 func _init(map_size: Vector2i, terrain_catalog: TerrainCatalog) -> void:
@@ -14,6 +18,15 @@ func _init(map_size: Vector2i, terrain_catalog: TerrainCatalog) -> void:
 	catalog = terrain_catalog
 	_terrain.resize(size.x * size.y)
 	_terrain.fill(TerrainCatalog.Id.GRASS)
+
+
+## Alle cellen van een gebied, ook buiten de kaart.
+static func cells_in(area: Rect2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			cells.append(Vector2i(x, y))
+	return cells
 
 
 func is_in_bounds(cell: Vector2i) -> bool:
@@ -26,9 +39,8 @@ func set_terrain(cell: Vector2i, id: TerrainCatalog.Id) -> void:
 
 
 func fill_terrain(area: Rect2i, id: TerrainCatalog.Id) -> void:
-	for y: int in range(area.position.y, area.end.y):
-		for x: int in range(area.position.x, area.end.x):
-			set_terrain(Vector2i(x, y), id)
+	for cell: Vector2i in cells_in(area):
+		set_terrain(cell, id)
 
 
 ## De cel moet binnen de kaart liggen.
@@ -42,26 +54,36 @@ func get_terrain(cell: Vector2i) -> TerrainType:
 
 
 func is_walkable(cell: Vector2i) -> bool:
-	return is_in_bounds(cell) and get_terrain(cell).walkable and not _obstacle_by_cell.has(cell)
+	return is_in_bounds(cell) and get_terrain(cell).walkable and not _occupant_by_cell.has(cell)
 
 
-## Geeft false en verandert niets als de voetafdruk niet helemaal vrij is.
-func add_obstacle(obstacle: Obstacle) -> bool:
-	var cells: Array[Vector2i] = []
-	var area: Rect2i = obstacle.get_area()
-	for y: int in range(area.position.y, area.end.y):
-		for x: int in range(area.position.x, area.end.x):
-			cells.append(Vector2i(x, y))
-	if not cells.all(is_walkable):
+func is_area_walkable(area: Rect2i) -> bool:
+	return cells_in(area).all(is_walkable)
+
+
+## Geeft false en verandert niets als het gebied niet helemaal vrij is.
+func occupy(area: Rect2i, occupant: RefCounted) -> bool:
+	if not is_area_walkable(area):
 		return false
-	for cell: Vector2i in cells:
-		_obstacle_by_cell[cell] = obstacle
+	for cell: Vector2i in cells_in(area):
+		_occupant_by_cell[cell] = occupant
+	area_changed.emit(area)
 	return true
 
 
-## Het obstakel op een cel, of null.
-func get_obstacle(cell: Vector2i) -> Obstacle:
-	return _obstacle_by_cell.get(cell)
+func vacate(area: Rect2i) -> void:
+	for cell: Vector2i in cells_in(area):
+		_occupant_by_cell.erase(cell)
+	area_changed.emit(area)
+
+
+func add_obstacle(obstacle: Obstacle) -> bool:
+	return occupy(obstacle.get_area(), obstacle)
+
+
+## Wat er op een cel staat: Obstacle, Building, SupplyPoint of null.
+func get_occupant(cell: Vector2i) -> RefCounted:
+	return _occupant_by_cell.get(cell)
 
 
 func _index(cell: Vector2i) -> int:

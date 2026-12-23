@@ -2,6 +2,8 @@ class_name WeaponType
 extends Resource
 ## Eigenschappen van een wapen.
 
+enum Armor { NONE, LIGHT, HEAVY, BUILDING }
+
 @export var display_name: String = ""
 @export var damage: float = 10.0
 ## Bereik in cellen.
@@ -18,12 +20,15 @@ extends Resource
 @export var against_none: float = 1.0
 @export var against_light: float = 1.0
 @export var against_heavy: float = 1.0
+@export var against_building: float = 1.0
 
 
-func get_damage_against(armor: UnitType.Armor) -> float:
+func get_damage_against(armor: Armor) -> float:
 	match armor:
-		UnitType.Armor.LIGHT:
+		Armor.LIGHT:
 			return damage * against_light
-		UnitType.Armor.HEAVY:
+		Armor.HEAVY:
 			return damage * against_heavy
+		Armor.BUILDING:
+			return damage * against_building
 	return damage * against_none

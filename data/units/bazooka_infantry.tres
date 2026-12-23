@@ -4,9 +4,17 @@
 [ext_resource type="Texture2D" uid="uid://d3gconqf3ajh" path="res://assets/placeholder/bazooka_infantry.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://0ajff1o8gvjw" path="res://data/weapons/bazooka.tres" id="3_weapon"]
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_texture")
+region = Rect2(138, 2, 44, 56)
+
 [resource]
 script = ExtResource("1_type")
 display_name = "Bazooka Infantry"
+category = 2
+cost = 200
+build_time = 5.0
+icon = SubResource("AtlasTexture_icon")
 speed = 2.0
 max_health = 60.0
 armor = 0

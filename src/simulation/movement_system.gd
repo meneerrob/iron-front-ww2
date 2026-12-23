@@ -121,6 +121,11 @@ func _begin_step(unit: Unit) -> bool:
 		return false
 
 	var next: Vector2i = movement.path[0]
+	if not _map.is_walkable(next):
+		# Er is intussen iets gebouwd: nieuwe route.
+		movement.path.clear()
+		_request_path(unit, false)
+		return false
 	var blocker: Unit = _grid.get_blocker(movement.cell, next)
 	if blocker != null:
 		movement.wait_ticks += 1

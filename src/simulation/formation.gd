@@ -52,6 +52,25 @@ static func find_free_cells(
 	return free.slice(0, count)
 
 
+
+## De vrije cel direct naast een gebied die het dichtst bij de unit ligt, of
+## Vector2i.MIN als alles bezet is.
+static func find_adjacent_cell(
+	unit: Unit, area: Rect2i, map: MapData, grid: UnitGrid
+) -> Vector2i:
+	var best: Vector2i = Vector2i.MIN
+	var best_distance: float = INF
+	for cell: Vector2i in MapData.cells_in(area.grow(1)):
+		if not map.is_walkable(cell):
+			continue
+		var other: Unit = grid.get_unit(cell)
+		var distance: float = unit.position.distance_squared_to(cell)
+		if (other == null or other == unit) and distance < best_distance:
+			best = cell
+			best_distance = distance
+	return best
+
+
 static func _nearest_walkable(goal: Vector2i, map: MapData) -> Vector2i:
 	var start: Vector2i = goal.clamp(Vector2i.ZERO, map.size - Vector2i.ONE)
 	var queue: Array[Vector2i] = [start]
