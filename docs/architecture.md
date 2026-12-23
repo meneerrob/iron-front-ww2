@@ -7,7 +7,7 @@ Dit document beschrijft het ontwerp. Onderdelen worden pas gebouwd in de release
 ```
 input  ->  commando  ->  simulatie  ->  weergave
                 ^            ^
-             AI (0.4)    data (Resources)
+                AI       data (Resources)
 ```
 
 | Laag | Doet | Mag niet |
@@ -29,6 +29,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging, bezetting en gevecht |
 | `src/buildings/` | Gebouwen en hun weergave |
 | `src/economy/` | Geld, stroom, productie en voorraden |
+| `src/ai/` | Computertegenstander |
 | `src/scenarios/` | Beginsituaties |
 | `src/effects/` | Explosies, rook, projectielen en wrakken |
 | `src/units/` | Logica, beweging en weergave van units |
@@ -69,6 +70,18 @@ Waarden staan in `data/units/` en `data/weapons/`.
 - **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
+
+## Computertegenstander
+
+`AiPlayer` denkt één keer per seconde na en geeft dezelfde bevelen als een speler. Hij krijgt geen extra geld of snelheid.
+
+- **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
+- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post.
+- **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
+
+De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.
+
+Een partij is verslagen zonder gebouwen, afgezien van geschut.
 
 ## Prestaties
 
