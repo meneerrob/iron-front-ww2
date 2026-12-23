@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://pkxjj4dhfh6k" path="res://src/ui/cell_info_label.gd" id="6_info"]
 [ext_resource type="Resource" uid="uid://pykuhxptgf2m" path="res://data/terrain/terrain_catalog.tres" id="7_catalog"]
 [ext_resource type="TileSet" uid="uid://pshx1laea88y" path="res://data/terrain/terrain_tileset.tres" id="8_tileset"]
+[ext_resource type="Script" uid="uid://yyoge2rme860" path="res://src/camera/rts_camera.gd" id="9_camera"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -23,11 +24,11 @@ script = ExtResource("3_terrain")
 [node name="CellHighlight" type="Node2D" parent="World"]
 script = ExtResource("4_highlight")
 
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("9_camera")
+
 [node name="CellCursor" type="Node2D" parent="."]
 script = ExtResource("5_cursor")
-
-[node name="Camera" type="Camera2D" parent="."]
-zoom = Vector2(0.23, 0.23)
 
 [node name="UI" type="CanvasLayer" parent="."]
 
