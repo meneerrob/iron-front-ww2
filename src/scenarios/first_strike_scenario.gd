@@ -89,10 +89,10 @@ func create_buildings() -> Array[Building]:
 
 func create_supply_points() -> Array[SupplyPoint]:
 	return [
-		SupplyPoint.new(Vector2i(6, 60), 15000),
+		SupplyPoint.new(Vector2i(6, 60), 20000),
 		SupplyPoint.new(Vector2i(22, 34), 10000),
 		SupplyPoint.new(Vector2i(8, 21), 12000),
-		SupplyPoint.new(Vector2i(63, 8), 15000),
+		SupplyPoint.new(Vector2i(63, 8), 8000),
 		SupplyPoint.new(Vector2i(59, 57), 14000),
 	]
 
