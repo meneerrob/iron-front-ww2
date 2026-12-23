@@ -1,0 +1,42 @@
+IRON FRONT - WORLD WAR II
+Vroege testversie. Nog zonder geluid, opslaan en een vijand die zelf aanvalt.
+
+STARTEN
+
+Windows
+1. Pak het zip-bestand eerst helemaal uit.
+2. Start IronFront.exe.
+3. Zie je "Windows heeft uw pc beveiligd"? Klik op "Meer informatie" en
+   daarna op "Toch uitvoeren".
+
+Mac
+1. Pak het zip-bestand uit en open Iron Front.
+2. macOS houdt de app de eerste keer tegen. Sluit die melding.
+3. Open Systeeminstellingen > Privacy en beveiliging, scrol omlaag en klik bij
+   Iron Front op "Open toch".
+
+De meldingen verschijnen omdat de testversie niet bij Microsoft en Apple is
+geregistreerd.
+
+WAT KUN JE DOEN
+
+1. Bouw rechts in het menu een Power Plant, dan een Supply Depot en Barracks.
+2. Staat er PLAATSEN op de knop? Klik er nog eens op en kies een groene plek.
+3. Vrachtwagens halen vanzelf geld op bij de voorraden.
+4. Bouw een leger en verover de brug in het midden van de kaart.
+
+BESTURING
+
+Camera              WASD, pijltjes of muis tegen de schermrand
+Zoomen              Scrollwiel, of knijpen op een trackpad
+Selecteren          Klik, sleepkader of dubbelklik
+Bewegen, aanvallen  Rechtermuisknop
+Annuleren           Rechtermuisknop op de knop in het menu
+Groep maken         Ctrl of Cmd + 1 t/m 9, daarna 1 t/m 9
+Prestatietest       P
+
+WAT WIL IK GRAAG WETEN
+
+- Wat ging er mis of voelde vreemd? Een schermafbeelding helpt.
+- Welke computer heb je, en welke FPS geeft de prestatietest (toets P)?
+- Wat was leuk, en waar haakte je af?

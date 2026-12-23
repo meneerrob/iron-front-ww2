@@ -34,6 +34,10 @@ tools/run_tests.sh /pad/naar/Godot
 
 Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 
+## Testversie maken
+
+Push een tag zoals `v0.3.1`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
+
 ## Documentatie
 
 - [Werkafspraken en besluiten](CLAUDE.md)
