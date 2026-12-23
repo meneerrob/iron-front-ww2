@@ -12,7 +12,7 @@ const SHERMAN: UnitType = preload("res://data/units/m4_sherman.tres")
 
 const HOUSE_CELL: Vector2i = Vector2i(24, 34)
 const HEDGE_X_CELL: Vector2i = Vector2i(26, 40)
-const HEDGE_Y_CELL: Vector2i = Vector2i(33, 33)
+const HEDGE_Y_CELL: Vector2i = Vector2i(30, 33)
 const TREE_CELLS: Array[Vector2i] = [
 	Vector2i(29, 27), Vector2i(30, 28), Vector2i(28, 28), Vector2i(20, 38), Vector2i(21, 40),
 	Vector2i(45, 27), Vector2i(46, 25), Vector2i(48, 28), Vector2i(8, 12), Vector2i(17, 16),
@@ -42,8 +42,8 @@ static func create_units() -> Array[Unit]:
 	units.append(Unit.new(SHERMAN, Vector2(27, 39), Vector2(1, 0)))
 	units.append(Unit.new(SHERMAN, Vector2(29, 41), Vector2(-1, 0)))
 	units.append(Unit.new(SHERMAN, Vector2(31, 40), Vector2(1, 1)))
-	units.append(Unit.new(SHERMAN, Vector2(32, 34), Vector2(0, 1)))
-	units.append(Unit.new(SHERMAN, Vector2(34, 36), Vector2(0, -1)))
+	units.append(Unit.new(SHERMAN, Vector2(29, 34), Vector2(0, 1)))
+	units.append(Unit.new(SHERMAN, Vector2(31, 36), Vector2(0, -1)))
 	units.append(Unit.new(SHERMAN, Vector2(29, 28), Vector2(-1, 1)))
 	# Infanterie achter de heg, naast een tank.
 	for x: int in range(28, 31):
