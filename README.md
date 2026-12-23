@@ -18,6 +18,7 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Unit selecteren | Klik op de unit |
 | Meerdere units | Sleepkader, of Shift+klik om toe te voegen of weg te halen |
 | Alle units van hetzelfde type in beeld | Dubbelklik |
+| Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
 | Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
 
 ## Testen

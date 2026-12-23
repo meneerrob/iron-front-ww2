@@ -1,0 +1,189 @@
+class_name MovementSystem
+extends RefCounted
+## Laat units van cel naar cel bewegen zonder dat ze op elkaar komen te staan.
+##
+## Een unit reserveert eerst de volgende cel. Is die bezet, dan probeert hij
+## achtereenvolgens: wachten, van doel wisselen met een groepsgenoot die er al
+## is, een route om de blokkade heen, en als laatste van plaats wisselen.
+
+const PATHS_PER_TICK: int = 20
+const MEET_TICKS: int = 4
+const DETOUR_TICKS: int = 8
+const SWAP_TICKS: int = 30
+
+var _map: MapData
+var _grid: UnitGrid
+var _path_finder: PathFinder
+var _path_queue: Array[Unit] = []
+
+
+func _init(map: MapData, grid: UnitGrid) -> void:
+	_map = map
+	_grid = grid
+	_path_finder = PathFinder.new(map)
+
+
+func get_queue_size() -> int:
+	return _path_queue.size()
+
+
+func set_target(unit: Unit, target: Vector2i, order_id: int) -> void:
+	unit.movement.order_id = order_id
+	_retarget(unit, target)
+
+
+func tick(units: Array[Unit], delta: float) -> void:
+	_find_paths()
+	for unit: Unit in units:
+		unit.previous_position = unit.position
+		_advance(unit, unit.type.speed * delta)
+
+
+func _retarget(unit: Unit, target: Vector2i) -> void:
+	unit.movement.target = target
+	unit.movement.has_target = true
+	unit.movement.wait_ticks = 0
+	_request_path(unit, false)
+
+
+func _request_path(unit: Unit, avoid_units: bool) -> void:
+	unit.movement.avoid_units = avoid_units
+	if not unit.movement.needs_path:
+		unit.movement.needs_path = true
+		_path_queue.append(unit)
+
+
+## Beperkt aantal per tik, zodat een groot bevel het spel niet laat haperen.
+func _find_paths() -> void:
+	var count: int = mini(PATHS_PER_TICK, _path_queue.size())
+	for i: int in range(count):
+		_find_path(_path_queue[i])
+	_path_queue = _path_queue.slice(count)
+
+
+func _find_path(unit: Unit) -> void:
+	var movement: UnitMovement = unit.movement
+	movement.needs_path = false
+	var start: Vector2i = movement.get_upcoming_cell()
+	if movement.avoid_units:
+		var avoid: Array[Vector2i] = _grid.get_stationary_cells(unit)
+		avoid.erase(movement.target)
+		var detour: Array[Vector2i] = _path_finder.find_path(start, movement.target, avoid)
+		# Geen omweg mogelijk: de oude route houden en blijven wachten.
+		if not detour.is_empty() and detour[-1] == movement.target:
+			movement.path = detour
+		return
+	movement.path = _path_finder.find_path(start, movement.target)
+	if not movement.path.is_empty():
+		movement.target = movement.path[-1]
+	else:
+		movement.target = start
+
+
+func _advance(unit: Unit, budget: float) -> void:
+	var movement: UnitMovement = unit.movement
+	# Wat van een stap overblijft gaat mee naar de volgende cel, anders hapert het.
+	while budget > 0.0:
+		if not movement.is_stepping and not _begin_step(unit):
+			return
+		var goal: Vector2 = Vector2(movement.next_cell)
+		var needed: float = unit.position.distance_to(goal) * movement.step_cost
+		if budget < needed:
+			unit.position = unit.position.move_toward(goal, budget / movement.step_cost)
+			return
+		budget -= needed
+		unit.position = goal
+		_grid.release(movement.cell, unit)
+		movement.cell = movement.next_cell
+		movement.is_stepping = false
+
+
+func _begin_step(unit: Unit) -> bool:
+	var movement: UnitMovement = unit.movement
+	if not movement.has_target:
+		return false
+	if movement.cell == movement.target:
+		_stop(unit)
+		return false
+	if movement.path.is_empty():
+		if not movement.needs_path:
+			_stop(unit)
+		return false
+
+	var next: Vector2i = movement.path[0]
+	var blocker: Unit = _grid.get_blocker(movement.cell, next)
+	if blocker != null:
+		movement.wait_ticks += 1
+		return _handle_blocked(unit, next, blocker)
+	movement.path.remove_at(0)
+	_start_step(unit, next)
+	return true
+
+
+func _start_step(unit: Unit, next: Vector2i) -> void:
+	var movement: UnitMovement = unit.movement
+	movement.next_cell = next
+	movement.is_stepping = true
+	movement.wait_ticks = 0
+	movement.step_cost = _map.get_terrain(next).movement_cost
+	unit.facing = Vector2(next - movement.cell)
+	_grid.reserve(next, unit)
+
+
+func _stop(unit: Unit) -> void:
+	unit.movement.has_target = false
+	unit.movement.path.clear()
+	unit.movement.wait_ticks = 0
+
+
+## Geeft true als de unit toch een stap is begonnen.
+func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
+	var mine: UnitMovement = unit.movement
+	var other: UnitMovement = blocker.movement
+	if other.is_stepping:
+		return false # De blokkade is onderweg en lost zichzelf op.
+
+	if other.is_idle():
+		if next == mine.target:
+			_retarget_to_free_cell(unit)
+			return false
+		if other.order_id == mine.order_id and mine.order_id != 0:
+			# Een groepsgenoot is al binnen: hij schuift door, ik neem zijn plek.
+			_retarget(blocker, mine.target)
+			mine.target = next
+			mine.path = [next]
+			return false
+
+	var is_head_on: bool = not other.path.is_empty() and other.path[0] == mine.cell
+	if (is_head_on and mine.wait_ticks >= MEET_TICKS) or mine.wait_ticks >= SWAP_TICKS:
+		_swap(unit, blocker)
+		return true
+	if mine.wait_ticks == DETOUR_TICKS:
+		_request_path(unit, true)
+	return false
+
+
+func _retarget_to_free_cell(unit: Unit) -> void:
+	var goal: Vector2i = unit.movement.target
+	var free: Array[Vector2i] = Formation.find_free_cells(goal, 1, _map, _grid, [unit])
+	if free.is_empty():
+		_stop(unit)
+	else:
+		_retarget(unit, free[0])
+
+
+## Laatste redmiddel in een smalle doorgang: beide units schuiven langs elkaar.
+func _swap(unit: Unit, blocker: Unit) -> void:
+	var my_cell: Vector2i = unit.movement.cell
+	var other_cell: Vector2i = blocker.movement.cell
+	var was_idle: bool = blocker.movement.is_idle()
+	var facing: Vector2 = blocker.facing
+	if unit.movement.path[0] == other_cell:
+		unit.movement.path.remove_at(0)
+	_start_step(unit, other_cell)
+	_start_step(blocker, my_cell)
+	if was_idle:
+		blocker.facing = facing
+		blocker.movement.target = my_cell
+	else:
+		_request_path(blocker, false)

@@ -26,8 +26,9 @@ func setup(unit: Unit) -> void:
 	refresh()
 
 
-func refresh() -> void:
-	position = IsoMath.cell_to_screen(_unit.position)
+## Weight is hoever we tussen de vorige en de huidige simulatietik zitten.
+func refresh(weight: float = 1.0) -> void:
+	position = IsoMath.cell_to_screen(_unit.previous_position.lerp(_unit.position, weight))
 	_sprite.frame = Facing.to_index(_unit.facing, _unit.type.direction_count)
 
 
