@@ -19,3 +19,4 @@ Elke stap heeft automatische tests waar dat zinvol is, plus een korte speeltest 
 | 2026-12-23 | 1. Fundament | Geslaagd (CI) | Geslaagd | MacBook Pro M1 Pro, Godot 4.8 stable, Metal; geen fouten of waarschuwingen |
 | 2026-12-23 | 2. Wereld | Geslaagd (CI, 13 tests) | Geslaagd | Vier hoeken, brug, water en buiten de kaart gecontroleerd; geen fouten of waarschuwingen |
 | 2026-12-23 | 3. Camera | Geslaagd (CI, 19 tests) | Geslaagd | WASD en pijltjes, scrollwiel, schermrand links/boven/onder, kaartgrenzen. Door Rob getest: rechterrand en trackpad goed, zoomen prettig, vegen veel te snel (door Rob op 1.5 gezet, was 30) |
+| 2026-12-23 | 4. Units en diepte | Geslaagd (CI, 28 tests) | Geslaagd | Huis, heggen, boom, infanterie en tanks bekeken op normale en dichtbije zoom; ver uitgezoomd niet apart beoordeeld |
