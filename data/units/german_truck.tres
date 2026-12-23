@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://amtae8cjapgp"]
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://mtae8cjapgp"]
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_x"]
 [ext_resource type="Texture2D" uid="uid://e4a52hg7wcrs" path="res://assets/sprites/german_truck.png" id="2_x"]

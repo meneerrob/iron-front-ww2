@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://rvnedrg232ky" path="res://assets/sprites/german_supply_depot.png" id="2_x"]
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
 [ext_resource type="Resource" uid="uid://h1iok1mq5n1e" path="res://data/buildings/german_power_plant.tres" id="4_x"]
-[ext_resource type="Resource" uid="uid://amtae8cjapgp" path="res://data/units/german_truck.tres" id="5_x"]
+[ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="5_x"]
 [ext_resource type="Texture2D" uid="uid://2uaq2od3jecj" path="res://assets/sprites/supply_depot_shadow.png" id="8_shadow"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]

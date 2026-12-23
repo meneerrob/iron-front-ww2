@@ -7,7 +7,7 @@
 [ext_resource type="Resource" uid="uid://558yn852rxf3" path="res://data/buildings/german_barracks.tres" id="5"]
 [ext_resource type="Resource" uid="uid://xx7gc2x7cjc6" path="res://data/buildings/german_war_factory.tres" id="6"]
 [ext_resource type="Resource" uid="uid://o7lxeuc7melk" path="res://data/buildings/german_gun.tres" id="7"]
-[ext_resource type="Resource" uid="uid://amtae8cjapgp" path="res://data/units/german_truck.tres" id="8"]
+[ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="8"]
 [ext_resource type="Resource" uid="uid://2mnn8oukgubc" path="res://data/units/german_infantry.tres" id="9"]
 [ext_resource type="Resource" uid="uid://cq1eglauhuuy" path="res://data/units/panzer_iv.tres" id="10"]
 
