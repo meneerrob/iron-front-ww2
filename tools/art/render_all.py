@@ -29,13 +29,15 @@ def shot(size, anchor, scale=SCALE):
 
 
 def structure(name, build, footprint, top, shadow=(110, 40)):
-    """Gebouw of obstakel, met de schaduw als los bestand."""
+    """Gebouw of obstakel, met de schaduw als los bestand. Zonder shadow alleen het beeld."""
     w, h = footprint
     size = ((w + h) * 64 + 48, (w + h) * 32 + top + 24)
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
     shot(size, anchor).save(OUTPUT / f"{name}.png")
+    if shadow is None:
+        return
     # Schaduw: het object zelf is onzichtbaar maar blokkeert wel licht.
     studio.add_ground()
     for obj in kit.objects:
@@ -129,6 +131,12 @@ JOBS = {
     "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
     "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
     "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
+    "german_construction_yard": lambda: german("construction_yard", (3, 3), 150),
+    "german_power_plant": lambda: german("power_plant", (2, 2), 140),
+    "german_supply_depot": lambda: german("supply_depot", (3, 2), 60),
+    "german_barracks": lambda: german("barracks", (2, 2), 60),
+    "german_war_factory": lambda: german("war_factory", (3, 3), 130),
+    "german_truck": lambda: turning("german_truck", lambda: vehicles.truck("de"), *HULL),
     "gun_us": lambda: (turning("gun_us", lambda: buildings.field_gun("us"), *TURRET, ground=False), nest_icon()),
     "gun_german": lambda: turning("gun_german", lambda: buildings.field_gun("de"), *TURRET, ground=False),
     "rifle_infantry": lambda: infantry("rifle_infantry", "us", "rifle"),
@@ -155,6 +163,13 @@ def nest_icon():
     gun.root.rotation_euler.z = -math.radians(62)
     image = shot((176, 144), (88, 60))
     image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
+
+
+def german(name, footprint, top):
+    """Duitse variant; de schaduw is die van het Amerikaanse gebouw."""
+    buildings.side = "de"
+    structure(f"german_{name}", getattr(buildings, name), footprint, top, None)
+    buildings.side = "us"
 
 
 def shifted(kit):

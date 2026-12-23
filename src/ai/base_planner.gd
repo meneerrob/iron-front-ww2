@@ -1,0 +1,121 @@
+class_name BasePlanner
+extends RefCounted
+## Bouwt de basis van de computer op en herbouwt wat verloren gaat.
+
+## Vrije ruimte rond elk gebouw, zodat units er altijd langs kunnen.
+const MARGIN: int = 1
+## Afstand die vrij blijft bij voorraden, voor de vrachtwagens.
+const SUPPLY_MARGIN: int = 2
+
+var _simulation: Simulation
+var _team: Entity.Team
+var _profile: AiProfile
+## Gebouwen waar geen plek voor was; die slaan we over.
+var _skipped: Array[BuildingType] = []
+
+
+func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
+	_simulation = simulation
+	_team = team
+	_profile = profile
+
+
+func think(front: Vector2) -> void:
+	var ready: BuildingType = _simulation.production.get_ready_building(_team)
+	if ready != null:
+		_place(ready, front)
+		return
+	var next: BuildingType = get_next()
+	if next != null and _get_queue().items.is_empty():
+		_simulation.execute(ProductionCommand.new(_team, next))
+
+
+## Het gebouw dat nu het hardst nodig is, of null als alles er staat.
+func get_next() -> BuildingType:
+	var state: TeamState = _simulation.teams[_team]
+	if state.get_producer(ProductType.Category.BUILDING) == null:
+		return null
+	if state.has_low_power():
+		return _profile.power_plant
+	var needed: Dictionary[BuildingType, int] = {}
+	for type: BuildingType in _profile.build_order:
+		needed[type] = needed.get(type, 0) + 1
+		if state.count(type) < needed[type] and not _skipped.has(type):
+			return type
+	return null
+
+
+## Geld dat het leger niet mag uitgeven, omdat er eerst gebouwd moet worden.
+func get_reserved_credits() -> int:
+	var next: BuildingType = get_next()
+	return next.cost if next != null and _get_queue().items.is_empty() else 0
+
+
+## De beste vrije plek, of Vector2i.MIN als er geen is.
+func find_cell(type: BuildingType, front: Vector2) -> Vector2i:
+	var best: Vector2i = Vector2i.MIN
+	var best_score: float = INF
+	for cell: Vector2i in _get_candidates(type):
+		var area: Rect2i = Rect2i(cell, type.footprint)
+		if not _simulation.can_place(_team, type, cell) or not _has_room(area):
+			continue
+		var score: float = _score(type, Vector2(area.position) + Vector2(area.size) * 0.5, front)
+		if score < best_score:
+			best = cell
+			best_score = score
+	return best
+
+
+func _place(type: BuildingType, front: Vector2) -> void:
+	var cell: Vector2i = find_cell(type, front)
+	if cell != Vector2i.MIN:
+		_simulation.execute(PlaceBuildingCommand.new(_team, cell))
+		return
+	_skipped.append(type)
+	_simulation.execute(ProductionCommand.new(_team, type, true))
+
+
+func _get_queue() -> ProductionQueue:
+	return _simulation.production.get_queue(_team, ProductType.Category.BUILDING)
+
+
+func _get_candidates(type: BuildingType) -> Array[Vector2i]:
+	var seen: Dictionary[Vector2i, bool] = {}
+	for building: Building in _simulation.teams[_team].buildings:
+		# Los geschut buiten de basis is geen plek om omheen te bouwen.
+		if building.type.weapon != null:
+			continue
+		var reach: Rect2i = building.get_area().grow(Simulation.BUILD_RADIUS)
+		reach.position -= type.footprint - Vector2i.ONE
+		reach.size += type.footprint - Vector2i.ONE
+		for cell: Vector2i in MapData.cells_in(reach):
+			seen[cell] = true
+	var cells: Array[Vector2i] = []
+	cells.assign(seen.keys())
+	return cells
+
+
+func _has_room(area: Rect2i) -> bool:
+	var map: MapData = _simulation.map
+	for cell: Vector2i in MapData.cells_in(area.grow(MARGIN)):
+		if map.is_in_bounds(cell) and map.get_occupant(cell) is Building:
+			return false
+	return _simulation.supply_points.all(
+		func(point: SupplyPoint) -> bool:
+			return not point.get_area().grow(SUPPLY_MARGIN).intersects(area)
+	)
+
+
+## Lager is beter: depots bij de voorraad, geschut aan het front, de rest bijeen.
+func _score(type: BuildingType, center: Vector2, front: Vector2) -> float:
+	if type.accepts_supplies:
+		var nearest: float = INF
+		for point: SupplyPoint in _simulation.supply_points:
+			if not point.is_empty():
+				nearest = minf(nearest, center.distance_to(point.get_area().get_center()))
+		if nearest < INF:
+			return nearest
+	if type.weapon != null:
+		return center.distance_to(front)
+	var home: Building = _simulation.teams[_team].get_producer(ProductType.Category.BUILDING)
+	return center.distance_to(home.position) - 0.2 * center.distance_to(front)

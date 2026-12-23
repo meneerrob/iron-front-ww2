@@ -1,0 +1,27 @@
+class_name AiProfile
+extends Resource
+## Hoe een computertegenstander speelt. Andere waarden geven een andere sterkte.
+
+@export var start_credits: int = 3500
+
+@export_group("Basis")
+## Volgorde van bouwen. Wat verloren gaat, wordt opnieuw gebouwd.
+@export var build_order: Array[BuildingType] = []
+@export var power_plant: BuildingType
+@export var truck: UnitType
+@export var truck_count: int = 3
+
+@export_group("Leger")
+@export var infantry: UnitType
+@export var tank: UnitType
+## Zoveel infanterie als er nog geen tanks zijn, en daarna per tank erbij.
+@export var base_infantry: int = 6
+@export var infantry_per_tank: float = 1.5
+@export var max_army: int = 32
+
+@export_group("Aanvallen")
+@export var first_attack_seconds: float = 240.0
+@export var attack_interval: float = 110.0
+@export var first_attack_size: int = 5
+@export var attack_growth: int = 3
+@export var max_attack_size: int = 24

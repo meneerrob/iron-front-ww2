@@ -1,0 +1,79 @@
+extends SceneTree
+## Laat twee computerspelers tegen elkaar spelen en toont het verloop. Handig om
+## tempo en balans te beoordelen zonder zelf te spelen.
+
+const PROFILE: AiProfile = preload("res://data/ai/medium.tres")
+const MINUTES: int = 14
+const TICKS_PER_MINUTE: int = 1200
+
+
+func _initialize() -> void:
+	print("Actieve speler tegen de computer")
+	_play(true)
+	print("Speler die niets doet")
+	_play(false)
+	quit()
+
+
+func _play(has_active_player: bool) -> void:
+	var test: Object = preload("res://tests/unit/test_ai.gd").new()
+	var simulation: Simulation = test.call("_create_battle")
+	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, PROFILE)
+	var player: AiPlayer = null
+	if has_active_player:
+		player = AiPlayer.new(simulation, Entity.Team.PLAYER, _create_player_profile())
+	var state: Dictionary[String, String] = {"result": ""}
+	ai.army.attack_launched.connect(
+		func(size: int) -> void: print("    aanval van de computer met %d units" % size)
+	)
+	simulation.team_defeated.connect(
+		func(team: Entity.Team) -> void:
+			state["result"] = "speler verslagen" if team == Entity.Team.PLAYER else "computer verslagen"
+	)
+	var started: int = Time.get_ticks_msec()
+	for minute: int in range(1, MINUTES + 1):
+		var slowest: int = 0
+		for i: int in range(TICKS_PER_MINUTE):
+			var before: int = Time.get_ticks_usec()
+			simulation.tick()
+			ai.tick()
+			if player != null:
+				player.tick()
+			slowest = maxi(slowest, Time.get_ticks_usec() - before)
+			if not state["result"].is_empty():
+				break
+		print("  %2d min  speler: %s   computer: %s   traagste tik %.1f ms" % [
+			minute, _describe(simulation, Entity.Team.PLAYER),
+			_describe(simulation, Entity.Team.ENEMY), slowest / 1000.0,
+		])
+		if not state["result"].is_empty():
+			print("  UITSLAG na %d min: %s" % [minute, state["result"]])
+			break
+	print("  duur %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+
+
+func _describe(simulation: Simulation, team: Entity.Team) -> String:
+	var units: Array[Unit] = simulation.get_team_units(team)
+	var tanks: int = units.filter(
+		func(unit: Unit) -> bool: return unit.type.armor == WeaponType.Armor.HEAVY
+	).size()
+	return "$%5d %2d gebouwen %2d units (%d tanks)" % [
+		simulation.teams[team].credits, simulation.teams[team].buildings.size(), units.size(), tanks
+	]
+
+
+## Dezelfde speelstijl met Amerikaanse gebouwen en units.
+func _create_player_profile() -> AiProfile:
+	var profile: AiProfile = PROFILE.duplicate()
+	var order: Array[BuildingType] = []
+	for file_name: String in [
+		"power_plant", "supply_depot", "barracks", "war_factory", "gun_turret", "power_plant",
+		"gun_turret",
+	]:
+		order.append(load("res://data/buildings/%s.tres" % file_name))
+	profile.build_order = order
+	profile.power_plant = order[0]
+	profile.truck = load("res://data/units/supply_truck.tres")
+	profile.infantry = TestScenario.RIFLEMAN
+	profile.tank = TestScenario.SHERMAN
+	return profile
