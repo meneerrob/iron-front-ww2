@@ -42,13 +42,11 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if _is_time_to_attack(elapsed, reserve.size()):
 		_launch(elapsed, reserve)
 		return
-	_order(
-		reserve.filter(
-			func(unit: Unit) -> bool:
-				return _is_free(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
-		),
-		rally
+	var stragglers: Array[Unit] = reserve.filter(
+		func(unit: Unit) -> bool:
+			return _is_free(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
 	)
+	_order(stragglers, rally)
 
 
 ## Nieuwe units die nog niet zijn uitgestuurd.
