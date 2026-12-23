@@ -18,5 +18,7 @@ extends ProductType
 @export var texture: Texture2D
 ## Pixel in de texture die op de achterste hoek van de voetafdruk ligt.
 @export var anchor: Vector2 = Vector2.ZERO
+@export var shadow_texture: Texture2D
+@export var shadow_anchor: Vector2 = Vector2.ZERO
 @export var turret_texture: Texture2D
 @export var turret_anchor: Vector2 = Vector2.ZERO

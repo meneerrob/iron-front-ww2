@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://bwknlvbwoaej"]
 
 [ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
-[ext_resource type="Texture2D" uid="uid://aim0und57tg3" path="res://assets/placeholder/gun_nest.png" id="2_x"]
+[ext_resource type="Texture2D" uid="uid://ywc1ax0gtiol" path="res://assets/sprites/gun_nest.png" id="2_x"]
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
 [ext_resource type="Resource" uid="uid://6l64mk0r2vla" path="res://data/buildings/barracks.tres" id="4_x"]
 [ext_resource type="Resource" uid="uid://tyynp0vudtpu" path="res://data/weapons/gun_57mm.tres" id="5_x"]
-[ext_resource type="Texture2D" uid="uid://ciq53svdwwod" path="res://assets/placeholder/gun_us.png" id="6_x"]
-[ext_resource type="Texture2D" uid="uid://fvautm5niiq7" path="res://assets/placeholder/gun_turret_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" uid="uid://h60emghny4d3" path="res://assets/sprites/gun_us.png" id="6_x"]
+[ext_resource type="Texture2D" uid="uid://2wv0n8p1njuo" path="res://assets/sprites/gun_turret_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" uid="uid://kjmvv4yjlwkq" path="res://assets/sprites/gun_nest_shadow.png" id="8_shadow"]
 
 [resource]
 script = ExtResource("1_x")
@@ -21,6 +22,8 @@ max_health = 350.0
 power = -20
 weapon = ExtResource("5_x")
 texture = ExtResource("2_x")
-anchor = Vector2(72, 24)
+anchor = Vector2(88, 24)
 turret_texture = ExtResource("6_x")
-turret_anchor = Vector2(72, 68)
+turret_anchor = Vector2(78, 84)
+shadow_texture = ExtResource("8_shadow")
+shadow_anchor = Vector2(88, 34)

@@ -71,7 +71,9 @@ func _draw() -> void:
 		for point: Vector2 in IsoMath.cell_outline():
 			outline.append(point * 0.96 + IsoMath.cell_to_screen(cell))
 		draw_colored_polygon(outline, VALID_COLOR if is_valid else INVALID_COLOR)
-	draw_texture(_type.texture, StripSprites.get_corner(_cell) - _type.anchor, GHOST_COLOR)
+	var at: Vector2 = StripSprites.get_corner(_cell) - _type.anchor
+	var ghost: Rect2 = Rect2(at, _type.texture.get_size() * Art.SCALE)
+	draw_texture_rect(_type.texture, ghost, false, GHOST_COLOR)
 
 
 ## Het midden van het gebouw hangt onder de muis.

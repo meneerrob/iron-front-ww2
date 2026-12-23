@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://wtlwu5d2xtv3"]
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
-[ext_resource type="Texture2D" uid="uid://wwi14xxsw7dx" path="res://assets/placeholder/m5_stuart_hull.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://bb0tfqbsv0s5" path="res://assets/sprites/m5_stuart_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://2u14xfvlsw8y" path="res://data/weapons/gun_37mm.tres" id="3_weapon"]
-[ext_resource type="Texture2D" uid="uid://lw4hkq4frycl" path="res://assets/placeholder/m5_stuart_turret.png" id="4_turret"]
-[ext_resource type="Texture2D" uid="uid://khud3itdyik0" path="res://assets/placeholder/m5_stuart_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" uid="uid://223vkvwt03a7" path="res://assets/sprites/m5_stuart_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://qc0yvkjsewiw" path="res://assets/sprites/m5_stuart_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -21,8 +21,12 @@ can_fire_while_moving = true
 turret_speed = 220.0
 texture = ExtResource("2_texture")
 turret_texture = ExtResource("4_turret")
-anchor = Vector2(72, 68)
-body_rect = Rect2(-40, -38, 80, 58)
-ring_radius = 46.0
-muzzle_height = 24.0
-muzzle_length = 32.0
+anchor = Vector2(56, 58)
+body_rect = Rect2(-36, -34, 72, 52)
+ring_radius = 40.0
+muzzle_height = 25.4
+muzzle_length = 0.38
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.42

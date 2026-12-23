@@ -16,6 +16,8 @@ var selection: Selection = Selection.new()
 var _tick_time: float = 0.0
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
+@onready var _track_marks: TrackMarks = $World/TrackMarks
+@onready var _ground_details: GroundDetails = $World/GroundDetails
 @onready var _object_layer: ObjectLayer = $World/ObjectLayer
 @onready var _cell_highlight: CellHighlight = $World/CellHighlight
 @onready var _order_marker: OrderMarker = $World/OrderMarker
@@ -34,8 +36,12 @@ var _tick_time: float = 0.0
 func _ready() -> void:
 	var map: MapData = TestMapBuilder.build(terrain_catalog)
 	_terrain_layer.show_map(map)
+	_ground_details.setup(map)
+	for scenery: Obstacle in TestMapBuilder.create_scenery():
+		_object_layer.add_obstacle(scenery)
 	simulation = Simulation.new(map)
-	_effects.setup(simulation, _object_layer)
+	_effects.setup(simulation, _object_layer, _object_layer.ground)
+	_track_marks.dust_raised.connect(_effects.add_dust)
 	simulation.unit_added.connect(_object_layer.add_unit)
 	simulation.unit_died.connect(_on_unit_died)
 	_load_scenario()
@@ -65,6 +71,7 @@ func _process(delta: float) -> void:
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
 	_effects.update(weight)
+	_track_marks.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
 
 
@@ -124,6 +131,7 @@ func _on_placement_chosen(cell: Vector2i) -> void:
 
 func _on_unit_died(unit: Unit) -> void:
 	selection.remove(unit)
+	_track_marks.remove(unit)
 	_effects.add_wreck(unit, _object_layer.remove_unit(unit))
 
 

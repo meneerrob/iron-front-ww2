@@ -47,9 +47,9 @@ func get_rest_angle() -> float:
 	return combat.turret_angle
 
 
-## Afstand van de loop tot het midden (x) en hoogte (y), in pixels.
+## Afstand van de loop tot het midden in cellen (x) en hoogte in pixels (y).
 func get_muzzle() -> Vector2:
-	return Vector2(16.0, 20.0)
+	return Vector2(0.3, 20.0)
 
 
 ## Punt van dit object dat het dichtst bij een positie ligt.

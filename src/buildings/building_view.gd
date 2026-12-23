@@ -3,7 +3,10 @@ extends Node2D
 ## Tekent een gebouw, zo nodig met draaiend geschut.
 
 const RISE_SECONDS: float = 0.6
-const TURRET_DIRECTIONS: int = 16
+const TURRET_DIRECTIONS: int = 32
+
+## Ligt in de grondlaag, dus niet onder deze node.
+var shadow: Sprite2D
 
 var _building: Building
 var _turret: Sprite2D
@@ -17,17 +20,16 @@ func setup(building: Building) -> void:
 	StripSprites.add_to(self, type.texture, type.anchor, type.footprint)
 	var center: Vector2 = IsoMath.cell_to_screen(Vector2(type.footprint) * 0.5)
 	if type.turret_texture != null:
-		_turret = Sprite2D.new()
-		_turret.texture = type.turret_texture
-		_turret.hframes = TURRET_DIRECTIONS
-		_turret.centered = false
 		# Net vóór het gebouw zelf sorteren.
-		_turret.position = center + Vector2(0.0, 1.0)
-		_turret.offset = -type.turret_anchor - Vector2(0.0, 1.0)
+		var forward: Vector2 = Vector2(0.0, 1.0)
+		_turret = Art.create_sheet_sprite(
+			type.turret_texture, TURRET_DIRECTIONS, type.turret_anchor + forward
+		)
+		_turret.position = center + forward
 		add_child(_turret)
 	_health_bar = HealthBar.new()
 	_health_bar.setup_for(building, 40.0 + 24.0 * type.footprint.x)
-	_health_bar.position = Vector2(center.x, -type.anchor.y * 0.75 - 6.0)
+	_health_bar.position = Vector2(center.x, -type.anchor.y * 0.7)
 	add_child(_health_bar)
 	refresh()
 
@@ -36,7 +38,9 @@ func setup(building: Building) -> void:
 func play_construction() -> void:
 	modulate = Color(1.0, 1.0, 1.0, 0.0)
 	scale = Vector2(1.0, 0.75)
+	shadow.modulate.a = 0.0
 	var tween: Tween = create_tween().set_parallel()
+	tween.tween_property(shadow, "modulate:a", 1.0, RISE_SECONDS)
 	tween.tween_property(self, "modulate:a", 1.0, RISE_SECONDS * 0.5)
 	tween.tween_property(self, "scale", Vector2.ONE, RISE_SECONDS).set_trans(Tween.TRANS_BACK)
 

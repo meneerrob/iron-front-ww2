@@ -24,6 +24,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 |---|---|
 | `src/core/` | Coördinaten, events |
 | `src/world/` | Kaart, terrein, bezetting |
+| `src/terrain/` | Terreinshader, begroeiing en sporen |
 | `src/navigation/` | Pathfinding |
 | `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging, bezetting en gevecht |
 | `src/buildings/` | Gebouwen en hun weergave |
@@ -37,7 +38,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/debug/` | Prestatietest |
 | `scenes/` | Godot-scenes |
 | `data/` | Resources met speldata |
-| `assets/` | `placeholder/`, later `final/` |
+| `assets/` | Sprites, gemaakt met `tools/art/` |
 | `tests/` | Testrunner en tests |
 | `tools/` | Hulpscripts voor ontwikkeling |
 
@@ -46,6 +47,8 @@ Mappen ontstaan zodra er inhoud voor is.
 ## Units en animatie
 
 Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weergave kiest een frame op basis van richting en toestand. Voertuigen hebben een losse koepel.
+
+Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 ## Gevecht
 

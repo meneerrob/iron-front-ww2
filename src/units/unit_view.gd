@@ -6,7 +6,7 @@ const RING_COLOR: Color = Color(0.55, 1.0, 0.45)
 const RING_WIDTH: float = 2.5
 const RING_POINTS: int = 32
 ## Looppassen per afgelegde cel.
-const STRIDES_PER_CELL: float = 1.6
+const STRIDES_PER_CELL: float = 1.3
 
 var is_selected: bool = false:
 	set(value):
@@ -24,10 +24,16 @@ var _last_position: Vector2
 func setup(unit: Unit) -> void:
 	_unit = unit
 	_last_position = unit.position
-	_body = _create_sprite(unit.type.texture, unit.type.direction_count)
-	_body.vframes = unit.type.walk_frames + 1
+	var poses: int = unit.type.walk_frames + (3 if unit.type.has_combat_poses else 1)
+	_body = Art.create_sheet_sprite(
+		unit.type.texture, poses * unit.type.direction_count, unit.type.anchor
+	)
+	add_child(_body)
 	if unit.type.has_turret():
-		_turret = _create_sprite(unit.type.turret_texture, unit.type.turret_direction_count)
+		_turret = Art.create_sheet_sprite(
+			unit.type.turret_texture, unit.type.turret_direction_count, unit.type.turret_anchor
+		)
+		add_child(_turret)
 	_health_bar = HealthBar.new()
 	_health_bar.setup_for(unit, unit.type.body_rect.size.x * 0.8)
 	_health_bar.position.y = unit.type.body_rect.position.y - 12.0
@@ -42,9 +48,7 @@ func refresh(weight: float = 1.0) -> void:
 	_walked += cell_position.distance_to(_last_position)
 	_last_position = cell_position
 
-	_body.frame_coords = Vector2i(
-		Facing.to_index(_unit.facing, _unit.type.direction_count), _get_walk_row()
-	)
+	_show_pose(_get_pose())
 	if _turret != null:
 		var direction: Vector2 = Vector2.from_angle(_unit.combat.turret_angle)
 		_turret.frame = Facing.to_index(direction, _unit.type.turret_direction_count)
@@ -53,6 +57,8 @@ func refresh(weight: float = 1.0) -> void:
 
 ## Maakt de losse sprites vrij voor een wrak. De view zelf is daarna leeg.
 func release_sprites() -> Array[Sprite2D]:
+	if _unit.type.has_combat_poses:
+		_show_pose(_unit.type.walk_frames + 2)
 	var sprites: Array[Sprite2D] = [_body]
 	if _turret != null:
 		sprites.append(_turret)
@@ -61,21 +67,25 @@ func release_sprites() -> Array[Sprite2D]:
 	return sprites
 
 
-func _get_walk_row() -> int:
-	if _unit.type.walk_frames == 0 or not _unit.movement.is_stepping:
+func _show_pose(pose: int) -> void:
+	var count: int = _unit.type.direction_count
+	_body.frame = pose * count + Facing.to_index(_unit.facing, count)
+
+
+func _get_pose() -> int:
+	if not _unit.movement.is_stepping:
+		return _unit.type.walk_frames + 1 if _is_aiming() else 0
+	if _unit.type.walk_frames == 0:
 		return 0
 	var phase: float = fposmod(_walked * STRIDES_PER_CELL, 1.0)
 	return 1 + mini(floori(phase * _unit.type.walk_frames), _unit.type.walk_frames - 1)
 
 
-func _create_sprite(texture: Texture2D, direction_count: int) -> Sprite2D:
-	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = texture
-	sprite.hframes = direction_count
-	sprite.centered = false
-	sprite.offset = -_unit.type.anchor
-	add_child(sprite)
-	return sprite
+func _is_aiming() -> bool:
+	var target: Entity = _unit.combat.target
+	if target == null or not _unit.type.has_combat_poses:
+		return false
+	return target.distance_from(_unit.position) <= _unit.type.weapon.attack_range
 
 
 # De ring ligt op de grond en wordt vóór de sprites getekend, dus eronder.

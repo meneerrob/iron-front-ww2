@@ -46,7 +46,7 @@ func get_turret_speed() -> float:
 
 
 func get_muzzle() -> Vector2:
-	return Vector2(52.0, 28.0)
+	return Vector2(0.79, 28.5)
 
 
 func get_closest_point(from: Vector2) -> Vector2:

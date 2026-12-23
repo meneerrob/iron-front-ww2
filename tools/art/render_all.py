@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Rendert alle sprites naar assets/sprites. Vereist: pip install bpy pillow numpy
+
+Gebruik: render_all.py [naam ...]   zonder namen wordt alles gerenderd.
+Alles wordt op dubbele grootte gerenderd (zie Art.SCALE in de game). Maten en
+ankers hieronder zijn in pixels op enkele grootte en staan ook in data/.
+"""
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+import studio
+import buildings, scenery, soldiers, vehicles
+
+OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
+SCALE = 2
+COLUMNS = 8
+TEMP = Path(tempfile.mkdtemp())
+
+
+def shot(size, anchor, scale=SCALE):
+    path = TEMP / "frame.png"
+    studio.frame(size, anchor, scale)
+    studio.render(path)
+    return Image.open(path).convert("RGBA").copy()
+
+
+def structure(name, build, footprint, top, shadow=(110, 40)):
+    """Gebouw of obstakel, met de schaduw als los bestand."""
+    w, h = footprint
+    size = ((w + h) * 64 + 48, (w + h) * 32 + top + 24)
+    anchor = (h * 64 + 24, top)
+    studio.reset(24)
+    kit = build()
+    shot(size, anchor).save(OUTPUT / f"{name}.png")
+    # Schaduw: het object zelf is onzichtbaar maar blokkeert wel licht.
+    studio.add_ground()
+    for obj in kit.objects:
+        obj.visible_camera = False
+    size = (size[0] + shadow[0], size[1] + shadow[1])
+    # Zachte schaduwen hebben genoeg aan enkele grootte.
+    shot(size, (anchor[0], anchor[1] + shadow[1] // 2), 1).save(OUTPUT / f"{name}_shadow.png")
+
+
+def sheet(name, frames):
+    rows = math.ceil(len(frames) / COLUMNS)
+    w, h = frames[0].size
+    image = Image.new("RGBA", (w * COLUMNS, h * rows))
+    for i, frame in enumerate(frames):
+        image.paste(frame, (i % COLUMNS * w, i // COLUMNS * h))
+    image.save(OUTPUT / f"{name}.png")
+
+
+def turning(name, build, size, anchor, directions=32, ground=True, samples=16):
+    studio.reset(samples)
+    if ground:
+        studio.add_ground()
+    kit, frames = build(), []
+    for i in range(directions):
+        kit.root.rotation_euler.z = -2 * math.pi * i / directions
+        frames.append(shot(size, anchor))
+    sheet(name, frames)
+
+
+def infantry(name, side, weapon):
+    """Rij 0 staat, rij 1 tot en met 6 loopt, rij 7 richt, rij 8 ligt."""
+    frames = []
+    poses = [(0.0, False)] + [((i + 0.5) / 6, False) for i in range(6)] + [(0.0, True), (0.25, False)]
+    for row, (step, aim) in enumerate(poses):
+        studio.reset(16)
+        studio.add_ground()
+        kit = soldiers.soldier(side, weapon, step, aim)
+        for i in range(8):
+            angle = 2 * math.pi * i / 8
+            kit.root.rotation_euler.z = -angle
+            if row == 8:
+                # Achterover gevallen, met het midden van het lichaam op de grondpositie.
+                kit.root.rotation_euler.y = -math.pi / 2
+                kit.root.location = studio.P(0.3 * math.cos(angle), 0.3 * math.sin(angle), 0.05)
+            frames.append(shot((84, 72), (32, 58)))
+    sheet(name, frames)
+
+
+def decal(name, builds, size, anchor):
+    frames = []
+    for build in builds:
+        studio.reset(32)
+        studio.add_ground()
+        build()
+        frames.append(shot(size, anchor))
+    sheet(name, frames)
+
+
+def icon(name, body, turret=None):
+    """Icoon voor het bouwmenu, schuin naar linksvoor gericht."""
+    studio.reset(40)
+    for build, angle in ((body, 78), (turret, 62)):
+        if build:
+            build().root.rotation_euler.z = -math.radians(angle)
+    image = shot((176, 144), (88, 92))
+    image.crop(image.getbbox()).save(OUTPUT / f"{name}_icon.png")
+
+
+HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
+JOBS = {
+    "construction_yard": lambda: structure("construction_yard", buildings.construction_yard, (3, 3), 150),
+    "power_plant": lambda: structure("power_plant", buildings.power_plant, (2, 2), 140),
+    "supply_depot": lambda: structure("supply_depot", buildings.supply_depot, (3, 2), 60),
+    "barracks": lambda: structure("barracks", buildings.barracks, (2, 2), 60),
+    "war_factory": lambda: structure("war_factory", buildings.war_factory, (3, 3), 130),
+    "gun_nest": lambda: structure("gun_nest", buildings.gun_nest, (1, 1), 24, (30, 20)),
+    "supply_point": lambda: structure("supply_point", buildings.supply_point, (2, 2), 30, (60, 30)),
+    "house": lambda: structure("house", scenery.house, (3, 2), 100),
+    "hedge_x": lambda: structure("hedge_x", lambda: scenery.hedge(5, 1), (5, 1), 40, (60, 30)),
+    "hedge_y": lambda: structure("hedge_y", lambda: scenery.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
+    "cliff_9x2": lambda: structure("cliff_9x2", lambda: scenery.cliff(9, 2, 9), (9, 2), 90, (90, 30)),
+    "cliff_11x2": lambda: structure("cliff_11x2", lambda: scenery.cliff(11, 2, 11), (11, 2), 90, (90, 30)),
+    "cliff_10x3": lambda: structure("cliff_10x3", lambda: scenery.cliff(10, 3, 10), (10, 3), 90, (90, 30)),
+    "cliff_3x8": lambda: structure("cliff_3x8", lambda: scenery.cliff(3, 8, 3), (3, 8), 90, (90, 30)),
+    "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
+    # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
+    **{f"tree_{i}": (lambda i=i, b=b: structure(f"tree_{i}", lambda: shifted(b()), (1, 1), 150, (110, 40)))
+       for i, b in enumerate((lambda: scenery.tree(1), lambda: scenery.tree(2, "birch"), lambda: scenery.pine(3),
+                              lambda: scenery.tree(5), lambda: scenery.pine(8)))},
+    "m4_sherman": lambda: tank("m4_sherman", vehicles.sherman_hull, vehicles.sherman_turret),
+    "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
+    "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
+    "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
+    "gun_us": lambda: (turning("gun_us", lambda: buildings.field_gun("us"), *TURRET, ground=False), nest_icon()),
+    "gun_german": lambda: turning("gun_german", lambda: buildings.field_gun("de"), *TURRET, ground=False),
+    "rifle_infantry": lambda: infantry("rifle_infantry", "us", "rifle"),
+    "bazooka_infantry": lambda: infantry("bazooka_infantry", "us", "bazooka"),
+    "german_infantry": lambda: infantry("german_infantry", "de", "rifle"),
+    "details": lambda: decal("details", [
+        lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
+        lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),
+        lambda: scenery.pebbles(1), lambda: scenery.pebbles(4), lambda: scenery.shrub(2)], (48, 36), (20, 24)),
+}
+
+
+def tank(name, hull, turret):
+    turning(f"{name}_hull", hull, *HULL)
+    turning(f"{name}_turret", turret, *TURRET, ground=False)
+    icon(name, hull, turret)
+
+
+def nest_icon():
+    studio.reset(40)
+    buildings.gun_nest()
+    gun = buildings.field_gun("us")
+    gun.root.location = studio.P(0.5, 0.5)
+    gun.root.rotation_euler.z = -math.radians(62)
+    image = shot((176, 144), (88, 60))
+    image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
+
+
+def shifted(kit):
+    kit.root.location = studio.P(0.5, 0.5)
+    return kit
+
+
+def main():
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    for name in sys.argv[1:] or JOBS:
+        JOBS[name]()
+        print("KLAAR", name, flush=True)
+
+
+if __name__ == "__main__":
+    main()

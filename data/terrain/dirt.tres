@@ -7,5 +7,3 @@ script = ExtResource("1_type")
 display_name = "Aarde"
 walkable = true
 movement_cost = 1.4
-atlas_row = 1
-variant_count = 4
