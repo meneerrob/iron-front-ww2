@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://7rpkbuolwv0p"
+
+[deps]
+
+source_file="res://assets/placeholder/m4_sherman_icon.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

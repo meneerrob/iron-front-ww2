@@ -44,7 +44,7 @@ func test_units_around_an_object_sort_correctly() -> void:
 
 
 func test_obstacle_strips_rebuild_the_whole_picture() -> void:
-	for obstacle: Obstacle in TestScenario.create_obstacles():
+	for obstacle: Obstacle in TestScenario.new().create_obstacles():
 		var view: ObstacleView = ObstacleView.new()
 		view.setup(obstacle)
 		var next_left: float = 0.0

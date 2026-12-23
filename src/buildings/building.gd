@@ -1,0 +1,54 @@
+class_name Building
+extends Entity
+## Een geplaatst gebouw. De cel is de achterste cel van de voetafdruk.
+
+const TURRET_SPEED: float = 160.0
+
+var type: BuildingType
+var cell: Vector2i
+
+
+func _init(building_type: BuildingType, at_cell: Vector2i, of_team: Team = Team.PLAYER) -> void:
+	type = building_type
+	cell = at_cell
+	team = of_team
+	position = Vector2(cell) + Vector2(type.footprint - Vector2i.ONE) * 0.5
+	previous_position = position
+	combat = CombatState.new(type.max_health, 0.0)
+
+
+func get_area() -> Rect2i:
+	return Rect2i(cell, type.footprint)
+
+
+func get_display_name() -> String:
+	return type.display_name
+
+
+func get_max_health() -> float:
+	return type.max_health
+
+
+func get_armor() -> WeaponType.Armor:
+	return WeaponType.Armor.BUILDING
+
+
+func get_weapon() -> WeaponType:
+	return type.weapon
+
+
+func has_turret() -> bool:
+	return type.turret_texture != null
+
+
+func get_turret_speed() -> float:
+	return TURRET_SPEED
+
+
+func get_muzzle() -> Vector2:
+	return Vector2(52.0, 28.0)
+
+
+func get_closest_point(from: Vector2) -> Vector2:
+	var half: Vector2 = Vector2(0.5, 0.5)
+	return from.clamp(Vector2(cell) - half, Vector2(cell + type.footprint) - half)

@@ -4,21 +4,21 @@ extends RefCounted
 ## anders in op de laatst bekende plek.
 
 var weapon: WeaponType
-var shooter: Unit
-var target: Unit
+var shooter: Entity
+var target: Entity
 var position: Vector2
 var previous_position: Vector2
 var goal: Vector2
 var is_finished: bool = false
 
 
-func _init(by_unit: Unit, at_unit: Unit) -> void:
-	weapon = by_unit.type.weapon
-	shooter = by_unit
-	target = at_unit
-	position = by_unit.position
+func _init(from: Entity, at: Entity) -> void:
+	weapon = from.get_weapon()
+	shooter = from
+	target = at
+	position = from.position
 	previous_position = position
-	goal = at_unit.position
+	goal = at.position
 
 
 ## Geeft true op het moment van inslag.

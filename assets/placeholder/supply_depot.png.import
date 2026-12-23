@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://63x6wwiguyhw"
+
+[deps]
+
+source_file="res://assets/placeholder/supply_depot.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

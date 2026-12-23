@@ -1,15 +1,17 @@
-class_name UnitCombat
+class_name CombatState
 extends RefCounted
-## Gevechtstoestand van één unit. Alleen CombatSystem wijzigt deze.
+## Gevechtstoestand van een unit of gebouw. Alleen CombatSystem wijzigt deze.
 
 var health: float
-var target: Unit
+var target: Entity
 ## Bij een aanvalsbevel achtervolgt de unit zijn doel. Anders schiet hij alleen
 ## op wat binnen bereik komt.
 var is_pursuing: bool = false
 ## Zelf begonnen achtervolging na een treffer; stopt als het doel ver weg is.
 var is_retaliating: bool = false
 var reload_left: float = 0.0
+## Lager dan 1 bij stroomtekort.
+var reload_speed: float = 1.0
 ## Richting van de koepel in celruimte, als hoek in radialen.
 var turret_angle: float = 0.0
 ## Cel van het doel toen de achtervolging voor het laatst een route kreeg.

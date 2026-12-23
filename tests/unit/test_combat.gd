@@ -1,15 +1,15 @@
 extends "res://tests/test_case.gd"
 
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
-const PLAYER: Unit.Team = Unit.Team.PLAYER
-const ENEMY: Unit.Team = Unit.Team.ENEMY
+const PLAYER: Entity.Team = Entity.Team.PLAYER
+const ENEMY: Entity.Team = Entity.Team.ENEMY
 
 
 func test_damage_depends_on_armor() -> void:
 	var rifle: WeaponType = TestScenario.RIFLEMAN.weapon
 	var bazooka: WeaponType = TestScenario.BAZOOKA.weapon
-	var heavy: UnitType.Armor = UnitType.Armor.HEAVY
-	var none: UnitType.Armor = UnitType.Armor.NONE
+	var heavy: WeaponType.Armor = WeaponType.Armor.HEAVY
+	var none: WeaponType.Armor = WeaponType.Armor.NONE
 	check(rifle.get_damage_against(none) > rifle.get_damage_against(heavy) * 5, "geweer")
 	check(bazooka.get_damage_against(heavy) > bazooka.get_damage_against(none), "bazooka")
 
@@ -76,7 +76,7 @@ func test_only_vehicles_fire_while_moving() -> void:
 		_add(simulation, TestScenario.PANZER, Vector2i(12, 8), ENEMY).combat.reload_left = 999.0
 		var shots_moving: Array[int] = [0]
 		simulation.combat.shot_fired.connect(
-			func(shooter: Unit, _target: Unit) -> void:
+			func(shooter: Entity, _target: Entity) -> void:
 				if shooter == ours and not ours.movement.is_idle():
 					shots_moving[0] += 1
 		)
@@ -133,7 +133,7 @@ func test_turret_turns_before_firing() -> void:
 	var theirs: Unit = _add(simulation, TestScenario.PANZER, Vector2i(6, 5), ENEMY)
 	var angles: Array[float] = []
 	simulation.combat.shot_fired.connect(
-		func(shooter: Unit, _target: Unit) -> void:
+		func(shooter: Entity, _target: Entity) -> void:
 			if shooter == ours:
 				angles.append(absf(angle_difference(ours.combat.turret_angle, PI)))
 	)
@@ -156,7 +156,7 @@ func test_large_battle_ends_with_one_side() -> void:
 	while ticks < 6000 and _has_both(simulation):
 		for unit: Unit in simulation.units:
 			if unit.combat.target == null and ticks % 20 == 0:
-				var other: Unit.Team = ENEMY if unit.team == PLAYER else PLAYER
+				var other: Entity.Team = ENEMY if unit.team == PLAYER else PLAYER
 				simulation.execute(AttackCommand.new([unit], simulation.get_team_units(other)[0]))
 		simulation.tick()
 		ticks += 1
@@ -191,11 +191,11 @@ func _create(size: Vector2i = Vector2i(30, 30)) -> Simulation:
 	return Simulation.new(MapData.new(size, load(CATALOG_PATH)))
 
 
-func _unit(type: UnitType, cell: Vector2i, team: Unit.Team) -> Unit:
+func _unit(type: UnitType, cell: Vector2i, team: Entity.Team) -> Unit:
 	return Unit.new(type, cell, Vector2.RIGHT, team)
 
 
-func _add(simulation: Simulation, type: UnitType, cell: Vector2i, team: Unit.Team) -> Unit:
+func _add(simulation: Simulation, type: UnitType, cell: Vector2i, team: Entity.Team) -> Unit:
 	var unit: Unit = _unit(type, cell, team)
 	check(simulation.add_unit(unit), "geen plaats op %s" % cell)
 	return unit

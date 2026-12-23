@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://13pqnfwqsgqa"
+
+[deps]
+
+source_file="res://assets/placeholder/power_plant.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://yteba7ojk43w"
+
+[deps]
+
+source_file="res://assets/placeholder/construction_yard.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

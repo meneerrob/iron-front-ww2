@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://1ww2p6nd1ibs"
+
+[deps]
+
+source_file="res://assets/placeholder/barracks.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

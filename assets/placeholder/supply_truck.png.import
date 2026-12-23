@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://jlu24jyhrhen"
+
+[deps]
+
+source_file="res://assets/placeholder/supply_truck.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://khud3itdyik0"
+
+[deps]
+
+source_file="res://assets/placeholder/m5_stuart_icon.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

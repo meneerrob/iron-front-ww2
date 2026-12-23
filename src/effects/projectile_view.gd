@@ -18,7 +18,7 @@ var _total_distance: float = 1.0
 func setup(for_projectile: Projectile) -> void:
 	z_index = 1
 	projectile = for_projectile
-	_height = projectile.shooter.type.muzzle_height
+	_height = projectile.shooter.get_muzzle().y
 	_total_distance = maxf(projectile.position.distance_to(projectile.goal), 0.1)
 	refresh(1.0)
 

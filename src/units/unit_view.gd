@@ -29,7 +29,8 @@ func setup(unit: Unit) -> void:
 	if unit.type.has_turret():
 		_turret = _create_sprite(unit.type.turret_texture, unit.type.turret_direction_count)
 	_health_bar = HealthBar.new()
-	_health_bar.setup(unit)
+	_health_bar.setup_for(unit, unit.type.body_rect.size.x * 0.8)
+	_health_bar.position.y = unit.type.body_rect.position.y - 12.0
 	add_child(_health_bar)
 	refresh()
 

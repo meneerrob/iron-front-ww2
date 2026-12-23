@@ -1,0 +1,14 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://payqs58e23i1"
+
+[deps]
+
+source_file="res://assets/placeholder/war_factory.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true

@@ -1,16 +1,15 @@
 class_name UnitType
-extends Resource
+extends ProductType
 ## Eigenschappen van een unitsoort.
 
-enum Armor { NONE, LIGHT, HEAVY }
-
-@export var display_name: String = ""
 ## Cellen per seconde op terrein met bewegingskosten 1.
 @export var speed: float = 2.0
+## Voorraden per rit. Groter dan 0 maakt de unit een vrachtwagen.
+@export var cargo_capacity: int = 0
 
 @export_group("Gevecht")
 @export var max_health: float = 100.0
-@export var armor: Armor = Armor.NONE
+@export var armor: WeaponType.Armor = WeaponType.Armor.NONE
 @export var weapon: WeaponType
 @export var can_fire_while_moving: bool = false
 ## Graden per seconde. Alleen voor units met een koepel.
@@ -41,4 +40,4 @@ func has_turret() -> bool:
 
 
 func is_vehicle() -> bool:
-	return armor != Armor.NONE
+	return armor != WeaponType.Armor.NONE

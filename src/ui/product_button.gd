@@ -1,0 +1,106 @@
+class_name ProductButton
+extends Control
+## Knop in het bouwmenu. Links klikken produceert, rechts klikken annuleert.
+
+signal chosen(type: ProductType)
+signal cancelled(type: ProductType)
+
+const SIZE: Vector2 = Vector2(94, 92)
+const BACKGROUND: Color = Color(0.2, 0.23, 0.17)
+const HOVER: Color = Color(0.29, 0.33, 0.24)
+const BORDER: Color = Color(0.42, 0.46, 0.34)
+const READY: Color = Color(0.5, 0.95, 0.4)
+const SHADE: Color = Color(0.0, 0.0, 0.0, 0.55)
+const TEXT: Color = Color(0.93, 0.92, 0.84)
+const EXPENSIVE: Color = Color(1.0, 0.5, 0.4)
+const FONT_SIZE: int = 14
+
+var type: ProductType
+
+var _is_unlocked: bool = false
+var _is_affordable: bool = false
+var _count: int = 0
+var _progress: float = 0.0
+var _is_ready: bool = false
+
+
+func setup(product: ProductType) -> void:
+	type = product
+	custom_minimum_size = SIZE
+	mouse_entered.connect(queue_redraw)
+	mouse_exited.connect(queue_redraw)
+
+
+func refresh(simulation: Simulation, team: Entity.Team) -> void:
+	var queue: ProductionQueue = simulation.production.get_queue(team, type.category)
+	var is_current: bool = queue.get_current() == type
+	_is_unlocked = simulation.production.is_unlocked(team, type)
+	_is_affordable = simulation.teams[team].credits >= type.cost
+	_count = queue.count(type)
+	_progress = queue.progress if is_current else 0.0
+	_is_ready = is_current and queue.is_ready
+	tooltip_text = _describe()
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_LEFT and (_is_unlocked or _is_ready):
+		chosen.emit(type)
+		accept_event()
+	elif button.button_index == MOUSE_BUTTON_RIGHT and _count > 0:
+		cancelled.emit(type)
+		accept_event()
+
+
+func _draw() -> void:
+	var area: Rect2 = Rect2(Vector2.ZERO, size)
+	var is_hovered: bool = _is_unlocked and area.has_point(get_local_mouse_position())
+	draw_rect(area, HOVER if is_hovered else BACKGROUND)
+	_draw_icon(Rect2(6, 4, size.x - 12, size.y - 42))
+	if _count > 0 and not _is_ready:
+		# De schaduw zakt weg naarmate de productie vordert.
+		draw_rect(Rect2(0, 0, size.x, size.y * (1.0 - _progress)), SHADE)
+	_draw_text(type.display_name, size.y - 22, TEXT)
+	_draw_text(str(type.cost), size.y - 6, TEXT if _is_affordable else EXPENSIVE)
+	if _is_ready:
+		_draw_text("PLAATSEN", size.y * 0.42, READY)
+	elif _count > 1:
+		draw_string(_font(), Vector2(size.x - 24, 20), "%d" % _count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
+	draw_rect(area.grow(-1), READY if _is_ready else BORDER, false, 2.0)
+	if not _is_unlocked and not _is_ready:
+		draw_rect(area, SHADE)
+
+
+func _draw_icon(area: Rect2) -> void:
+	if type.icon == null:
+		return
+	var source: Vector2 = type.icon.get_size()
+	var factor: float = minf(area.size.x / source.x, area.size.y / source.y)
+	var icon_size: Vector2 = source * factor
+	draw_texture_rect(type.icon, Rect2(area.get_center() - icon_size / 2, icon_size), false)
+
+
+func _draw_text(text: String, baseline: float, color: Color) -> void:
+	draw_string(
+		_font(), Vector2(2, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, FONT_SIZE, color
+	)
+
+
+func _font() -> Font:
+	return get_theme_default_font()
+
+
+func _describe() -> String:
+	var lines: PackedStringArray = [type.display_name, "Kosten: %d" % type.cost]
+	var building: BuildingType = type as BuildingType
+	if building != null and building.power != 0:
+		lines.append("Stroom: %+d" % building.power)
+	if not type.prerequisites.is_empty():
+		var names: PackedStringArray = []
+		for needed: ProductType in type.prerequisites:
+			names.append(needed.display_name)
+		lines.append("Nodig: " + ", ".join(names))
+	return "\n".join(lines)
