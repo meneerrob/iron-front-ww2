@@ -153,6 +153,18 @@ func test_large_battle_ends_with_one_side() -> void:
 	check(not _has_both(simulation), "gevecht loopt vast")
 
 
+func test_reinforcements_only_get_empty_cells() -> void:
+	var simulation: Simulation = _create()
+	var walker: Unit = _add(simulation, TestScenario.RIFLEMAN, Vector2i(8, 10), PLAYER)
+	_add(simulation, TestScenario.RIFLEMAN, Vector2i(11, 10), PLAYER)
+	simulation.execute(MoveCommand.new([walker], Vector2i(20, 10)))
+	_run(simulation, 25)
+	var cells: Array[Vector2i] = simulation.find_free_cells(Vector2i(10, 10), 30)
+	check_equal(cells.size(), 30, "genoeg cellen")
+	for cell: Vector2i in cells:
+		check(simulation.add_unit(_unit(TestScenario.GERMAN, cell, PLAYER)), "bezet: %s" % cell)
+
+
 func _has_both(simulation: Simulation) -> bool:
 	return (
 		not simulation.get_team_units(PLAYER).is_empty()

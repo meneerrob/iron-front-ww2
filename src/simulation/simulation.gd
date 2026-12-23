@@ -51,8 +51,15 @@ func get_team_units(team: Unit.Team) -> Array[Unit]:
 	return units.filter(func(unit: Unit) -> bool: return unit.team == team)
 
 
+## Cellen waar nu niemand staat of naartoe loopt, het dichtst bij center.
 func find_free_cells(center: Vector2i, count: int) -> Array[Vector2i]:
-	return Formation.find_free_cells(center, count, map, _grid, [])
+	var cells: Array[Vector2i] = Formation.find_free_cells(
+		center, count + units.size(), map, _grid, []
+	)
+	var empty: Array[Vector2i] = cells.filter(
+		func(cell: Vector2i) -> bool: return _grid.get_unit(cell) == null
+	)
+	return empty.slice(0, count)
 
 
 func is_everyone_idle() -> bool:

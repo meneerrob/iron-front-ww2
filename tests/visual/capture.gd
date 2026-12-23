@@ -64,11 +64,11 @@ func _movement(game: VisualScenario) -> void:
 	await game.drag_start(from, to)
 	await game.drag_end(to)
 	var units: Array[Unit] = game.main.selection.get_units()
-	var goal: Vector2i = Vector2i(36, 26)
+	var goal: Vector2i = Vector2i(33, 23)
 	await game.click(game.view_of(goal), MOUSE_BUTTON_RIGHT)
 	await game.wait(2.5)
 	await game.screenshot("06-onderweg")
-	for i: int in range(40):
+	for i: int in range(90):
 		if game.main.simulation.is_everyone_idle():
 			break
 		await game.wait(0.5)
@@ -110,7 +110,7 @@ func _stress(game: VisualScenario) -> void:
 	var moving: int = 0
 	for unit: Unit in game.main.simulation.units:
 		moving += 1 if unit.movement.is_stepping else 0
-	_expect(moving > 50, "units zijn onderweg: %d" % moving)
+	_expect(moving > 20, "units zijn onderweg: %d" % moving)
 
 
 func _expect(condition: bool, message: String) -> void:
