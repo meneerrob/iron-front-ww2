@@ -15,6 +15,8 @@ tools/run_tests.sh [pad-naar-godot]
 
 Dit importeert het project, draait de tests en start kort de hoofdscene. Vertrouw niet op alleen de exitcode van Godot: die kan 0 zijn terwijl een script niet compileert. Het script controleert daarom ook het log.
 
+GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/visual/`) en bewaart schermafbeeldingen bij de run. Breid dat scenario uit bij nieuwe bediening.
+
 ## Werkafspraken
 
 - `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
@@ -43,6 +45,7 @@ Dit importeert het project, draait de tests en start kort de hoofdscene. Vertrou
 | 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
 | 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
 | 2026-12-23 | Resources voor speldata, JSON voor savegames en instellingen | Typecontrole in de editor |
-| 2026-12-23 | Mobile-renderer | Lichter dan Forward+; we gebruiken alleen 2D. Opnieuw beoordelen bij de prestatietest |
+| 2026-12-23 | Mobile-renderer | Lichter dan Forward+; we gebruiken alleen 2D. Prestatietest: 117 FPS met 100 units op een M1 Pro |
+| 2026-12-23 | Simulatie op een vaste tik van 20 per seconde | Voorspelbaar, los van de framerate en goed testbaar |
 | 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
 | 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |

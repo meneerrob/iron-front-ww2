@@ -54,7 +54,7 @@ func _start() -> void:
 	_elapsed = 0.0
 	_result = ""
 	_statistics = FrameStatistics.new()
-	_spawn(WEST, (UNIT_COUNT - _simulation.units.size()) / 2)
+	_spawn(WEST, floori((UNIT_COUNT - _simulation.units.size()) * 0.5))
 	_spawn(EAST, UNIT_COUNT - _simulation.units.size())
 	_send_units()
 	_label.show()
@@ -80,7 +80,7 @@ func _spawn(center: Vector2i, count: int) -> void:
 func _send_units() -> void:
 	_since_order = 0.0
 	_is_reversed = not _is_reversed
-	var half: int = _simulation.units.size() / 2
+	var half: int = floori(_simulation.units.size() * 0.5)
 	var first: Array[Unit] = _simulation.units.slice(0, half)
 	var second: Array[Unit] = _simulation.units.slice(half)
 	_simulation.execute(MoveCommand.new(first, EAST if _is_reversed else WEST))
