@@ -5,6 +5,9 @@ extends SceneTree
 const PROFILE: AiProfile = preload("res://data/ai/medium.tres")
 const MINUTES: int = 24
 const TICKS_PER_MINUTE: int = 1200
+## Dan verovert de speler de bewaakte voorraad in het noorden.
+const CAPTURE_MINUTE: int = 4
+const NORTH_SUPPLY: Vector2i = Vector2i(15, 17)
 
 
 func _initialize() -> void:
@@ -44,6 +47,9 @@ func _play(profile: AiProfile) -> void:
 	var started: int = Time.get_ticks_msec()
 	for minute: int in range(1, MINUTES + 1):
 		var slowest: int = 0
+		if player != null and minute == CAPTURE_MINUTE:
+			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
+			simulation.execute(AttackMoveCommand.new(group, NORTH_SUPPLY))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
