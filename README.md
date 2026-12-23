@@ -37,3 +37,4 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 - [Architectuur](docs/architecture.md)
 - [Grid en isometrische wereld](docs/grid-system.md)
 - [Testplan 0.1](docs/testplan-0.1.md)
+- [Testplan 0.2](docs/testplan-0.2.md)

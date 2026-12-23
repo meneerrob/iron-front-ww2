@@ -4,7 +4,7 @@ extends Node2D
 
 signal smoke_left(at: Vector2)
 
-const BURNT_COLOR: Color = Color(0.24, 0.22, 0.21)
+const BURNT_COLOR: Color = Color(0.4, 0.36, 0.34)
 const VEHICLE_SECONDS: float = 18.0
 const SOLDIER_SECONDS: float = 5.0
 const FADE_SECONDS: float = 2.5

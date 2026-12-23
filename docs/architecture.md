@@ -50,7 +50,7 @@ Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weer
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
-- **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af. Bij meer dan 14 cellen afstand geeft hij op.
+- **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units.
 
 Waarden staan in `data/units/` en `data/weapons/`.

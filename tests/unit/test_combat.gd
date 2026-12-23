@@ -112,6 +112,21 @@ func test_idle_unit_strikes_back() -> void:
 	check(theirs.position.x < 11.0 or theirs.combat.is_dead(), "gaat op de aanvaller af")
 
 
+func test_nearby_friends_help() -> void:
+	var simulation: Simulation = _create()
+	var victim: Unit = _add(simulation, TestScenario.SHERMAN, Vector2i(10, 5), PLAYER)
+	var near: Unit = _add(simulation, TestScenario.SHERMAN, Vector2i(7, 5), PLAYER)
+	var far: Unit = _add(simulation, TestScenario.SHERMAN, Vector2i(2, 20), PLAYER)
+	var busy: Unit = _add(simulation, TestScenario.SHERMAN, Vector2i(8, 8), PLAYER)
+	var attacker: Unit = _add(simulation, TestScenario.PANZER, Vector2i(16, 5), ENEMY)
+	simulation.execute(MoveCommand.new([busy], Vector2i(8, 25)))
+	_run(simulation, 60)
+	check(victim.combat.health < victim.type.max_health, "wordt beschoten")
+	check_equal(near.combat.target, attacker, "bondgenoot helpt")
+	check(far.combat.target == null, "te ver weg")
+	check(busy.combat.target == null, "wie een bevel uitvoert, gaat door")
+
+
 func test_turret_turns_before_firing() -> void:
 	var simulation: Simulation = _create()
 	var ours: Unit = _add(simulation, TestScenario.SHERMAN, Vector2i(10, 5), PLAYER)

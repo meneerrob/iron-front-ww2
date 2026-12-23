@@ -10,10 +10,13 @@ signal projectile_hit(projectile: Projectile)
 const SCAN_INTERVAL: int = 5
 const AIM_TOLERANCE: float = deg_to_rad(8.0)
 const RETALIATION_LIMIT: float = 14.0
+## Units binnen deze afstand schieten een geraakte bondgenoot te hulp.
+const ASSIST_RADIUS: float = 5.0
 
 var _movement: MovementSystem
 var _projectiles: Array[Projectile] = []
 var _tick_count: int = 0
+var _units: Array[Unit] = []
 
 
 func _init(movement: MovementSystem) -> void:
@@ -28,6 +31,7 @@ func order_attack(unit: Unit, target: Unit) -> void:
 
 func tick(units: Array[Unit], delta: float) -> void:
 	_tick_count += 1
+	_units = units
 	for i: int in range(units.size()):
 		var unit: Unit = units[i]
 		if unit.type.weapon == null or unit.combat.is_dead():
@@ -156,12 +160,18 @@ func _damage(victim: Unit, weapon: WeaponType, share: float, attacker: Unit) -> 
 		_retaliate(victim, attacker)
 
 
-## Wie stilstaat en geraakt wordt door iets buiten bereik, gaat eropaf.
+## Wie stilstaat en geraakt wordt door iets buiten bereik, gaat eropaf, samen met
+## bondgenoten in de buurt die niets te doen hebben.
 func _retaliate(victim: Unit, attacker: Unit) -> void:
-	if victim.type.weapon == null or attacker.combat.is_dead():
+	if attacker.combat.is_dead():
 		return
-	if victim.combat.target == null and victim.movement.is_idle():
-		_pursue(victim, attacker, true)
+	for unit: Unit in _units:
+		if unit.team != victim.team or unit.type.weapon == null or unit.combat.is_dead():
+			continue
+		if unit.combat.target != null or not unit.movement.is_idle():
+			continue
+		if unit.position.distance_to(victim.position) <= ASSIST_RADIUS:
+			_pursue(unit, attacker, true)
 
 
 func _pursue(unit: Unit, target: Unit, is_retaliating: bool) -> void:
