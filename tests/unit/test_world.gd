@@ -73,3 +73,30 @@ func test_cell_description() -> void:
 	var map: MapData = MapData.new(Vector2i(2, 2), load(CATALOG_PATH))
 	check_equal(CellInfoLabel.describe(map, Vector2i(1, 0)), "Cel 1, 0\nGras, begaanbaar", "cel")
 	check_equal(CellInfoLabel.describe(map, Vector2i(5, 5)), "Buiten de kaart", "buiten")
+
+
+func test_road_map_follows_the_road() -> void:
+	var map: MapData = MapData.new(Vector2i(20, 20), load(CATALOG_PATH))
+	map.fill_terrain(Rect2i(0, 8, 20, 2), TerrainCatalog.Id.ROAD)
+	map.fill_terrain(Rect2i(4, 0, 2, 20), TerrainCatalog.Id.ROAD)
+	var image: Image = TerrainLayer.create_road_map(map).get_image()
+	var along_x: Color = image.get_pixel(12, 8)
+	check(along_x.r > 0.5 and along_x.g < 0.5, "weg langs x")
+	check_equal(roundi(along_x.b * 255.0), 17, "midden tussen rij 8 en 9")
+	check(image.get_pixel(4, 15).g > 0.5, "weg langs y")
+	check(image.get_pixel(4, 8).a < 0.5, "kruising zonder sporen")
+	check(image.get_pixel(12, 3).a < 0.5, "gras zonder sporen")
+
+
+func test_scenery_covers_the_right_terrain() -> void:
+	var map: MapData = TestMapBuilder.build(load(CATALOG_PATH))
+	for obstacle: Obstacle in TestMapBuilder.create_scenery():
+		var is_bridge: bool = obstacle.type.is_flat
+		for cell: Vector2i in MapData.cells_in(obstacle.get_area()):
+			if is_bridge:
+				check(map.is_walkable(cell), "brug onbegaanbaar op %s" % cell)
+			else:
+				check_equal(map.get_terrain_id(cell), TerrainCatalog.Id.CLIFF, "klif op %s" % cell)
+	var bridge_cell: Vector2i = Vector2i(33, 30)
+	check_equal(map.get_terrain_id(bridge_cell), TerrainCatalog.Id.BRIDGE, "brug over de rivier")
+	check(not Simulation.new(map).is_cell_buildable(bridge_cell), "niet bouwen op de brug")

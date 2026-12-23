@@ -125,7 +125,9 @@ func is_near_base(team: Entity.Team, area: Rect2i) -> bool:
 
 ## Of op deze cel gebouwd kan worden, los van de afstand tot de basis.
 func is_cell_buildable(cell: Vector2i) -> bool:
-	return map.is_walkable(cell) and _grid.get_unit(cell) == null
+	return (
+		map.is_walkable(cell) and map.get_terrain(cell).buildable and _grid.get_unit(cell) == null
+	)
 
 
 func is_everyone_idle() -> bool:

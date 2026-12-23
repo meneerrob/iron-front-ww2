@@ -2,8 +2,10 @@ class_name SupplyPointView
 extends Node2D
 ## Tekent een voorraadpunt met een balk voor wat er nog over is.
 
-const TEXTURE: Texture2D = preload("res://assets/placeholder/supply_point.png")
-const ANCHOR: Vector2 = Vector2(136, 40)
+const TEXTURE: Texture2D = preload("res://assets/sprites/supply_point.png")
+const ANCHOR: Vector2 = Vector2(152, 30)
+const SHADOW: Texture2D = preload("res://assets/sprites/supply_point_shadow.png")
+const SHADOW_ANCHOR: Vector2 = Vector2(152, 45)
 const EMPTY_COLOR: Color = Color(0.5, 0.48, 0.45, 0.6)
 const BAR_COLOR: Color = Color(0.92, 0.76, 0.32)
 

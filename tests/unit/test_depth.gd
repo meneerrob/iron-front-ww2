@@ -45,16 +45,17 @@ func test_units_around_an_object_sort_correctly() -> void:
 
 func test_obstacle_strips_rebuild_the_whole_picture() -> void:
 	for obstacle: Obstacle in TestScenario.new().create_obstacles():
-		var view: ObstacleView = ObstacleView.new()
-		view.setup(obstacle)
+		var type: ObstacleType = obstacle.type
+		var view: Node2D = Node2D.new()
+		StripSprites.add_to(view, type.texture, type.anchor, type.footprint)
 		var next_left: float = 0.0
 		for child: Node in view.get_children():
 			var strip: Sprite2D = child as Sprite2D
 			check_equal(strip.region_rect.position.x, next_left, "%s: naad" % obstacle.type.display_name)
 			next_left = strip.region_rect.end.x
 			# Elke pixel moet op dezelfde plek uitkomen als zonder stroken.
-			var drawn_at: Vector2 = strip.position + strip.offset
-			var expected: Vector2 = strip.region_rect.position - obstacle.type.anchor
+			var drawn_at: Vector2 = strip.position + strip.offset * strip.scale
+			var expected: Vector2 = strip.region_rect.position * strip.scale - type.anchor
 			check(drawn_at.is_equal_approx(expected), "%s verschoven" % obstacle.type.display_name)
 		check_equal(next_left, obstacle.type.texture.get_size().x, "volledige breedte")
 		view.free()

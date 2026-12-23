@@ -7,5 +7,3 @@ script = ExtResource("1_type")
 display_name = "Gras"
 walkable = true
 movement_cost = 1.2
-atlas_row = 0
-variant_count = 4

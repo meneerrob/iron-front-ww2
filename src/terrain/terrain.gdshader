@@ -1,0 +1,91 @@
+shader_type canvas_item;
+// Kleurt het terrein. Alle patronen volgen de celruimte, zodat het perspectief
+// klopt. Ruistexturen bevatten waarden van -3 tot 3, verdeeld rond 0.
+
+uniform sampler2D terrain_map : filter_linear, repeat_disable;
+uniform sampler2D road_map : filter_nearest, repeat_disable;
+uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
+uniform vec2 map_size = vec2(64.0);
+
+varying vec2 world;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
+vec3 soft_noise(vec2 uv) {
+	return (texture(noise_soft, uv).rgb - 0.5) * 6.0;
+}
+
+float fine_noise(vec2 uv) {
+	return (texture(noise_fine, uv).r - 0.5) * 6.0;
+}
+
+vec3 rgb(float r, float g, float b) {
+	return vec3(r, g, b) / 255.0;
+}
+
+// Vloeiende waarde tussen de middens van de cellen, met een verschoven rand.
+vec4 sample_map(vec2 cell) {
+	vec2 whole = floor(cell);
+	vec2 part = fract(cell);
+	part = part * part * (3.0 - 2.0 * part);
+	return texture(terrain_map, (whole + part + 0.5) / map_size);
+}
+
+void fragment() {
+	vec2 cell = vec2(world.x / 64.0 + world.y / 32.0, world.y / 32.0 - world.x / 64.0) * 0.5;
+
+	float large = soft_noise(cell / 30.0).r;
+	float medium = soft_noise(cell / 11.0).g;
+	float small = soft_noise(cell / 6.0).b;
+	float grain = fine_noise(cell / 4.3);
+	float blades = fine_noise(world / vec2(420.0, 1500.0));
+
+	vec2 wobble = vec2(soft_noise(cell / 26.0).g, soft_noise(cell.yx / 26.0 + 0.3).g) * 1.3;
+	wobble += vec2(soft_noise(cell / 9.0).g, soft_noise(cell.yx / 9.0 + 0.6).g) * 0.35;
+	vec4 rough = sample_map(cell + wobble * 0.16);
+	vec4 neat = sample_map(cell + wobble * 0.07);
+
+	// Gras
+	vec3 color = mix(rgb(74, 90, 40), rgb(98, 106, 50), clamp(large * 0.35 + 0.5, 0.0, 1.0));
+	color = mix(color, rgb(122, 114, 64), clamp(medium * 0.4 + large * 0.3 - 0.35, 0.0, 1.0));
+	color = mix(color, rgb(56, 72, 32), clamp(small * 0.5 - 0.35, 0.0, 1.0));
+	color *= 1.0 + grain * 0.05 + blades * 0.06;
+
+	// Aarde
+	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));
+	dirt *= 1.0 + grain * 0.055 + small * 0.05;
+	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
+
+	// Rotsgrond onder de kliffen
+	vec3 stone = mix(rgb(120, 112, 96), rgb(92, 86, 72), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
+	color = mix(color, stone * (1.0 + grain * 0.08), clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0));
+
+	// Weg met een vertrapte berm en karrensporen
+	float road = clamp((neat.g - 0.5) / 0.22 + 0.5, 0.0, 1.0);
+	color = mix(color, mix(color, rgb(104, 92, 60), 0.55), clamp((neat.g - 0.25) / 0.25, 0.0, 1.0) * 0.8);
+	vec3 gravel = mix(rgb(138, 120, 92), rgb(112, 96, 72), clamp(medium * 0.4 + 0.4, 0.0, 1.0));
+	color = mix(color, gravel * (1.0 + grain * 0.055), road);
+	vec4 lane = texture(road_map, (floor(cell + 0.5) + 0.5) / map_size);
+	float across = abs(mix(cell.x, cell.y, lane.r) - lane.b * 255.0 * 0.5);
+	float rut = exp(-pow(min(abs(across - 0.27), abs(across - 0.72)) / 0.06, 2.0));
+	color *= 1.0 - rut * lane.a * road * clamp(0.55 + small * 0.25, 0.0, 1.0) * 0.26;
+
+	// Oever en water
+	float shore = clamp((neat.b - 0.26) / 0.12, 0.0, 1.0);
+	vec3 sand = mix(rgb(142, 122, 84), rgb(104, 88, 60), clamp((neat.b - 0.3) / 0.2, 0.0, 1.0));
+	color = mix(color, sand * (1.0 + grain * 0.05), shore);
+	vec2 drift = vec2(TIME * 0.012, TIME * 0.02);
+	float ripple = soft_noise(world / vec2(900.0, 330.0) + drift).g;
+	ripple += 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;
+	vec3 water = mix(rgb(92, 104, 82), rgb(40, 74, 82), clamp((neat.b - 0.5) / 0.38, 0.0, 1.0));
+	water *= 1.0 + ripple * 0.045;
+	water = mix(water, rgb(178, 196, 192), clamp((ripple - 1.5) * 1.2, 0.0, 1.0) * 0.32);
+	float edge = neat.b - 0.535 + ripple * 0.008 + sin(TIME * 0.9 + medium * 3.0) * 0.006;
+	water = mix(water, rgb(190, 194, 174), exp(-pow(edge / 0.014, 2.0)) * clamp(0.6 + ripple * 0.4, 0.0, 1.0) * 0.5);
+	color = mix(color, water, clamp((neat.b - 0.5) / 0.12 + 0.5, 0.0, 1.0));
+
+	COLOR = vec4(color, texture(TEXTURE, UV).a);
+}

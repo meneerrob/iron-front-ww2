@@ -7,5 +7,3 @@ script = ExtResource("1_type")
 display_name = "Klif"
 walkable = false
 movement_cost = 1.0
-atlas_row = 4
-variant_count = 4

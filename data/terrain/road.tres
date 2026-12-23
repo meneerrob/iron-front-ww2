@@ -7,5 +7,3 @@ script = ExtResource("1_type")
 display_name = "Weg"
 walkable = true
 movement_cost = 1.0
-atlas_row = 2
-variant_count = 4

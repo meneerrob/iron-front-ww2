@@ -16,23 +16,30 @@ extends ProductType
 @export var turret_speed: float = 180.0
 
 @export_group("Weergave")
-## Eén kolom per kijkrichting, in de volgorde van Facing. De eerste rij staat
-## stil; eventuele volgende rijen zijn de stappen van het lopen.
+## Sprite sheet met acht kolommen (Art.COLUMNS). Elke houding heeft een frame per
+## kijkrichting, in de volgorde van Facing. De eerste houding staat stil; daarna
+## volgen de looppassen.
 @export var texture: Texture2D
 @export var direction_count: int = 8
 @export var walk_frames: int = 0
-## Losse koepel met één rij; leeg voor units zonder koepel.
+## Na de looppassen volgen een richtende en een gevallen houding.
+@export var has_combat_poses: bool = false
+## Losse koepel; leeg voor units zonder koepel.
 @export var turret_texture: Texture2D
-@export var turret_direction_count: int = 16
+@export var turret_direction_count: int = 32
+@export var turret_anchor: Vector2 = Vector2.ZERO
 ## Pixel binnen een frame die op de grondpositie van de unit ligt.
 @export var anchor: Vector2 = Vector2.ZERO
 ## Klikbaar gebied ten opzichte van de grondpositie, in pixels.
 @export var body_rect: Rect2 = Rect2(-32, -32, 64, 64)
 ## Straal van de selectiering, in pixels.
 @export var ring_radius: float = 32.0
-## Hoogte van de loop boven de grond en afstand tot het midden, in pixels.
+## Hoogte van de loop boven de grond, in pixels.
 @export var muzzle_height: float = 20.0
-@export var muzzle_length: float = 16.0
+## Afstand van het midden tot het eind van de loop, in cellen.
+@export var muzzle_length: float = 0.3
+## Breedte van het spoor dat voertuigen achterlaten, in cellen.
+@export var track_width: float = 0.45
 
 
 func has_turret() -> bool:

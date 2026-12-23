@@ -1,7 +1,12 @@
 [gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://l3h5uqflfwnh"]
 
 [ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
-[ext_resource type="Texture2D" uid="uid://yteba7ojk43w" path="res://assets/placeholder/construction_yard.png" id="2_x"]
+[ext_resource type="Texture2D" uid="uid://7egghkr7bvct" path="res://assets/sprites/construction_yard.png" id="2_x"]
+[ext_resource type="Texture2D" uid="uid://7ce687csvelq" path="res://assets/sprites/construction_yard_shadow.png" id="8_shadow"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_x")
+region = Rect2(61, 133, 742, 543)
 
 [resource]
 script = ExtResource("1_x")
@@ -9,10 +14,12 @@ display_name = "Construction Yard"
 category = 1
 cost = 3000
 build_time = 40.0
-icon = ExtResource("2_x")
+icon = SubResource("AtlasTexture_icon")
 footprint = Vector2i(3, 3)
 max_health = 1500.0
 power = 40
 produces = 1
 texture = ExtResource("2_x")
-anchor = Vector2(200, 120)
+anchor = Vector2(216, 150)
+shadow_texture = ExtResource("8_shadow")
+shadow_anchor = Vector2(216, 170)

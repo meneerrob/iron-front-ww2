@@ -5,7 +5,7 @@
 - Een cel is op het scherm een ruit van 128×64 pixels (2:1).
 - De kaart is vlak. Kliffen en water zijn obstakels.
 - De testkaart is 64×64 cellen en staat vast in `src/world/test_map_builder.gd`: een rivier met brug, kliffen met een smalle doorgang en een paar losse obstakels.
-- De tijdelijke tegels komen uit `tools/make_placeholder_terrain.py`. Een tegel is 2 pixels ruimer getekend dan zijn cel, zodat er bij zoomen geen naden ontstaan.
+- De tegel is een wit masker dat de terreinshader inkleurt, en is 2 pixels ruimer getekend dan zijn cel, zodat er bij zoomen geen naden ontstaan.
 
 ## Coördinaten
 
@@ -25,18 +25,19 @@ De oorsprong is het midden van cel (0, 0). Snelheid is in cellen per seconde, zo
 
 ## Lagen
 
-1. TileMapLayer voor de grond
-2. TileMapLayer voor grondetails, zoals wegen
-3. Objecten en units samen, gesorteerd op diepte
-4. Effecten en UI
+1. TileMapLayer voor de grond, gekleurd door een shader
+2. Rupssporen en begroeiing
+3. Schaduwen, kraters en de brug
+4. Objecten, units en effecten samen, gesorteerd op diepte
+5. UI
 
-De celmarkering ligt tussen laag 2 en 3, dus onder units en obstakels.
+De celmarkering ligt tussen laag 3 en 4, dus onder units en obstakels.
 
 Een langwerpig object kan met één dieptepunt fout sorteren. Obstakels worden daarom in verticale stroken van een halve cel (64 pixels) geknipt, elk met een eigen dieptepunt (`DepthStrips`). Dit klopt voor units tot 120 pixels breed. Bredere units hebben een eigen oplossing nodig.
 
 ## Kijkrichtingen
 
-Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met de klok mee. Sprite sheets hebben één rij met een frame per richting. De tijdelijke sprites hebben 8 richtingen en komen uit `tools/make_placeholder_objects.py`.
+Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met de klok mee. Voertuigen hebben 32 richtingen, infanterie 8. De indeling van de sheets staat in [Beeld en sprites](art-pipeline.md).
 
 ## Celgegevens
 

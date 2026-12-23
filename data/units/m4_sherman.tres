@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://nd33sjnuer4h"]
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
-[ext_resource type="Texture2D" uid="uid://l0k2hoeinqt6" path="res://assets/placeholder/m4_sherman_hull.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://41xihut6f1xo" path="res://assets/sprites/m4_sherman_hull.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
-[ext_resource type="Texture2D" uid="uid://ffurtdgtxkd8" path="res://assets/placeholder/m4_sherman_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://xd2oyhedq4mn" path="res://assets/sprites/m4_sherman_turret.png" id="4_turret"]
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="5_product"]
 [ext_resource type="Resource" uid="uid://882db2meqgv6" path="res://data/buildings/power_plant.tres" id="6_power_plant"]
-[ext_resource type="Texture2D" uid="uid://7rpkbuolwv0p" path="res://assets/placeholder/m4_sherman_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" uid="uid://yb5rnwfeb8ej" path="res://assets/sprites/m4_sherman_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -24,8 +24,12 @@ can_fire_while_moving = true
 turret_speed = 150.0
 texture = ExtResource("2_texture")
 turret_texture = ExtResource("4_turret")
-anchor = Vector2(72, 68)
-body_rect = Rect2(-48, -44, 96, 68)
-ring_radius = 54.0
-muzzle_height = 28.0
-muzzle_length = 48.0
+anchor = Vector2(56, 58)
+body_rect = Rect2(-44, -40, 88, 60)
+ring_radius = 48.0
+muzzle_height = 29.5
+muzzle_length = 0.62
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.48
