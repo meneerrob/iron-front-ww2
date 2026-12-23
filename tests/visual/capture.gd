@@ -132,12 +132,13 @@ func _base_building(game: VisualScenario) -> void:
 	await game.click(game.button_of("rifle_infantry"))
 	await game.click(game.button_of("rifle_infantry"))
 	var credits: int = state.credits
+	var trained: int = 0
 	for i: int in range(120):
 		await game.wait(0.5)
-		if state.credits > credits:
+		trained = simulation.get_team_units(Entity.Team.PLAYER).size() - soldiers
+		if state.credits > credits and trained == 2:
 			break
 	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
-	var trained: int = simulation.get_team_units(Entity.Team.PLAYER).size() - soldiers
 	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
 	await game.screenshot("13-economie")
 
