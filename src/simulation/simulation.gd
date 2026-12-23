@@ -6,6 +6,8 @@ signal unit_added(unit: Unit)
 signal unit_died(unit: Unit)
 signal building_added(building: Building)
 signal building_destroyed(building: Building)
+## Een partij heeft geen gebouwen meer over, afgezien van geschut.
+signal team_defeated(team: Entity.Team)
 
 const TICK_SECONDS: float = 0.05
 ## Nieuwe gebouwen mogen hoogstens zoveel cellen van een eigen gebouw af staan.
@@ -67,6 +69,8 @@ func add_supply_point(point: SupplyPoint) -> bool:
 func execute(command: Command) -> void:
 	if command is MoveCommand:
 		_move(command as MoveCommand)
+	elif command is AttackMoveCommand:
+		_attack_move(command as AttackMoveCommand)
 	elif command is AttackCommand:
 		var attack: AttackCommand = command as AttackCommand
 		for unit: Unit in attack.units:
@@ -147,7 +151,20 @@ func _move(command: MoveCommand) -> void:
 	)
 	for unit: Unit in targets:
 		unit.combat.clear_target()
+		unit.combat.stop_assault()
 		harvest.pause(unit)
+		_movement.set_target(unit, targets[unit], _last_order_id)
+
+
+## Ongewapende units blijven achter.
+func _attack_move(command: AttackMoveCommand) -> void:
+	_last_order_id += 1
+	var armed: Array[Unit] = command.units.filter(
+		func(unit: Unit) -> bool: return unit.type.weapon != null
+	)
+	var targets: Dictionary[Unit, Vector2i] = Formation.assign(armed, command.goal, map, _grid)
+	for unit: Unit in targets:
+		unit.combat.start_assault(targets[unit])
 		_movement.set_target(unit, targets[unit], _last_order_id)
 
 
@@ -203,10 +220,14 @@ func _remove_dead_units() -> void:
 
 
 func _remove_dead_buildings() -> void:
-	for state: TeamState in teams.values():
+	for team: Entity.Team in teams:
+		var state: TeamState = teams[team]
+		var had_base: bool = state.has_base()
 		for building: Building in state.buildings.duplicate():
 			if building.combat.is_dead():
 				building.combat.clear_target()
 				state.remove_building(building)
 				map.vacate(building.get_area())
 				building_destroyed.emit(building)
+		if had_base and not state.has_base():
+			team_defeated.emit(team)

@@ -1,0 +1,161 @@
+class_name ArmyCommander
+extends RefCounted
+## Traint het leger van de computer, verdedigt de basis en stuurt aanvallen.
+## Units die er bij het begin al staan, blijven op hun post.
+
+signal attack_launched(size: int)
+
+## Vijanden binnen deze afstand van een gebouw zijn een bedreiging.
+const THREAT_RADIUS: float = 9.0
+const RALLY_RADIUS: float = 7.0
+## Zo lang te laat vertrekt een aanval desnoods met de helft.
+const PATIENCE_SECONDS: float = 45.0
+
+var _simulation: Simulation
+var _team: Entity.Team
+var _profile: AiProfile
+var _garrison: Dictionary[Unit, bool] = {}
+var _attackers: Array[Unit] = []
+var _next_attack: float
+var _attack_size: int
+
+
+func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
+	_simulation = simulation
+	_team = team
+	_profile = profile
+	_next_attack = profile.first_attack_seconds
+	_attack_size = profile.first_attack_size
+	for unit: Unit in simulation.get_team_units(team):
+		_garrison[unit] = true
+
+
+func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
+	_attackers = _attackers.filter(_is_alive)
+	var reserve: Array[Unit] = get_reserve()
+	var has_room: bool = reserve.size() + _attackers.size() < _profile.get_army_limit(elapsed)
+	_train(has_room, reserved_credits)
+	_lead_attackers()
+	var threat: Unit = find_threat()
+	if threat != null:
+		_order(reserve.filter(_is_free), threat.get_cell())
+		return
+	if _is_time_to_attack(elapsed, reserve.size()):
+		_launch(elapsed, reserve)
+		return
+	var stragglers: Array[Unit] = reserve.filter(
+		func(unit: Unit) -> bool:
+			return _is_free(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
+	)
+	_order(stragglers, rally)
+
+
+## Nieuwe units die nog niet zijn uitgestuurd.
+func get_reserve() -> Array[Unit]:
+	return _simulation.get_team_units(_team).filter(
+		func(unit: Unit) -> bool:
+			return (
+				unit.type.weapon != null
+				and not _garrison.has(unit)
+				and not _attackers.has(unit)
+			)
+	)
+
+
+## Een gewapende tegenstander bij de basis, of null.
+func find_threat() -> Unit:
+	for unit: Unit in _simulation.units:
+		if unit.team == _team or unit.type.weapon == null:
+			continue
+		for building: Building in _simulation.teams[_team].buildings:
+			if building.type.weapon != null:
+				continue
+			if building.distance_from(unit.position) <= THREAT_RADIUS:
+				return unit
+	return null
+
+
+func _train(has_room: bool, reserved_credits: int) -> void:
+	var trucks: int = 0
+	var tanks: int = 0
+	var soldiers: int = 0
+	for unit: Unit in _simulation.get_team_units(_team):
+		if unit.harvest != null:
+			trucks += 1
+		elif not _garrison.has(unit) and unit.type.is_vehicle():
+			tanks += 1
+		elif not _garrison.has(unit):
+			soldiers += 1
+	if trucks < _profile.truck_count:
+		# Zonder inkomsten houdt alles op, dus dit gaat vóór gebouwen.
+		_enqueue(_profile.truck, 0)
+	if not has_room:
+		return
+	if trucks > 0:
+		_enqueue(_profile.tank, reserved_credits)
+	if soldiers < _profile.base_infantry + tanks * _profile.infantry_per_tank:
+		_enqueue(_profile.infantry, reserved_credits)
+
+
+func _enqueue(type: UnitType, reserved_credits: int) -> void:
+	var queue: ProductionQueue = _simulation.production.get_queue(_team, type.category)
+	var credits: int = _simulation.teams[_team].credits
+	if queue.items.is_empty() and credits - type.cost >= reserved_credits:
+		_simulation.execute(ProductionCommand.new(_team, type))
+
+
+func _is_time_to_attack(elapsed: float, available: int) -> bool:
+	if elapsed < _next_attack or available == 0:
+		return false
+	var is_late: bool = elapsed >= _next_attack + PATIENCE_SECONDS
+	return available >= (ceili(_attack_size * 0.5) if is_late else _attack_size)
+
+
+func _launch(elapsed: float, reserve: Array[Unit]) -> void:
+	var group: Array[Unit] = reserve.slice(0, _attack_size)
+	_attackers.append_array(group)
+	_next_attack = elapsed + _profile.attack_interval
+	_attack_size = mini(_attack_size + _profile.attack_growth, _profile.max_attack_size)
+	attack_launched.emit(group.size())
+
+
+## Wie klaar is met zijn vorige doel, gaat door naar het volgende.
+func _lead_attackers() -> void:
+	var waiting: Array[Unit] = _attackers.filter(_is_free)
+	if waiting.is_empty():
+		return
+	var target: Entity = _find_target(waiting[0].position)
+	if target != null:
+		_order(waiting, Vector2i(target.position.round()))
+
+
+## Het dichtstbijzijnde gebouw van de tegenstander, anders een unit.
+func _find_target(from: Vector2) -> Entity:
+	var targets: Array[Entity] = []
+	for team: Entity.Team in _simulation.teams:
+		if team != _team:
+			targets.append_array(_simulation.teams[team].buildings)
+	if targets.is_empty():
+		targets.append_array(
+			_simulation.units.filter(func(unit: Unit) -> bool: return unit.team != _team)
+		)
+	var best: Entity = null
+	for target: Entity in targets:
+		if best == null or target.distance_from(from) < best.distance_from(from):
+			best = target
+	return best
+
+
+func _order(units: Array[Unit], cell: Vector2i) -> void:
+	if not units.is_empty():
+		_simulation.execute(AttackMoveCommand.new(units, cell))
+
+
+func _is_alive(unit: Unit) -> bool:
+	return not unit.combat.is_dead()
+
+
+func _is_free(unit: Unit) -> bool:
+	return (
+		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()
+	)

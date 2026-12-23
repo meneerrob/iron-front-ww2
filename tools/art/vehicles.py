@@ -237,8 +237,8 @@ def stuart_turret():
     return k
 
 
-def truck():
-    m, k = paints("us"), Kit("hull", METERS)
+def truck(owner="us"):
+    m, k = paints(owner), Kit("hull", METERS)
     for x in (-2.0, -1.12, 1.9):
         for side in (-1, 1):
             k.tube((x, side * 0.72, 0.46), (x, side * 1.04, 0.46), 0.45, 0.45, m["rubber"], 24, bevel=0.05)
@@ -250,7 +250,13 @@ def truck():
         k.box(0.3, 1.4, side * 0.98 - 0.1, side * 0.98 + 0.1, 0.66, 0.72, m["body"])
         k.tube((2.5, side * 0.72, 1.16), (2.62, side * 0.72, 1.16), 0.11, 0.11, m["white"])
         k.box(0.55, 1.15, side * 0.955 - 0.012, side * 0.955 + 0.012, 1.52, 1.9, m["glass"])
-        star(k, m, (0.85, side * 0.985, 1.18), 0.2, "y")
+        if owner == "us":
+            star(k, m, (0.85, side * 0.985, 1.18), 0.2, "y")
+        else:
+            for size, thick, extra, mat in ((0.17, 0.07, 0.036, "white"), (0.14, 0.035, 0.04, "black")):
+                y = side * (0.95 + extra)
+                k.box(0.85 - size, 0.85 + size, y - 0.004, y + 0.004, 1.18 - thick, 1.18 + thick, m[mat], bevel=0)
+                k.box(0.85 - thick, 0.85 + thick, y - 0.004, y + 0.004, 1.18 - size, 1.18 + size, m[mat], bevel=0)
     k.box(1.35, 2.55, -0.6, 0.6, 0.76, 1.42, m["body"], bevel=0.09)
     for i in range(7):
         k.box(2.55, 2.59, -0.42 + i * 0.13, -0.36 + i * 0.13, 0.84, 1.34, m["dark"], bevel=0.004)

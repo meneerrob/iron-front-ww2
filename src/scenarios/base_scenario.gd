@@ -1,10 +1,12 @@
 class_name BaseScenario
 extends Scenario
-## Speelbaar begin van Release 0.3: een Construction Yard, een beperkt budget en
-## een kleine infanteriemacht. De vijand bewaakt de brug en de verre voorraden.
+## Twee partijen met een Construction Yard en een beperkt budget. De vijand bouwt
+## zelf een basis in het noordoosten en bewaakt de brug en de verre voorraden.
 
 const CONSTRUCTION_YARD: BuildingType = preload("res://data/buildings/construction_yard.tres")
 const GERMAN_GUN: BuildingType = preload("res://data/buildings/german_gun.tres")
+const GERMAN_YARD: BuildingType = preload("res://data/buildings/german_construction_yard.tres")
+const ENEMY_PROFILE: AiProfile = preload("res://data/ai/medium.tres")
 const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
 const PANZER: UnitType = preload("res://data/units/panzer_iv.tres")
@@ -12,6 +14,7 @@ const GERMAN: UnitType = preload("res://data/units/german_infantry.tres")
 
 const START_CREDITS: int = 3500
 const YARD_CELL: Vector2i = Vector2i(13, 36)
+const ENEMY_YARD_CELL: Vector2i = Vector2i(49, 13)
 const GUN_CELLS: Array[Vector2i] = [Vector2i(44, 29), Vector2i(44, 32)]
 const PANZER_CELLS: Array[Vector2i] = [Vector2i(47, 30), Vector2i(13, 17), Vector2i(53, 13)]
 const GERMAN_CELLS: Array[Vector2i] = [
@@ -25,7 +28,10 @@ func create_obstacles() -> Array[Obstacle]:
 
 
 func create_buildings() -> Array[Building]:
-	var buildings: Array[Building] = [Building.new(CONSTRUCTION_YARD, YARD_CELL)]
+	var buildings: Array[Building] = [
+		Building.new(CONSTRUCTION_YARD, YARD_CELL),
+		Building.new(GERMAN_YARD, ENEMY_YARD_CELL, Entity.Team.ENEMY),
+	]
 	for cell: Vector2i in GUN_CELLS:
 		buildings.append(Building.new(GERMAN_GUN, cell, Entity.Team.ENEMY))
 	return buildings
@@ -33,7 +39,7 @@ func create_buildings() -> Array[Building]:
 
 func create_supply_points() -> Array[SupplyPoint]:
 	return [
-		SupplyPoint.new(Vector2i(6, 46), 9000),
+		SupplyPoint.new(Vector2i(6, 46), 15000),
 		SupplyPoint.new(Vector2i(15, 14), 12000),
 		SupplyPoint.new(Vector2i(53, 10), 15000),
 		SupplyPoint.new(Vector2i(46, 48), 12000),
@@ -55,6 +61,10 @@ func create_units() -> Array[Unit]:
 
 func get_start_credits() -> int:
 	return START_CREDITS
+
+
+func get_enemy_profile() -> AiProfile:
+	return ENEMY_PROFILE
 
 
 func get_start_cell() -> Vector2:

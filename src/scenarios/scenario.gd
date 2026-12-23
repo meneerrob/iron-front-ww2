@@ -23,6 +23,11 @@ func get_start_credits() -> int:
 	return 0
 
 
+## De computertegenstander, of null als er geen is.
+func get_enemy_profile() -> AiProfile:
+	return null
+
+
 ## Cel waar de camera begint.
 func get_start_cell() -> Vector2:
 	return Vector2(31.5, 31.5)

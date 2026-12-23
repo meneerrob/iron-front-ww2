@@ -23,6 +23,8 @@
 [ext_resource type="Texture2D" uid="uid://76rcsy3dq2wn" path="res://assets/sprites/noise_fine.png" id="21_fine"]
 [ext_resource type="Script" uid="uid://akqj61edmssh" path="res://src/terrain/ground_details.gd" id="22_details"]
 [ext_resource type="Script" uid="uid://hdngwvt3rnkc" path="res://src/terrain/track_marks.gd" id="23_tracks"]
+[ext_resource type="Script" uid="uid://1ntnhv62kusy" path="res://src/ui/alert_label.gd" id="24_alert"]
+[ext_resource type="Script" uid="uid://p6i7tpjgl0ra" path="res://src/ui/end_screen.gd" id="25_end"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -108,3 +110,9 @@ theme_override_font_sizes/font_size = 32
 
 [node name="BuildPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("17_panel")
+
+[node name="AlertLabel" type="Label" parent="UI"]
+script = ExtResource("24_alert")
+
+[node name="EndScreen" type="PanelContainer" parent="UI"]
+script = ExtResource("25_end")

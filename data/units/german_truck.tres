@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://mtae8cjapgp"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_x"]
+[ext_resource type="Texture2D" uid="uid://e4a52hg7wcrs" path="res://assets/sprites/german_truck.png" id="2_x"]
+[ext_resource type="Texture2D" uid="uid://exntwasu8m31" path="res://assets/sprites/supply_truck_icon.png" id="3_icon"]
+
+[resource]
+script = ExtResource("1_x")
+display_name = "Duitse vrachtwagen"
+category = 3
+cost = 600
+build_time = 8.0
+icon = ExtResource("3_icon")
+speed = 3.4
+cargo_capacity = 200
+max_health = 160.0
+armor = 1
+texture = ExtResource("2_x")
+anchor = Vector2(56, 58)
+body_rect = Rect2(-38, -38, 76, 54)
+ring_radius = 42.0
+direction_count = 32
+track_width = 0.4

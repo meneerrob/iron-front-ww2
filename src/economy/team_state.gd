@@ -29,8 +29,19 @@ func get_work_speed() -> float:
 	return LOW_POWER_SPEED if has_low_power() else 1.0
 
 
+func count(type: ProductType) -> int:
+	return buildings.reduce(
+		func(sum: int, building: Building) -> int: return sum + int(building.type == type), 0
+	)
+
+
 func owns(type: ProductType) -> bool:
-	return buildings.any(func(building: Building) -> bool: return building.type == type)
+	return count(type) > 0
+
+
+## Geschut alleen telt niet als basis.
+func has_base() -> bool:
+	return buildings.any(func(building: Building) -> bool: return building.type.weapon == null)
 
 
 ## Het eerste gebouw dat deze categorie kan produceren, of null.
