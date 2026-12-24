@@ -11,36 +11,37 @@ const RALLY_RADIUS: float = 7.0
 ## Zo lang te laat vertrekt een aanval desnoods met de helft.
 const PATIENCE_SECONDS: float = 45.0
 
+var garrison: Dictionary[Unit, bool] = {}
+var attackers: Array[Unit] = []
+var next_attack: float
+var attack_size: int
+
 var _simulation: Simulation
 var _team: Entity.Team
 var _profile: AiProfile
-var _garrison: Dictionary[Unit, bool] = {}
-var _attackers: Array[Unit] = []
-var _next_attack: float
-var _attack_size: int
 
 
 func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
 	_simulation = simulation
 	_team = team
 	_profile = profile
-	_next_attack = profile.first_attack_seconds
-	_attack_size = profile.first_attack_size
+	next_attack = profile.first_attack_seconds
+	attack_size = profile.first_attack_size
 	for unit: Unit in simulation.get_team_units(team):
-		_garrison[unit] = true
+		garrison[unit] = true
 
 
 func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
-	_attackers = _attackers.filter(_is_alive)
+	attackers = attackers.filter(_is_alive)
 	var reserve: Array[Unit] = get_reserve()
-	var has_room: bool = reserve.size() + _attackers.size() < _profile.get_army_limit(elapsed)
+	var has_room: bool = reserve.size() + attackers.size() < _profile.get_army_limit(elapsed)
 	_train(has_room, reserved_credits, elapsed >= _profile.mortar_seconds)
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
 		_order(reserve.filter(_is_free), threat.get_cell())
 		return
-	if _is_time_to_attack(elapsed, reserve.size()):
+	if _is_time_to_attack(elapsed, reserve.size() - _profile.home_guard):
 		_launch(elapsed, reserve)
 		return
 	var stragglers: Array[Unit] = reserve.filter(
@@ -56,8 +57,8 @@ func get_reserve() -> Array[Unit]:
 		func(unit: Unit) -> bool:
 			return (
 				unit.type.weapon != null
-				and not _garrison.has(unit)
-				and not _attackers.has(unit)
+				and not garrison.has(unit)
+				and not attackers.has(unit)
 			)
 	)
 
@@ -84,7 +85,7 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 	for unit: Unit in _simulation.get_team_units(_team):
 		if unit.harvest != null:
 			trucks += 1
-		elif _garrison.has(unit):
+		elif garrison.has(unit):
 			continue
 		elif unit.type == _profile.scout:
 			scouts += 1
@@ -117,23 +118,24 @@ func _enqueue(type: UnitType, reserved_credits: int) -> void:
 
 
 func _is_time_to_attack(elapsed: float, available: int) -> bool:
-	if elapsed < _next_attack or available == 0:
+	if elapsed < next_attack or available <= 0:
 		return false
-	var is_late: bool = elapsed >= _next_attack + PATIENCE_SECONDS
-	return available >= (ceili(_attack_size * 0.5) if is_late else _attack_size)
+	var is_late: bool = elapsed >= next_attack + PATIENCE_SECONDS
+	return available >= (ceili(attack_size * 0.5) if is_late else attack_size)
 
 
 func _launch(elapsed: float, reserve: Array[Unit]) -> void:
-	var group: Array[Unit] = reserve.slice(0, _attack_size)
-	_attackers.append_array(group)
-	_next_attack = elapsed + _profile.attack_interval
-	_attack_size = mini(_attack_size + _profile.attack_growth, _profile.max_attack_size)
+	var available: int = reserve.size() - _profile.home_guard
+	var group: Array[Unit] = reserve.slice(0, mini(attack_size, available))
+	attackers.append_array(group)
+	next_attack = elapsed + _profile.attack_interval
+	attack_size = mini(attack_size + _profile.attack_growth, _profile.max_attack_size)
 	attack_launched.emit(group.size())
 
 
 ## Wie klaar is met zijn vorige doel, gaat door naar het volgende.
 func _lead_attackers() -> void:
-	var waiting: Array[Unit] = _attackers.filter(_is_free)
+	var waiting: Array[Unit] = attackers.filter(_is_free)
 	if waiting.is_empty():
 		return
 	var target: Entity = _find_target(waiting[0].position)

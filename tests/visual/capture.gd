@@ -31,6 +31,7 @@ func _run() -> void:
 	await _mission(game)
 	await game.start(SkirmishScenario.new())
 	await _countryside(game)
+	await _saving(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -43,10 +44,17 @@ func _menu() -> void:
 	await RenderingServer.frame_post_draw
 	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	var buttons: Array[Node] = menu.find_children("*", "Button", true, false)
-	_expect(buttons.size() == 4, "startmenu heeft vier knoppen: %d" % buttons.size())
+	_expect(buttons.size() == 5, "startmenu heeft vijf knoppen: %d" % buttons.size())
 	for button: Node in buttons:
 		var area: Rect2 = (button as Button).get_global_rect()
 		_expect(screen.encloses(area), "knop in beeld: %s" % (button as Button).text)
+	await _press(menu, "Vrij gevecht")
+	var panel: DifficultyPanel = menu.find_children("*", "DifficultyPanel", true, false)[0]
+	await process_frame
+	_expect(_is_on_screen(panel), "moeilijkheid past in beeld: %s" % panel.get_global_rect())
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("res://build/screenshots/00-moeilijkheid.jpg", 0.85)
+	await _press(panel, "Terug")
 	menu.queue_free()
 	await process_frame
 
@@ -265,6 +273,40 @@ func _countryside(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("21-vrij-%s" % place[0])
+
+
+func _saving(game: VisualScenario) -> void:
+	SaveGames.folder = "user://test_saves"
+	for slot: String in SaveGames.SLOTS:
+		DirAccess.remove_absolute(SaveGames.folder.path_join("spel_%s.json" % slot))
+	var units: Array[Unit] = game.main.simulation.get_team_units(Entity.Team.PLAYER)
+	game.main.simulation.execute(MoveCommand.new(units, Vector2i(26, 26)))
+	await game.wait(1.0)
+	await game.key(KEY_ESCAPE)
+	var pause: PauseMenu = game.main.get_node("UI/PauseMenu")
+	_expect(pause.visible and paused, "Escape zet het spel stil")
+	_expect(_is_on_screen(pause), "pauzemenu past in beeld: %s" % pause.get_global_rect())
+	await _press(pause, "Spel opslaan")
+	var panel: SavePanel = game.main.find_children("*", "SavePanel", true, false)[0]
+	await _press(panel, "1 ", true)
+	await process_frame
+	_expect(_is_on_screen(panel), "opslagvenster past in beeld: %s" % panel.get_global_rect())
+	await game.screenshot("22-opslaan")
+	_expect(SaveGames.is_usable(SaveGames.read_header("1")), "spel staat op schijf")
+	var before: Vector2 = units[0].position
+	var camera_at: Vector2 = game.main.get_node("Camera").position
+	var state: Dictionary = SaveGames.read_state("1")
+	_expect(not state.is_empty(), "spel is leesbaar")
+	await _press(panel, "Terug")
+	await _press(pause, "Verder spelen")
+	await game.start(SkirmishScenario.new(), state)
+	var unit: Unit = game.main.simulation.units[0]
+	_expect(unit.position.distance_to(before) < 4.0, "unit staat waar hij was: %s" % unit.position)
+	_expect(not unit.movement.is_idle(), "en loopt verder")
+	var moved: float = game.main.get_node("Camera").position.distance_to(camera_at)
+	_expect(moved < 1.0, "camera staat op dezelfde plek: %.1f" % moved)
+	await game.wait(0.5)
+	await game.screenshot("23-geladen")
 
 
 func _victory(game: VisualScenario) -> void:

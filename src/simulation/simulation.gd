@@ -23,18 +23,18 @@ var combat: CombatSystem
 var production: ProductionSystem
 var harvest: HarvestSystem
 var repair: RepairSystem = RepairSystem.new()
+var movement: MovementSystem
+var last_order_id: int = 0
 
 var _grid: UnitGrid = UnitGrid.new()
-var _movement: MovementSystem
-var _last_order_id: int = 0
 
 
 func _init(map_data: MapData) -> void:
 	map = map_data
-	_movement = MovementSystem.new(map, _grid)
-	combat = CombatSystem.new(_movement)
+	movement = MovementSystem.new(map, _grid)
+	combat = CombatSystem.new(movement)
 	production = ProductionSystem.new(teams, _spawn_unit)
-	harvest = HarvestSystem.new(_movement, map, _grid, teams, supply_points)
+	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 
 
 ## Geeft false als de cel niet vrij is.
@@ -46,6 +46,17 @@ func add_unit(unit: Unit) -> bool:
 	units.append(unit)
 	unit_added.emit(unit)
 	return true
+
+
+## Zet units uit een opgeslagen spel terug, ook als ze midden in een stap zijn.
+func restore_units(restored: Array[Unit]) -> void:
+	for unit: Unit in restored:
+		_grid.reserve(unit.movement.cell, unit)
+		units.append(unit)
+	# Daarna pas de volgende cel: twee units kunnen van plaats aan het wisselen zijn.
+	for unit: Unit in restored:
+		if unit.movement.is_stepping:
+			_grid.reserve(unit.movement.next_cell, unit)
 
 
 ## Zet een gebouw neer zonder te kijken naar kosten of afstand tot de basis.
@@ -95,7 +106,7 @@ func tick() -> void:
 	repair.tick(teams, TICK_SECONDS)
 	production.tick(TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
-	_movement.tick(units, TICK_SECONDS)
+	movement.tick(units, TICK_SECONDS)
 	var entities: Array[Entity] = []
 	entities.append_array(units)
 	for state: TeamState in teams.values():
@@ -158,7 +169,7 @@ func _is_free_of_units(area: Rect2i) -> bool:
 
 
 func _move(command: MoveCommand) -> void:
-	_last_order_id += 1
+	last_order_id += 1
 	var targets: Dictionary[Unit, Vector2i] = Formation.assign(
 		command.units, command.goal, map, _grid
 	)
@@ -166,19 +177,19 @@ func _move(command: MoveCommand) -> void:
 		unit.combat.clear_target()
 		unit.combat.stop_assault()
 		harvest.pause(unit)
-		_movement.set_target(unit, targets[unit], _last_order_id)
+		movement.set_target(unit, targets[unit], last_order_id)
 
 
 ## Ongewapende units blijven achter.
 func _attack_move(command: AttackMoveCommand) -> void:
-	_last_order_id += 1
+	last_order_id += 1
 	var armed: Array[Unit] = command.units.filter(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
 	var targets: Dictionary[Unit, Vector2i] = Formation.assign(armed, command.goal, map, _grid)
 	for unit: Unit in targets:
 		unit.combat.start_assault(targets[unit])
-		_movement.set_target(unit, targets[unit], _last_order_id)
+		movement.set_target(unit, targets[unit], last_order_id)
 
 
 ## Units die niets kunnen ophalen, lopen gewoon naar de plek toe.
@@ -265,7 +276,7 @@ func _remove_dead_units() -> void:
 			units.remove_at(i)
 			# Verbreekt verwijzingen over en weer, anders blijft de unit in het geheugen.
 			unit.combat.clear_target()
-			_movement.remove(unit)
+			movement.remove(unit)
 			unit_died.emit(unit)
 
 

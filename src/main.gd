@@ -10,6 +10,8 @@ const PLAYER: Entity.Team = Entity.Team.PLAYER
 
 ## Kan vóór het toevoegen aan de scene vervangen worden, bijvoorbeeld in tests.
 var scenario: Scenario = GameSession.create_scenario()
+## Een opgeslagen spel om verder te spelen, of leeg voor een nieuw spel.
+var saved_game: Dictionary = GameSession.take_saved_game()
 var simulation: Simulation
 var selection: Selection = Selection.new()
 
@@ -18,7 +20,7 @@ var _objectives: Array[Objective] = []
 ## Plek van de laatste waarschuwing; de spatiebalk springt erheen.
 var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
-var _play_seconds: float = 0.0
+var _saver: GameSaver = GameSaver.new()
 var _is_over: bool = false
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
@@ -53,11 +55,17 @@ var _is_over: bool = false
 func _ready() -> void:
 	GameSettings.load_from_disk()
 	_objectives = scenario.create_objectives()
-	simulation = ScenarioLoader.create_simulation(scenario, terrain_catalog)
+	var reader: SimulationReader = null
+	if saved_game.is_empty():
+		simulation = ScenarioLoader.create_simulation(scenario, terrain_catalog)
+	else:
+		reader = SimulationReader.new(saved_game["simulation"])
+		simulation = reader.create_simulation(scenario, terrain_catalog)
 	_show_world()
 	_connect_simulation()
-	if scenario.get_enemy_profile() != null:
-		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, scenario.get_enemy_profile())
+	var profile: AiProfile = scenario.create_enemy_profile()
+	if profile != null:
+		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
@@ -65,12 +73,18 @@ func _ready() -> void:
 	_build_panel.setup(faction)
 	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
+	add_child(_saver)
+	_saver.setup(scenario, simulation, _enemy, _objectives, selection, _camera)
+	if reader != null:
+		_saver.restore(saved_game, reader)
+		saved_game = {}
+	_pause_menu.setup(_saver)
 	_objective_panel.setup(_objectives)
 	_battle_sound.setup(simulation)
 	_stress_test.setup(simulation, _stress_label)
 	_connect_input()
 	UiSound.play_loop(UiSound.AMBIENCE, GameSettings.MUSIC_BUS)
-	if not scenario.get_briefing().is_empty():
+	if reader == null and not scenario.get_briefing().is_empty():
 		_briefing_panel.open(scenario, _objectives)
 
 
@@ -80,7 +94,8 @@ func _process(delta: float) -> void:
 	while _tick_time >= Simulation.TICK_SECONDS:
 		_tick_time -= Simulation.TICK_SECONDS
 		simulation.tick()
-		_play_seconds += Simulation.TICK_SECONDS
+		_saver.is_blocked = _is_over or _stress_test.is_running
+		_saver.advance(Simulation.TICK_SECONDS)
 		# De prestatietest geeft zelf bevelen aan beide legers.
 		if _enemy != null and not _is_over and not _stress_test.is_running:
 			_enemy.tick()
@@ -149,7 +164,13 @@ func _connect_input() -> void:
 	_building_panel.sell_requested.connect(_on_sell_requested)
 	for panel: MenuPanel in [_end_screen, _pause_menu]:
 		panel.connect("restart_requested", GameSession.restart.bind(get_tree()))
-		panel.connect("menu_requested", GameSession.open_menu.bind(get_tree()))
+		panel.connect("menu_requested", _on_menu_requested)
+
+
+## Wie midden in een gevecht weggaat, kan later verder.
+func _on_menu_requested() -> void:
+	_saver.save_automatically()
+	GameSession.open_menu(get_tree())
 
 
 func _update_objectives() -> void:
@@ -278,8 +299,9 @@ func _on_entity_damaged(victim: Entity) -> void:
 func _on_team_defeated(team: Entity.Team) -> void:
 	if not _is_over:
 		_is_over = true
+		_saver.is_blocked = true
 		_update_objectives()
-		_end_screen.show_result(team != PLAYER, _play_seconds)
+		_end_screen.show_result(team != PLAYER, _saver.play_seconds)
 		UiSound.play(UiSound.DEFEAT if team == PLAYER else UiSound.VICTORY)
 
 

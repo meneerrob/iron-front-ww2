@@ -11,10 +11,11 @@ const MEET_TICKS: int = 4
 const DETOUR_TICKS: int = 8
 const SWAP_TICKS: int = 30
 
+var path_queue: Array[Unit] = []
+
 var _map: MapData
 var _grid: UnitGrid
 var _path_finder: PathFinder
-var _path_queue: Array[Unit] = []
 
 
 func _init(map: MapData, grid: UnitGrid) -> void:
@@ -35,7 +36,7 @@ func halt(unit: Unit) -> void:
 
 ## Haalt een unit van het veld en geeft zijn cellen vrij.
 func remove(unit: Unit) -> void:
-	_path_queue.erase(unit)
+	path_queue.erase(unit)
 	_grid.release(unit.movement.cell, unit)
 	_grid.release(unit.movement.next_cell, unit)
 
@@ -58,15 +59,15 @@ func _request_path(unit: Unit, avoid_units: bool) -> void:
 	unit.movement.avoid_units = avoid_units
 	if not unit.movement.needs_path:
 		unit.movement.needs_path = true
-		_path_queue.append(unit)
+		path_queue.append(unit)
 
 
 ## Beperkt aantal per tik, zodat een groot bevel het spel niet laat haperen.
 func _find_paths() -> void:
-	var count: int = mini(PATHS_PER_TICK, _path_queue.size())
+	var count: int = mini(PATHS_PER_TICK, path_queue.size())
 	for i: int in range(count):
-		_find_path(_path_queue[i])
-	_path_queue = _path_queue.slice(count)
+		_find_path(path_queue[i])
+	path_queue = path_queue.slice(count)
 
 
 func _find_path(unit: Unit) -> void:

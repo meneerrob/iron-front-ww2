@@ -30,6 +30,13 @@ func setup(map_size: Vector2i, start_cell: Vector2) -> void:
 	position = IsoMath.cell_to_screen(start_cell)
 
 
+## Zet plek en zoom uit een opgeslagen spel terug.
+func restore(at: Vector2, saved_zoom: float) -> void:
+	position = at
+	_target_zoom = clampf(saved_zoom, min_zoom, max_zoom)
+	zoom = Vector2.ONE * _target_zoom
+
+
 ## Springt meteen naar een plek op de kaart.
 func center_on(cell: Vector2) -> void:
 	position = CameraMath.clamp_to_map(IsoMath.cell_to_screen(cell), _map_size)

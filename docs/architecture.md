@@ -105,3 +105,9 @@ Een partij is verslagen zonder gebouwen, afgezien van geschut.
 ## Prestaties
 
 Eerste doel: 100 bewegende units op 60 FPS. Eerst meten, daarna optimaliseren.
+
+## Opslaan
+
+`SimulationWriter` zet een simulatie om in gewone gegevens en `SimulationReader` bouwt haar weer op. Units en gebouwen krijgen een nummer, zodat doelen en schutters bewaard blijven. `GameSaver` voegt camera, doelen, groepen en de computerspeler toe en slaat elke drie minuten vanzelf op. `SaveGames` leest en schrijft de bestanden in `user://saves`.
+
+Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook in `SimulationWriter`. `test_saving.gd` vergelijkt een geladen spel met het origineel en faalt anders.
