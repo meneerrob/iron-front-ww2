@@ -24,7 +24,14 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 				break
 			_advance(simulation, ais, 1)
 		most_projectiles = maxi(most_projectiles, simulation.combat.projectiles.size())
-		var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, ais)))
+		var started: int = Time.get_ticks_usec()
+		var text: String = SaveGames.encode(_snapshot(simulation, ais))
+		var spent: float = (Time.get_ticks_usec() - started) / 1000.0
+		print("  opslaan: %.1f ms, %d units, %d KB" % [
+			spent, simulation.units.size(), text.length() / 1024
+		])
+		check(spent < 50.0, "opslaan mag het spel niet laten haperen: %.1f ms" % spent)
+		var data: Dictionary = SaveGames.decode(text)
 		var reader: SimulationReader = SimulationReader.new(data["simulation"])
 		var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
 		var copy_ais: Array[AiPlayer] = _create_ais(copy, scenario)
