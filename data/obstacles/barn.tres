@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://bd4kad8tvbe2"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://f2hxxfweduto" path="res://assets/sprites/barn.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://dvo6mug337bb" path="res://assets/sprites/barn_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Schuur"
+footprint = Vector2i(3, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 115)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 135)

@@ -2,7 +2,7 @@ class_name TerrainCatalog
 extends Resource
 ## Alle terreinsoorten. De volgorde in de lijst volgt Id.
 
-enum Id { GRASS, DIRT, ROAD, WATER, CLIFF, BRIDGE }
+enum Id { GRASS, DIRT, ROAD, WATER, CLIFF, BRIDGE, WHEAT, PLOUGHED }
 
 @export var types: Array[TerrainType] = []
 

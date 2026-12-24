@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="TerrainType" format=3 uid="uid://b8cxole8b2h1"]
+
+[ext_resource type="Script" uid="uid://63m7xm6kismk" path="res://src/world/terrain_type.gd" id="1_type"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Akker"
+walkable = true
+movement_cost = 1.4

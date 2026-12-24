@@ -5,6 +5,9 @@ extends Node2D
 signal smoke_left(at: Vector2)
 
 const SHELL_COLOR: Color = Color(1.0, 0.87, 0.5)
+const MORTAR_COLOR: Color = Color(0.16, 0.16, 0.14)
+## Hoogte van de boog van een mortier, in pixels per cel afstand.
+const ARC_HEIGHT: float = 34.0
 const SMOKE_INTERVAL: float = 0.03
 
 var projectile: Projectile
@@ -28,6 +31,8 @@ func refresh(weight: float) -> void:
 	# Van loophoogte naar romphoogte van het doel.
 	var left: float = clampf(cell_position.distance_to(projectile.goal) / _total_distance, 0.0, 1.0)
 	var height: float = lerpf(12.0, _height, left)
+	if projectile.weapon.is_indirect:
+		height += sin(PI * left) * _total_distance * ARC_HEIGHT
 	var next: Vector2 = IsoMath.cell_to_screen(cell_position) + Vector2(0.0, -height)
 	if next != position:
 		_offset = (next - position).normalized()
@@ -45,6 +50,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if projectile.weapon.is_indirect:
+		draw_line(-_offset * 11.0, _offset * 3.0, MORTAR_COLOR, 5.0, true)
+		return
 	var length: float = 10.0 if projectile.weapon.is_rocket else 16.0
 	draw_line(-_offset * length, Vector2.ZERO, SHELL_COLOR, 3.5, true)
 	draw_circle(Vector2.ZERO, 2.5, Color.WHITE)

@@ -27,7 +27,7 @@ func _ready() -> void:
 	gap.custom_minimum_size.y = 40.0
 	_column.add_child(gap)
 	_add_button("Operation First Strike", GameSession.start.bind(get_tree(), FirstStrikeScenario))
-	_add_button("Vrij gevecht", GameSession.start.bind(get_tree(), BaseScenario))
+	_add_button("Vrij gevecht", GameSession.start.bind(get_tree(), SkirmishScenario))
 	_add_button("Instellingen", _open_settings)
 	_add_button("Stoppen", get_tree().quit)
 	var version: String = ProjectSettings.get_setting("application/config/version", "")

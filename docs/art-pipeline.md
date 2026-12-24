@@ -31,4 +31,8 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 
 ## Terrein
 
-`src/terrain/terrain.gdshader` kleurt de grond. De shader leest per cel de terreinsoort uit een kleine texture die `TerrainLayer` van de kaart maakt, en laat soorten met ruis in elkaar overlopen. Kliffen en de brug zijn sprites die bij de kaart horen (`TestMapBuilder.create_scenery`); het terrein bepaalt waar units kunnen komen.
+`src/terrain/terrain.gdshader` kleurt de grond. De shader leest per cel de terreinsoort uit een kleine texture die `TerrainLayer` van de kaart maakt, en laat soorten met ruis in elkaar overlopen. Kliffen en de brug zijn sprites die bij de kaart horen (`Scenario.create_scenery`); het terrein bepaalt waar units kunnen komen.
+
+Akkers staan in een tweede texture (`field_map`): rood is graan, groen is ploegland.
+
+Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools/art/countryside.py`. Namen op `_y` zijn dezelfde gebouwen, een kwartslag gedraaid.

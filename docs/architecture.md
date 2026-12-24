@@ -59,7 +59,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
-- **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units.
+- **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
 
 Waarden staan in `data/units/` en `data/weapons/`.
 
@@ -72,9 +72,15 @@ Waarden staan in `data/units/` en `data/weapons/`.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
 
+- **Voorraden** groeien langzaam aan tot de beginhoeveelheid (`SupplyPoint.grow`).
+- **Repareren en verkopen** gaan via `RepairCommand` en `SellCommand`; `RepairSystem` rekent de kosten uit. De computer repareert met dezelfde bevelen.
+- **Verzamelpunten** staan per soort unit in `TeamState.rally_points`. Nieuwe units rukken er vanzelf naar op.
+
 ## Scenes, scenario's en missies
 
 Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de spelscene. Een `Scenario` levert kaart, beginopstelling, tegenstander, briefing en doelen; `ScenarioLoader` maakt daar een simulatie van. Een `Objective` is een tekst met een voorwaarde.
+
+`CountryScenario` is de basis voor gevechten op een kaart uit `data/maps/`. `MapLayout` leest zo'n JSON-bestand: terrein, obstakels, voorraden en de beginopstelling van beide partijen. `tools/maps/make_maps.py` stelt de kaarten samen en stopt met een melding als iets overlapt of onbereikbaar is. `BaseScenario` en `TestScenario` blijven bestaan als kleine kaarten voor tests.
 
 ## Geluid
 

@@ -27,7 +27,9 @@ Kies in het menu Operation First Strike (missie) of Vrij gevecht.
 3. Vrachtwagens halen vanzelf geld op bij de voorraden.
 4. Na ongeveer vier minuten valt de vijand aan, over een van de bruggen.
    Zorg dat er dan soldaten, tanks of geschut klaarstaan.
-5. Verover meer voorraden en vernietig de basis in het noordoosten.
+5. Verover meer voorraden; ze vullen zich langzaam aan. Vernietig daarna de
+   vijandelijke basis.
+6. Mortieren schieten ver en zijn sterk tegen geschut. Houd er soldaten bij.
 
 BESTURING
 
@@ -35,6 +37,9 @@ Camera              WASD, pijltjes of muis tegen de schermrand
 Zoomen              Scrollwiel, of knijpen op een trackpad
 Selecteren          Klik, sleepkader of dubbelklik
 Bewegen, aanvallen  Rechtermuisknop
+Oprukken            Q, daarna klikken: units vechten onderweg
+Repareren, verkopen Klik op een eigen gebouw
+Verzamelpunt        Kies een kazerne of fabriek, rechtermuisknop op de kaart
 Annuleren           Rechtermuisknop op de knop in het menu
 Minimap             Klikken verplaatst de camera
 Naar aanval         Spatiebalk

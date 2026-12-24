@@ -6,6 +6,9 @@ extends RefCounted
 const MARGIN: int = 1
 ## Afstand die vrij blijft bij voorraden, voor de vrachtwagens.
 const SUPPLY_MARGIN: int = 2
+## Onder deze conditie laat de computer een gebouw repareren, als hij geld over heeft.
+const REPAIR_BELOW: float = 0.7
+const REPAIR_CREDITS: int = 600
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -21,6 +24,7 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 
 
 func think(front: Vector2) -> void:
+	_repair()
 	var ready: BuildingType = _simulation.production.get_ready_building(_team)
 	if ready != null:
 		_place(ready, front)
@@ -64,6 +68,16 @@ func find_cell(type: BuildingType, front: Vector2) -> Vector2i:
 			best = cell
 			best_score = score
 	return best
+
+
+func _repair() -> void:
+	var state: TeamState = _simulation.teams[_team]
+	if state.credits < REPAIR_CREDITS:
+		return
+	for building: Building in state.buildings:
+		var health: float = building.combat.health / building.type.max_health
+		if health < REPAIR_BELOW and not building.is_repairing:
+			_simulation.execute(RepairCommand.new(building))
 
 
 func _place(type: BuildingType, front: Vector2) -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://g7xx3hhoklmw"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://hao6u2ku2u8o" path="res://assets/sprites/bridge_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://gsafix2mfskb" path="res://assets/sprites/bridge_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Brug"
+footprint = Vector2i(2, 6)
+texture = ExtResource("2_texture")
+anchor = Vector2(408, 20)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(408, 30)
+is_flat = true

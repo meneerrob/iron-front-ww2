@@ -4,6 +4,8 @@ extends Control
 ## rechtsklikken stuurt de selectie erheen.
 
 signal order_requested(cell: Vector2i)
+## Bij oprukken geeft een linkermuisklik het bevel.
+signal advance_requested(cell: Vector2i)
 
 const SIZE: Vector2 = Vector2(326, 190)
 const MARGIN: float = 12.0
@@ -15,8 +17,12 @@ const TERRAIN_COLORS: Dictionary[TerrainCatalog.Id, Color] = {
 	TerrainCatalog.Id.WATER: Color(0.16, 0.32, 0.4),
 	TerrainCatalog.Id.CLIFF: Color(0.5, 0.48, 0.43),
 	TerrainCatalog.Id.BRIDGE: Color(0.52, 0.38, 0.24),
+	TerrainCatalog.Id.WHEAT: Color(0.66, 0.54, 0.27),
+	TerrainCatalog.Id.PLOUGHED: Color(0.36, 0.26, 0.17),
 }
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
+
+var is_choosing_goal: bool = false
 
 var _simulation: Simulation
 var _camera: RtsCamera
@@ -82,7 +88,10 @@ func _gui_input(event: InputEvent) -> void:
 		if _simulation.map.is_in_bounds(goal):
 			order_requested.emit(goal)
 	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		_camera.center_on(cell)
+		if is_choosing_goal and _simulation.map.is_in_bounds(Vector2i(cell.round())):
+			advance_requested.emit(Vector2i(cell.round()))
+		else:
+			_camera.center_on(cell)
 	elif button == null and mouse.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_camera.center_on(cell)
 

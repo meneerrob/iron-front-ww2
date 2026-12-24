@@ -25,9 +25,12 @@ func _run() -> void:
 	await _stress(game)
 	await game.start(BaseScenario.new())
 	await _base_building(game)
+	await _base_management(game)
 	await _victory(game)
 	await game.start(FirstStrikeScenario.new())
 	await _mission(game)
+	await game.start(SkirmishScenario.new())
+	await _countryside(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -60,11 +63,15 @@ func _mission(game: VisualScenario) -> void:
 
 	var map: Minimap = ui.get_node("Minimap")
 	var camera: Camera2D = game.main.get_node("Camera")
-	await game.click(map.global_position + map.to_minimap(Vector2(57, 12)))
+	await game.click(map.global_position + map.to_minimap(Vector2(80, 18)))
 	var cell: Vector2 = IsoMath.screen_to_cell(camera.position)
-	_expect(cell.distance_to(Vector2(57, 12)) < 3.0, "minimap verplaatst de camera: %s" % cell)
+	_expect(cell.distance_to(Vector2(80, 18)) < 3.0, "minimap verplaatst de camera: %s" % cell)
 	await game.wait(0.3)
 	await game.screenshot("18-missie-vijand")
+	for place: Array in [["dorp", 33, 52], ["brug", 57, 80], ["boerderij", 12, 64], ["molen", 30, 32]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("18-missie-%s" % place[0])
 
 	await game.key(KEY_ESCAPE)
 	var pause: PauseMenu = ui.get_node("PauseMenu")
@@ -87,9 +94,10 @@ func _mission(game: VisualScenario) -> void:
 	await game.screenshot("20-selectie")
 
 
-func _press(parent: Node, text: String) -> void:
+func _press(parent: Node, text: String, is_start: bool = false) -> void:
 	for button: Node in parent.find_children("*", "Button", true, false):
-		if (button as Button).text == text:
+		var label: String = (button as Button).text
+		if label == text or (is_start and label.begins_with(text)):
 			(button as Button).pressed.emit()
 	await process_frame
 
@@ -213,6 +221,46 @@ func _base_building(game: VisualScenario) -> void:
 	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
 	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
 	await game.screenshot("13-economie")
+
+
+func _base_management(game: VisualScenario) -> void:
+	var state: TeamState = game.main.simulation.teams[Entity.Team.PLAYER]
+	var barracks: Building = state.get_producer(ProductType.Category.INFANTRY)
+	var panel: BuildingPanel = game.main.get_node("UI/BuildingPanel")
+	barracks.combat.health *= 0.5
+	await game.click(game.view_of(barracks.position))
+	_expect(game.main.selection.building == barracks, "klik kiest een eigen gebouw")
+	_expect(panel.visible and _is_on_screen(panel), "gebouwpaneel: %s" % panel.get_global_rect())
+	await _press(panel, "Repareren", true)
+	_expect(barracks.is_repairing, "knop start de reparatie")
+	var goal: Vector2i = Vector2i(barracks.position) + Vector2i(5, 1)
+	await game.click(game.view_of(goal), MOUSE_BUTTON_RIGHT)
+	var rally: Vector2i = state.rally_points.get(ProductType.Category.INFANTRY, Vector2i.ZERO)
+	_expect(rally == goal, "rechtsklik zet het verzamelpunt: %s" % rally)
+	await game.wait(0.5)
+	await game.screenshot("13-gebouw-gekozen")
+	game.main.selection.replace(game.main.simulation.get_team_units(Entity.Team.PLAYER))
+	_expect(not panel.visible, "paneel sluit bij het kiezen van units")
+	await game.key(KEY_Q)
+	var input: CommandInput = game.main.find_children("*", "CommandInput", true, false)[0]
+	_expect(input.is_advancing, "Q kiest een plek om op te rukken")
+	await game.click(game.view_of(goal))
+	_expect(not input.is_advancing, "klik geeft het bevel")
+	await game.click(game.view_of(barracks.position))
+	var count: int = state.buildings.size()
+	await _press(panel, "Verkopen", true)
+	_expect(state.buildings.size() == count - 1, "gebouw verkocht")
+	_expect(not panel.visible, "paneel sluit na verkoop")
+
+
+func _countryside(game: VisualScenario) -> void:
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [
+		["start", 22, 19], ["dorp", 48, 28], ["brug", 73, 55], ["akkers", 48, 12], ["zuid", 50, 80],
+	]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("21-vrij-%s" % place[0])
 
 
 func _victory(game: VisualScenario) -> void:

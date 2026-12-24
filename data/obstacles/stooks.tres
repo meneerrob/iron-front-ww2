@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://etgwv6ee2875"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://dbd6lq38duju" path="res://assets/sprites/stooks.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://f278k8nl7m5m" path="res://assets/sprites/stooks_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Graanschoven"
+footprint = Vector2i(1, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 40)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(88, 50)

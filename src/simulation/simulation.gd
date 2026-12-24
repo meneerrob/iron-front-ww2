@@ -6,6 +6,7 @@ signal unit_added(unit: Unit)
 signal unit_died(unit: Unit)
 signal building_added(building: Building)
 signal building_destroyed(building: Building)
+signal building_sold(building: Building)
 ## Een partij heeft geen gebouwen meer over, afgezien van geschut.
 signal team_defeated(team: Entity.Team)
 
@@ -23,6 +24,7 @@ var teams: Dictionary[Entity.Team, TeamState] = {
 var combat: CombatSystem
 var production: ProductionSystem
 var harvest: HarvestSystem
+var repair: RepairSystem = RepairSystem.new()
 
 var _grid: UnitGrid = UnitGrid.new()
 var _movement: MovementSystem
@@ -85,9 +87,14 @@ func execute(command: Command) -> void:
 			production.enqueue(order.team, order.type)
 	elif command is PlaceBuildingCommand:
 		_place_building(command as PlaceBuildingCommand)
+	else:
+		_manage_base(command)
 
 
 func tick() -> void:
+	for point: SupplyPoint in supply_points:
+		point.grow(TICK_SECONDS)
+	repair.tick(teams, TICK_SECONDS)
 	production.tick(TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	_movement.tick(units, TICK_SECONDS)
@@ -194,8 +201,45 @@ func _place_building(command: PlaceBuildingCommand) -> void:
 		_add_unit_at(command.team, type.free_unit, building)
 
 
+func _manage_base(command: Command) -> void:
+	if command is RepairCommand:
+		var target: Building = (command as RepairCommand).building
+		target.is_repairing = not target.is_repairing and RepairSystem.can_repair(target)
+	elif command is SellCommand:
+		_sell((command as SellCommand).building)
+	elif command is RallyCommand:
+		var rally: RallyCommand = command as RallyCommand
+		teams[rally.team].rally_points[rally.category] = rally.goal
+
+
+func _sell(building: Building) -> void:
+	var state: TeamState = teams[building.team]
+	if building.combat.is_dead() or not state.buildings.has(building):
+		return
+	var had_base: bool = state.has_base()
+	state.credits += RepairSystem.get_sell_value(building)
+	_remove_building(building, state)
+	building_sold.emit(building)
+	if had_base and not state.has_base():
+		team_defeated.emit(building.team)
+
+
+## Zonder conditie laten ook aanvallers en vrachtwagens het gebouw los.
+func _remove_building(building: Building, state: TeamState) -> void:
+	building.combat.health = 0.0
+	building.combat.clear_target()
+	state.remove_building(building)
+	map.vacate(building.get_area())
+
+
 func _spawn_unit(team: Entity.Team, type: UnitType) -> bool:
-	return _add_unit_at(team, type, teams[team].get_producer(type.category))
+	var state: TeamState = teams[team]
+	if not _add_unit_at(team, type, state.get_producer(type.category)):
+		return false
+	# Vrachtwagens gaan meteen aan het werk.
+	if state.rally_points.has(type.category) and type.cargo_capacity == 0:
+		execute(AttackMoveCommand.new([units[-1]], state.rally_points[type.category]))
+	return true
 
 
 ## Nieuwe units verschijnen aan de voorkant van het gebouw.
@@ -225,9 +269,7 @@ func _remove_dead_buildings() -> void:
 		var had_base: bool = state.has_base()
 		for building: Building in state.buildings.duplicate():
 			if building.combat.is_dead():
-				building.combat.clear_target()
-				state.remove_building(building)
-				map.vacate(building.get_area())
+				_remove_building(building, state)
 				building_destroyed.emit(building)
 		if had_base and not state.has_base():
 			team_defeated.emit(team)

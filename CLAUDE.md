@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.5 – Vertical Slice
+- **Huidige release:** 0.6 – Platteland
 
 ## Commando's
 
@@ -22,6 +22,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 - `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
 - Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
 - Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
+- Zet alleen downloads voor Windows en macOS klaar (`release/<versie>`) als Rob daar voor die build om vraagt.
 - Geen force pushes of andere destructieve Git-acties zonder toestemming.
 - Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
 - Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
@@ -67,3 +68,8 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Geluid wordt voorlopig met een script gemaakt (`tools/audio/`) | Gratis en eigen werk; Rob vervangt het later |
 | 2026-12-23 | Lettertypen Black Ops One en Barlow Semi Condensed (OFL) | Vrij te gebruiken en mee te leveren |
 | 2026-12-23 | Interface wordt in code opgebouwd met `UiStyle` en `MenuPanel` | Eén plek voor vormgeving |
+| 2026-12-24 | Voorraden groeien langzaam aan (8 per seconde) | Wie als eerste alles bezet, wint niet meer automatisch |
+| 2026-12-24 | Kaarten staan als JSON in `data/maps/` en komen uit `tools/maps/make_maps.py` | Te controleren en te bekijken zonder Godot; basis voor meer kaarten |
+| 2026-12-24 | Mortiergranaten vallen op een plek en volgen geen doel | Sterk tegen groepen en geschut, zwak tegen wie beweegt |
+| 2026-12-24 | Los geschut heeft een eigen pantserklasse | De mortier moet er goed tegen zijn zonder gebouwen te slopen |
+| 2026-12-24 | De Construction Yard kan niet verkocht worden | Voorkomt dat je per ongeluk je basis kwijtraakt |

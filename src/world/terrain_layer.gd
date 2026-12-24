@@ -19,6 +19,7 @@ func show_map(map: MapData) -> void:
 		shader_material.set_shader_parameter("map_size", Vector2(map.size))
 		shader_material.set_shader_parameter("terrain_map", create_terrain_map(map))
 		shader_material.set_shader_parameter("road_map", create_road_map(map))
+		shader_material.set_shader_parameter("field_map", create_field_map(map))
 
 
 ## Per cel de terreinsoort: aarde, weg, water en klif in rood, groen, blauw en alfa.
@@ -31,10 +32,25 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 		TerrainCatalog.Id.CLIFF: Color(0, 0, 0, 1),
 		# De brug zelf is een sprite; eronder stroomt water.
 		TerrainCatalog.Id.BRIDGE: Color(0, 0, 1, 0),
+		# Akkers staan in een eigen kaart; hieronder ligt gras.
+		TerrainCatalog.Id.WHEAT: Color(0, 0, 0, 0),
+		TerrainCatalog.Id.PLOUGHED: Color(0, 0, 0, 0),
 	}
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGBA8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
 		image.set_pixelv(cell, colors[map.get_terrain_id(cell)])
+	return ImageTexture.create_from_image(image)
+
+
+## Per cel graan in rood en ploegland in groen.
+static func create_field_map(map: MapData) -> ImageTexture:
+	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGB8)
+	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
+		var id: TerrainCatalog.Id = map.get_terrain_id(cell)
+		if id == TerrainCatalog.Id.WHEAT:
+			image.set_pixelv(cell, Color(1, 0, 0))
+		elif id == TerrainCatalog.Id.PLOUGHED:
+			image.set_pixelv(cell, Color(0, 1, 0))
 	return ImageTexture.create_from_image(image)
 
 

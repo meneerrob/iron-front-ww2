@@ -75,7 +75,10 @@ func _release(is_adding: bool) -> void:
 
 func _click(world: Vector2, is_adding: bool) -> void:
 	var unit: Unit = UnitPicker.pick(_own_units(), world)
-	if unit == null:
+	var building: Building = _own_building_at(world) if unit == null and not is_adding else null
+	if building != null:
+		_selection.choose_building(building)
+	elif unit == null:
 		_apply([], is_adding)
 	elif is_adding:
 		_selection.toggle(unit)
@@ -111,6 +114,18 @@ func _handle_key(key: InputEventKey) -> void:
 		_selection.store_group(number)
 	else:
 		_selection.recall_group(number)
+
+
+func _own_building_at(world: Vector2) -> Building:
+	# Muren en daken steken omhoog, dus kijk ook lager in beeld.
+	for height: int in range(0, 97, 16):
+		var cell: Vector2i = IsoMath.screen_to_cell_id(world + Vector2(0.0, height))
+		var building: Building = _simulation.map.get_occupant(cell) as Building
+		if building == null or building.type.anchor.y * 0.6 < height:
+			continue
+		if building.team == Entity.Team.PLAYER:
+			return building
+	return null
 
 
 func _own_units() -> Array[Unit]:
