@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import buildings, countryside, scenery, soldiers, vehicles
+import buildings, countryside, sails, scenery, soldiers, vehicles, village
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -114,6 +114,23 @@ FARM = {
     "fence": (countryside.fence, (4, 1), 40),
 }
 
+VILLAGE = {
+    **{f"cottage_{i + 1}": (lambda i=i: village.cottage(i), (2, 2), 115) for i in range(3)},
+    **{f"villa_{i + 1}": (lambda i=i: village.villa(i), (2, 2), 150) for i in range(2)},
+    **{f"rowhouses_{i + 1}": (lambda i=i: village.rowhouses(i), (4, 2), 155) for i in range(2)},
+    **{f"inn_{i + 1}": (lambda i=i: village.inn(i), (3, 2), 150) for i in range(2)},
+    "smithy": (village.smithy, (3, 2), 150), "school": (village.school, (4, 2), 165), "town_hall": (village.town_hall, (3, 2), 240),
+    "dairy": (village.dairy, (4, 3), 170),
+    **{f"square_farm_{i + 1}": (lambda i=i: village.square_farm(i), (3, 3), 130) for i in range(2)},
+    **{f"long_farm_{i + 1}": (lambda i=i: village.long_farm(i), (5, 2), 140) for i in range(2)},
+    "hay_barn": (village.hay_barn, (3, 2), 110), "greenhouse": (village.greenhouse, (3, 1), 60),
+    "ruin": (countryside.ruin, (3, 2), 125),
+    "water_tower": (village.water_tower, (2, 2), 235), "shed": (village.shed, (1, 1), 65), "well": (village.well, (1, 1), 65),
+}
+# Deze gebouwen zien er van beide kanten hetzelfde uit of komen maar één keer voor.
+UNTURNED = ("church", "town_hall", "water_tower", "shed", "well", "dairy")
+FARM |= VILLAGE
+
 
 def farm(name, turned):
     """Gebouwen van het platteland, langs x of (met _y) langs y."""
@@ -126,12 +143,12 @@ def farm(name, turned):
 
 JOBS = {
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
-    **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n != "church"},
+    **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
     "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
     "bridge_y": lambda: structure("bridge_y", lambda: countryside.swapped(scenery.bridge()), (2, 6), 20, (20, 20)),
     "hayrick": lambda: structure("hayrick", countryside.hayrick, (2, 2), 135),
     "windmill": lambda: structure("windmill", countryside.windmill, (2, 2), 250),
-    "ruin": lambda: structure("ruin", countryside.ruin, (3, 2), 125),
+    "windmill_sails": lambda: sails.draw(OUTPUT / "windmill_sails.png"),
     "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),
     "construction_yard": lambda: structure("construction_yard", buildings.construction_yard, (3, 3), 150),
     "power_plant": lambda: structure("power_plant", buildings.power_plant, (2, 2), 140),
@@ -139,6 +156,10 @@ JOBS = {
     "barracks": lambda: structure("barracks", buildings.barracks, (2, 2), 60),
     "war_factory": lambda: structure("war_factory", buildings.war_factory, (3, 3), 130),
     "gun_nest": lambda: structure("gun_nest", buildings.gun_nest, (1, 1), 24, (30, 20)),
+    "gun_post": lambda: structure("gun_post", buildings.gun_post, (1, 1), 30, (30, 20)),
+    "mg_us": lambda: (turning("mg_us", lambda: buildings.gun_crew("us"), *TURRET, ground=False), post_icon()),
+    "mg_german": lambda: turning("mg_german", lambda: buildings.gun_crew("de"), *TURRET, ground=False),
+    "foxhole": lambda: decal("foxhole", [buildings.foxhole, lambda: buildings.foxhole(True)], (72, 48), (36, 24)),
     "supply_point": lambda: structure("supply_point", buildings.supply_point, (2, 2), 30, (60, 30)),
     "house": lambda: structure("house", scenery.house, (3, 2), 100),
     "hedge_x": lambda: structure("hedge_x", lambda: scenery.hedge(5, 1), (5, 1), 40, (60, 30)),
@@ -154,6 +175,8 @@ JOBS = {
                               lambda: scenery.tree(5), lambda: scenery.pine(8)))},
     "m4_sherman": lambda: tank("m4_sherman", vehicles.sherman_hull, vehicles.sherman_turret),
     "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
+    "m8_greyhound": lambda: tank("m8_greyhound", vehicles.greyhound_hull, vehicles.greyhound_turret),
+    "sdkfz_222": lambda: tank("sdkfz_222", vehicles.scout_hull, vehicles.scout_turret),
     "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
     "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
     "german_construction_yard": lambda: german("construction_yard", (3, 3), 150),
@@ -190,6 +213,16 @@ def nest_icon():
     gun.root.rotation_euler.z = -math.radians(62)
     image = shot((176, 144), (88, 60))
     image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
+
+
+def post_icon():
+    studio.reset(40)
+    buildings.gun_post()
+    gun = buildings.gun_crew("us")
+    gun.root.location = studio.P(0.46, 0.46, 0.05)
+    gun.root.rotation_euler.z = -math.radians(62)
+    image = shot((176, 144), (88, 60))
+    image.crop(image.getbbox()).save(OUTPUT / "gun_post_icon.png")
 
 
 def german(name, footprint, top):

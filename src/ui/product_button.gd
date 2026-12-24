@@ -109,9 +109,18 @@ func _describe() -> String:
 	var building: BuildingType = type as BuildingType
 	if building != null and building.power != 0:
 		lines.append("Stroom: %+d" % building.power)
+	var weapon: WeaponType = _get_weapon()
+	if weapon != null:
+		lines.append("Wapen: %s" % weapon.display_name)
 	if not type.prerequisites.is_empty():
 		var names: PackedStringArray = []
 		for needed: ProductType in type.prerequisites:
 			names.append(needed.display_name)
 		lines.append("Nodig: " + ", ".join(names))
 	return "\n".join(lines)
+
+
+func _get_weapon() -> WeaponType:
+	if type is BuildingType:
+		return (type as BuildingType).weapon
+	return (type as UnitType).weapon if type is UnitType else null

@@ -57,6 +57,10 @@ static func describe(building: Building) -> String:
 	var text: String = "Conditie %d / %d" % [
 		ceili(building.combat.health), roundi(building.type.max_health)
 	]
+	if building.type.weapon != null:
+		text += "\n%s, bereik %.1f" % [
+			building.type.weapon.display_name, building.type.weapon.attack_range
+		]
 	if can_rally(building):
 		text += "\nRechtsklik op de kaart: verzamelpunt"
 	return text

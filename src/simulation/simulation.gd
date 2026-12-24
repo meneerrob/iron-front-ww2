@@ -11,8 +11,6 @@ signal building_sold(building: Building)
 signal team_defeated(team: Entity.Team)
 
 const TICK_SECONDS: float = 0.05
-## Nieuwe gebouwen mogen hoogstens zoveel cellen van een eigen gebouw af staan.
-const BUILD_RADIUS: int = 4
 
 var map: MapData
 var units: Array[Unit] = []
@@ -102,7 +100,7 @@ func tick() -> void:
 	entities.append_array(units)
 	for state: TeamState in teams.values():
 		entities.append_array(state.buildings)
-	combat.tick(entities, TICK_SECONDS)
+	combat.tick(entities, units, TICK_SECONDS)
 	_remove_dead_units()
 	_remove_dead_buildings()
 
@@ -124,13 +122,21 @@ func find_free_cells(center: Vector2i, count: int) -> Array[Vector2i]:
 
 func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.footprint)
-	return map.is_area_walkable(area) and _is_free_of_units(area) and is_near_base(team, area)
+	return (
+		map.is_area_walkable(area)
+		and _is_free_of_units(area)
+		and is_near_base(team, type, cell)
+	)
 
 
-func is_near_base(team: Entity.Team, area: Rect2i) -> bool:
+## Geschut telt niet mee als basis, anders kruipt een partij ermee over de kaart.
+func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
+	var area: Rect2i = Rect2i(cell, type.footprint)
 	return teams[team].buildings.any(
 		func(building: Building) -> bool:
-			return building.get_area().grow(BUILD_RADIUS).intersects(area)
+			if building.type.weapon != null:
+				return false
+			return building.get_area().grow(type.build_radius).intersects(area)
 	)
 
 

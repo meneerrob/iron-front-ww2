@@ -5,6 +5,11 @@ extends Node2D
 const RING_COLOR: Color = Color(0.55, 1.0, 0.45)
 const RING_WIDTH: float = 2.5
 const RING_POINTS: int = 32
+const FOXHOLE: Texture2D = preload("res://assets/sprites/foxhole.png")
+const FOXHOLE_ANCHOR: Vector2 = Vector2(36, 24)
+## Zoveel pixels zakt een soldaat in zijn put; de rest blijft uit beeld.
+const SINK: float = 14.0
+const PIT_EDGE: float = 3.0
 ## Looppassen per afgelegde cel.
 const STRIDES_PER_CELL: float = 1.3
 
@@ -17,6 +22,10 @@ var _unit: Unit
 var _body: Sprite2D
 var _turret: Sprite2D
 var _health_bar: HealthBar
+## Put, soldaat tot aan zijn middel, en de wal die voor hem langs gaat.
+var _pit: Sprite2D
+var _sunk: Sprite2D
+var _rim: Sprite2D
 var _walked: float = 0.0
 var _last_position: Vector2
 
@@ -52,11 +61,13 @@ func refresh(weight: float = 1.0) -> void:
 	if _turret != null:
 		var direction: Vector2 = Vector2.from_angle(_unit.combat.turret_angle)
 		_turret.frame = Facing.to_index(direction, _unit.type.turret_direction_count)
+	_show_foxhole()
 	_health_bar.update(_unit.combat.health / _unit.type.max_health, is_selected)
 
 
 ## Maakt de losse sprites vrij voor een wrak. De view zelf is daarna leeg.
 func release_sprites() -> Array[Sprite2D]:
+	_body.visible = true
 	if _unit.type.has_combat_poses:
 		_show_pose(_unit.type.walk_frames + 2)
 	var sprites: Array[Sprite2D] = [_body]
@@ -70,6 +81,42 @@ func release_sprites() -> Array[Sprite2D]:
 func _show_pose(pose: int) -> void:
 	var count: int = _unit.type.direction_count
 	_body.frame = pose * count + Facing.to_index(_unit.facing, count)
+
+
+func _show_foxhole() -> void:
+	var progress: float = _unit.combat.dig_progress
+	if _pit == null:
+		if progress <= 0.0:
+			return
+		_create_foxhole()
+	var is_dug_in: bool = _unit.combat.is_dug_in()
+	_pit.visible = progress > 0.0
+	_rim.visible = progress > 0.0
+	_pit.modulate.a = progress
+	_rim.modulate.a = progress
+	_sunk.visible = is_dug_in
+	_body.visible = not is_dug_in
+	if is_dug_in:
+		var frame: Vector2 = _body.texture.get_size() / Vector2(_body.hframes, _body.vframes)
+		var height: float = (_unit.type.anchor.y + PIT_EDGE - SINK) / Art.SCALE
+		_sunk.region_rect = Rect2(Vector2(_body.frame_coords) * frame, Vector2(frame.x, height))
+
+
+func _create_foxhole() -> void:
+	_pit = Art.create_sheet_sprite(FOXHOLE, 2, FOXHOLE_ANCHOR)
+	add_child(_pit)
+	move_child(_pit, 0)
+	_sunk = Sprite2D.new()
+	_sunk.texture = _unit.type.texture
+	_sunk.region_enabled = true
+	_sunk.centered = false
+	_sunk.scale = Vector2.ONE * Art.SCALE
+	_sunk.offset = (Vector2(0.0, SINK) - _unit.type.anchor) / Art.SCALE
+	add_child(_sunk)
+	_rim = Art.create_sheet_sprite(FOXHOLE, 2, FOXHOLE_ANCHOR)
+	_rim.frame = 1
+	add_child(_rim)
+	move_child(_health_bar, -1)
 
 
 func _get_pose() -> int:

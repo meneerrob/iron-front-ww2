@@ -29,6 +29,13 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 @export var against_building: float = 1.0
 ## Tegen los geschut. Negatief betekent hetzelfde als tegen gebouwen.
 @export var against_gun: float = -1.0
+## Extra factor tegen ingegraven infanterie.
+@export var against_dug_in: float = 1.0
+
+
+## Of het zin heeft om met dit wapen op dit pantser af te gaan.
+func is_effective_against(armor: Armor) -> bool:
+	return get_damage_against(armor) >= damage * 0.3
 
 
 func get_damage_against(armor: Armor) -> float:

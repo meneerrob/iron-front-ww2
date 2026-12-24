@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://hxf4o7mhs0ur"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://dyw8s3y6h10g" path="res://assets/sprites/inn_2_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://bj60irycax42" path="res://assets/sprites/inn_2_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Café"
+footprint = Vector2i(2, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 150)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 170)

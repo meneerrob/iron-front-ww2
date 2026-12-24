@@ -60,6 +60,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
+- **Ingraven:** `DigInSystem` houdt bij wie door een voertuig wordt beschoten. Een stilstaande soldaat is na twee seconden ingegraven; `against_dug_in` van het wapen bepaalt hoeveel schade er dan overblijft.
 
 Waarden staan in `data/units/` en `data/weapons/`.
 

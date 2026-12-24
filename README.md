@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.6 – Platteland.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.7 – Lichte pantserwagens en verdediging.
 
 ## Starten
 
@@ -57,3 +57,4 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.4](docs/testplan-0.4.md)
 - [Testplan 0.5](docs/testplan-0.5.md)
 - [Testplan 0.6](docs/testplan-0.6.md)
+- [Testplan 0.7](docs/testplan-0.7.md)

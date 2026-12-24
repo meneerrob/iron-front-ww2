@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://e2yflwql84vv"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://ejn7p4dlq6eh" path="res://assets/sprites/cottage_1_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://fela6yae6oqo" path="res://assets/sprites/cottage_1_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Arbeidershuisje"
+footprint = Vector2i(2, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 115)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 135)

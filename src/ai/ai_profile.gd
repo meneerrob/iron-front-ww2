@@ -15,6 +15,9 @@ extends Resource
 @export var infantry: UnitType
 @export var tank: UnitType
 @export var mortar: UnitType
+## Snelle pantserwagen tegen infanterie.
+@export var scout: UnitType
+@export var max_scouts: int = 3
 ## Vanaf dit moment horen er mortieren bij het leger.
 @export var mortar_seconds: float = 480.0
 @export var max_mortars: int = 4
