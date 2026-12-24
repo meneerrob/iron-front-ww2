@@ -74,8 +74,8 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 	return {
 		"ticks": ai.ticks,
 		"skipped": ai.base.skipped.map(_get_path),
-		"garrison": ai.army.garrison.keys().filter(_ids.has).map(get_id),
-		"attackers": ai.army.attackers.filter(_ids.has).map(get_id),
+		"garrison": ai.army.garrison.keys().filter(_is_known).map(get_id),
+		"attackers": ai.army.attackers.filter(_is_known).map(get_id),
 		"next_attack": ai.army.next_attack,
 		"attack_size": ai.army.attack_size,
 	}
@@ -141,3 +141,7 @@ func _write_projectile(projectile: Projectile) -> Dictionary:
 
 func _get_path(resource: Resource) -> String:
 	return resource.resource_path
+
+
+func _is_known(entity: Entity) -> bool:
+	return _ids.has(entity)
