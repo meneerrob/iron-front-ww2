@@ -1,8 +1,12 @@
 class_name Selection
 extends RefCounted
-## Welke units geselecteerd zijn, plus de groepen onder de cijfertoetsen.
+## Welke units of welk gebouw geselecteerd is, plus de groepen onder de
+## cijfertoetsen. Units en een gebouw samen kan niet.
 
 signal changed
+
+## Het geselecteerde gebouw, of null. Wijzigen met choose_building.
+var building: Building
 
 var _units: Array[Unit] = []
 var _groups: Dictionary[int, Array] = {}
@@ -21,11 +25,19 @@ func is_empty() -> bool:
 
 
 func replace(units: Array[Unit]) -> void:
+	building = null
 	_units = units.duplicate()
 	changed.emit()
 
 
+func choose_building(chosen: Building) -> void:
+	_units.clear()
+	building = chosen
+	changed.emit()
+
+
 func add(units: Array[Unit]) -> void:
+	building = null
 	for unit: Unit in units:
 		if not _units.has(unit):
 			_units.append(unit)
@@ -33,6 +45,7 @@ func add(units: Array[Unit]) -> void:
 
 
 func toggle(unit: Unit) -> void:
+	building = null
 	if _units.has(unit):
 		_units.erase(unit)
 	else:

@@ -6,6 +6,9 @@ const TURRET_SPEED: float = 160.0
 
 var type: BuildingType
 var cell: Vector2i
+var is_repairing: bool = false
+## Reparatiekosten die nog geen hele dollar zijn.
+var repair_debt: float = 0.0
 
 
 func _init(building_type: BuildingType, at_cell: Vector2i, of_team: Team = Team.PLAYER) -> void:
@@ -30,7 +33,7 @@ func get_max_health() -> float:
 
 
 func get_armor() -> WeaponType.Armor:
-	return WeaponType.Armor.BUILDING
+	return WeaponType.Armor.GUN if type.weapon != null else WeaponType.Armor.BUILDING
 
 
 func get_weapon() -> WeaponType:

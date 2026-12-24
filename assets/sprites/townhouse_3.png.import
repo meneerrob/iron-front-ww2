@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://d6becs14x3ws"
+
+[deps]
+
+source_file="res://assets/sprites/townhouse_3.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

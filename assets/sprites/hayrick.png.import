@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cy4q3eks4bf5"
+
+[deps]
+
+source_file="res://assets/sprites/hayrick.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

@@ -8,7 +8,9 @@
 [ext_resource type="Resource" uid="uid://j8shfn5int3s" path="res://data/terrain/water.tres" id="6_water"]
 [ext_resource type="Resource" uid="uid://ho14l6efrtxc" path="res://data/terrain/cliff.tres" id="7_cliff"]
 [ext_resource type="Resource" uid="uid://j0mjir8joc4s" path="res://data/terrain/bridge.tres" id="8_bridge"]
+[ext_resource type="Resource" uid="uid://dix7wmyvtjxk" path="res://data/terrain/wheat.tres" id="9_wheat"]
+[ext_resource type="Resource" uid="uid://b8cxole8b2h1" path="res://data/terrain/ploughed.tres" id="10_ploughed"]
 
 [resource]
 script = ExtResource("2_catalog")
-types = Array[ExtResource("1_type")]([ExtResource("3_grass"), ExtResource("4_dirt"), ExtResource("5_road"), ExtResource("6_water"), ExtResource("7_cliff"), ExtResource("8_bridge")])
+types = Array[ExtResource("1_type")]([ExtResource("3_grass"), ExtResource("4_dirt"), ExtResource("5_road"), ExtResource("6_water"), ExtResource("7_cliff"), ExtResource("8_bridge"), ExtResource("9_wheat"), ExtResource("10_ploughed")])

@@ -2,12 +2,14 @@ class_name WeaponType
 extends Resource
 ## Eigenschappen van een wapen.
 
-enum Armor { NONE, LIGHT, HEAVY, BUILDING }
+enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 
 @export var display_name: String = ""
 @export var damage: float = 10.0
 ## Bereik in cellen.
 @export var attack_range: float = 5.0
+## Dichterbij dan dit kan het wapen niet schieten.
+@export var min_range: float = 0.0
 ## Seconden tussen twee schoten.
 @export var reload_time: float = 1.0
 ## Cellen per seconde. Bij 0 raakt het schot meteen, zoals een geweer.
@@ -15,6 +17,8 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING }
 ## Straal in cellen waarbinnen andere vijanden ook schade krijgen.
 @export var splash_radius: float = 0.0
 @export var is_rocket: bool = false
+## Schiet met een boog naar een plek, in plaats van een doel te volgen.
+@export var is_indirect: bool = false
 
 @export_group("Effect per pantser")
 ## Varianten van het schot; er klinkt er steeds één.
@@ -23,6 +27,8 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING }
 @export var against_light: float = 1.0
 @export var against_heavy: float = 1.0
 @export var against_building: float = 1.0
+## Tegen los geschut. Negatief betekent hetzelfde als tegen gebouwen.
+@export var against_gun: float = -1.0
 
 
 func get_damage_against(armor: Armor) -> float:
@@ -33,4 +39,6 @@ func get_damage_against(armor: Armor) -> float:
 			return damage * against_heavy
 		Armor.BUILDING:
 			return damage * against_building
+		Armor.GUN:
+			return damage * (against_gun if against_gun >= 0.0 else against_building)
 	return damage * against_none

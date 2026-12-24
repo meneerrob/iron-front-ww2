@@ -4,16 +4,16 @@ extends SceneTree
 
 const PROFILE: AiProfile = preload("res://data/ai/medium.tres")
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
-const MINUTES: int = 24
+const MINUTES: int = 36
 const TICKS_PER_MINUTE: int = 1200
 ## Dan verovert de speler een licht bewaakte voorraad.
 const CAPTURE_MINUTE: int = 4
 
 var _capture_cells: Dictionary[GDScript, Vector2i] = {
-	BaseScenario: Vector2i(15, 17),
-	FirstStrikeScenario: Vector2i(20, 34),
+	SkirmishScenario: Vector2i(48, 22),
+	FirstStrikeScenario: Vector2i(31, 53),
 }
-var _script: GDScript = BaseScenario
+var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:

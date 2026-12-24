@@ -33,12 +33,17 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
     lift = max(0.0, math.cos(2 * math.pi * step)) if step else 0.0
     bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
     lean = 0.09 if step else 0.02
-    hip = 0.92 + bob
+    # De mortierschutter knielt naast zijn wapen.
+    kneels = weapon == "mortar" and aim
+    hip = 0.5 if kneels else 0.92 + bob
     for s in (-1, 1):
         phase = s * swing
         raised = 0.16 * (lift if s * math.cos(2 * math.pi * step) > 0 else 0) if step else 0
         foot = (0.36 * phase + (0 if step else s * 0.1), s * 0.11, 0.09 + raised)
         knee = (foot[0] * 0.5 + 0.1 + raised * 0.6, s * 0.115, 0.5 + raised * 0.4)
+        if kneels:
+            foot = (-0.4, -0.12, 0.09) if s < 0 else (0.3, 0.14, 0.09)
+            knee = (0.06, -0.12, 0.09) if s < 0 else (0.34, 0.14, 0.5)
         limb(k, (0, s * 0.1, hip), knee, 0.105, 0.08, legs)
         limb(k, knee, foot, 0.082, 0.066, legs)
         k.box(foot[0] - 0.09, foot[0] + 0.17, foot[1] - 0.055, foot[1] + 0.055, foot[2] - 0.09, foot[2] + 0.03, boot, bevel=0.03)
@@ -71,6 +76,21 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
         k.tube((-0.7, -0.21, z), (-0.62, -0.21, z), 0.075, 0.06, tube, 14)
         k.box(0.12, 0.17, -0.235, -0.185, z - 0.17, z, wood)
         hands = ((0.14, -0.21, z - 0.13), (0.42, -0.16, z - 0.05))
+    elif weapon == "mortar":
+        tube = material(f"{side}_mortar", *(((84, 88, 54), (66, 70, 44)) if side == "us" else ((88, 96, 100), (68, 76, 80))), scale=5, wear=0.4)
+        if aim:
+            k.tube((0.6, -0.16, 0.0), (0.6, -0.16, 0.04), 0.2, 0.2, tube, 16, bevel=0.01)
+            k.tube((0.6, -0.16, 0.05), (0.98, -0.16, 0.95), 0.06, 0.055, tube, 14)
+            k.tube((0.97, -0.16, 0.92), (0.99, -0.16, 0.97), 0.068, 0.068, steel, 14)
+            for y in (-0.42, 0.1):
+                k.tube((0.88, -0.16, 0.7), (1.16, y, 0.0), 0.022, 0.018, steel, 8)
+            hands = ((0.68, -0.2, 0.46), (0.74, -0.08, 0.56))
+        else:
+            z = shoulder + 0.16
+            k.tube((-0.42, -0.21, z), (0.52, -0.21, z + 0.05), 0.06, 0.055, tube, 14)
+            k.tube((-0.45, -0.21, z), (-0.38, -0.21, z), 0.075, 0.075, steel, 14)
+            k.tube((-0.4, 0, hip + 0.36), (-0.35, 0, hip + 0.36), 0.2, 0.2, tube, 16, bevel=0.01)
+            hands = ((0.2, -0.21, z - 0.07), (0.32, 0.12, hip + 0.28))
     elif aim:
         z = shoulder + 0.12
         k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)

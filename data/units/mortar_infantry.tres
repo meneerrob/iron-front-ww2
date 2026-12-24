@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://gstji80ogl7p"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://ft3igb022yp1" path="res://assets/sprites/mortar_infantry.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://hc1u0y1vljw3" path="res://data/weapons/mortar.tres" id="3_weapon"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_texture")
+region = Rect2(340, 8, 112, 124)
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Mortar Infantry"
+category = 2
+cost = 300
+build_time = 7.0
+icon = SubResource("AtlasTexture_icon")
+speed = 1.7
+max_health = 50.0
+armor = 0
+weapon = ExtResource("3_weapon")
+texture = ExtResource("2_texture")
+walk_frames = 6
+anchor = Vector2(32, 58)
+body_rect = Rect2(-14, -50, 28, 56)
+ring_radius = 17.0
+muzzle_height = 26.0
+muzzle_length = 0.33
+has_combat_poses = true

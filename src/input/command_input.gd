@@ -1,9 +1,12 @@
 class_name CommandInput
 extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
-## wat er onder de muis ligt.
+## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
+## units vechten dan onderweg met alles wat ze tegenkomen.
 
 signal command_issued(command: Command)
+
+var is_advancing: bool = false
 
 var _selection: Selection
 var _simulation: Simulation
@@ -14,7 +17,36 @@ func setup(selection: Selection, simulation: Simulation) -> void:
 	_simulation = simulation
 
 
+func start_advance() -> void:
+	is_advancing = _selection.get_units().any(
+		func(unit: Unit) -> bool: return unit.type.weapon != null
+	)
+	_show_cursor(is_advancing)
+
+
+func stop_advance() -> void:
+	is_advancing = false
+	_show_cursor(false)
+
+
+## Rukt op naar deze cel, of valt een vijand op die plek direct aan.
+func advance_to(cell: Vector2i, enemy: Entity) -> void:
+	stop_advance()
+	var units: Array[Unit] = _selection.get_units()
+	if enemy != null:
+		command_issued.emit(AttackCommand.new(units, enemy))
+	else:
+		command_issued.emit(AttackMoveCommand.new(units, cell))
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if is_advancing and _handle_advance(event):
+		get_viewport().set_input_as_handled()
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_Q:
+		start_advance()
+		return
 	if event is InputEventMouseMotion:
 		_update_cursor((event as InputEventMouseMotion).position)
 		return
@@ -23,6 +55,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not _selection.is_empty():
 		command_issued.emit(_create_command(button.position))
+	elif _selection.building != null and BuildingPanel.can_rally(_selection.building):
+		var category: ProductType.Category = _selection.building.type.produces
+		command_issued.emit(
+			RallyCommand.new(Entity.Team.PLAYER, category, _cell_at(button.position))
+		)
+
+
+## Geeft true als deze invoer bij het oprukken hoort.
+func _handle_advance(event: InputEvent) -> bool:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button != null and button.pressed:
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			advance_to(_cell_at(button.position), _enemy_at(button.position))
+			return true
+		if button.button_index == MOUSE_BUTTON_RIGHT:
+			stop_advance()
+			return true
+	if event.is_action_pressed("ui_cancel"):
+		stop_advance()
+		return true
+	return false
 
 
 func _create_command(view_position: Vector2) -> Command:
@@ -45,7 +98,11 @@ func _create_command(view_position: Vector2) -> Command:
 ## Een kruis laat zien dat rechtsklikken aanvalt.
 func _update_cursor(view_position: Vector2) -> void:
 	var can_attack: bool = not _selection.is_empty() and _enemy_at(view_position) != null
-	Input.set_default_cursor_shape(Input.CURSOR_CROSS if can_attack else Input.CURSOR_ARROW)
+	_show_cursor(can_attack or is_advancing)
+
+
+func _show_cursor(is_cross: bool) -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_cross else Input.CURSOR_ARROW)
 
 
 func _enemy_at(view_position: Vector2) -> Entity:

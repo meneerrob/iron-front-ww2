@@ -4,6 +4,7 @@ extends PanelContainer
 ## per soort; klikken houdt alleen die soort over.
 
 signal type_chosen(type: UnitType)
+signal advance_requested
 
 const ICON_SIZE: Vector2 = Vector2(84, 64)
 
@@ -39,6 +40,8 @@ func show_units(units: Array[Unit]) -> void:
 	else:
 		for type: UnitType in counts:
 			_add_type_button(type, counts[type])
+	if units.any(func(unit: Unit) -> bool: return unit.type.weapon != null):
+		_add_advance_button()
 	# Krimpt niet vanzelf na een bredere selectie.
 	reset_size()
 	refresh()
@@ -103,6 +106,15 @@ func _add_type_button(type: UnitType, count: int) -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(label)
+	_row.add_child(button)
+
+
+func _add_advance_button() -> void:
+	var button: Button = Button.new()
+	button.text = "Oprukken\n(Q)"
+	button.tooltip_text = "Klik daarna op de kaart: units vechten onderweg met wie ze tegenkomen"
+	UiStyle.apply_to_button(button, 21)
+	button.pressed.connect(advance_requested.emit)
 	_row.add_child(button)
 
 

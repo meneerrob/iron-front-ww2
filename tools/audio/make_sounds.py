@@ -105,6 +105,14 @@ def rocket():
     return unit(whoosh) + sweep(t, 180, 60, 0.03) * decay(t, 0.06) * 0.8
 
 
+def mortar():
+    t = time(0.6)
+    thump = sweep(t, 210, 62, 0.035) * decay(t, 0.12, 0.002)
+    ring = tone(t, 410, (1, 0.5, 0.3)) * decay(t, 0.05)
+    air = band(noise(0.6), 200, 1800) * decay(t, 0.05)
+    return echo(thump * 1.4 + ring * 0.25 + unit(air) * 0.5, ((0.1, 0.2), (0.22, 0.12)), 0.3)
+
+
 def collapse():
     t = time(2.4)
     x = band(noise(2.4), 30, 420) * decay(t, 0.8, 0.03)
@@ -211,6 +219,7 @@ def main():
         save(f"rifle_{i + 1}", rifle(pitch), 0.6, 2.0)
     save("cannon_light", cannon(0.75), 0.75, 2.2)
     save("cannon_heavy", cannon(1.15), 0.85, 2.4)
+    save("mortar", mortar(), 0.75, 1.8)
     save("rocket", rocket(), 0.7, 1.6)
     for i, size in enumerate((0.55, 0.65)):
         save(f"explosion_small_{i + 1}", explosion(size), 0.75, 2.0)
@@ -233,6 +242,9 @@ def main():
     t = time(1.5)
     siren = np.sin(2 * np.pi * np.cumsum(520 + 180 * np.sin(2 * np.pi * t / 0.75 - np.pi / 2)) / RATE)
     save("ui_alert", band(np.tanh(siren * 2), 300, 2600) * np.minimum(1, np.minimum(t, 1.5 - t) / 0.08), 0.5)
+    t = time(0.7)
+    coins = sum(np.where(t > d, tone(np.maximum(t - d, 0), f, (1, 0, 0.4)) * np.exp(-np.maximum(t - d, 0) / 0.08), 0) for d, f in ((0, 1900), (0.07, 2350), (0.15, 2700)))
+    save("ui_sell", coins, 0.4)
     save("ui_objective", brass([(0, 0.14, 392), (0.17, 0.14, 494), (0.34, 0.45, 587)]), 0.6, 1.3)
     save("victory", brass([(0, 0.2, 392), (0.24, 0.1, 392), (0.38, 0.35, 523), (0.78, 0.2, 494), (1.02, 0.2, 523), (1.26, 1.1, 659),
                            (1.26, 1.1, 392), (1.26, 1.1, 523)]), 0.75, 1.3)

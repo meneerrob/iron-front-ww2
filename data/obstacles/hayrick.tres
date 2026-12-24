@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://btynatkc7cpn"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://cy4q3eks4bf5" path="res://assets/sprites/hayrick.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://h4i62s5ktejn" path="res://assets/sprites/hayrick_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Hooiberg"
+footprint = Vector2i(2, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 135)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 155)

@@ -10,6 +10,7 @@
 [ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="8"]
 [ext_resource type="Resource" uid="uid://2mnn8oukgubc" path="res://data/units/german_infantry.tres" id="9"]
 [ext_resource type="Resource" uid="uid://cq1eglauhuuy" path="res://data/units/panzer_iv.tres" id="10"]
+[ext_resource type="Resource" uid="uid://b5sfn1y146k0" path="res://data/units/german_mortar.tres" id="11"]
 
 [resource]
 script = ExtResource("1")
@@ -19,3 +20,7 @@ power_plant = ExtResource("3")
 truck = ExtResource("8")
 infantry = ExtResource("9")
 tank = ExtResource("10")
+mortar = ExtResource("11")
+truck_count = 3
+army_per_minute = 2.8
+max_army = 36

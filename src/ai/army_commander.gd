@@ -34,7 +34,7 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	_attackers = _attackers.filter(_is_alive)
 	var reserve: Array[Unit] = get_reserve()
 	var has_room: bool = reserve.size() + _attackers.size() < _profile.get_army_limit(elapsed)
-	_train(has_room, reserved_credits)
+	_train(has_room, reserved_credits, elapsed >= _profile.mortar_seconds)
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
@@ -75,15 +75,18 @@ func find_threat() -> Unit:
 	return null
 
 
-func _train(has_room: bool, reserved_credits: int) -> void:
+func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 	var trucks: int = 0
 	var tanks: int = 0
 	var soldiers: int = 0
+	var mortars: int = 0
 	for unit: Unit in _simulation.get_team_units(_team):
 		if unit.harvest != null:
 			trucks += 1
 		elif not _garrison.has(unit) and unit.type.is_vehicle():
 			tanks += 1
+		elif unit.type == _profile.mortar:
+			mortars += 1
 		elif not _garrison.has(unit):
 			soldiers += 1
 	if trucks < _profile.truck_count:
@@ -93,6 +96,8 @@ func _train(has_room: bool, reserved_credits: int) -> void:
 		return
 	if trucks > 0:
 		_enqueue(_profile.tank, reserved_credits)
+	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
+		_enqueue(_profile.mortar, reserved_credits)
 	if soldiers < _profile.base_infantry + tanks * _profile.infantry_per_tank:
 		_enqueue(_profile.infantry, reserved_credits)
 

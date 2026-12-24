@@ -14,6 +14,10 @@ extends Resource
 @export_group("Leger")
 @export var infantry: UnitType
 @export var tank: UnitType
+@export var mortar: UnitType
+## Vanaf dit moment horen er mortieren bij het leger.
+@export var mortar_seconds: float = 480.0
+@export var max_mortars: int = 4
 ## Zoveel infanterie als er nog geen tanks zijn, en daarna per tank erbij.
 @export var base_infantry: int = 6
 @export var infantry_per_tank: float = 1.5
