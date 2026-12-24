@@ -281,7 +281,7 @@ def farmland():
         m.fill(*road, "road")
     m.add_bridges()
     m.side("player", (17, 15), riflemen=[(x, 21) for x in range(17, 23)], bazookas=[(18, 22), (19, 22)], shermans=[(24, 20), (24, 23)])
-    m.side("enemy", (79, 78), guns=[(27, 57), (70, 59)], panzers=[(73, 62), (76, 76)],
+    m.side("enemy", (79, 78), guns=[(27, 57), (70, 59)], panzers=[(76, 76)],
            soldiers=[(21, 59), (76, 61), (86, 16), (84, 12), (10, 84), (14, 87), (47, 71), (51, 76), (75, 80), (78, 75)])
     for x, y, amount in ((9, 11, 25000), (87, 87, 25000), (87, 12, 20000), (10, 86, 20000), (50, 24, 20000), (47, 75, 20000)):
         m.supply(x, y, amount)

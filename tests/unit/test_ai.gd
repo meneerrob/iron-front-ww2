@@ -61,7 +61,7 @@ func test_ai_rebuilds_what_is_destroyed() -> void:
 	check(state.owns(PROFILE.power_plant), "centrale herbouwd")
 
 
-func test_ai_attacks_after_about_four_minutes() -> void:
+func test_ai_attacks_after_four_and_a_half_minutes() -> void:
 	var simulation: Simulation = _create_battle()
 	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, PROFILE)
 	var waves: Array[int] = []
@@ -72,8 +72,8 @@ func test_ai_attacks_after_about_four_minutes() -> void:
 			if victim.team == PLAYER:
 				hits.append(victim)
 	)
-	_run(simulation, 20 * 235, ai)
-	check(waves.is_empty(), "nog geen aanval voor de vierde minuut")
+	_run(simulation, 20 * 265, ai)
+	check(waves.is_empty(), "nog geen aanval in het begin")
 	_run(simulation, 20 * 20, ai)
 	check_equal(waves.size(), 1, "eerste aanval")
 	_run(simulation, 20 * 100, ai)
