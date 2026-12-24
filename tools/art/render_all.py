@@ -268,6 +268,7 @@ JOBS = {
     "rifle_infantry": lambda: infantry("rifle_infantry", "us", "rifle"),
     "bazooka_infantry": lambda: infantry("bazooka_infantry", "us", "bazooka"),
     "german_infantry": lambda: infantry("german_infantry", "de", "rifle"),
+    "german_rocket": lambda: infantry("german_rocket", "de", "bazooka"),
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "details": lambda: decal("details", [

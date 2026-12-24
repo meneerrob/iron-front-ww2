@@ -186,6 +186,10 @@ func test_the_forest_fits_and_can_be_reached() -> void:
 			func(unit: Unit) -> bool: return unit.combat.is_hidden
 		)
 		check(hidden.size() > 20, "hinderlagen: %d" % hidden.size())
+		var rockets: int = hidden.filter(
+			func(unit: Unit) -> bool: return unit.type == ForestScenario.ROCKET
+		).size()
+		check_equal(rockets, [0, 9, 18][level], "bazooka's per hinderlaag")
 		for unit: Unit in hidden:
 			check(simulation.map.is_forest(unit.get_cell()), "tussen de bomen")
 		var finder: PathFinder = PathFinder.new(simulation.map)

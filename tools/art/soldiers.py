@@ -88,7 +88,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     shoulder = hip + 0.45
     recoil = 0.05 if fire else 0.0
     if weapon == "bazooka":
-        tube = material("us_tube", (84, 88, 54), scale=5)
+        tube = material(f"{side}_tube", (84, 88, 54) if side == "us" else (104, 102, 76), scale=5)
         z = shoulder + 0.13
         k.tube((-0.65, -0.21, z), (0.85, -0.21, z + 0.02), 0.052, 0.052, tube, 14)
         k.tube((-0.7, -0.21, z), (-0.62, -0.21, z), 0.075, 0.06, tube, 14)
