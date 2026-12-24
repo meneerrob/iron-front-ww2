@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c2yl0e0sik6x"
+
+[deps]
+
+source_file="res://assets/sprites/rowhouses_2_y.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

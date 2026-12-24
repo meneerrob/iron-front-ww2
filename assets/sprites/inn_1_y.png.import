@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bo82bt7iqujj"
+
+[deps]
+
+source_file="res://assets/sprites/inn_1_y.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

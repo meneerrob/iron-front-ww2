@@ -28,6 +28,8 @@ func add_obstacle(obstacle: Obstacle) -> void:
 	else:
 		StripSprites.add_to(view, type.texture, type.anchor, type.footprint)
 		add_child(view)
+		if type.rotor_texture != null:
+			_add_rotor(type, view)
 
 
 func add_supply_point(point: SupplyPoint) -> void:
@@ -82,6 +84,15 @@ func update(weight: float) -> void:
 func show_selection(selected: Array[Unit]) -> void:
 	for unit: Unit in _unit_views:
 		_unit_views[unit].is_selected = selected.has(unit)
+
+
+func _add_rotor(type: ObstacleType, view: Node2D) -> void:
+	var shadow_parent: Node2D = Node2D.new()
+	shadow_parent.position = view.position
+	ground.add_child(shadow_parent)
+	var rotor: Rotor = Rotor.new()
+	rotor.setup(type, shadow_parent)
+	view.add_child(rotor)
 
 
 func _add_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:

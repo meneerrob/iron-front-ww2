@@ -18,4 +18,5 @@ against_none = 1.0
 against_light = 0.25
 against_heavy = 0.08
 against_building = 0.12
+against_dug_in = 0.75
 sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

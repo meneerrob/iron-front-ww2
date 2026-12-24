@@ -295,6 +295,58 @@ def field_gun(side):
     return k
 
 
+def gun_post():
+    """Mitrailleurpost: hoge borstwering van zandzakken met een houten dekplank (1x1)."""
+    m, k = mats(), Kit("post")
+    k.tube((0.5, 0.5, 0), (0.5, 0.5, 0.04), 0.47, 0.44, m["earth"], 30)
+    rng = random.Random(12)
+    for layer in range(4):
+        count = 17
+        for i in range(count):
+            t = 2 * math.pi * (i + 0.5 * (layer % 2)) / count
+            # Een opening aan de achterkant.
+            if abs(math.remainder(t - math.radians(225), 2 * math.pi)) < 0.32 and layer > 0:
+                continue
+            r = 0.4 - 0.012 * layer
+            bag = k.ball((0, 0, 0), (0.084, 0.052), m["sand"], rng.uniform(0.75, 0.92), 3)
+            bag.location = (0.5 + r * math.cos(t), -(0.5 + r * math.sin(t)), 0.05 + layer * 0.064)
+            bag.rotation_euler.z = -(t + math.pi / 2) + rng.uniform(-0.1, 0.1)
+    for i in range(5):
+        k.box(0.24 + i * 0.105, 0.33 + i * 0.105, 0.26, 0.74, 0.04, 0.055, m["wood"], bevel=0.003)
+    for x, y in ((0.3, 0.24), (0.2, 0.42)):
+        k.box(x, x + 0.11, y, y + 0.07, 0.05, 0.12, m["olive"], bevel=0.005)
+    return k
+
+
+def gun_crew(owner):
+    """Geknielde schutter achter een mitrailleur op driepoot; draait als geheel."""
+    import soldiers
+    k = soldiers.soldier(owner, "mg", 0.0, True)
+    k.root.scale = (0.27, 0.27, 0.27)
+    return k
+
+
+def foxhole(front_only=False):
+    """Schuttersput; met front_only alleen de wal die voor de soldaat langs gaat."""
+    m, k, rng = mats(), Kit("hole"), random.Random(5)
+    if not front_only:
+        k.tube((0, 0, 0.004), (0, 0, 0.006), 0.2, 0.2, m["dark"], 24)
+    for i in range(46):
+        t = 2 * math.pi * i / 46
+        if front_only and math.sin(t + math.pi / 4) < 0.12:
+            continue
+        r = 0.245 + rng.uniform(-0.012, 0.02)
+        s = rng.uniform(0.045, 0.065)
+        k.ball((r * math.cos(t), r * math.sin(t), 0.012), (s, s), m["earth"], rng.uniform(0.8, 1.15), 2)
+    for i in range(26):
+        t = rng.uniform(0, 2 * math.pi)
+        if front_only and math.sin(t + math.pi / 4) < 0.12:
+            continue
+        r, s = rng.uniform(0.25, 0.33), rng.uniform(0.012, 0.026)
+        k.ball((r * math.cos(t), r * math.sin(t), 0.008), s, m["earth"], 0.9, 1)
+    return k
+
+
 def supply_point():
     m, k = mats(), Kit("supply")
     k.box(0.1, 1.9, 0.1, 1.9, 0, 0.02, m["earth"])

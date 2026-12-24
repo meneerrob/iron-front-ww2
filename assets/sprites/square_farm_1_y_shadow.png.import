@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ewdme44wpiub"
+
+[deps]
+
+source_file="res://assets/sprites/square_farm_1_y_shadow.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

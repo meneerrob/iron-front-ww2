@@ -8,7 +8,7 @@
 
 [resource]
 script = ExtResource("1_x")
-display_name = "Duits geschut"
+display_name = "Pak 40"
 category = 1
 cost = 500
 build_time = 8.0
@@ -23,3 +23,4 @@ turret_texture = ExtResource("4_x")
 turret_anchor = Vector2(78, 84)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(88, 34)
+build_radius = 14

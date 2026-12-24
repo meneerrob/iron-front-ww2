@@ -6,6 +6,7 @@ signal placement_chosen(cell: Vector2i)
 
 const VALID_COLOR: Color = Color(0.4, 1.0, 0.4, 0.4)
 const INVALID_COLOR: Color = Color(1.0, 0.3, 0.25, 0.45)
+const RANGE_COLOR: Color = Color(1.0, 0.95, 0.6, 0.55)
 const GHOST_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 
 var _simulation: Simulation
@@ -65,7 +66,7 @@ func _draw() -> void:
 	if _type == null:
 		return
 	var area: Rect2i = Rect2i(_cell, _type.footprint)
-	var is_near: bool = _simulation.is_near_base(Entity.Team.PLAYER, area)
+	var is_near: bool = _simulation.is_near_base(Entity.Team.PLAYER, _type, _cell)
 	for cell: Vector2i in MapData.cells_in(area):
 		var is_valid: bool = is_near and _simulation.is_cell_buildable(cell)
 		var outline: PackedVector2Array = PackedVector2Array()
@@ -75,6 +76,17 @@ func _draw() -> void:
 	var at: Vector2 = StripSprites.get_corner(_cell) - _type.anchor
 	var ghost: Rect2 = Rect2(at, _type.texture.get_size() * Art.SCALE)
 	draw_texture_rect(_type.texture, ghost, false, GHOST_COLOR)
+	if _type.weapon != null:
+		_draw_range(_type.weapon.attack_range)
+
+
+## Bereik van het geschut rond de gekozen plek.
+func _draw_range(radius: float) -> void:
+	var center: Vector2 = Vector2(_cell) + Vector2(_type.footprint - Vector2i.ONE) * 0.5
+	var points: PackedVector2Array = PackedVector2Array()
+	for i: int in range(65):
+		points.append(IsoMath.cell_to_screen(center + Vector2.from_angle(TAU * i / 64) * radius))
+	draw_polyline(points, RANGE_COLOR, 2.0, true)
 
 
 ## Het midden van het gebouw hangt onder de muis.

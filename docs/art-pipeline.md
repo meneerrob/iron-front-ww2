@@ -36,3 +36,7 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 Akkers staan in een tweede texture (`field_map`): rood is graan, groen is ploegland.
 
 Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools/art/countryside.py`. Namen op `_y` zijn dezelfde gebouwen, een kwartslag gedraaid.
+
+`tools/art/village.py` bevat de overige huizen, boerderijen en bedrijven. Een cijfer achter de naam is een andere combinatie van muren, dak en verf.
+
+De wieken van de molen (`windmill_sails.png`) komen uit `tools/art/sails.py`. `Rotor` draait dat platte vooraanzicht en legt het met een `Transform2D` in het juiste vlak, en nog een keer als schaduw op de grond.

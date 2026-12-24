@@ -17,6 +17,27 @@ FOOTPRINTS = {
     "house": (3, 2), "house_y": (2, 3), "hayrick": (2, 2), "windmill": (2, 2), "ruin": (3, 2), "stooks": (1, 1),
     "fence": (4, 1), "fence_y": (1, 4), "hedge_x": (5, 1), "hedge_y": (1, 5),
     "cliff_9x2": (9, 2), "cliff_11x2": (11, 2), "cliff_10x3": (10, 3), "cliff_3x8": (3, 8), "bridge": (6, 2), "bridge_y": (2, 6),
+    "cottage_1": (2, 2),
+    "cottage_2": (2, 2), "cottage_3": (2, 2),
+    "villa_1": (2, 2), "villa_2": (2, 2),
+    "rowhouses_1": (4, 2), "rowhouses_2": (4, 2),
+    "inn_1": (3, 2), "inn_2": (3, 2),
+    "smithy": (3, 2), "school": (4, 2),
+    "town_hall": (3, 2), "dairy": (4, 3),
+    "square_farm_1": (3, 3), "square_farm_2": (3, 3),
+    "long_farm_1": (5, 2), "long_farm_2": (5, 2),
+    "hay_barn": (3, 2), "greenhouse": (3, 1),
+    "water_tower": (2, 2), "shed": (1, 1),
+    "well": (1, 1), "cottage_1_y": (2, 2),
+    "cottage_2_y": (2, 2), "cottage_3_y": (2, 2),
+    "villa_1_y": (2, 2), "villa_2_y": (2, 2),
+    "rowhouses_1_y": (2, 4), "rowhouses_2_y": (2, 4),
+    "inn_1_y": (2, 3), "inn_2_y": (2, 3),
+    "smithy_y": (2, 3), "school_y": (2, 4),
+    "square_farm_1_y": (3, 3), "square_farm_2_y": (3, 3),
+    "long_farm_1_y": (2, 5), "long_farm_2_y": (2, 5),
+    "hay_barn_y": (2, 3), "greenhouse_y": (1, 3),
+    "ruin_y": (2, 3),
     **{f"tree_{i}": (1, 1) for i in range(5)},
 }
 RIVER_WIDTH = 4
@@ -93,22 +114,23 @@ class Map:
             for i in range(max(0, x), min(self.size, x + w)):
                 self.taken[j][i] = True
 
-    def farm(self, x, y, flip=False):
-        """Erf van 11 bij 9 cellen met boerderij, schuur, hooiberg en hek."""
+    def farm(self, x, y, kind="farmhouse"):
+        """Erf van 11 bij 9 cellen met een boerderij, bijgebouwen en hooi."""
         self.disc(x + 5, y + 4, 4)
-        if flip:
-            self.put("farmhouse_y", x + 1, y + 2)
-            self.put("barn", x + 5, y)
-            self.put("hayrick", x + 8, y + 5)
-            self.put("fence", x + 4, y + 8)
-        else:
-            self.put("farmhouse", x + 3, y + 1)
-            self.put("barn_y", x + 8, y + 4)
-            self.put("hayrick", x + 1, y + 5)
-            self.put("fence_y", x, y)
-        for kind, i, j in (("tree_0", 0, 7), ("tree_3", 10, 1), ("tree_1", 10, 8)):
-            if self.can_put(kind, x + i, y + j):
-                self.put(kind, x + i, y + j)
+        layouts = {
+            "farmhouse": (("farmhouse", 3, 1), ("barn_y", 8, 4), ("hayrick", 1, 5), ("fence_y", 0, 0), ("well", 5, 5)),
+            "farmhouse_y": (("farmhouse_y", 1, 2), ("barn", 5, 0), ("hayrick", 8, 5), ("fence", 4, 8), ("shed", 5, 5)),
+            "long": (("hay_barn_y", 8, 4), ("hayrick", 1, 5), ("shed", 5, 6), ("well", 5, 4)),
+            "square": (("barn", 7, 6), ("greenhouse", 1, 6), ("hayrick", 8, 1), ("fence_y", 0, 0), ("well", 6, 5)),
+        }
+        base, _, number = kind.partition("_") if kind[:4] in ("long", "squa") else (kind, "", "")
+        if number:
+            self.put(f"{base}_farm_{number}", x + (2 if base == "long" else 3), y + 1)
+        for name, i, j in layouts[base]:
+            self.put(name, x + i, y + j)
+        for name, i, j in (("tree_0", 0, 7), ("tree_3", 10, 1), ("tree_1", 10, 8)):
+            if self.can_put(name, x + i, y + j):
+                self.put(name, x + i, y + j)
 
     def field(self, x, y, w, h, kind):
         """Akker; graan krijgt een paar schoven langs de rand."""
@@ -203,7 +225,7 @@ class Map:
                 draw.rectangle((i * c, j * c, i * c + c - 1, j * c + c - 1), fill=colors[self.ground[j][i]])
         for kind, x, y in self.data["obstacles"]:
             w, h = FOOTPRINTS[kind]
-            color = (30, 60, 25) if kind[:4] in ("tree", "hedg") else (190, 60, 45) if kind[0] in "ftbhcrw" and w * h > 4 else (150, 60, 120)
+            color = (30, 60, 25) if kind[:4] in ("tree", "hedg") else (190, 60, 45) if kind[:4] not in ("supp", "fenc") and w * h >= 4 else (150, 60, 120)
             draw.rectangle((x * c, y * c, (x + w) * c - 2, (y + h) * c - 2), fill=color)
         for x, y, _ in self.data["supplies"]:
             draw.rectangle((x * c, y * c, (x + 2) * c, (y + 2) * c), fill=(255, 220, 60), outline=(0, 0, 0))
@@ -230,28 +252,30 @@ def first_strike():
         m.fill(*road, "road")
     m.add_bridges()
     m.side("player", (18, 85), riflemen=[(x, 85) for x in range(24, 30)], bazookas=[(24, 84), (25, 84)])
-    m.side("enemy", (86, 14), guns=[(61, 78), (61, 83), (60, 20), (60, 25), (61, 50), (61, 55)],
+    m.side("enemy", (86, 14), posts=[(60, 76), (61, 18), (60, 48)], scouts=[(90, 21)], guns=[(61, 78), (61, 83), (60, 20), (60, 25), (61, 50), (61, 55)],
            panzers=[(63, 80), (63, 22), (64, 52), (89, 20)],
-           soldiers=[(62, 77), (62, 85), (63, 82), (62, 19), (62, 26), (63, 50), (63, 56), (12, 16), (15, 13), (33, 51), (37, 54), (39, 51),
+           soldiers=[(62, 85), (63, 82), (62, 26), (63, 56), (12, 16), (15, 13), (33, 51), (37, 54), (39, 51),
                      (90, 86), (96, 85), (86, 20), (93, 18), (82, 58), (73, 56)])
     for x, y, amount in ((7, 90, 25000), (33, 56, 20000), (10, 11, 20000), (95, 9, 16000), (93, 89, 25000), (86, 60, 20000), (31, 28, 15000)):
         m.supply(x, y, amount)
     # Dorp aan de middelste weg, met de kerk aan het plein.
     m.put("church", 34, 48)
-    for kind, x, y in (("townhouse_1", 24, 49), ("townhouse_2", 27, 49), ("townhouse_3", 30, 49), ("townhouse_2_y", 40, 49), ("townhouse_1_y", 24, 55),
-                       ("townhouse_3_y", 27, 55), ("house_y", 38, 55), ("townhouse_1", 28, 45), ("hedge_x", 23, 47)):
+    for kind, x, y in (("rowhouses_1", 22, 50), ("inn_1", 27, 50), ("town_hall", 30, 46), ("villa_1", 40, 49), ("school", 24, 46), ("cottage_1", 29, 43),
+                       ("cottage_3", 39, 44), ("shed", 33, 45), ("well", 32, 50), ("cottage_2", 22, 54), ("villa_2_y", 25, 54), ("townhouse_1", 28, 54),
+                       ("smithy", 37, 55), ("water_tower", 22, 42), ("hedge_x", 23, 49), ("greenhouse", 34, 44)):
         m.put(kind, x, y)
     # Gehucht aan de overkant.
-    for kind, x, y in (("townhouse_3", 70, 49), ("townhouse_1_y", 73, 49), ("house", 76, 49), ("ruin", 67, 55), ("townhouse_2", 76, 55), ("ruin", 58, 60)):
+    for kind, x, y in (("rowhouses_2", 68, 50), ("cottage_1_y", 73, 50), ("inn_2", 76, 50), ("ruin", 67, 55), ("townhouse_2", 71, 55), ("smithy_y", 77, 55),
+                       ("ruin_y", 58, 60), ("villa_2", 79, 49), ("dairy", 85, 76), ("cottage_3_y", 84, 73), ("cottage_2_y", 23, 19), ("shed", 26, 20), ("cottage_1", 78, 24)):
         m.put(kind, x, y)
     m.put("windmill", 30, 32)
     m.put("windmill", 95, 70)
-    m.farm(5, 57)
-    m.farm(27, 66, True)
-    m.farm(6, 33)
-    m.farm(87, 34, True)
-    m.farm(64, 28)
-    m.farm(66, 84, True)
+    m.farm(5, 57, "long_1")
+    m.farm(27, 66, "farmhouse_y")
+    m.farm(6, 33, "square_1")
+    m.farm(87, 34, "farmhouse_y")
+    m.farm(64, 28, "long_2")
+    m.farm(66, 84, "square_2")
     for x, y, w, h, kind in ((5, 67, 10, 8, "wheat"), (39, 66, 7, 9, "plough"), (24, 77, 16, 3, "wheat"),
                              (23, 25, 6, 9, "plough"), (76, 27, 5, 9, "wheat"), (86, 26, 14, 7, "plough"), (78, 84, 11, 7, "wheat"),
                              (64, 68, 7, 10, "wheat"), (76, 68, 5, 9, "plough"), (22, 58, 7, 6, "wheat"), (86, 48, 12, 4, "wheat"), (36, 25, 8, 9, "wheat")):
@@ -281,25 +305,27 @@ def farmland():
         m.fill(*road, "road")
     m.add_bridges()
     m.side("player", (17, 15), riflemen=[(x, 21) for x in range(17, 23)], bazookas=[(18, 22), (19, 22)], shermans=[(24, 20), (24, 23)])
-    m.side("enemy", (79, 78), guns=[(27, 57), (70, 59)], panzers=[(76, 76)],
+    m.side("enemy", (79, 78), guns=[(27, 57), (70, 59)], posts=[(22, 58)], panzers=[(76, 76)],
            soldiers=[(21, 59), (76, 61), (86, 16), (84, 12), (10, 84), (14, 87), (47, 71), (51, 76), (75, 80), (78, 75)])
     for x, y, amount in ((9, 11, 25000), (87, 87, 25000), (87, 12, 20000), (10, 86, 20000), (50, 24, 20000), (47, 75, 20000)):
         m.supply(x, y, amount)
     # Dorp in het noorden, gehucht in het zuiden.
     m.put("church", 44, 25)
-    for kind, x, y in (("townhouse_1", 40, 25), ("townhouse_3", 55, 25), ("townhouse_2", 58, 25), ("townhouse_2_y", 42, 31), ("townhouse_1_y", 46, 31),
-                       ("house", 50, 31), ("townhouse_3_y", 55, 31), ("ruin", 60, 31)):
+    for kind, x, y in (("town_hall", 40, 25), ("rowhouses_2", 55, 26), ("villa_1", 60, 26), ("cottage_1", 63, 26), ("inn_1", 38, 31), ("cottage_2_y", 42, 31),
+                       ("smithy", 45, 31), ("school", 49, 31), ("villa_2_y", 54, 31), ("cottage_3", 57, 31), ("ruin", 60, 31), ("well", 49, 30), ("shed", 57, 34),
+                       ("greenhouse", 53, 34), ("water_tower", 67, 30)):
         m.put(kind, x, y)
-    for kind, x, y in (("house", 40, 69), ("townhouse_1", 53, 69), ("townhouse_2", 56, 69), ("townhouse_3_y", 41, 75), ("ruin", 53, 75), ("townhouse_1_y", 58, 75)):
+    for kind, x, y in (("rowhouses_1", 38, 70), ("cottage_1_y", 43, 70), ("inn_2", 52, 70), ("townhouse_2", 56, 70), ("villa_1_y", 41, 75), ("ruin_y", 53, 75),
+                       ("cottage_3_y", 57, 75), ("shed", 60, 75), ("dairy", 27, 68), ("cottage_2", 67, 75), ("cottage_1", 13, 25), ("cottage_3_y", 16, 25), ("shed", 19, 26)):
         m.put(kind, x, y)
     m.put("windmill", 36, 14)
     m.put("windmill", 63, 87)
-    m.farm(76, 31)
-    m.farm(30, 4, True)
-    m.farm(9, 60, True)
+    m.farm(76, 31, "square_1")
+    m.farm(30, 4, "farmhouse_y")
+    m.farm(9, 60, "long_1")
     m.farm(58, 37)
-    m.farm(36, 59, True)
-    m.farm(61, 89)
+    m.farm(36, 59, "square_2")
+    m.farm(61, 89, "long_2")
     for x, y, w, h, kind in ((42, 4, 14, 9, "wheat"), (42, 15, 12, 6, "plough"), (57, 13, 12, 8, "wheat"), (28, 19, 10, 7, "wheat"), (89, 31, 8, 9, "wheat"),
                              (76, 17, 9, 8, "plough"), (12, 34, 10, 8, "wheat"), (28, 32, 11, 5, "plough"), (30, 76, 10, 8, "wheat"), (42, 80, 14, 8, "plough"),
                              (57, 79, 12, 6, "wheat"), (12, 74, 9, 7, "plough"), (77, 62, 11, 7, "wheat"), (58, 64, 11, 6, "plough"), (43, 90, 14, 7, "wheat")):

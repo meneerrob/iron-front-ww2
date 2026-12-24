@@ -13,6 +13,8 @@ extends ProductType
 ## Unit die gratis meekomt bij het plaatsen.
 @export var free_unit: UnitType
 @export var weapon: WeaponType
+## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
+@export var build_radius: int = 4
 
 @export_group("Weergave")
 @export var texture: Texture2D
@@ -22,3 +24,5 @@ extends ProductType
 @export var shadow_anchor: Vector2 = Vector2.ZERO
 @export var turret_texture: Texture2D
 @export var turret_anchor: Vector2 = Vector2.ZERO
+## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
+@export var muzzle: Vector2 = Vector2(0.79, 28.5)

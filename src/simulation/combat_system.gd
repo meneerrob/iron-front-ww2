@@ -22,6 +22,7 @@ var _movement: MovementSystem
 var _projectiles: Array[Projectile] = []
 var _tick_count: int = 0
 var _entities: Array[Entity] = []
+var _dig_in: DigInSystem = DigInSystem.new()
 
 
 func _init(movement: MovementSystem) -> void:
@@ -35,9 +36,10 @@ func order_attack(unit: Unit, target: Entity) -> void:
 	_pursue(unit, target, false)
 
 
-func tick(entities: Array[Entity], delta: float) -> void:
+func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 	_tick_count += 1
 	_entities = entities
+	_dig_in.tick(units, delta)
 	for i: int in range(entities.size()):
 		var entity: Entity = entities[i]
 		if entity.get_weapon() == null or entity.combat.is_dead():
@@ -192,14 +194,18 @@ func _explode(projectile: Projectile) -> void:
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:
 	if victim.combat.is_dead():
 		return
+	if victim.combat.is_dug_in():
+		share *= weapon.against_dug_in
 	victim.combat.health -= weapon.get_damage_against(victim.get_armor()) * share
+	_dig_in.report_hit(victim, attacker)
 	entity_damaged.emit(victim)
 	if not victim.combat.is_dead():
 		_retaliate(victim, attacker)
 
 
 ## Wie stilstaat en geraakt wordt door iets buiten bereik, gaat eropaf, samen met
-## bondgenoten in de buurt die niets te doen hebben.
+## bondgenoten in de buurt die niets te doen hebben. Wie met zijn wapen niets
+## tegen de aanvaller kan beginnen, blijft staan en graaft zich zo nodig in.
 func _retaliate(victim: Entity, attacker: Entity) -> void:
 	if attacker.combat.is_dead():
 		return
@@ -210,6 +216,8 @@ func _retaliate(victim: Entity, attacker: Entity) -> void:
 		if unit.combat.is_dead() or unit.combat.target != null:
 			continue
 		if not unit.movement.is_idle() and not unit.combat.is_assaulting():
+			continue
+		if not unit.type.weapon.is_effective_against(attacker.get_armor()):
 			continue
 		if victim.distance_from(unit.position) <= ASSIST_RADIUS:
 			_pursue(unit, attacker, true)

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
 [ext_resource type="Texture2D" uid="uid://gc6suoduesd6" path="res://assets/sprites/windmill.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://fv4j3j0byoul" path="res://assets/sprites/windmill_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" uid="uid://hy2adpcc1f5y" path="res://assets/sprites/windmill_sails.png" id="4_rotor"]
 
 [resource]
 script = ExtResource("1_type")
@@ -12,3 +13,6 @@ texture = ExtResource("2_texture")
 anchor = Vector2(152, 250)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(152, 270)
+rotor_texture = ExtResource("4_rotor")
+rotor_hub = Vector3(1.65, 1, 1.96)
+rotor_reach = 1.12

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.6 – Platteland
+- **Huidige release:** 0.7 – Lichte pantserwagens en verdediging
 
 ## Commando's
 
@@ -73,3 +73,8 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Mortiergranaten vallen op een plek en volgen geen doel | Sterk tegen groepen en geschut, zwak tegen wie beweegt |
 | 2026-12-24 | Los geschut heeft een eigen pantserklasse | De mortier moet er goed tegen zijn zonder gebouwen te slopen |
 | 2026-12-24 | De Construction Yard kan niet verkocht worden | Voorkomt dat je per ongeluk je basis kwijtraakt |
+| 2026-12-24 | M8 Greyhound en Sd.Kfz. 222 als snelle eenheid tegen infanterie | Beide echt gebruikt als verkenner; vullen het gat tussen infanterie en tanks |
+| 2026-12-24 | Infanterie graaft zich vanzelf in als een voertuig haar beschiet en ze stilstaat | Overleeft tanks langer; de mortier blijft het middel tegen ingegraven troepen |
+| 2026-12-24 | Wie niets tegen een aanvaller kan beginnen, gaat er niet op af | Geweren renden anders kansloos op tanks af |
+| 2026-12-24 | Geschut mag tot 14 cellen van de basis, maar telt zelf niet als basis | Vooruitgeschoven verdediging, zonder dat je ermee over de kaart kruipt |
+| 2026-12-24 | Molenwieken zijn één platte afbeelding die in het isometrische vlak draait | Vloeiend, met één kleine texture |

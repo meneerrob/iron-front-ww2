@@ -105,9 +105,9 @@ func test_splash_hits_enemies_but_not_friends() -> void:
 
 func test_idle_unit_strikes_back() -> void:
 	var simulation: Simulation = _create()
-	# De Sherman schiet verder dan de infanterist.
+	# De Sherman schiet verder dan de bazooka.
 	_add(simulation, TestScenario.SHERMAN, Vector2i(5, 5), PLAYER)
-	var theirs: Unit = _add(simulation, TestScenario.GERMAN, Vector2i(11, 5), ENEMY)
+	var theirs: Unit = _add(simulation, TestScenario.BAZOOKA, Vector2i(11, 5), ENEMY)
 	_run(simulation, 40)
 	check(theirs.position.x < 11.0 or theirs.combat.is_dead(), "gaat op de aanvaller af")
 

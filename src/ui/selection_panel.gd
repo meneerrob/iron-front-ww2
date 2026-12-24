@@ -72,6 +72,8 @@ static func describe(unit: Unit) -> String:
 		lines.append("%s, bereik %.1f" % [
 			unit.type.weapon.display_name, unit.type.weapon.attack_range
 		])
+	if unit.combat.is_dug_in():
+		lines.append("Ingegraven: minder schade")
 	return "\n".join(lines)
 
 

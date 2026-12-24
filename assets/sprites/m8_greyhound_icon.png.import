@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cvrdnop1l8a7"
+
+[deps]
+
+source_file="res://assets/sprites/m8_greyhound_icon.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true

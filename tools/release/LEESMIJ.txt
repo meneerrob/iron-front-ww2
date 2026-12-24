@@ -29,7 +29,9 @@ Kies in het menu Operation First Strike (missie) of Vrij gevecht.
    Zorg dat er dan soldaten, tanks of geschut klaarstaan.
 5. Verover meer voorraden; ze vullen zich langzaam aan. Vernietig daarna de
    vijandelijke basis.
-6. Mortieren schieten ver en zijn sterk tegen geschut. Houd er soldaten bij.
+6. Soldaten die stilstaan graven zich in als een voertuig ze beschiet.
+   Machine Gun Posts en geschut mogen een eind buiten je basis staan.
+7. Mortieren schieten ver en zijn sterk tegen geschut. Houd er soldaten bij.
 
 BESTURING
 

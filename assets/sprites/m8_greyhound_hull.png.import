@@ -1,0 +1,15 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://faea81elpfp1"
+
+[deps]
+
+source_file="res://assets/sprites/m8_greyhound_hull.png"
+
+[params]
+
+compress/mode=0
+mipmaps/generate=true
+process/fix_alpha_border=true
