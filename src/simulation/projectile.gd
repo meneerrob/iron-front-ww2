@@ -1,7 +1,8 @@
 class_name Projectile
 extends RefCounted
 ## Een granaat of raket onderweg. Volgt zijn doel zolang dat leeft en slaat
-## anders in op de laatst bekende plek.
+## anders in op de laatst bekende plek. Een mortiergranaat volgt niets: die valt
+## waar het doel stond toen er geschoten werd.
 
 var weapon: WeaponType
 var shooter: Entity
@@ -23,7 +24,7 @@ func _init(from: Entity, at: Entity) -> void:
 
 ## Geeft true op het moment van inslag.
 func advance(delta: float) -> bool:
-	if not target.combat.is_dead():
+	if not weapon.is_indirect and not target.combat.is_dead():
 		goal = target.position
 	previous_position = position
 	position = position.move_toward(goal, weapon.projectile_speed * delta)

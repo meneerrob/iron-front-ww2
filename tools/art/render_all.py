@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import buildings, scenery, soldiers, vehicles
+import buildings, countryside, scenery, soldiers, vehicles
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -107,7 +107,32 @@ def icon(name, body, turret=None):
 
 
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
+FARM = {
+    "farmhouse": (countryside.farmhouse, (4, 2), 125), "barn": (countryside.barn, (3, 2), 115),
+    "townhouse_1": (lambda: countryside.townhouse(0), (2, 2), 160), "townhouse_2": (lambda: countryside.townhouse(1), (2, 2), 160),
+    "townhouse_3": (lambda: countryside.townhouse(2), (2, 2), 160), "church": (countryside.church, (4, 2), 265),
+    "fence": (countryside.fence, (4, 1), 40),
+}
+
+
+def farm(name, turned):
+    """Gebouwen van het platteland, langs x of (met _y) langs y."""
+    build, (w, h), top = FARM[name]
+    if turned:
+        structure(f"{name}_y", lambda: countryside.swapped(build()), (h, w), top)
+    else:
+        structure(name, build, (w, h), top)
+
+
 JOBS = {
+    **{n: (lambda n=n: farm(n, False)) for n in FARM},
+    **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n != "church"},
+    "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
+    "bridge_y": lambda: structure("bridge_y", lambda: countryside.swapped(scenery.bridge()), (2, 6), 20, (20, 20)),
+    "hayrick": lambda: structure("hayrick", countryside.hayrick, (2, 2), 135),
+    "windmill": lambda: structure("windmill", countryside.windmill, (2, 2), 250),
+    "ruin": lambda: structure("ruin", countryside.ruin, (3, 2), 125),
+    "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),
     "construction_yard": lambda: structure("construction_yard", buildings.construction_yard, (3, 3), 150),
     "power_plant": lambda: structure("power_plant", buildings.power_plant, (2, 2), 140),
     "supply_depot": lambda: structure("supply_depot", buildings.supply_depot, (3, 2), 60),
@@ -142,6 +167,8 @@ JOBS = {
     "rifle_infantry": lambda: infantry("rifle_infantry", "us", "rifle"),
     "bazooka_infantry": lambda: infantry("bazooka_infantry", "us", "bazooka"),
     "german_infantry": lambda: infantry("german_infantry", "de", "rifle"),
+    "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
+    "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
         lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),

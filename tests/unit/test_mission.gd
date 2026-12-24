@@ -5,54 +5,58 @@ const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
 
 
-func test_everything_fits_on_the_mission_map() -> void:
-	var scenario: FirstStrikeScenario = FirstStrikeScenario.new()
-	var simulation: Simulation = _create()
-	check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), "obstakels")
-	check_equal(simulation.supply_points.size(), scenario.create_supply_points().size(), "voorraden")
-	check_equal(simulation.units.size(), scenario.create_units().size(), "units")
-	var buildings: int = 0
-	for state: TeamState in simulation.teams.values():
-		buildings += state.buildings.size()
-	check_equal(buildings, scenario.create_buildings().size(), "gebouwen")
-	check(simulation.map.obstacles.size() > 60, "bos: %d" % simulation.map.obstacles.size())
+func test_everything_fits_on_the_maps() -> void:
+	for scenario: CountryScenario in _create_scenarios():
+		var label: String = scenario.get_map_path()
+		var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+		check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), label)
+		check_equal(simulation.supply_points.size(), scenario.create_supply_points().size(), label)
+		check_equal(simulation.units.size(), scenario.create_units().size(), label)
+		var buildings: int = 0
+		for state: TeamState in simulation.teams.values():
+			buildings += state.buildings.size()
+		check_equal(buildings, scenario.create_buildings().size(), label)
+		check(simulation.map.size.x >= 100, "%s is te klein" % label)
 
 
-func test_mission_scenery_matches_the_terrain() -> void:
-	var map: MapData = FirstStrikeMap.build(load(CATALOG_PATH))
-	for obstacle: Obstacle in FirstStrikeMap.create_scenery():
-		for cell: Vector2i in MapData.cells_in(obstacle.get_area()):
-			if obstacle.type.is_flat:
-				check(map.is_walkable(cell), "brug onbegaanbaar op %s" % cell)
-			else:
-				check_equal(map.get_terrain_id(cell), TerrainCatalog.Id.CLIFF, "klif op %s" % cell)
+func test_scenery_matches_the_terrain() -> void:
+	for scenario: CountryScenario in _create_scenarios():
+		var map: MapData = scenario.create_map(load(CATALOG_PATH))
+		for obstacle: Obstacle in scenario.create_scenery():
+			for cell: Vector2i in MapData.cells_in(obstacle.get_area()):
+				if obstacle.type.is_flat:
+					check(map.is_walkable(cell), "brug onbegaanbaar op %s" % cell)
+				else:
+					check_equal(map.get_terrain_id(cell), TerrainCatalog.Id.CLIFF, "klif %s" % cell)
 
 
 ## Alles wat bereikbaar moet zijn, ligt aan dezelfde route.
 func test_every_place_can_be_reached() -> void:
-	var simulation: Simulation = _create()
-	var finder: PathFinder = PathFinder.new(simulation.map)
-	var start: Vector2i = Vector2i(18, 56)
-	for goal: Vector2i in [
-		Vector2i(9, 60), Vector2i(21, 36), Vector2i(11, 22), Vector2i(62, 8), Vector2i(58, 59),
-		Vector2i(57, 15), Vector2i(45, 46), Vector2i(48, 18),
-	]:
-		var path: Array[Vector2i] = finder.find_path(start, goal)
-		check(not path.is_empty() and path[-1] == goal, "geen route naar %s" % goal)
+	for scenario: CountryScenario in _create_scenarios():
+		var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+		var finder: PathFinder = PathFinder.new(simulation.map)
+		var start: Vector2i = scenario.layout.get_yard("player") + Vector2i(4, 4)
+		var goals: Array[Vector2i] = [scenario.layout.get_yard("enemy") + Vector2i(-2, 1)]
+		for point: SupplyPoint in simulation.supply_points:
+			goals.append(point.cell + Vector2i(-1, 0))
+		for goal: Vector2i in goals:
+			var path: Array[Vector2i] = finder.find_path(start, goal)
+			check(not path.is_empty() and path[-1] == goal, "geen route naar %s" % goal)
 
 
 func test_objectives_are_reached_in_order() -> void:
 	var simulation: Simulation = _create()
-	var objectives: Array[Objective] = FirstStrikeScenario.new().create_objectives()
+	var scenario: FirstStrikeScenario = FirstStrikeScenario.new()
+	var objectives: Array[Objective] = scenario.create_objectives()
 	check_equal(_update(objectives, simulation), 0, "nog niets gehaald")
 	var depot: BuildingType = load("res://data/buildings/supply_depot.tres")
 	var barracks: BuildingType = load("res://data/buildings/barracks.tres")
-	check(simulation.add_building(Building.new(depot, Vector2i(8, 53))), "depot past")
-	check(simulation.add_building(Building.new(barracks, Vector2i(8, 57))), "kazerne past")
+	check(simulation.add_building(Building.new(depot, Vector2i(12, 84))), "depot past")
+	check(simulation.add_building(Building.new(barracks, Vector2i(18, 91))), "kazerne past")
 	check_equal(_update(objectives, simulation), 1, "basis gebouwd")
 	check_equal(_update(objectives, simulation), 0, "wordt één keer gemeld")
 	for building: Building in simulation.teams[ENEMY].buildings:
-		if FirstStrikeScenario.BRIDGE_GUNS.has(building.cell):
+		if scenario.get_bridge_guns().has(building.cell):
 			building.combat.health = 0.0
 	simulation.tick()
 	check_equal(_update(objectives, simulation), 1, "brug veroverd")
@@ -86,7 +90,7 @@ func test_minimap_converts_back_and_forth() -> void:
 	var camera: RtsCamera = RtsCamera.new()
 	var minimap: Minimap = Minimap.new()
 	minimap.setup(_create(), camera)
-	for cell: Vector2 in [Vector2(0, 0), Vector2(71, 0), Vector2(0, 71), Vector2(71, 71)]:
+	for cell: Vector2 in [Vector2(0, 0), Vector2(103, 0), Vector2(0, 103), Vector2(103, 103)]:
 		var at: Vector2 = minimap.to_minimap(cell)
 		check(Rect2(Vector2.ZERO, Minimap.SIZE).has_point(at), "%s valt buiten de minimap" % cell)
 		check(minimap.to_cell(at).distance_to(cell) < 0.01, "heen en terug voor %s" % cell)
@@ -122,6 +126,10 @@ func test_every_weapon_has_a_sound() -> void:
 		check(not weapon.sounds.is_empty(), "%s is stil" % weapon.display_name)
 	check(BattleSound.get_engine_volume(0) < -50.0, "geen motor zonder voertuigen")
 	check(BattleSound.get_engine_volume(8) > BattleSound.get_engine_volume(1), "meer is harder")
+
+
+func _create_scenarios() -> Array[CountryScenario]:
+	return [FirstStrikeScenario.new(), SkirmishScenario.new()]
 
 
 func _create() -> Simulation:

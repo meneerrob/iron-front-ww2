@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://c0gpwgnspjr0"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://bpdxs1gavakn" path="res://assets/sprites/fence_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://fwcjwbgoruhp" path="res://assets/sprites/fence_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Hek"
+footprint = Vector2i(1, 4)
+texture = ExtResource("2_texture")
+anchor = Vector2(280, 40)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(280, 60)

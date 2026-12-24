@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://go8ypjlmtd70"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://cb8em6d4m8he" path="res://assets/sprites/townhouse_2.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://f72ag6csu250" path="res://assets/sprites/townhouse_2_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Winkel"
+footprint = Vector2i(2, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 160)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 180)

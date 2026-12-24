@@ -8,6 +8,8 @@ var credits: int = 0
 var power_produced: int = 0
 var power_used: int = 0
 var buildings: Array[Building] = []
+## Waar nieuwe units heen gaan, per soort.
+var rally_points: Dictionary[ProductType.Category, Vector2i] = {}
 
 
 func add_building(building: Building) -> void:

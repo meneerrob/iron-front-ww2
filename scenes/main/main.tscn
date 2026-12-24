@@ -31,6 +31,8 @@
 [ext_resource type="Script" uid="uid://b8n7htwa5lik" path="res://src/ui/briefing_panel.gd" id="29_briefing"]
 [ext_resource type="Script" uid="uid://b5wv7ri4xbsj" path="res://src/ui/pause_menu.gd" id="30_pause"]
 [ext_resource type="Script" uid="uid://b7lg61rnv8ic" path="res://src/audio/battle_sound.gd" id="31_sound"]
+[ext_resource type="Script" uid="uid://e0bpt3wp11ho" path="res://src/ui/building_panel.gd" id="32_building"]
+[ext_resource type="Script" uid="uid://chpppjuin45s" path="res://src/ui/building_marker.gd" id="33_marker"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -76,6 +78,9 @@ script = ExtResource("12_command")
 
 [node name="BuildingPlacer" type="Node2D" parent="World"]
 script = ExtResource("16_placer")
+
+[node name="BuildingMarker" type="Node2D" parent="World"]
+script = ExtResource("33_marker")
 
 [node name="BattleSound" type="Node2D" parent="World"]
 script = ExtResource("31_sound")
@@ -127,6 +132,9 @@ script = ExtResource("26_minimap")
 
 [node name="SelectionPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("27_selection")
+
+[node name="BuildingPanel" type="PanelContainer" parent="UI"]
+script = ExtResource("32_building")
 
 [node name="ObjectivePanel" type="PanelContainer" parent="UI"]
 script = ExtResource("28_objectives")

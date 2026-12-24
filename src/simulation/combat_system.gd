@@ -59,7 +59,8 @@ func _drop_lost_target(entity: Entity) -> void:
 		return
 	var distance: float = combat.target.distance_from(entity.position)
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
-	if combat.target.combat.is_dead() or has_escaped:
+	var is_too_close: bool = distance < entity.get_weapon().min_range
+	if combat.target.combat.is_dead() or has_escaped or is_too_close:
 		if combat.is_pursuing:
 			_movement.halt(entity as Unit)
 		combat.clear_target()
@@ -77,7 +78,8 @@ func _find_target(entity: Entity) -> Entity:
 		if not entity.is_enemy_of(other) or other.combat.is_dead():
 			continue
 		var distance: float = other.distance_from(entity.position)
-		if distance > entity.get_weapon().attack_range:
+		var weapon: WeaponType = entity.get_weapon()
+		if distance > weapon.attack_range or distance < weapon.min_range:
 			continue
 		var score: float = distance if other.get_weapon() != null else distance + 100.0
 		if score < best_score:
@@ -174,10 +176,11 @@ func _advance_projectiles(delta: float) -> void:
 
 func _explode(projectile: Projectile) -> void:
 	var weapon: WeaponType = projectile.weapon
-	if not projectile.target.combat.is_dead():
+	var direct_target: Entity = null if weapon.is_indirect else projectile.target
+	if direct_target != null and not direct_target.combat.is_dead():
 		_damage(projectile.target, weapon, 1.0, projectile.shooter)
 	for entity: Entity in _entities:
-		if entity == projectile.target or not entity.is_enemy_of(projectile.shooter):
+		if entity == direct_target or not entity.is_enemy_of(projectile.shooter):
 			continue
 		var distance: float = entity.distance_from(projectile.position)
 		if distance < weapon.splash_radius:

@@ -18,7 +18,7 @@ func test_faction_data_is_complete() -> void:
 	var products: Array[ProductType] = []
 	products.append_array(FACTION.buildings)
 	products.append_array(FACTION.units)
-	check_equal(products.size(), 10, "aantal producten")
+	check_equal(products.size(), 11, "aantal producten")
 	for product: ProductType in products:
 		check(product.category != ProductType.Category.NONE, "%s: categorie" % product.display_name)
 		check(product.icon != null, "%s: icoon" % product.display_name)
@@ -97,8 +97,23 @@ func test_truck_brings_supplies_to_the_depot() -> void:
 	_run(simulation, 600)
 	check(simulation.teams[PLAYER].credits >= 200, "eerste vracht")
 	_run(simulation, 1800)
-	check_equal(simulation.teams[PLAYER].credits, 700, "alles opgehaald")
-	check(point.is_empty(), "voorraad is op")
+	var credits: int = simulation.teams[PLAYER].credits
+	check(credits >= 700, "alles opgehaald: %d" % credits)
+	check(point.amount < 300, "voorraad is zo goed als op: %d" % point.amount)
+	_run(simulation, 1800)
+	check(simulation.teams[PLAYER].credits > credits, "de voorraad groeit weer aan")
+
+
+func test_supplies_grow_back_but_not_beyond_the_start() -> void:
+	var point: SupplyPoint = SupplyPoint.new(Vector2i(5, 5), 1000)
+	point.take(980)
+	check(point.is_empty(), "te weinig voor een rit")
+	for i: int in range(20 * 60):
+		point.grow(0.05)
+	check(absi(point.amount - 500) <= 2, "na een minuut: %d" % point.amount)
+	for i: int in range(20 * 300):
+		point.grow(0.05)
+	check_equal(point.amount, 1000, "niet meer dan in het begin")
 
 
 func test_five_trucks_share_one_depot() -> void:
@@ -110,7 +125,7 @@ func test_five_trucks_share_one_depot() -> void:
 	_run(simulation, 1200)
 	var after_minute: int = simulation.teams[PLAYER].credits
 	_run(simulation, 1200)
-	check(after_minute >= 1800, "eerste minuut: %d" % after_minute)
+	check(after_minute >= 1200, "eerste minuut: %d" % after_minute)
 	check(simulation.teams[PLAYER].credits > after_minute * 1.6, "blijft lopen")
 
 

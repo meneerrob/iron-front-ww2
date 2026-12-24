@@ -40,6 +40,8 @@ var _is_over: bool = false
 @onready var _objective_panel: ObjectivePanel = $UI/ObjectivePanel
 @onready var _briefing_panel: BriefingPanel = $UI/BriefingPanel
 @onready var _pause_menu: PauseMenu = $UI/PauseMenu
+@onready var _building_panel: BuildingPanel = $UI/BuildingPanel
+@onready var _building_marker: BuildingMarker = $World/BuildingMarker
 @onready var _battle_sound: BattleSound = $World/BattleSound
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
@@ -89,6 +91,8 @@ func _process(delta: float) -> void:
 	_track_marks.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
 	_selection_panel.refresh()
+	_building_panel.refresh()
+	_minimap.is_choosing_goal = _command_input.is_advancing
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -124,6 +128,7 @@ func _connect_simulation() -> void:
 	simulation.unit_died.connect(_on_unit_died)
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
+	simulation.building_sold.connect(_on_building_sold)
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
@@ -137,7 +142,11 @@ func _connect_input() -> void:
 	_build_panel.product_cancelled.connect(_on_product_cancelled)
 	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)
 	_minimap.order_requested.connect(_on_minimap_order)
+	_minimap.advance_requested.connect(_command_input.advance_to.bind(null))
 	_selection_panel.type_chosen.connect(_on_type_chosen)
+	_selection_panel.advance_requested.connect(_command_input.start_advance)
+	_building_panel.repair_requested.connect(_on_repair_requested)
+	_building_panel.sell_requested.connect(_on_sell_requested)
 	for panel: MenuPanel in [_end_screen, _pause_menu]:
 		panel.connect("restart_requested", GameSession.restart.bind(get_tree()))
 		panel.connect("menu_requested", GameSession.open_menu.bind(get_tree()))
@@ -153,7 +162,10 @@ func _update_objectives() -> void:
 func _on_selection_changed() -> void:
 	_object_layer.show_selection(selection.get_units())
 	_selection_panel.show_units(selection.get_units())
-	if not selection.is_empty():
+	_building_panel.show_building(selection.building)
+	_building_marker.show_building(selection.building, simulation.teams[PLAYER])
+	_command_input.stop_advance()
+	if not selection.is_empty() or selection.building != null:
 		UiSound.play(UiSound.SELECT)
 
 
@@ -173,6 +185,10 @@ func _on_command_issued(command: Command) -> void:
 	UiSound.play(UiSound.ORDER)
 	if command is MoveCommand:
 		_order_marker.show_at((command as MoveCommand).goal, OrderMarker.MOVE_COLOR)
+	elif command is AttackMoveCommand:
+		_order_marker.show_at((command as AttackMoveCommand).goal, OrderMarker.ATTACK_COLOR)
+	elif command is RallyCommand:
+		_building_marker.queue_redraw()
 	elif command is AttackCommand:
 		var target: Entity = (command as AttackCommand).target
 		_order_marker.show_at(Vector2i(target.position.round()), OrderMarker.ATTACK_COLOR)
@@ -223,9 +239,30 @@ func _on_unit_died(unit: Unit) -> void:
 	_effects.add_wreck(unit, _object_layer.remove_unit(unit))
 
 
+func _on_repair_requested(building: Building) -> void:
+	simulation.execute(RepairCommand.new(building))
+	UiSound.play(UiSound.CLICK)
+
+
+func _on_sell_requested(building: Building) -> void:
+	simulation.execute(SellCommand.new(building))
+
+
+func _on_building_sold(building: Building) -> void:
+	if building.team == PLAYER:
+		UiSound.play(UiSound.SELL)
+	_forget_building(building)
+
+
+func _forget_building(building: Building) -> void:
+	if selection.building == building:
+		selection.choose_building(null)
+	_object_layer.remove_building(building)
+
+
 func _on_building_destroyed(building: Building) -> void:
 	_effects.add_building_explosion(building)
-	_object_layer.remove_building(building)
+	_forget_building(building)
 
 
 func _on_entity_damaged(victim: Entity) -> void:

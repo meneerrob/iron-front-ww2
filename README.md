@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.5 – Vertical Slice.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.6 – Platteland.
 
 ## Starten
 
@@ -20,8 +20,11 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Alle units van hetzelfde type in beeld | Dubbelklik |
 | Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
 | Aanvallen | Rechtermuisknop op een vijand |
+| Oprukken en onderweg vechten | Q, daarna klikken op de kaart of minimap |
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
+| Repareren of verkopen | Klik op een eigen gebouw en kies de knop linksonder |
+| Verzamelpunt voor nieuwe units | Klik op Barracks of War Factory, daarna rechtermuisknop op de kaart |
 | Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |
 | Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
 | Minimap | Klik of sleep verplaatst de camera; rechtermuisknop stuurt de selectie |
@@ -53,3 +56,4 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.3](docs/testplan-0.3.md)
 - [Testplan 0.4](docs/testplan-0.4.md)
 - [Testplan 0.5](docs/testplan-0.5.md)
+- [Testplan 0.6](docs/testplan-0.6.md)

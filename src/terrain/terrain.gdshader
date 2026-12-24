@@ -4,6 +4,7 @@ shader_type canvas_item;
 
 uniform sampler2D terrain_map : filter_linear, repeat_disable;
 uniform sampler2D road_map : filter_nearest, repeat_disable;
+uniform sampler2D field_map : filter_linear, repeat_disable;
 uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(64.0);
@@ -58,6 +59,21 @@ void fragment() {
 	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));
 	dirt *= 1.0 + grain * 0.055 + small * 0.05;
 	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
+
+	// Akkers: ploegvoren en rijen graan, met een strakke rand
+	vec2 fields = texture(field_map, (cell + wobble * 0.05 + 0.5) / map_size).rg;
+	float furrow = sin((cell.y + wobble.x * 0.02) * 25.13);
+	vec3 soil = mix(rgb(104, 76, 50), rgb(82, 58, 38), clamp(0.5 + furrow * 0.6, 0.0, 1.0));
+	soil *= 1.0 + grain * 0.07 + medium * 0.03;
+	color = mix(color, soil, smoothstep(0.42, 0.58, fields.g));
+	float row = sin((cell.y + wobble.x * 0.015) * 37.7);
+	vec3 wheat = mix(rgb(196, 160, 82), rgb(160, 126, 58), clamp(0.5 + row * 0.5, 0.0, 1.0));
+	// De wind trekt als lichte golven door het graan.
+	float gust = soft_noise(cell / 34.0 + vec2(TIME * 0.02, TIME * 0.012)).g;
+	wheat *= 1.0 + grain * 0.09 + blades * 0.07 + clamp(gust, -1.5, 1.5) * 0.05;
+	float ripe = smoothstep(0.42, 0.58, fields.r);
+	color = mix(color, wheat, ripe);
+	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
 
 	// Rotsgrond onder de kliffen
 	vec3 stone = mix(rgb(120, 112, 96), rgb(92, 86, 72), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
