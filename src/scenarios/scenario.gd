@@ -65,6 +65,16 @@ func create_tutorial() -> Array[TutorialStep]:
 	return []
 
 
+## Teller in beeld, of null.
+func get_status(_simulation: Simulation) -> MissionStatus:
+	return null
+
+
+## Om de twee seconden: bevelen voor vijanden zonder computerspeler.
+func command_enemy(_simulation: Simulation) -> void:
+	pass
+
+
 ## Extra afloop van een missie. Wie zijn basis kwijt is, heeft altijd al verloren.
 func get_outcome(_simulation: Simulation) -> Outcome:
 	return Outcome.OPEN

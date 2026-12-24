@@ -36,3 +36,62 @@ static func count_in(simulation: Simulation, team: Entity.Team, area: Rect2i) ->
 
 static func count_all(simulation: Simulation, team: Entity.Team) -> int:
 	return simulation.get_team_units(team).size() + simulation.teams[team].buildings.size()
+
+
+func _add_buildings(buildings: Array[Building], group: String, type: BuildingType) -> void:
+	for cell: Vector2i in layout.get_cells("enemy", group):
+		buildings.append(Building.new(type, cell, ENEMY))
+
+
+static func _repeat(type: UnitType, count: int) -> Array:
+	var types: Array = []
+	types.resize(count)
+	types.fill(type)
+	return types
+
+
+static func _is_clear(simulation: Simulation, area: Rect2i) -> bool:
+	return count_in(simulation, ENEMY, area) == 0
+
+
+static func _is_everyone_gone(simulation: Simulation) -> bool:
+	return count_all(simulation, ENEMY) == 0
+
+
+## Op makkelijk blijft elke derde soldaat thuis.
+static func _thin_out(units: Array[Unit]) -> void:
+	for i: int in range(units.size() - 1, -1, -3):
+		units.remove_at(i)
+
+
+static func _format(seconds: float) -> String:
+	return EndScreen.format_time(maxf(0.0, seconds))
+
+
+static func _is_time(simulation: Simulation, seconds: float) -> bool:
+	return simulation.get_seconds() >= seconds
+
+
+## Een unit zonder bevel en zonder doel.
+static func _is_waiting(unit: Unit) -> bool:
+	return (
+		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()
+	)
+
+
+static func _attack_nearest(simulation: Simulation, unit: Unit) -> void:
+	var target: Entity = _find_nearest(simulation, unit.position)
+	if target != null:
+		var group: Array[Unit] = [unit]
+		simulation.execute(AttackMoveCommand.new(group, Vector2i(target.position.round())))
+
+
+static func _find_nearest(simulation: Simulation, from: Vector2) -> Entity:
+	var targets: Array[Entity] = []
+	targets.append_array(simulation.get_team_units(PLAYER))
+	targets.append_array(simulation.teams[PLAYER].buildings)
+	var best: Entity = null
+	for target: Entity in targets:
+		if best == null or target.distance_from(from) < best.distance_from(from):
+			best = target
+	return best

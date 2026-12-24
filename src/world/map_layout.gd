@@ -78,6 +78,11 @@ func get_reinforcement_cell() -> Vector2i:
 	return _to_cell(_data["reinforcement"])
 
 
+## Plek aan de rand waar troepen de kaart op komen, zoals "north".
+func get_entry(place: String) -> Vector2i:
+	return _to_cell(_data["entries"][place])
+
+
 func _create_obstacles(key: String) -> Array[Obstacle]:
 	var obstacles: Array[Obstacle] = []
 	for entry: Array in _data[key]:

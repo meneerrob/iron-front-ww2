@@ -23,6 +23,7 @@ var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
 var _saver: GameSaver = GameSaver.new()
 var _is_over: bool = false
+var _had_warning: bool = false
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
 @onready var _track_marks: TrackMarks = $World/TrackMarks
@@ -50,6 +51,7 @@ var _is_over: bool = false
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
+@onready var _status_panel: StatusPanel = $UI/StatusPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
 @onready var _stress_label: Label = $UI/StressTestLabel
@@ -116,6 +118,7 @@ func _process(delta: float) -> void:
 	_building_panel.refresh()
 	_minimap.is_choosing_goal = _command_input.is_advancing
 	_guide.update()
+	_update_status()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -187,6 +190,16 @@ func _connect_input() -> void:
 func _on_menu_requested() -> void:
 	_saver.save_automatically()
 	GameSession.open_menu(get_tree())
+
+
+func _update_status() -> void:
+	var status: MissionStatus = null if _is_over else _mission.get_status()
+	_status_panel.show_status(status)
+	var is_warning: bool = status != null and status.is_warning
+	if is_warning and not _had_warning:
+		_alert_label.alert(status.title)
+		UiSound.play(UiSound.ALERT)
+	_had_warning = is_warning
 
 
 func _start_next_mission() -> void:

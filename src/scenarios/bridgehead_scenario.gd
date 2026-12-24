@@ -50,7 +50,7 @@ func get_epilogue(has_won: bool) -> String:
 		return (
 			"Het bruggenhoofd houdt stand. In de puinhopen vindt Riley een kaart met één naam "
 			+ "omcirkeld: Sainte-Marguerite. 'Dat dorp ligt op elk kruispunt dat we nodig hebben,' "
-			+ "zegt Walker. 'En dat weten zij ook.'\n\nWordt vervolgd."
+			+ "zegt Walker. 'En dat weten zij ook.'"
 		)
 	return "De Duitsers dringen Fox Company terug naar het strand. De beek kleurt grijs van de rook."
 

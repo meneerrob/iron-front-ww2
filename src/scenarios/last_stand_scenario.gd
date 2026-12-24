@@ -1,0 +1,229 @@
+class_name LastStandScenario
+extends MissionScenario
+## Campagne, missie 4: verdedig Sainte-Marguerite tegen aanvalsgolven. Wie het
+## plein te lang aan de vijand laat, verliest.
+
+const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
+const TRUCK: UnitType = preload("res://data/units/supply_truck.tres")
+const US_MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
+const GERMAN_MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
+const PRESENT: Dictionary[String, BuildingType] = {
+	"power": preload("res://data/buildings/power_plant.tres"),
+	"depots": preload("res://data/buildings/supply_depot.tres"),
+	"barracks": preload("res://data/buildings/barracks.tres"),
+	"posts": preload("res://data/buildings/mg_post.tres"),
+	"guns": preload("res://data/buildings/gun_turret.tres"),
+}
+
+const CREDITS: int = 5000
+const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
+const SQUARE_CENTER: Vector2i = Vector2i(63, 45)
+## Zo lang heeft de speler om het plein terug te nemen.
+const LOSE_SECONDS: float = 45.0
+const PREPARATION: float = 240.0
+const WAVE_INTERVAL: float = 140.0
+## Voor deze golf komen er Shermans te hulp.
+const RELIEF_WAVE: int = 6
+## Vijanden zo dicht bij het plein zoeken zelf het volgende doel.
+const NEAR_SQUARE: float = 12.0
+## Per golf: soldaten, pantserwagens, mortieren, Panzers.
+const STRENGTH: Array[Vector4i] = [
+	Vector4i(6, 0, 0, 0), Vector4i(6, 2, 0, 0), Vector4i(8, 1, 1, 0), Vector4i(8, 2, 0, 1),
+	Vector4i(8, 1, 2, 2), Vector4i(12, 2, 1, 2), Vector4i(8, 3, 2, 3), Vector4i(12, 2, 2, 3),
+	Vector4i(14, 3, 3, 4), Vector4i(18, 4, 4, 6),
+]
+const ENTRIES: Array[Array] = [
+	["north"], ["east"], ["north", "east"], ["southeast"], ["east"], ["north", "southeast"],
+	["east"], ["north"], ["north", "east", "south"], ["north", "east", "southeast"],
+]
+
+var _waves: Array[EnemyWave] = []
+
+
+func get_key() -> String:
+	return "last_stand"
+
+
+func get_map_path() -> String:
+	return "res://data/maps/last_stand.json"
+
+
+func get_title() -> String:
+	return "TOT DE LAATSTE MAN"
+
+
+func get_date_line() -> String:
+	return "15 juni 1944, Sainte-Marguerite"
+
+
+func get_briefing() -> String:
+	return (
+		"Kapitein Walker: 'Ze komen, luitenant. Verkenners tellen tanks in het noorden en over de "
+		+ "rivier in het oosten. Je hebt vier minuten om je in te graven: geschut bij de wegen, "
+		+ "mitrailleurs erachter, mortieren op het plein. Versterking is onderweg, maar tot die "
+		+ "er is, zijn wij de enigen. Het plein mag niet vallen.'"
+	)
+
+
+func get_briefing_map() -> Texture2D:
+	return preload("res://assets/sprites/briefing_last_stand.png")
+
+
+func get_epilogue(has_won: bool) -> String:
+	if has_won:
+		return (
+			"In de ochtendmist rollen de colonnes over het plein, eindeloos, richting het zuiden. "
+			+ "Riley schenkt twee bekers koffie in. 'Op Fox Company,' zegt Walker. 'En op wie er "
+			+ "niet meer bij is.'\n\nEinde van de campagne. Bedankt voor het spelen!"
+		)
+	return (
+		"Het plein is gevallen. De weg naar het strand ligt open, en Walker roept om hulp die er "
+		+ "niet is."
+	)
+
+
+func get_start_credits() -> int:
+	return CREDITS
+
+
+func get_start_cell() -> Vector2:
+	return Vector2(60.0, 46.0)
+
+
+func create_buildings() -> Array[Building]:
+	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
+	for group: String in PRESENT:
+		for cell: Vector2i in layout.get_cells("player", group):
+			buildings.append(Building.new(PRESENT[group], cell))
+	return buildings
+
+
+func create_units() -> Array[Unit]:
+	var units: Array[Unit] = super()
+	_add_units(units, "player", "mortars", US_MORTAR)
+	_add_units(units, "player", "greyhounds", GREYHOUND)
+	_add_units(units, "player", "trucks", TRUCK)
+	return units
+
+
+func start(simulation: Simulation) -> void:
+	simulation.zones.append(ZoneHold.create(ENEMY, SQUARE, SQUARE, LOSE_SECONDS))
+
+
+func create_objectives() -> Array[Objective]:
+	return [
+		Objective.new("Graaf je in voordat de eerste aanval komt", _is_time.bind(PREPARATION)),
+		Objective.new(
+			"Houd stand tot de versterking er is", _is_time.bind(_get_wave_time(RELIEF_WAVE))
+		),
+		Objective.new("Sla alle %d aanvallen af en houd het plein" % STRENGTH.size(), _is_over),
+	]
+
+
+func create_events() -> Array[MissionEvent]:
+	var events: Array[MissionEvent] = [
+		say(
+			CAPTAIN, "Vier minuten. De meeste druk komt uit het noorden en over de brug in het oosten.",
+			always, 1.5
+		),
+		say(SERGEANT, "Motoren in het noorden. Iedereen op zijn plek!", _is_time.bind(PREPARATION - 12.0)),
+		say(
+			CAPTAIN, "Ze proberen het nu ook vanuit het zuidoosten. Laat die kant niet open.",
+			_is_time.bind(_get_wave_time(3) - 15.0)
+		),
+		say(
+			CAPTAIN, "Shermans komen over de westelijke weg. Meer heb ik niet, luitenant.",
+			_is_time.bind(_get_wave_time(RELIEF_WAVE)), 0.0, _send_relief
+		),
+		say(
+			SERGEANT, "Dit is alles wat ze nog hebben. Nog één keer, jongens!",
+			_is_time.bind(_get_wave_time(STRENGTH.size() - 1) - 10.0)
+		),
+		say(SERGEANT, "Ze staan op het plein! Gooi ze eraf!", _is_square_taken),
+	]
+	for wave: EnemyWave in get_waves():
+		events.append(
+			MissionEvent.new(
+				_is_time.bind(wave.seconds), 0.0, null, wave.spawn.bind(layout, SQUARE_CENTER)
+			)
+		)
+	return events
+
+
+func get_waves() -> Array[EnemyWave]:
+	if _waves.is_empty():
+		for i: int in range(STRENGTH.size()):
+			var entries: Array[String] = []
+			entries.assign(ENTRIES[i])
+			_waves.append(EnemyWave.new(_get_wave_time(i), entries, _get_types(STRENGTH[i])))
+	return _waves
+
+
+func get_status(simulation: Simulation) -> MissionStatus:
+	if not simulation.zones.is_empty() and simulation.zones[0].is_running():
+		return MissionStatus.new(
+			"PLEIN BEZET!", "Nog %d seconden" % simulation.zones[0].get_seconds_left(), true
+		)
+	var next: int = _get_next_wave(simulation)
+	if next == STRENGTH.size():
+		return MissionStatus.new("LAATSTE AANVAL", "Nog %d vijanden" % count_all(simulation, ENEMY))
+	var left: String = _format(_get_wave_time(next) - simulation.get_seconds())
+	return MissionStatus.new("AANVAL %d / %d" % [next + 1, STRENGTH.size()], "Over %s" % left)
+
+
+func get_outcome(simulation: Simulation) -> Outcome:
+	if not simulation.zones.is_empty() and simulation.zones[0].is_held():
+		return Outcome.LOST
+	return Outcome.WON if _is_over(simulation) else Outcome.OPEN
+
+
+## Aanvallers die stilstaan, gaan naar het plein. Wie daar niet meer bij kan,
+## valt aan wat er in de buurt staat.
+func command_enemy(simulation: Simulation) -> void:
+	var marching: Array[Unit] = []
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if not _is_waiting(unit) or SQUARE.has_point(unit.get_cell()):
+			continue
+		if unit.position.distance_to(SQUARE_CENTER) > NEAR_SQUARE:
+			marching.append(unit)
+		else:
+			_attack_nearest(simulation, unit)
+	if not marching.is_empty():
+		simulation.execute(AttackMoveCommand.new(marching, SQUARE_CENTER))
+
+
+## Makkelijk ongeveer twee derde, moeilijk een kwart meer.
+func _get_types(strength: Vector4i) -> Array[UnitType]:
+	var factor: float = [0.65, 1.0, 1.25][difficulty]
+	var types: Array[UnitType] = []
+	types.assign(
+		_repeat(GERMAN, roundi(strength.x * factor)) + _repeat(SCOUT, roundi(strength.y * factor))
+		+ _repeat(GERMAN_MORTAR, roundi(strength.z * factor))
+		+ _repeat(PANZER, roundi(strength.w * factor))
+	)
+	return types
+
+
+func _send_relief(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(_repeat(SHERMAN, 3) + _repeat(RIFLEMAN, 4) + _repeat(BAZOOKA, 2))
+	simulation.spawn_group(PLAYER, types, layout.get_entry("west"), SQUARE_CENTER)
+
+
+static func _get_wave_time(index: int) -> float:
+	return PREPARATION + index * WAVE_INTERVAL
+
+
+static func _get_next_wave(simulation: Simulation) -> int:
+	var passed: float = simulation.get_seconds() - PREPARATION
+	return clampi(floori(passed / WAVE_INTERVAL) + 1, 0, STRENGTH.size()) if passed >= 0.0 else 0
+
+
+## Even wachten na de laatste golf, zodat die ook echt op de kaart staat.
+static func _is_over(simulation: Simulation) -> bool:
+	var last: float = _get_wave_time(STRENGTH.size() - 1) + 1.0
+	return simulation.get_seconds() >= last and _is_everyone_gone(simulation)
+
+
+static func _is_square_taken(simulation: Simulation) -> bool:
+	return not simulation.zones.is_empty() and simulation.zones[0].is_running()

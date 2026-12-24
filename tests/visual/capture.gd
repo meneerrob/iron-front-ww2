@@ -38,6 +38,10 @@ func _run() -> void:
 	await _beach(game)
 	await game.start(BridgeheadScenario.new())
 	await _bridgehead(game)
+	await game.start(VillageScenario.new())
+	await _village(game)
+	await game.start(LastStandScenario.new())
+	await _last_stand(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -188,6 +192,46 @@ func _bridgehead(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("32-%s" % place[0])
+
+
+func _village(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await game.screenshot("33-dorp-briefing")
+	await _press(briefing, "Begin de missie")
+	await game.wait(2.0)
+	await game.screenshot("34-dorp-basis")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [["plein", 63, 45], ["west", 46, 45], ["noord", 63, 30]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("35-dorp-%s" % place[0])
+
+
+func _last_stand(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await _press(briefing, "Begin de missie")
+	await game.wait(3.0)
+	var status: StatusPanel = ui.get_node("StatusPanel")
+	_expect(status.visible and _is_on_screen(status), "teller: %s" % status.get_global_rect())
+	for other: String in ["RadioPanel", "BuildPanel", "ObjectivePanel"]:
+		var area: Rect2 = (ui.get_node(other) as Control).get_global_rect()
+		_expect(not area.intersects(status.get_global_rect()), "teller naast %s" % other)
+	await game.screenshot("36-verdediging")
+	for unit: Unit in simulation.get_team_units(Entity.Team.PLAYER):
+		unit.combat.health = 0.0
+	await game.wait(0.3)
+	simulation.spawn_group(
+		Entity.Team.ENEMY, [LastStandScenario.PANZER] as Array[UnitType], Vector2i(63, 45),
+		Vector2i(63, 46)
+	)
+	await game.wait(1.5)
+	_expect(simulation.zones[0].is_running(), "vijand bezet het plein")
+	await game.screenshot("37-plein-bezet")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

@@ -24,6 +24,11 @@ func _initialize() -> void:
 	print("== Campagne: Het bruggenhoofd")
 	_script = BridgeheadScenario
 	_play_all()
+	for script: GDScript in [VillageScenario, LastStandScenario]:
+		_script = script
+		print("== Campagne: %s" % (script.new() as Scenario).get_title())
+		for level: Difficulty.Level in Difficulty.NAMES:
+			_play_village(level)
 	print("== Vrij gevecht")
 	_script = SkirmishScenario
 	_play_all()
@@ -86,6 +91,72 @@ func _play_beach(level: Difficulty.Level) -> void:
 		if tick % 60 == 0 and not simulation.landing.has_cargo():
 			_push_on(simulation)
 	log_line.call("TIJD OP")
+
+
+## Een speler die alles uitgeeft. In missie 3 valt hij steeds met alles tegelijk
+## aan zodra zijn leger groot genoeg is; in missie 4 blijft hij bij het plein.
+func _play_village(level: Difficulty.Level) -> void:
+	var scenario: MissionScenario = _script.new()
+	scenario.difficulty = level
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var profile: AiProfile = _create_strong_profile()
+	profile.first_attack_seconds = INF
+	profile.start_credits = scenario.get_start_credits()
+	var player: AiPlayer = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)
+	var state: Dictionary[String, String] = {"result": ""}
+	runner.finished.connect(
+		func(has_won: bool) -> void: state["result"] = "GEWONNEN" if has_won else "VERLOREN"
+	)
+	simulation.team_defeated.connect(
+		func(team: Entity.Team) -> void:
+			if team == Entity.Team.PLAYER:
+				state["result"] = "BASIS KWIJT"
+	)
+	print("  Vijand %s" % Difficulty.NAMES[level])
+	var is_attacking: bool = false
+	for tick: int in range(MINUTES * TICKS_PER_MINUTE):
+		simulation.tick()
+		player.tick()
+		runner.tick()
+		if tick % 100 == 0:
+			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
+				func(unit: Unit) -> bool: return unit.type.weapon != null
+			)
+			if _script == VillageScenario:
+				is_attacking = army.size() >= (12 if is_attacking else 32)
+			else:
+				is_attacking = true
+			if is_attacking:
+				# Dit leger luistert niet meer naar de computerspeler.
+				for unit: Unit in army:
+					player.army.garrison[unit] = true
+				_advance_to_square(simulation, army)
+		if tick % (4 * TICKS_PER_MINUTE) == 0 or not state["result"].is_empty():
+			var goals: Array[Objective] = runner.objectives.filter(
+				func(goal: Objective) -> bool: return goal.is_done
+			)
+			print("    %2d min  speler: %s   vijand: %s   doelen %d  %s" % [
+				tick / TICKS_PER_MINUTE, _describe(simulation, Entity.Team.PLAYER),
+				_describe(simulation, Entity.Team.ENEMY), goals.size(), state["result"],
+			])
+		if not state["result"].is_empty():
+			return
+	print("    TIJD OP")
+
+
+func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
+	var goal: Vector2i = VillageScenario.SQUARE_CENTER
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		if VillageScenario.SQUARE.has_point(unit.get_cell()):
+			goal = unit.get_cell()
+	var idle: Array[Unit] = army.filter(
+		func(unit: Unit) -> bool:
+			var is_free: bool = unit.combat.target == null and not unit.combat.is_assaulting()
+			return is_free and unit.position.distance_to(goal) > 5.0
+	)
+	if not idle.is_empty():
+		simulation.execute(AttackMoveCommand.new(idle, goal))
 
 
 func _push_on(simulation: Simulation) -> void:

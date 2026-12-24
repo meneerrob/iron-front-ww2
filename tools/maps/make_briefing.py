@@ -147,6 +147,42 @@ def bridgehead():
     sheet.save("bridgehead")
 
 
+def village_sheet(name):
+    sheet = Sheet(name)
+    sheet.ground()
+    return sheet
+
+
+def sainte_marguerite():
+    sheet = village_sheet("sainte_marguerite")
+    sheet.ring(15, 73, 8, BLUE)
+    sheet.arrow([(24, 72), (24, 46), (39, 45)])
+    sheet.arrow([(27, 75), (61, 75), (62, 70)])
+    for x, y in ((46, 44), (61, 66), (62, 35)):
+        sheet.cross(x, y)
+    sheet.ring(63, 45, 9, RED)
+    sheet.label("Jouw basis", 9, 61, BLUE)
+    sheet.label("Sainte-Marguerite", 72, 30, RED)
+    sheet.label("Bunkers", 41, 38, RED)
+    sheet.save("sainte_marguerite")
+
+
+def last_stand():
+    sheet = village_sheet("last_stand")
+    sheet.arrow([(63, 1), (63, 32)], RED)
+    sheet.arrow([(104, 45), (77, 45)], RED)
+    sheet.arrow([(104, 75), (64, 75), (63, 60)], RED)
+    sheet.ring(63, 45, 8, BLUE)
+    sheet.ring(34, 49, 7, BLUE)
+    sheet.label("Het plein", 50, 34, BLUE)
+    sheet.label("Jouw basis", 24, 40, BLUE)
+    sheet.label("Tanks", 78, 16, RED)
+    sheet.label("Brug", 96, 38, RED)
+    sheet.save("last_stand")
+
+
 if __name__ == "__main__":
     beach()
     bridgehead()
+    sainte_marguerite()
+    last_stand()

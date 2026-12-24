@@ -16,6 +16,7 @@ const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
+const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -68,6 +69,9 @@ func write() -> Dictionary:
 		),
 		"projectiles": projectiles,
 		"path_queue": path_queue,
+		"zones": _simulation.zones.map(
+			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
+		),
 		"landing": _simulation.landing.crafts.map(_write_craft),
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
