@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.9 – Campagne, missie 1 en 2.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.10 – Campagne, missie 3 en 4.
 
 ## Starten
 
@@ -60,3 +60,4 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.7](docs/testplan-0.7.md)
 - [Testplan 0.8](docs/testplan-0.8.md)
 - [Testplan 0.9](docs/testplan-0.9.md)
+- [Testplan 0.10](docs/testplan-0.10.md)

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.9 – Campagne, missie 1 en 2
+- **Huidige release:** 0.10 – Campagne, missie 3 en 4
 
 ## Commando's
 
@@ -90,3 +90,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Landingsboten zitten in de simulatie (`LandingSystem`) | Ze bepalen waar en wanneer units verschijnen |
 | 2026-12-24 | De uitleg kijkt alleen mee en geeft zelf geen bevelen (`TutorialGuide`) | Overslaan verandert niets aan het spel |
 | 2026-12-24 | Een missie kan het bouwmenu beperken (`Faction.limited_to`) | Nieuwe spelers leren stap voor stap |
+| 2026-12-24 | Missie 3 en 4 delen dezelfde plattegrond; in missie 4 is het dorp beschadigd | Herkenbaar, en één plek om de kaart aan te passen |
+| 2026-12-24 | In missie 3 en 4 bouwt de vijand niet; golven staan vast per missie (`EnemyWave`) | Spanning is dan te plannen en te balanceren |
+| 2026-12-24 | Een plein vasthouden telt in de simulatie (`ZoneHold`); een gevecht zet de klok stil | Wordt mee opgeslagen en werkt voor beide partijen |
