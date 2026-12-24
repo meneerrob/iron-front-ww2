@@ -30,7 +30,7 @@ static func adjust(profile: AiProfile, level: Level) -> AiProfile:
 
 ## Kleine groepjes die de speler één voor één kan verslaan, en weinig geschut.
 static func _make_easy(profile: AiProfile) -> void:
-	profile.truck_count = maxi(1, profile.truck_count - 1)
+	profile.truck_count = 1
 	profile.max_scouts = 1
 	profile.max_mortars = 2
 	profile.mortar_seconds += 240.0
@@ -53,14 +53,14 @@ static func _make_easy(profile: AiProfile) -> void:
 
 ## Spaart voor grote golven; losse groepjes zouden zijn leger alleen verspillen.
 static func _make_hard(profile: AiProfile) -> void:
-	profile.truck_count += 1
+	profile.truck_count += 2
 	profile.max_scouts += 2
 	profile.max_mortars += 2
 	profile.mortar_seconds *= 0.7
 	profile.army_per_minute *= 1.8
 	profile.max_army = roundi(profile.max_army * 1.7)
 	profile.first_attack_seconds -= 30.0
-	profile.first_attack_size += 6
+	profile.first_attack_size += 4
 	profile.attack_growth += 3
 	profile.max_attack_size *= 2
 	var order: Array[BuildingType] = profile.build_order.duplicate()

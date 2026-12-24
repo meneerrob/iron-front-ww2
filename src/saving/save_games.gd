@@ -1,7 +1,7 @@
 class_name SaveGames
 extends RefCounted
 ## Opgeslagen spellen op schijf. Een bestand heeft twee regels: een korte
-## beschrijving voor de lijst, en daaronder het spel zelf met een controlegetal.
+## beschrijving in JSON voor de lijst, en daaronder het spel zelf met een controlegetal.
 
 const FORMAT: int = 1
 const AUTOMATIC: String = "automatisch"
@@ -70,16 +70,14 @@ static func has_any() -> bool:
 	)
 
 
-## JSON kent geen cellen of hele getallen; from_native schrijft het soort erbij.
+## Niet als JSON: dat rondt getallen af, waarna een geladen spel anders verloopt.
+## Objecten zijn niet toegestaan, dus een bestand kan geen code bevatten.
 static func encode(state: Dictionary) -> String:
-	return JSON.stringify(JSON.from_native(state), "", false, true)
+	return Marshalls.variant_to_base64(state)
 
 
 static func decode(text: String) -> Dictionary:
-	var reader: JSON = JSON.new()
-	if reader.parse(text) != OK:
-		return {}
-	var state: Variant = JSON.to_native(reader.data)
+	var state: Variant = Marshalls.base64_to_variant(text)
 	return state if state is Dictionary else {}
 
 

@@ -24,14 +24,13 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 				break
 			_advance(simulation, ais, 1)
 		most_projectiles = maxi(most_projectiles, simulation.combat.projectiles.size())
-		var text: String = _snapshot(simulation, ais)
-		var data: Dictionary = SaveGames.decode(text)
+		var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, ais)))
 		var reader: SimulationReader = SimulationReader.new(data["simulation"])
 		var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
 		var copy_ais: Array[AiPlayer] = _create_ais(copy, scenario)
 		for i: int in range(copy_ais.size()):
 			reader.restore_ai(copy_ais[i], data["ais"][i], copy)
-		_check_same(_snapshot(copy, copy_ais), text, "direct na laden, minuut %d" % minute)
+		_check_same(_snapshot(copy, copy_ais), data, "direct na laden, minuut %d" % minute)
 		_advance(simulation, ais, 1200)
 		_advance(copy, copy_ais, 1200)
 		_check_same(
@@ -60,7 +59,7 @@ func test_files_are_checked_before_loading() -> void:
 	SaveGames.folder = "user://unit_test_saves"
 	var header: Dictionary = HEADER.duplicate()
 	header["map"] = SkirmishScenario.new().get_map_hash()
-	var state: Dictionary = {"cell": Vector2i(3, 4), "amount": 7, "ratio": 0.1}
+	var state: Dictionary = {"cell": Vector2i(3, 4), "amount": 7, "ratio": 0.1 + 0.2}
 	check(SaveGames.write("1", header, state), "schrijven lukt")
 	check(SaveGames.is_usable(SaveGames.read_header("1")), "bruikbaar")
 	check_equal(SaveGames.read_state("1"), state, "zelfde inhoud en soorten")
@@ -69,7 +68,7 @@ func test_files_are_checked_before_loading() -> void:
 
 	var path: String = SaveGames.folder.path_join("spel_1.json")
 	var content: String = FileAccess.get_file_as_string(path)
-	_write(path, content.replace("0.1", "0.2"))
+	_write(path, content.left(content.length() - 9))
 	check(SaveGames.read_state("1").is_empty(), "beschadigd bestand geweigerd")
 	_write(path, "{kapot")
 	check(SaveGames.read_header("1").is_empty(), "onleesbare beschrijving")
@@ -115,16 +114,18 @@ func _advance(simulation: Simulation, ais: Array[AiPlayer], ticks: int) -> void:
 			ai.tick()
 
 
-func _snapshot(simulation: Simulation, ais: Array[AiPlayer]) -> String:
+func _snapshot(simulation: Simulation, ais: Array[AiPlayer]) -> Dictionary:
 	var writer: SimulationWriter = SimulationWriter.new(simulation)
-	return SaveGames.encode({"ais": ais.map(writer.write_ai), "simulation": writer.write()})
+	return {"ais": ais.map(writer.write_ai), "simulation": writer.write()}
 
 
 ## Toont bij verschil alleen de eerste afwijkende plek.
-func _check_same(actual: String, expected: String, message: String) -> void:
-	if actual == expected:
+func _check_same(first: Dictionary, second: Dictionary, message: String) -> void:
+	if first == second:
 		check(true, message)
 		return
+	var actual: String = var_to_str(first)
+	var expected: String = var_to_str(second)
 	var at: int = 0
 	while at < mini(actual.length(), expected.length()) and actual[at] == expected[at]:
 		at += 1

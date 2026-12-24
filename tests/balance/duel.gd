@@ -28,7 +28,14 @@ func _initialize() -> void:
 func _play_all() -> void:
 	print("Speler die even sterk speelt")
 	_play(_create_player_profile())
-	print("Speler die goed doorbouwt en laat aanvalt")
+	for level: Difficulty.Level in Difficulty.NAMES:
+		print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
+		_play(_create_strong_profile(), level)
+		print("Speler die niets doet, vijand %s" % Difficulty.NAMES[level])
+		_play(null, level)
+
+
+func _create_strong_profile() -> AiProfile:
 	var strong: AiProfile = _create_player_profile()
 	strong.army_per_minute = 4.5
 	strong.max_army = 45
@@ -37,12 +44,7 @@ func _play_all() -> void:
 	strong.first_attack_size = 22
 	strong.attack_growth = 5
 	strong.max_attack_size = 40
-	_play(strong)
-	print("Speler die niets doet")
-	_play(null)
-	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:
-		print("Speler die even sterk speelt, vijand %s" % Difficulty.NAMES[level])
-		_play(_create_player_profile(), level)
+	return strong
 
 
 ## Zonder profiel doet de speler niets.

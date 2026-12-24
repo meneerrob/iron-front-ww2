@@ -45,7 +45,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Vlakke kaart, kliffen als obstakel | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
 | 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
 | 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
-| 2026-12-23 | Resources voor speldata, JSON voor savegames en instellingen | Typecontrole in de editor |
+| 2026-12-23 | Resources voor speldata, JSON voor instellingen | Typecontrole in de editor |
 | 2026-12-23 | Mobile-renderer | Lichter dan Forward+; we gebruiken alleen 2D. Prestatietest: 117 FPS met 100 units op een M1 Pro |
 | 2026-12-23 | Simulatie op een vaste tik van 20 per seconde | Voorspelbaar, los van de framerate en goed testbaar |
 | 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
@@ -82,3 +82,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Een geladen spel moet tik voor tik gelijk verlopen aan het origineel | Harde test (`test_saving.gd`); nieuwe toestand in de simulatie hoort dus in `SimulationWriter` |
 | 2026-12-24 | Opgeslagen spel hoort bij één kaart en heeft een controlegetal | Beschadigde of verouderde bestanden worden geweigerd in plaats van half geladen |
 | 2026-12-24 | Kraters en wrakken worden niet opgeslagen | Alleen versiering; houdt bestanden klein |
+| 2026-12-24 | Opgeslagen spel: beschrijving in JSON, inhoud als exacte Godot-gegevens zonder objecten | JSON rondt getallen af, waardoor een geladen spel anders verliep |
