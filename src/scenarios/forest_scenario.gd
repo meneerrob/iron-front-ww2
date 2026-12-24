@@ -66,7 +66,8 @@ func get_briefing() -> String:
 		+ "zware houwitsers. Zolang ze er zijn, schieten ze op alles wat wij neerzetten. Tanks "
 		+ "kunnen alleen over de paden, en daar wachten ze ons op. Infanterie kan wel tussen de "
 		+ "bomen door en zit daar veilig. Stuur een Greyhound vooruit: die ziet een hinderlaag "
-		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Vind die kanonnen en maak er schroot van.'"
+		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Vind die kanonnen en "
+		+ "maak er schroot van.'"
 	)
 
 
