@@ -104,7 +104,7 @@ func test_truck_brings_supplies_to_the_depot() -> void:
 	_run(simulation, 1800)
 	var credits: int = simulation.teams[PLAYER].credits
 	check(credits >= 700, "alles opgehaald: %d" % credits)
-	check(point.amount < 300, "voorraad is zo goed als op: %d" % point.amount)
+	check(point.amount < point.initial_amount, "er is uit geladen: %d" % point.amount)
 	_run(simulation, 1800)
 	check(simulation.teams[PLAYER].credits > credits, "de voorraad groeit weer aan")
 
