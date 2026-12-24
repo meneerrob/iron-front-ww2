@@ -100,7 +100,7 @@ func test_trains_stop_when_the_signal_box_is_taken() -> void:
 	_play(simulation, runner, StationScenario.FIRST_TRAIN + 25.0)
 	check_equal(halts.size(), 1, "eerste trein is er")
 	_clear(simulation, StationScenario.SIGNAL_AREA)
-	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45))
+	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45), Vector2.DOWN, PLAYER)
 	check(simulation.add_unit(guard), "man bij het seinhuis")
 	_play(simulation, runner, StationScenario.TRAIN_INTERVAL[1] + 30.0)
 	check(simulation.trains.is_line_closed, "seinen op rood")
@@ -116,8 +116,8 @@ func test_the_mission_is_won_when_our_train_arrives() -> void:
 	var results: Array[bool] = []
 	runner.finished.connect(results.append)
 	_clear(simulation, Rect2i(0, 0, 200, 200))
-	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45)))
-	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(66, 44)))
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45), Vector2.DOWN, PLAYER))
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(66, 44), Vector2.DOWN, PLAYER))
 	var waves: Array[int] = [0]
 	simulation.unit_added.connect(
 		func(unit: Unit) -> void:
