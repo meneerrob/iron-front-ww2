@@ -14,7 +14,8 @@ const VILLAGE: Rect2i = Rect2i(41, 22, 45, 47)
 const WEST_EDGE: Rect2i = Rect2i(41, 38, 10, 16)
 const SOUTH_EDGE: Rect2i = Rect2i(56, 58, 14, 11)
 const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
-const SQUARE_CENTER: Vector2i = Vector2i(63, 45)
+## Vlak voor het monument, want dat staat in het midden.
+const SQUARE_CENTER: Vector2i = Vector2i(63, 46)
 const HOME_AREA: Rect2i = Rect2i(0, 60, 27, 32)
 const HOLD_SECONDS: float = 60.0
 const FIRST_RAID: float = 270.0
