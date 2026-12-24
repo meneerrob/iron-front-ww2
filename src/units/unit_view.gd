@@ -76,7 +76,7 @@ func refresh(weight: float = 1.0) -> void:
 	var delta: float = get_process_delta_time()
 	_recoil = maxf(0.0, _recoil - delta / RECOIL_SECONDS)
 	var turn: float = VEHICLE_TURN if _unit.type.is_vehicle() else SOLDIER_TURN
-	_angle = rotate_toward(_angle, _unit.facing.angle(), turn * delta)
+	_angle = rotate_toward(_angle, _unit.facing.angle(), turn * delta if is_inside_tree() else TAU)
 
 	_show_pose(_get_pose())
 	if _turret != null:

@@ -284,12 +284,14 @@ func test_the_last_stand_is_won_after_the_last_wave() -> void:
 	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
 	var results: Array[bool] = []
 	runner.finished.connect(results.append)
-	var friends: int = simulation.get_team_units(PLAYER).size()
+	var relief: Array[Unit] = []
 	var spawned: Array[Unit] = []
 	simulation.unit_added.connect(
 		func(unit: Unit) -> void:
 			if unit.team == ENEMY:
 				spawned.append(unit)
+			elif unit.type == TestScenario.SHERMAN:
+				relief.append(unit)
 	)
 	for second: int in range(1600):
 		_destroy(simulation, ENEMY)
@@ -300,7 +302,7 @@ func test_the_last_stand_is_won_after_the_last_wave() -> void:
 	for wave: EnemyWave in scenario.get_waves():
 		expected += wave.types.size()
 	check_equal(spawned.size(), expected, "alle golven zijn gekomen")
-	check(simulation.get_team_units(PLAYER).size() > friends, "de Shermans zijn er")
+	check(relief.size() >= 3, "de Shermans zijn er")
 	check_equal(results, [true] as Array[bool], "gewonnen")
 
 

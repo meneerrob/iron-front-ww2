@@ -37,8 +37,8 @@ const CLUSTER_RADIUS: float = 4.0
 ## Per golf: soldaten, pantserwagens, mortieren, Panzers.
 const STRENGTH: Array[Vector4i] = [
 	Vector4i(8, 0, 0, 0), Vector4i(8, 2, 0, 0), Vector4i(10, 2, 1, 1), Vector4i(12, 2, 1, 2),
-	Vector4i(12, 3, 2, 2), Vector4i(14, 3, 2, 3), Vector4i(14, 3, 2, 4), Vector4i(16, 4, 3, 5),
-	Vector4i(16, 4, 3, 5), Vector4i(18, 4, 3, 6), Vector4i(20, 5, 4, 7), Vector4i(28, 6, 5, 10),
+	Vector4i(12, 3, 2, 2), Vector4i(14, 3, 2, 3), Vector4i(14, 3, 2, 4), Vector4i(14, 4, 3, 4),
+	Vector4i(16, 4, 2, 4), Vector4i(16, 4, 3, 5), Vector4i(18, 5, 3, 6), Vector4i(26, 6, 4, 8),
 ]
 const ENTRIES: Array[Array] = [
 	["north"], ["east", "north"], ["east", "southeast"], ["north", "northwest"],

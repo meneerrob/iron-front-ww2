@@ -51,6 +51,9 @@ func test_obstacle_strips_rebuild_the_whole_picture() -> void:
 		var next_left: float = 0.0
 		for child: Node in view.get_children():
 			var strip: Sprite2D = child as Sprite2D
+			if not strip.region_enabled:
+				# Een obstakel van één cel is één sprite.
+				strip.region_rect.size = type.texture.get_size()
 			check_equal(strip.region_rect.position.x, next_left, "%s: naad" % obstacle.type.display_name)
 			next_left = strip.region_rect.end.x
 			# Elke pixel moet op dezelfde plek uitkomen als zonder stroken.

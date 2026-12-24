@@ -55,6 +55,8 @@ FOOTPRINTS = {
     "stone_ruin_1": (3, 2), "stone_ruin_1_y": (2, 3), "stone_ruin_2": (2, 2), "stone_ruin_2_y": (2, 2),
 }
 
+# Voetafdruk van gebouwen in een beginopstelling die groter zijn dan één cel.
+LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
 
@@ -152,7 +154,7 @@ class Map:
         cy, cx = np.mean(rim, axis=0)
         for j, i in rim:
             turn = (math.atan2(j - cy, i - cx) - gap) % (2 * math.pi / 3)
-            if turn < 0.35 or self.rng.random() < 0.22:
+            if turn < 0.75 or self.rng.random() < 0.28:
                 continue
             kind = f"tree_{self.rng.choice((0, 1, 3))}" if self.rng.random() < 0.09 else f"bush_{self.rng.choice((0, 1, 3, 0, 1))}"
             if self.can_put(kind, i, j, GREEN):
@@ -320,7 +322,11 @@ class Map:
             self.reserve(yard[0] - 5, yard[1] - 5, 13, 13)
         for cells in groups.values():
             for x, y in cells:
-                self.taken[y, x] = True
+                self.taken[y:y + 1, x:x + 1] = True
+        for key, cells in groups.items():
+            w, h = next((size for part, size in LARGE.items() if part in key), (1, 1))
+            for x, y in cells:
+                self.taken[y:y + h, x:x + w] = True
 
     def entries(self, **places):
         self.data["entries"] = {k: list(self.local([v])[0]) for k, v in places.items()}
