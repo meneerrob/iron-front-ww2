@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://g8m3x5el7i15"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://5orrw2noy2x0" path="res://assets/sprites/hill_1.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://gtbequ0jlfiu" path="res://assets/sprites/hill_1_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Rotsheuvel"
+footprint = Vector2i(13, 7)
+texture = ExtResource("2_texture")
+anchor = Vector2(472, 170)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(472, 200)
+strip_depths = PackedFloat32Array(192, 192, 192, 192, 192, 208, 224, 224, 240, 304, 336, 368, 400, 464, 480, 448, 448, 448, 448, 448)

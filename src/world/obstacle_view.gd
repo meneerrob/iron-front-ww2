@@ -19,7 +19,7 @@ func setup(obstacle: Obstacle) -> void:
 	_obstacle = obstacle
 	var type: ObstacleType = obstacle.type
 	position = StripSprites.get_corner(obstacle.cell)
-	StripSprites.add_to(self, type.texture, type.anchor, type.footprint)
+	StripSprites.add_to(self, type.texture, type.anchor, type.footprint, type.strip_depths)
 	if type.rubble_texture != null:
 		_add_growth(type.footprint)
 	if obstacle.combat.health < obstacle.get_max_health():
