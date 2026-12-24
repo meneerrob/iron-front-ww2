@@ -23,6 +23,7 @@ func setup(mood: Mood, camera: RtsCamera) -> void:
 	_material.set_shader_parameter("fog", mood.fog)
 	_material.set_shader_parameter("fog_color", mood.fog_color)
 	_material.set_shader_parameter("clouds", mood.clouds)
+	_material.set_shader_parameter("rays", mood.rays)
 	_material.set_shader_parameter("vignette", mood.vignette)
 	_add_rect(_material)
 	var clouds: ShaderMaterial = ShaderMaterial.new()

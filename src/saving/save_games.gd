@@ -3,7 +3,7 @@ extends RefCounted
 ## Opgeslagen spellen op schijf. Een bestand heeft twee regels: een korte
 ## beschrijving in JSON voor de lijst, en daaronder het spel zelf met een controlegetal.
 
-const FORMAT: int = 1
+const FORMAT: int = 2
 const AUTOMATIC: String = "automatisch"
 const SLOTS: Array[String] = ["1", "2", "3", "4", "5"]
 

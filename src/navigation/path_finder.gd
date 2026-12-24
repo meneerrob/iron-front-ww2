@@ -3,18 +3,19 @@ extends RefCounted
 ## Zoekt routes over de kaart met A*. Volgt wijzigingen op de kaart vanzelf.
 
 var _map: MapData
+var _on_foot: bool
 var _grid: AStarGrid2D = AStarGrid2D.new()
 
 
-func _init(map: MapData) -> void:
+## Te voet gaan routes ook tussen bomen door.
+func _init(map: MapData, on_foot: bool = false) -> void:
 	_map = map
+	_on_foot = on_foot
 	_grid.region = Rect2i(Vector2i.ZERO, map.size)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	_grid.update()
-	for cell: Vector2i in MapData.cells_in(_grid.region):
-		_grid.set_point_weight_scale(cell, map.get_terrain(cell).movement_cost)
 	_update_area(_grid.region)
 	map.area_changed.connect(_update_area)
 
@@ -37,4 +38,5 @@ func find_path(from: Vector2i, to: Vector2i, avoid: Array[Vector2i] = []) -> Arr
 
 func _update_area(area: Rect2i) -> void:
 	for cell: Vector2i in MapData.cells_in(area):
-		_grid.set_point_solid(cell, not _map.is_walkable(cell))
+		_grid.set_point_weight_scale(cell, _map.get_movement_cost(cell))
+		_grid.set_point_solid(cell, not _map.is_walkable(cell, _on_foot))

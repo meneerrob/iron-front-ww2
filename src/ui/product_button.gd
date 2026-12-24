@@ -112,6 +112,11 @@ func _describe() -> String:
 	var weapon: WeaponType = _get_weapon()
 	if weapon != null:
 		lines.append("Wapen: %s" % weapon.display_name)
+	var unit: UnitType = type as UnitType
+	if unit != null and unit.seats > 0:
+		lines.append("Vervoert %d soldaten" % unit.seats)
+	if unit != null and unit.heal_rate > 0.0:
+		lines.append("Geneest soldaten in de buurt")
 	if not type.prerequisites.is_empty():
 		var names: PackedStringArray = []
 		for needed: ProductType in type.prerequisites:

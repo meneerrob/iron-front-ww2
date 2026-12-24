@@ -35,7 +35,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
     lean = 0.09 if step else 0.02
     # De mortierschutter knielt naast zijn wapen.
-    kneels = weapon in ("mortar", "mg") and aim
+    kneels = weapon in ("mortar", "mg", "medic") and aim
     hip = 0.5 if kneels else 0.92 + bob
     for s in (-1, 1):
         phase = s * swing
@@ -123,6 +123,29 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         if side == "de":
             k.tube((0.5, -0.08, z), (0.28, -0.08, z - 0.03), 0.04, 0.055, wood, 10)
         hands = ((0.46, -0.14, z - 0.05), (0.52, 0.0, z - 0.02))
+    elif weapon == "medic":
+        # Zonder geweer: twee verbandtassen met een rood kruis, armen vrij.
+        white = material("medic_white", (232, 228, 214), dirt=0.25)
+        red = material("medic_red", (178, 34, 30), dirt=0.1)
+        for s in (-1, 1):
+            k.box(-0.14, 0.12, s * 0.27 - 0.07, s * 0.27 + 0.07, hip - 0.12, hip + 0.14, pack, bevel=0.03)
+            y = s * 0.345
+            for w, h in ((0.075, 0.026), (0.026, 0.075)):
+                k.box(-0.01 - w, -0.01 + w, y - 0.004, y + 0.004, hip + 0.01 - h, hip + 0.01 + h, red, bevel=0)
+        for turn in (0, math.pi / 2, math.pi, -math.pi / 2):  # kruis rondom op de helm
+            c, d = math.cos(turn), math.sin(turn)
+            for w, h, out, mat in ((0.05, 0.05, 0.146, white), (0.04, 0.014, 0.15, red), (0.014, 0.04, 0.15, red)):
+                points = [(head[0] + c * out - d * a * w, d * out + c * a * w, head[2] + 0.1 + b * h) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                k.poly(points, [(0, 1, 2, 3)], mat)
+        k.box(-0.335 + lean, -0.3 + lean, -0.1, 0.1, hip + 0.23, hip + 0.43, white, bevel=0.01)
+        for w, h in ((0.075, 0.025), (0.025, 0.075)):
+            k.box(-0.345 + lean, -0.33 + lean, -w, w, hip + 0.33 - h, hip + 0.33 + h, red, bevel=0)
+        if aim:
+            hands = ((0.42, -0.1, 0.42 if kneels else hip + 0.2), (0.46, 0.1, 0.4 if kneels else hip + 0.22))
+        elif step:
+            hands = ((0.2 + 0.18 * swing, -0.25, hip + 0.2), (0.2 - 0.18 * swing, 0.25, hip + 0.2))
+        else:
+            hands = ((0.12, -0.27, hip + 0.02), (0.14, 0.26, hip + 0.04))
     elif aim:
         z = shoulder + 0.12
         k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)

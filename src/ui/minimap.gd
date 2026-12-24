@@ -115,6 +115,8 @@ func _draw() -> void:
 			draw_rect(Rect2(building.get_area()), _get_color(team))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for unit: Unit in _simulation.units:
+		if unit.combat.is_hidden:
+			continue
 		var half: float = 2.2 if unit.type.is_vehicle() else 1.6
 		var at: Vector2 = to_minimap(unit.position)
 		draw_rect(Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2.0), _get_color(unit.team))

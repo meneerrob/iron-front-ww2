@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.11 – Beeld, kaarten en verwoesting
+- **Huidige release:** 0.12 – De kanonnen in het bos
 
 ## Commando's
 
@@ -106,3 +106,10 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | De kaart ronddraaien en twee missie-ideeën zijn uitgesteld, zie `docs/ideas.md` | Eerst op één kijkrichting goed maken |
 | 2026-12-24 | Rotsheuvels hebben een grillige vorm uit `tools/maps/hills.py`; die bepaalt het beeld, de geblokkeerde cellen en de diepte per strook | Rechthoekige kliffen pasten niet in het landschap |
 | 2026-12-24 | Helemaal uitgezoomd kijkt de speler tussen de wolken door (`clouds.gdshader`); het midden van het beeld blijft vrij van dikke wolken | Sfeer, zonder het spel te hinderen |
+| 2026-12-24 | Infanterie loopt tussen bomen door en heeft er dekking (40% minder schade); voertuigen kunnen er niet in. Geldt op alle kaarten | Eén regel voor elk bos, dus voorspelbaar |
+| 2026-12-24 | Zware inslagen vellen bomen en maken zo een weg voor voertuigen | Bos is een obstakel dat je kunt openbreken |
+| 2026-12-24 | Hinderlagen zijn alleen van de vijand en staan vast per missie (`AmbushSystem`) | Geen algemene oorlogsmist nodig; units met meer `sight` zien ze eerder |
+| 2026-12-24 | Soldaten in een halftrack staan in `Unit.passengers` en niet op de kaart; bij een wrak springen ze er gewond uit | Eenvoudig te bewaren, en vervoeren blijft de moeite waard |
+| 2026-12-24 | Luchtaanval: gratis, met 150 seconden wachttijd. In vrij gevecht via het munitiedepot, in missies via het verhaal | Sterk middel, maar zelden inzetbaar |
+| 2026-12-24 | Hospik, halftrack en luchtaanval komen pas in missie 5; eerdere missies blijven zonder (`get_later_products`) | Balans van missie 1 tot en met 4 blijft gelijk |
+| 2026-12-24 | Het treinstation wordt missie 6, als strategische plek waar de missie daarna verdergaat | Keuze van Rob |

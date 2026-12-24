@@ -1,11 +1,16 @@
 class_name ObstacleView
 extends Node2D
-## Tekent een obstakel. Huizen krijgen begroeiing langs de muur en laten schade zien.
+## Tekent een obstakel. Huizen krijgen begroeiing langs de muur en laten schade
+## zien. Bomen worden doorzichtig bij units en vallen om.
 
 const GROWTH: Texture2D = preload("res://assets/sprites/growth.png")
 const GROWTH_ANCHOR: Vector2 = Vector2(52, 40)
 const GROWTH_VARIANTS: int = 4
 const GROWTH_CHANCE: float = 0.7
+const FADED: float = 0.34
+const FADE_SPEED: float = 5.0
+const FALL_SECONDS: float = 0.85
+const FALL_ANGLE: float = 1.3
 
 ## Liggen in de grondlaag, dus niet onder deze node.
 var shadow: Sprite2D
@@ -13,12 +18,18 @@ var rotor_shadow: Node2D
 
 var _obstacle: Obstacle
 var _damage: DamageView
+## Alleen bij bomen.
+var _tree: Sprite2D
 
 
 func setup(obstacle: Obstacle) -> void:
 	_obstacle = obstacle
 	var type: ObstacleType = obstacle.type
 	position = StripSprites.get_corner(obstacle.cell)
+	if type.is_forest:
+		y_sort_enabled = true
+		_tree = StripSprites.add_whole(self, type.texture, type.anchor, type.footprint)
+		return
 	StripSprites.add_to(self, type.texture, type.anchor, type.footprint, type.strip_depths)
 	if type.rubble_texture != null:
 		_add_growth(type.footprint)
@@ -26,9 +37,30 @@ func setup(obstacle: Obstacle) -> void:
 		show_damage()
 
 
+## Doorzichtig zolang er een unit achter of tussen de bomen staat. Geeft true als
+## het beeld nog verandert.
+func fade(is_faded: bool, delta: float) -> bool:
+	var goal: float = FADED if is_faded else 1.0
+	modulate.a = move_toward(modulate.a, goal, delta * FADE_SPEED)
+	return is_faded or modulate.a < 1.0
+
+
+## Laat de bomen omvallen en ruimt daarna op.
+func fall() -> void:
+	if shadow != null:
+		shadow.queue_free()
+	var side: float = 1.0 if (_obstacle.cell.x + _obstacle.cell.y) % 2 == 0 else -1.0
+	var tween: Tween = create_tween()
+	tween.tween_property(_tree, "rotation", side * FALL_ANGLE, FALL_SECONDS).set_trans(
+		Tween.TRANS_QUAD
+	).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "modulate:a", 0.0, 0.35)
+	tween.tween_callback(queue_free)
+
+
 func show_damage() -> void:
 	# Heggetjes en karren gaan gewoon stuk, zonder rook en vuur.
-	if _obstacle.type.rubble_texture == null:
+	if _obstacle.type.rubble_texture == null or _obstacle.type.is_forest:
 		return
 	if _damage == null:
 		_damage = DamageView.new()

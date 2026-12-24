@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://tln51nbnx73q"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://sp5og1ynq4ce" path="res://assets/sprites/grove_4.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://4747p1m15ip2" path="res://assets/sprites/grove_4_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" uid="uid://3q1670o1fwnk" path="res://assets/sprites/fallen_1.png" id="9_rubble"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Bosje"
+footprint = Vector2i(2, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 140)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 165)
+is_forest = true
+max_health = 110.0
+rubble_texture = ExtResource("9_rubble")
+rubble_anchor = Vector2(152, 30)

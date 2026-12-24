@@ -8,6 +8,13 @@ var facing: Vector2
 var movement: UnitMovement
 ## Alleen voor vrachtwagens, anders null.
 var harvest: HarvestState
+## Soldaten aan boord, voor een transport.
+var passengers: Array[Unit] = []
+var is_unloading: bool = false
+## Het transport waar deze soldaat naartoe loopt, of null.
+var boarding: Unit
+## Wie deze hospik nu verzorgt, of null.
+var patient: Unit
 
 
 func _init(
@@ -29,6 +36,15 @@ func _init(
 
 func get_cell() -> Vector2i:
 	return Vector2i(position.round())
+
+
+## Infanterie kan tussen bomen door.
+func is_on_foot() -> bool:
+	return not type.is_vehicle()
+
+
+func can_be_attacked_by(other: Entity) -> bool:
+	return super(other) and not combat.is_hidden and not combat.is_aboard
 
 
 func get_display_name() -> String:

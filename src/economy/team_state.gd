@@ -8,6 +8,10 @@ var credits: int = 0
 var power_produced: int = 0
 var power_used: int = 0
 var buildings: Array[Building] = []
+## Luchtsteun die een missie geeft, los van gebouwen.
+var has_air_support: bool = false
+## Seconden tot de volgende luchtaanval.
+var air_wait: float = 0.0
 ## Waar nieuwe units heen gaan, per soort.
 var rally_points: Dictionary[ProductType.Category, Vector2i] = {}
 

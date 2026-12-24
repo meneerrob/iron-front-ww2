@@ -79,7 +79,7 @@ class Sheet:
         for kind, x, y in self.data["obstacles"]:
             cx, cy = self.at(x + 0.5, y + 0.5)
             r = self.scale * 0.55
-            if kind.startswith(("tree", "bush")):
+            if kind.startswith(("tree", "bush", "grove")):
                 self.draw.ellipse([cx - r, cy - r, cx + r, cy + r * 0.7], fill=(142, 146, 98))
         sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2)}
         for kind, x, y in self.data["obstacles"]:
@@ -205,8 +205,25 @@ def last_stand():
     sheet.save("last_stand")
 
 
+def forest():
+    sheet = village_sheet("forest")
+    sheet.ring(16, 84, 9, BLUE)
+    sheet.arrow([(30, 77), (43, 71), (50, 62)])
+    sheet.arrow([(54, 60), (70, 49), (86, 34)])
+    sheet.arrow([(16, 72), (20, 44), (42, 25), (66, 19)], BLUE)
+    sheet.ring(91, 17, 11, RED)
+    for x, y in ((71, 47), (87, 30), (79, 14)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 9, 72, BLUE)
+    sheet.label("Houtzagerij", 44, 71)
+    sheet.label("Houwitsers", 80, 4, RED)
+    sheet.label("Hinderlagen?", 60, 40, RED)
+    sheet.save("forest")
+
+
 if __name__ == "__main__":
     beach()
     bridgehead()
     sainte_marguerite()
     last_stand()
+    forest()

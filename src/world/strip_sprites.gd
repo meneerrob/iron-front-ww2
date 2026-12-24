@@ -19,6 +19,20 @@ static func add_to(
 		parent.add_child(_create(texture, anchor, footprint, strip, depths))
 
 
+## Eén sprite die op het midden van een vierkante voetafdruk sorteert.
+static func add_whole(
+	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i
+) -> Sprite2D:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.scale = Vector2.ONE * Art.SCALE
+	sprite.position.y = (footprint.x + footprint.y) * IsoMath.HALF_TILE.y * 0.5
+	sprite.offset = (-anchor - sprite.position) / Art.SCALE
+	parent.add_child(sprite)
+	return sprite
+
+
 ## Losse schaduw voor de grondlaag. Schaduwen zijn op enkele grootte gerenderd.
 static func create_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()

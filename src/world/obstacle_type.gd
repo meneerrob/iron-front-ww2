@@ -11,6 +11,8 @@ extends Resource
 @export var shadow_anchor: Vector2 = Vector2.ZERO
 ## Ligt plat op de grond, zoals een brug: units lopen er altijd overheen.
 @export var is_flat: bool = false
+## Bomen: infanterie loopt ertussendoor en heeft er dekking, voertuigen niet.
+@export var is_forest: bool = false
 ## Voor grillige vormen, zoals een heuvel: per strook de hoogte op het scherm
 ## waarop hij sorteert. Leeg betekent dat de hele voetafdruk meetelt.
 @export var strip_depths: PackedFloat32Array = PackedFloat32Array()

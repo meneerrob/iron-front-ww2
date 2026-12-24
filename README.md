@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.11 – Beeld, kaarten en verwoesting.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.12 – De kanonnen in het bos.
 
 ## Starten
 
@@ -24,6 +24,9 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Oprukken en onderweg vechten | Q, daarna klikken op de kaart of minimap |
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
+| Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
+| Uitstappen | U, met de halftrack gekozen |
+| Luchtaanval | F, daarna klikken op de kaart |
 | Repareren of verkopen | Klik op een eigen gebouw en kies de knop linksonder |
 | Verzamelpunt voor nieuwe units | Klik op Barracks of War Factory, daarna rechtermuisknop op de kaart |
 | Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |
@@ -63,4 +66,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.9](docs/testplan-0.9.md)
 - [Testplan 0.10](docs/testplan-0.10.md)
 - [Testplan 0.11](docs/testplan-0.11.md)
+- [Testplan 0.12](docs/testplan-0.12.md)
 - [Ideeën voor later](docs/ideas.md)

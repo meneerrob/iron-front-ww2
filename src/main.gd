@@ -52,6 +52,7 @@ var _had_warning: bool = false
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
+@onready var _air_panel: AirSupportPanel = $UI/AirSupportPanel
 @onready var _status_panel: StatusPanel = $UI/StatusPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
@@ -77,7 +78,9 @@ func _ready() -> void:
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
-	_build_panel.setup(faction.limited_to(scenario.get_available_products()))
+	_build_panel.setup(
+		faction.limited_to(scenario.get_available_products()).without(scenario.get_later_products())
+	)
 	_build_panel.visible = scenario.can_build()
 	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
@@ -118,6 +121,8 @@ func _process(delta: float) -> void:
 	_build_panel.refresh(simulation, PLAYER)
 	_selection_panel.refresh()
 	_building_panel.refresh()
+	if _air_panel.refresh(simulation.air, simulation.teams[PLAYER], PLAYER):
+		_alert_label.alert("Luchtaanval gereed")
 	_minimap.is_choosing_goal = _command_input.is_advancing
 	_guide.update()
 	_update_status()
@@ -136,6 +141,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_world() -> void:
+	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint())
 	_ground_details.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
@@ -156,6 +162,9 @@ func _connect_simulation() -> void:
 	_track_marks.dust_raised.connect(_effects.add_dust)
 	simulation.unit_added.connect(_on_unit_added)
 	simulation.unit_died.connect(_on_unit_died)
+	simulation.unit_boarded.connect(_on_unit_boarded)
+	simulation.unit_disembarked.connect(_object_layer.add_unit)
+	simulation.combat.ambush.ambush_revealed.connect(_on_ambush_revealed)
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.building_sold.connect(_on_building_sold)
@@ -163,6 +172,7 @@ func _connect_simulation() -> void:
 	simulation.combat.shot_fired.connect(
 		func(shooter: Entity, _target: Entity) -> void: _object_layer.show_shot(shooter)
 	)
+	simulation.gun_fired.connect(_object_layer.show_shot)
 	_effects.ground_shaken.connect(_camera.shake)
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
@@ -185,6 +195,8 @@ func _connect_input() -> void:
 	_minimap.advance_requested.connect(_command_input.advance_to.bind(null))
 	_selection_panel.type_chosen.connect(_on_type_chosen)
 	_selection_panel.advance_requested.connect(_command_input.start_advance)
+	_selection_panel.unload_requested.connect(_command_input.unload)
+	_air_panel.strike_requested.connect(_command_input.start_strike)
 	_building_panel.repair_requested.connect(_on_repair_requested)
 	_building_panel.sell_requested.connect(_on_sell_requested)
 	for panel: MenuPanel in [_end_screen, _pause_menu]:
@@ -247,6 +259,11 @@ func _on_command_issued(command: Command) -> void:
 		_order_marker.show_at((command as MoveCommand).goal, OrderMarker.MOVE_COLOR)
 	elif command is AttackMoveCommand:
 		_order_marker.show_at((command as AttackMoveCommand).goal, OrderMarker.ATTACK_COLOR)
+	elif command is AirStrikeCommand:
+		_order_marker.show_at((command as AirStrikeCommand).goal, OrderMarker.ATTACK_COLOR)
+	elif command is BoardCommand:
+		var transport: Unit = (command as BoardCommand).transport
+		_order_marker.show_at(transport.get_cell(), OrderMarker.MOVE_COLOR)
 	elif command is RallyCommand:
 		_building_marker.queue_redraw()
 	elif command is AttackCommand:
@@ -297,6 +314,20 @@ func _on_unit_died(unit: Unit) -> void:
 	selection.remove(unit)
 	_track_marks.remove(unit)
 	_effects.add_wreck(unit, _object_layer.remove_unit(unit))
+
+
+func _on_unit_boarded(unit: Unit) -> void:
+	selection.remove(unit)
+	_track_marks.remove(unit)
+	for sprite: Sprite2D in _object_layer.remove_unit(unit):
+		sprite.queue_free()
+
+
+func _on_ambush_revealed(at: Vector2, is_spotted: bool) -> void:
+	_last_alert = at
+	_alert_label.alert("Hinderlaag ontdekt!" if is_spotted else "Hinderlaag!")
+	_minimap.ping(at)
+	UiSound.play(UiSound.ALERT)
 
 
 func _on_repair_requested(building: Building) -> void:

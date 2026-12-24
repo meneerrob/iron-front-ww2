@@ -430,6 +430,61 @@ def scout_turret():
     return k
 
 
+def halftrack_hull():
+    """M3 halftrack: wielen voor, rupsen achter en een open laadbak met banken."""
+    m, k = paints("us"), Kit("hull", METERS * 1.04)
+    for side in (-1, 1):
+        wheel(k, m, 1.85, side, 0.72, 1.02, 0.46)
+    rear = Kit("rear", 1.0)
+    for side in (-1, 1):
+        add_track(rear, m, side, 0.7, 1.06, 1.18, 0.86, 4, 0.2, 0.27)
+    rear.root.parent = k.root
+    rear.root.location = (-1.25, 0, 0)
+    k.objects += rear.objects
+    k.box(-2.7, 2.5, -0.62, 0.62, 0.5, 0.86, m["dark"])
+    # Motorkap met schuine neus en pantserluiken.
+    k.profile([(1.0, 0.86), (1.0, 1.5), (2.42, 1.36), (2.55, 1.2), (2.55, 0.72)], -0.52, 0.52, m["body"], bevel=0.05)
+    for i in range(6):
+        k.box(2.55, 2.585, -0.42 + i * 0.15, -0.35 + i * 0.15, 0.78, 1.18, m["dark"], bevel=0.004)
+    k.tube((2.72, -0.66, 0.7), (2.72, 0.66, 0.7), 0.13, 0.13, m["steel"], 16)
+    k.box(2.55, 2.75, -0.8, 0.8, 0.56, 0.62, m["dark"], bevel=0.02)
+    for side in (-1, 1):
+        y0, y1 = sorted((side * 0.5, side * 1.06))
+        k.profile([(1.18, 0.86), (1.4, 1.04), (2.2, 1.04), (2.44, 0.8), (2.4, 0.76), (2.17, 0.98), (1.43, 0.98), (1.24, 0.82)], y0, y1, m["body"], bevel=0.012)
+        k.tube((2.3, side * 0.68, 1.12), (2.42, side * 0.68, 1.12), 0.1, 0.1, m["white"])
+        # Pantserplaten van cabine en laadbak.
+        w0, w1 = sorted((side * 1.0, side * 1.06))
+        k.box(-2.62, 1.0, w0, w1, 0.86, 1.62, m["body"], bevel=0.012)
+        k.box(0.2, 0.9, side * 1.065 - 0.012, side * 1.065 + 0.012, 0.92, 1.56, m["dark"], bevel=0.01)
+        star(k, m, (-0.75, side * 1.075, 1.24), 0.25, "y")
+        b0, b1 = sorted((side * 0.62, side * 0.98))
+        k.box(-2.5, -0.15, b0, b1, 1.02, 1.14, m["wood"], bevel=0.015)
+        k.box(-2.55, 0.85, side * 1.1 - 0.03, side * 1.1 + 0.03, 1.6, 1.64, m["body"], bevel=0.01)
+        for i in range(3):
+            k.box(-2.3 + i * 0.62, -1.82 + i * 0.62, side * 1.14 - 0.08, side * 1.14 + 0.08, 1.3, 1.56, m["canvas"], bevel=0.05)
+        jerrycan(k, m, 0.55, side * 1.16, 0.95)
+    k.box(-2.62, 1.0, -1.0, 1.0, 0.84, 0.9, m["dark"])
+    k.box(-2.68, -2.6, -1.0, 1.0, 0.86, 1.6, m["body"], bevel=0.012)
+    k.box(0.94, 1.0, -1.0, 1.0, 1.4, 1.62, m["body"], bevel=0.01)
+    k.poly([(1.0, -0.94, 1.62), (1.0, 0.94, 1.62), (0.9, 0.9, 1.98), (0.9, -0.9, 1.98)], [(0, 1, 2, 3)], m["glass"])
+    k.box(0.9, 0.96, -0.98, 0.98, 1.96, 2.02, m["body"], bevel=0.01)
+    k.box(0.1, 0.45, -0.85, -0.2, 1.0, 1.35, m["canvas"], bevel=0.05)
+    k.box(0.1, 0.45, 0.2, 0.85, 1.0, 1.35, m["canvas"], bevel=0.05)
+    crew(k, "us", 0.3, 0.5, 1.16)
+    return k
+
+
+def halftrack_turret():
+    """Schutter met zware .50 Browning op een ring boven de cabine."""
+    m, k = paints("us"), Kit("turret", METERS * 1.04)
+    k.tube((0, 0, 1.86), (0, 0, 1.94), 0.52, 0.52, m["body"], 24, bevel=0.01)
+    k.tube((0, 0, 1.87), (0, 0, 1.955), 0.44, 0.44, m["black"], 24)
+    k.box(0.36, 0.5, -0.08, 0.08, 1.9, 2.2, m["steel"], bevel=0.02)
+    machine_gun(k, m, 0.42, 2.3, 0.0, 1.65, 0.055)
+    crew(k, "us", -0.2, 0.0, 1.72)
+    return k
+
+
 def crew(k, side, x, y, z):
     """Bovenlijf van een schutter in de koepel."""
     if side == "us":

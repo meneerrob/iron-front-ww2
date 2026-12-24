@@ -170,6 +170,30 @@ def whistle():
     return (tone_part * 0.55 + air * 0.4) * (t / 2.1) ** 1.7 * np.minimum(1, (2.1 - t) / 0.03)
 
 
+def plane():
+    """Jachtbommenwerper die laag overkomt en wegvliegt."""
+    seconds = 6.4
+    t = time(seconds)
+    near = np.exp(-(((t - 3.2) / 0.95) ** 2)) + 0.18 * np.exp(-(((t - 3.4) / 2.0) ** 2))
+    # De toon zakt zodra het vliegtuig voorbij is.
+    pitch = 1.16 - 0.34 / (1 + np.exp(-(t - 3.2) * 4.5))
+    turn = 2 * np.pi * np.cumsum(92 * pitch) / RATE
+    engine = sum(np.sin(turn * n + n) / n ** 0.8 for n in (1, 2, 3, 4, 6, 8))
+    air = unit(band(noise(seconds), 300, 2600)) * near
+    return (unit(engine) * 0.8 + air * 0.5) * near
+
+
+def tree_fall():
+    """Krakende stam, daarna de klap van de kruin."""
+    seconds = 1.9
+    t = time(seconds)
+    cracks = band(noise(seconds) * (rng.random(len(t)) < 0.006), 400, 4200) * np.exp(-(((t - 0.4) / 0.4) ** 2))
+    leaves = band(noise(seconds), 900, 6000) * np.exp(-(((t - 1.0) / 0.3) ** 2))
+    late = np.maximum(t - 0.95, 0)
+    thud = np.where(t > 0.95, sweep(late, 95, 40, 0.05) * np.exp(-late / 0.16), 0)
+    return unit(cracks) * 0.9 + unit(leaves) * 0.4 + thud
+
+
 def squelch():
     """Kraak en piep van een veldradio die aangaat."""
     t = time(0.42)
@@ -280,6 +304,8 @@ def main():
         save(f"machine_gun_{i + 1}", machine_gun(pitch), 0.5, 2.0)
     save("shell_whistle", whistle(), 0.5, 1.4)
     save("ui_radio", squelch(), 0.45, 1.5)
+    save("plane", plane(), 0.85, 1.5)
+    save("tree_fall", tree_fall(), 0.75, 1.5)
 
 
 if __name__ == "__main__":

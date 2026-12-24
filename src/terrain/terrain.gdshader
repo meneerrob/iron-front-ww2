@@ -5,7 +5,7 @@ shader_type canvas_item;
 // De grondverf komt uit tools/maps, met zes pixels per cel. Kaarten zonder verf
 // krijgen dezelfde kanalen van TerrainLayer, met één pixel per cel.
 // paint_a: aarde, weg, water, klif. paint_b: graan, ploegland, strand, kasseien.
-// paint_c: afstand tot het midden van de weg, richting van de voren, schaduw.
+// paint_c: afstand tot het midden van de weg, richting van de voren, schaduw, bosgrond.
 uniform sampler2D paint_a : filter_linear, repeat_disable;
 uniform sampler2D paint_b : filter_linear, repeat_disable;
 uniform sampler2D paint_c : filter_linear, repeat_disable;
@@ -76,6 +76,12 @@ void fragment() {
 	color = mix(color, rgb(56, 72, 32), clamp(small * 0.5 - 0.35, 0.0, 1.0));
 	color = mix(color, rgb(104, 122, 48), clamp(soft_noise(cell / 19.0 + 0.7).r * 0.45 - 0.3, 0.0, 0.7));
 	color *= 1.0 + grain * 0.05 + blades * 0.06;
+
+	// Bosgrond: dode bladeren en naalden, met mos ertussen
+	vec3 litter = mix(rgb(84, 68, 44), rgb(62, 52, 34), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
+	litter = mix(litter, rgb(66, 78, 36), clamp(small * 0.55 - 0.1, 0.0, 0.75));
+	litter *= 1.0 + grain * 0.13;
+	color = mix(color, litter, smoothstep(0.25, 0.75, lanes.a + small * 0.07) * 0.88);
 
 	// Aarde
 	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));

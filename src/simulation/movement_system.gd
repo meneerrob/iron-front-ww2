@@ -16,12 +16,14 @@ var path_queue: Array[Unit] = []
 var _map: MapData
 var _grid: UnitGrid
 var _path_finder: PathFinder
+var _foot_finder: PathFinder
 
 
 func _init(map: MapData, grid: UnitGrid) -> void:
 	_map = map
 	_grid = grid
 	_path_finder = PathFinder.new(map)
+	_foot_finder = PathFinder.new(map, true)
 
 
 func set_target(unit: Unit, target: Vector2i, order_id: int) -> void:
@@ -76,15 +78,16 @@ func _find_path(unit: Unit) -> void:
 	if not movement.has_target:
 		return # Intussen gestopt.
 	var start: Vector2i = movement.get_upcoming_cell()
+	var finder: PathFinder = _foot_finder if unit.is_on_foot() else _path_finder
 	if movement.avoid_units:
 		var avoid: Array[Vector2i] = _grid.get_stationary_cells(unit)
 		avoid.erase(movement.target)
-		var detour: Array[Vector2i] = _path_finder.find_path(start, movement.target, avoid)
+		var detour: Array[Vector2i] = finder.find_path(start, movement.target, avoid)
 		# Geen omweg mogelijk: de oude route houden en blijven wachten.
 		if not detour.is_empty() and detour[-1] == movement.target:
 			movement.path = detour
 		return
-	movement.path = _path_finder.find_path(start, movement.target)
+	movement.path = finder.find_path(start, movement.target)
 	if not movement.path.is_empty():
 		movement.target = movement.path[-1]
 	else:
@@ -122,7 +125,7 @@ func _begin_step(unit: Unit) -> bool:
 		return false
 
 	var next: Vector2i = movement.path[0]
-	if not _map.is_walkable(next):
+	if not _map.is_walkable(next, unit.is_on_foot()):
 		# Er is intussen iets gebouwd: nieuwe route.
 		movement.path.clear()
 		_request_path(unit, false)
@@ -141,7 +144,7 @@ func _start_step(unit: Unit, next: Vector2i) -> void:
 	movement.next_cell = next
 	movement.is_stepping = true
 	movement.wait_ticks = 0
-	movement.step_cost = _map.get_terrain(next).movement_cost
+	movement.step_cost = _map.get_movement_cost(next)
 	unit.facing = Vector2(next - movement.cell)
 	_grid.reserve(next, unit)
 
@@ -163,7 +166,8 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 		if next == mine.target:
 			_retarget_to_free_cell(unit)
 			return false
-		if other.order_id == mine.order_id and mine.order_id != 0:
+		var can_pass_on: bool = _map.is_walkable(mine.target, blocker.is_on_foot())
+		if other.order_id == mine.order_id and mine.order_id != 0 and can_pass_on:
 			# Een groepsgenoot is al binnen: hij schuift door, ik neem zijn plek.
 			_retarget(blocker, mine.target)
 			mine.target = next
@@ -171,17 +175,22 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 			return false
 
 	var is_head_on: bool = not other.path.is_empty() and other.path[0] == mine.cell
-	if (is_head_on and mine.wait_ticks >= MEET_TICKS) or mine.wait_ticks >= SWAP_TICKS:
+	var can_swap: bool = _map.is_walkable(mine.cell, blocker.is_on_foot())
+	if can_swap and (
+		(is_head_on and mine.wait_ticks >= MEET_TICKS) or mine.wait_ticks >= SWAP_TICKS
+	):
 		_swap(unit, blocker)
 		return true
-	if mine.wait_ticks == DETOUR_TICKS:
+	if mine.wait_ticks % SWAP_TICKS == DETOUR_TICKS:
 		_request_path(unit, true)
 	return false
 
 
 func _retarget_to_free_cell(unit: Unit) -> void:
 	var goal: Vector2i = unit.movement.target
-	var free: Array[Vector2i] = Formation.find_free_cells(goal, 1, _map, _grid, [unit])
+	var free: Array[Vector2i] = Formation.find_free_cells(
+		goal, 1, _map, _grid, [unit], unit.is_on_foot()
+	)
 	if free.is_empty():
 		_stop(unit)
 	else:

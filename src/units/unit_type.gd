@@ -6,6 +6,12 @@ extends ProductType
 @export var speed: float = 2.0
 ## Voorraden per rit. Groter dan 0 maakt de unit een vrachtwagen.
 @export var cargo_capacity: int = 0
+## Plaatsen voor infanterie. Groter dan 0 maakt de unit een transport.
+@export var seats: int = 0
+## Conditie per seconde die deze unit bij gewonde soldaten herstelt.
+@export var heal_rate: float = 0.0
+## Op deze afstand ontdekt de unit een hinderlaag.
+@export var sight: float = 4.5
 
 @export_group("Gevecht")
 @export var max_health: float = 100.0
