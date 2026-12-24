@@ -133,6 +133,9 @@ func _beach(game: VisualScenario) -> void:
 	_expect(tutorial.visible and _is_on_screen(tutorial), "uitleg: %s" % tutorial.get_global_rect())
 	var goals: Control = ui.get_node("ObjectivePanel")
 	_expect(not goals.get_global_rect().intersects(radio.get_global_rect()), "radio naast de doelen")
+	_expect(
+		not goals.get_global_rect().intersects(tutorial.get_global_rect()), "uitleg onder de doelen"
+	)
 	await game.screenshot("25-landing")
 	await game.wait(4.0)
 	await game.screenshot("26-uitstappen")
@@ -153,7 +156,7 @@ func _beach(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("28-%s" % place[0])
-	await _press(tutorial, "Uitleg overslaan")
+	await _press(tutorial, "Overslaan")
 	_expect(not tutorial.visible, "uitleg is overgeslagen")
 	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
 		unit.combat.health = 0.0

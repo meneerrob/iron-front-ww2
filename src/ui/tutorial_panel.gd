@@ -1,9 +1,9 @@
 class_name TutorialPanel
 extends PanelContainer
-## Toont de huidige stap van de uitleg, onder in beeld.
+## Toont de huidige stap van de uitleg, links onder de doelen.
 
-const WIDTH: float = 640.0
-const BOTTOM: float = 24.0
+const WIDTH: float = 470.0
+const PLACE: Vector2 = Vector2(20.0, 250.0)
 
 var _guide: TutorialGuide
 var _title: Label
@@ -27,11 +27,11 @@ func setup(guide: TutorialGuide) -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_title)
 	var button: Button = Button.new()
-	button.text = "Uitleg overslaan"
+	button.text = "Overslaan"
 	UiStyle.apply_to_button(button, 17)
 	button.pressed.connect(guide.skip)
 	top.add_child(button)
-	_text = UiStyle.create_label("", 24)
+	_text = UiStyle.create_label("", 21)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = WIDTH - 36.0
 	column.add_child(_text)
@@ -47,9 +47,7 @@ func refresh() -> void:
 	_title.text = "UITLEG  %d / %d" % [_guide.index + 1, _guide.get_step_count()]
 	_text.text = step.text
 	reset_size()
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, BOTTOM)
-	grow_horizontal = Control.GROW_DIRECTION_BOTH
-	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	position = PLACE
 
 
 func _on_step_changed() -> void:

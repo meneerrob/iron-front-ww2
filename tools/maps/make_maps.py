@@ -316,7 +316,7 @@ def beach():
     m.data["landing"] = [[coast(y), y] for y in (28, 31, 34)]
     m.data["reinforcement"] = [coast(37), 37]
     m.side("player", None, start=[(coast(31) + 2, 31)])
-    m.side("enemy", None, beach=[(18, 25), (19, 29), (19, 34), (18, 38), (17, 20)],
+    m.side("enemy", None, beach=[(16, 12), (18, 14), (17, 17), (17, 46), (18, 49), (16, 51), (18, 54)],
            exit_bunkers=[(26, 26)], exit_posts=[(26, 34)], exit_soldiers=[(28, 28), (29, 33), (30, 30), (28, 35)],
            patrol=[(37, 30), (38, 31), (37, 32)], patrol_scouts=[(39, 30)],
            village_posts=[(43, 31), (52, 37)], village_guns=[(52, 29)],

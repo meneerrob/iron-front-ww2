@@ -130,6 +130,9 @@ func _play(
 	var started: int = Time.get_ticks_msec()
 	for minute: int in range(1, MINUTES + 1):
 		var slowest: int = 0
+		if player != null and _script == BridgeheadScenario:
+			# Zonder tanks zijn bazooka's nodig tegen gebouwen.
+			profile.infantry = TestScenario.RIFLEMAN if minute % 2 == 0 else CountryScenario.BAZOOKA
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
 			simulation.execute(AttackMoveCommand.new(group, _capture_cells[_script]))

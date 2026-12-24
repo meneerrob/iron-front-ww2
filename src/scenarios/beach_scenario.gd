@@ -126,7 +126,7 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			CAPTAIN,
-			"Walker hier. Een handvol Duitsers houdt het strand in de gaten. Ruim ze eerst op.",
+			"Walker hier. Aan beide kanten van het strand zitten Duitsers. Ruim die eerst op.",
 			_has_landed, 9.0
 		),
 		say(
