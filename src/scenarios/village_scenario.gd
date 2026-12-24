@@ -9,7 +9,7 @@ const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 
-const CREDITS: int = 4000
+const CREDITS: int = 5000
 const VILLAGE: Rect2i = Rect2i(41, 22, 45, 47)
 const WEST_EDGE: Rect2i = Rect2i(41, 38, 10, 16)
 const SOUTH_EDGE: Rect2i = Rect2i(56, 58, 14, 11)
@@ -47,12 +47,17 @@ func get_date_line() -> String:
 	return "12 juni 1944, voor Sainte-Marguerite"
 
 
+## Warm licht aan het eind van de middag.
+func get_mood() -> Mood:
+	return Mood.create(Color(1.0, 0.92, 0.78), 0.05, Color(0.9, 0.76, 0.55), 0.16)
+
+
 func get_briefing() -> String:
 	return (
 		"Kapitein Walker: 'Elke weg in deze streek loopt over het plein van Sainte-Marguerite. "
 		+ "Wie het dorp heeft, bepaalt wie er rijdt. De Duitsers hebben de westkant dichtgezet "
 		+ "met bunkers en geschut; aan de zuidkant staat minder. Bouw eerst een stevige basis. "
-		+ "Je krijgt nu ook Shermans. Neem het dorp, en laat het niet meer los.'"
+		+ "Met een munitiedepot krijg je ook Shermans. Neem het dorp, en laat het niet meer los.'"
 	)
 
 
@@ -120,7 +125,7 @@ func create_objectives() -> Array[Objective]:
 func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
-			CAPTAIN, "Hier komt de basis. Ten noordoosten ligt nog een voorraad, maar die wordt bewaakt.",
+			CAPTAIN, "Hier komt de basis. Bouw een Ammunition Depot, dan sturen we Shermans en mortieren.",
 			always, 1.5
 		),
 		say(

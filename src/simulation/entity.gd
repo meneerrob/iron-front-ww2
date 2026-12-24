@@ -2,7 +2,8 @@ class_name Entity
 extends RefCounted
 ## Alles wat bij een partij hoort en vernietigd kan worden: units en gebouwen.
 
-enum Team { PLAYER, ENEMY }
+## Neutraal is van niemand, zoals huizen op de kaart.
+enum Team { PLAYER, ENEMY, NEUTRAL }
 
 var team: Team
 ## Positie in celruimte. Hele getallen zijn het midden van een cel.
@@ -13,7 +14,12 @@ var combat: CombatState
 
 
 func is_enemy_of(other: Entity) -> bool:
-	return team != other.team
+	return team != other.team and team != Team.NEUTRAL and other.team != Team.NEUTRAL
+
+
+## Of een speler dit op bevel mag aanvallen.
+func can_be_attacked_by(other: Entity) -> bool:
+	return is_enemy_of(other)
 
 
 func get_display_name() -> String:

@@ -41,15 +41,15 @@ func test_soldier_aims_at_a_target_in_range() -> void:
 	var view: UnitView = UnitView.new()
 	view.setup(soldier)
 	var sprite: Sprite2D = view.get_child(0) as Sprite2D
-	check_equal(sprite.frame, 2, "staat stil")
+	check_equal(sprite.frame, 4, "staat stil")
 	soldier.combat.target = enemy
 	view.refresh()
-	check_equal(sprite.frame, 7 * 8 + 2, "richt")
+	check_equal(sprite.frame, 13 * 16 + 4, "richt")
 	enemy.position = Vector2(3, 40)
 	view.refresh()
-	check_equal(sprite.frame, 2, "doel te ver weg")
+	check_equal(sprite.frame, 4, "doel te ver weg")
 	var released: Array[Sprite2D] = view.release_sprites()
-	check_equal(released[0].frame, 8 * 8 + 2, "gevallen")
+	check_equal(released[0].frame, 15 * 16 + 4, "begint te vallen")
 	released[0].free()
 	view.free()
 

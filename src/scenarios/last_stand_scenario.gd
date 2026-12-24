@@ -11,30 +11,40 @@ const PRESENT: Dictionary[String, BuildingType] = {
 	"power": preload("res://data/buildings/power_plant.tres"),
 	"depots": preload("res://data/buildings/supply_depot.tres"),
 	"barracks": preload("res://data/buildings/barracks.tres"),
+	"ammunition": preload("res://data/buildings/ammunition_depot.tres"),
 	"posts": preload("res://data/buildings/mg_post.tres"),
 	"guns": preload("res://data/buildings/gun_turret.tres"),
 }
 
-const CREDITS: int = 4000
-const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
-const SQUARE_CENTER: Vector2i = Vector2i(63, 45)
+const CREDITS: int = 3000
+const SQUARE: Rect2i = Rect2i(38, 30, 11, 11)
+const SQUARE_CENTER: Vector2i = Vector2i(43, 35)
 ## Zo lang heeft de speler om het plein terug te nemen.
 const LOSE_SECONDS: float = 45.0
-const PREPARATION: float = 240.0
-const WAVE_INTERVAL: float = 140.0
+const PREPARATION: float = 75.0
+const WAVE_INTERVAL: float = 80.0
 ## Voor deze golf komen er Shermans te hulp.
-const RELIEF_WAVE: int = 6
+const RELIEF_WAVE: int = 7
 ## Vijanden zo dicht bij het plein zoeken zelf het volgende doel.
 const NEAR_SQUARE: float = 12.0
+## Artillerie schiet vlak voor deze golven, op de plek met de meeste troepen.
+const BARRAGE_WAVES: Array[int] = [2, 4, 6, 7, 9, 10, 11]
+const BARRAGE_LEAD: float = 14.0
+const BARRAGE_SECONDS: float = 9.0
+const BARRAGE_RADIUS: float = 5.0
+const BARRAGE_SHELLS: int = 12
+const CLUSTER_RADIUS: float = 4.0
 ## Per golf: soldaten, pantserwagens, mortieren, Panzers.
 const STRENGTH: Array[Vector4i] = [
-	Vector4i(8, 0, 0, 0), Vector4i(8, 2, 0, 0), Vector4i(10, 2, 1, 0), Vector4i(10, 2, 0, 2),
-	Vector4i(12, 2, 2, 3), Vector4i(16, 3, 2, 4), Vector4i(14, 4, 3, 5), Vector4i(18, 3, 3, 6),
-	Vector4i(20, 5, 4, 8), Vector4i(26, 6, 5, 11),
+	Vector4i(8, 0, 0, 0), Vector4i(8, 2, 0, 0), Vector4i(10, 2, 1, 1), Vector4i(12, 2, 1, 2),
+	Vector4i(12, 3, 2, 2), Vector4i(14, 3, 2, 3), Vector4i(14, 3, 2, 4), Vector4i(14, 4, 3, 4),
+	Vector4i(16, 4, 2, 4), Vector4i(16, 4, 2, 5), Vector4i(16, 4, 3, 5), Vector4i(20, 5, 2, 6),
 ]
 const ENTRIES: Array[Array] = [
-	["north"], ["east"], ["north", "east"], ["southeast"], ["east"], ["north", "southeast"],
-	["east"], ["north"], ["north", "east", "south"], ["north", "east", "southeast"],
+	["north"], ["east", "north"], ["east", "southeast"], ["north", "northwest"],
+	["south", "southeast"], ["north", "east"], ["northwest", "south"],
+	["north", "east", "southeast"], ["northwest", "east", "south"], ["north", "southeast", "south"],
+	["north", "east", "southeast"], ["north", "northwest", "east", "southeast", "south"],
 ]
 
 var _waves: Array[EnemyWave] = []
@@ -56,12 +66,18 @@ func get_date_line() -> String:
 	return "15 juni 1944, Sainte-Marguerite"
 
 
+## Avondrood met rook boven het dorp.
+func get_mood() -> Mood:
+	return Mood.create(Color(0.93, 0.75, 0.68), 0.2, Color(0.5, 0.34, 0.3), 0.12)
+
+
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'Ze komen, luitenant. Verkenners tellen tanks in het noorden en over de "
-		+ "rivier in het oosten. Je hebt vier minuten om je in te graven: geschut bij de wegen, "
-		+ "mitrailleurs erachter, mortieren op het plein. Versterking is onderweg, maar tot die "
-		+ "er is, zijn wij de enigen. Het plein mag niet vallen.'"
+		"Kapitein Walker: 'Ze komen, luitenant, en deze keer van alle kanten: het noorden, over de "
+		+ "rivier in het oosten en uit het zuiden. Je hebt ruim een minuut. Let op: ze hebben "
+		+ "artillerie. Die schiet op de plek waar je de meeste troepen bij elkaar zet. Zie je rode "
+		+ "cirkels op de grond, haal je mensen daar dan weg. Verdeel je troepen, houd je "
+		+ "munitiedepot heel en geef het plein niet op.'"
 	)
 
 
@@ -87,7 +103,7 @@ func get_start_credits() -> int:
 
 
 func get_start_cell() -> Vector2:
-	return Vector2(60.0, 46.0)
+	return Vector2(41.0, 36.0)
 
 
 func create_buildings() -> Array[Building]:
@@ -123,7 +139,7 @@ func create_objectives() -> Array[Objective]:
 func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
-			CAPTAIN, "Vier minuten. De meeste druk komt uit het noorden en over de brug in het oosten.",
+			CAPTAIN, "Ruim een minuut. De eerste groep komt uit het noorden, daarna overal vandaan.",
 			always, 1.5
 		),
 		say(
@@ -131,8 +147,12 @@ func create_events() -> Array[MissionEvent]:
 			_is_time.bind(PREPARATION - 12.0)
 		),
 		say(
-			CAPTAIN, "Ze proberen het nu ook vanuit het zuidoosten. Laat die kant niet open.",
-			_is_time.bind(_get_wave_time(3) - 15.0)
+			SERGEANT, "Artillerie! Weg uit de rode cirkels!",
+			_is_time.bind(_get_barrage_time(BARRAGE_WAVES[0]) - 1.0)
+		),
+		say(
+			CAPTAIN, "Ze schieten op grote groepen. Spreid je troepen over de toegangswegen.",
+			_is_time.bind(_get_barrage_time(BARRAGE_WAVES[0]) + 12.0)
 		),
 		say(
 			CAPTAIN, "Shermans komen over de westelijke weg. Meer heb ik niet, luitenant.",
@@ -144,6 +164,10 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(SERGEANT, "Ze staan op het plein! Gooi ze eraf!", _is_square_taken),
 	]
+	for index: int in BARRAGE_WAVES:
+		events.append(
+			MissionEvent.new(_is_time.bind(_get_barrage_time(index)), 0.0, null, _start_barrage)
+		)
 	for wave: EnemyWave in get_waves():
 		events.append(
 			MissionEvent.new(
@@ -207,6 +231,27 @@ func _get_types(strength: Vector4i) -> Array[UnitType]:
 	return types
 
 
+## Artillerie op de plek waar de speler zijn troepen het dichtst bij elkaar heeft.
+func _start_barrage(simulation: Simulation) -> void:
+	var shells: int = roundi(BARRAGE_SHELLS * [0.6, 1.0, 1.4][difficulty])
+	var place: Vector2 = find_cluster(simulation)
+	simulation.bombard(ENEMY, place, BARRAGE_RADIUS, shells, BARRAGE_SECONDS)
+
+
+static func find_cluster(simulation: Simulation) -> Vector2:
+	var best: Vector2 = SQUARE_CENTER
+	var most: int = 0
+	var units: Array[Unit] = simulation.get_team_units(PLAYER)
+	for unit: Unit in units:
+		var near: int = 0
+		for other: Unit in units:
+			near += int(unit.position.distance_to(other.position) <= CLUSTER_RADIUS)
+		if near > most:
+			most = near
+			best = unit.position
+	return best
+
+
 func _send_relief(simulation: Simulation) -> void:
 	var types: Array[UnitType] = []
 	types.assign(_repeat(SHERMAN, 3) + _repeat(RIFLEMAN, 4) + _repeat(BAZOOKA, 2))
@@ -215,6 +260,10 @@ func _send_relief(simulation: Simulation) -> void:
 
 static func _get_wave_time(index: int) -> float:
 	return PREPARATION + index * WAVE_INTERVAL
+
+
+static func _get_barrage_time(index: int) -> float:
+	return _get_wave_time(index) - BARRAGE_LEAD
 
 
 static func _get_next_wave(simulation: Simulation) -> int:

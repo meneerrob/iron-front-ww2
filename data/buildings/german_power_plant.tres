@@ -25,3 +25,5 @@ texture = ExtResource("2_x")
 anchor = Vector2(152, 140)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 160)
+smoke_points = PackedVector2Array(3, -111, -34, -92)
+smoke_size = 0.95

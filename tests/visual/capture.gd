@@ -226,12 +226,21 @@ func _last_stand(game: VisualScenario) -> void:
 		unit.combat.health = 0.0
 	await game.wait(0.3)
 	simulation.spawn_group(
-		Entity.Team.ENEMY, [LastStandScenario.PANZER] as Array[UnitType], Vector2i(63, 45),
-		Vector2i(63, 46)
+		Entity.Team.ENEMY, [LastStandScenario.PANZER] as Array[UnitType], Vector2i(43, 35),
+		Vector2i(43, 36)
 	)
 	await game.wait(1.5)
 	_expect(simulation.zones[0].is_running(), "vijand bezet het plein")
 	await game.screenshot("37-plein-bezet")
+	simulation.bombard(Entity.Team.ENEMY, Vector2(43, 30), 6.0, 24, 3.0)
+	await game.wait(3.2)
+	await game.screenshot("38-artillerie")
+	var damaged: int = simulation.map.obstacles.filter(
+		func(house: Obstacle) -> bool: return house.combat.health < house.get_max_health()
+	).size()
+	_expect(damaged > 0, "huizen zijn beschadigd: %d" % damaged)
+	await game.wait(3.0)
+	await game.screenshot("39-na-artillerie")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

@@ -112,6 +112,7 @@ func _play_village(level: Difficulty.Level) -> void:
 			if team == Entity.Team.PLAYER:
 				state["result"] = "BASIS KWIJT"
 	)
+	simulation.barrage_added.connect(_dodge.bind(simulation))
 	print("  Vijand %s" % Difficulty.NAMES[level])
 	var is_attacking: bool = false
 	var limit: int = profile.max_army
@@ -148,14 +149,31 @@ func _play_village(level: Difficulty.Level) -> void:
 	print("    TIJD OP")
 
 
+## Een echte speler haalt zijn troepen weg zodra hij de cirkels ziet.
+func _dodge(barrage: Barrage, simulation: Simulation) -> void:
+	var center: Vector2 = Vector2.ZERO
+	for place: Vector2 in barrage.places:
+		center += place / barrage.places.size()
+	for unit: Unit in simulation.get_team_units(Entity.Team.PLAYER):
+		var offset: Vector2 = unit.position - center
+		if offset.length() < LastStandScenario.BARRAGE_RADIUS + 1.0:
+			var away: Vector2 = center + offset.normalized() * 9.0
+			simulation.execute(MoveCommand.new([unit], Vector2i(away.round())))
+
+
 func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
+	var is_defending: bool = _script == LastStandScenario
 	var goal: Vector2i = VillageScenario.SQUARE_CENTER
+	var village: Rect2i = VillageScenario.VILLAGE
+	if is_defending:
+		goal = LastStandScenario.SQUARE_CENTER
+		village = LastStandScenario.SQUARE.grow(6)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	for enemy: Entity in enemies:
 		var cell: Vector2i = Vector2i(enemy.position.round())
-		if VillageScenario.VILLAGE.has_point(cell):
+		if village.has_point(cell):
 			goal = cell
 	var idle: Array[Unit] = army.filter(
 		func(unit: Unit) -> bool:
@@ -248,7 +266,8 @@ func _create_player_profile() -> AiProfile:
 	var profile: AiProfile = PROFILE.duplicate()
 	var order: Array[BuildingType] = []
 	for file_name: String in [
-		"power_plant", "supply_depot", "barracks", "war_factory", "gun_turret", "mg_post",
+		"power_plant", "supply_depot", "barracks", "war_factory", "ammunition_depot",
+		"gun_turret", "mg_post",
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))

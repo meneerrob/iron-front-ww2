@@ -4,13 +4,20 @@ extends Node2D
 
 const RISE_SECONDS: float = 0.6
 const TURRET_DIRECTIONS: int = 32
+const RECOIL_PIXELS: float = 5.0
+const RECOIL_SECONDS: float = 0.22
 
 ## Ligt in de grondlaag, dus niet onder deze node.
 var shadow: Sprite2D
+## Kale grond onder het gebouw, ook in de grondlaag.
+var apron: Sprite2D
 
 var _building: Building
 var _turret: Sprite2D
 var _health_bar: HealthBar
+var _damage: DamageView
+## Terugslag van het geschut, van 1 naar 0.
+var _recoil: float = 0.0
 
 
 func setup(building: Building) -> void:
@@ -27,6 +34,10 @@ func setup(building: Building) -> void:
 		)
 		_turret.position = center + forward
 		add_child(_turret)
+	_add_moving_parts(type)
+	_damage = DamageView.new()
+	_damage.setup(self, type.footprint, type.anchor.y)
+	add_child(_damage)
 	_health_bar = HealthBar.new()
 	_health_bar.setup_for(building, 40.0 + 24.0 * type.footprint.x)
 	_health_bar.position = Vector2(center.x, -type.anchor.y * 0.7)
@@ -45,8 +56,44 @@ func play_construction() -> void:
 	tween.tween_property(self, "scale", Vector2.ONE, RISE_SECONDS).set_trans(Tween.TRANS_BACK)
 
 
+## De plek blijft nog even zichtbaar nadat het gebouw weg is.
+func fade_apron() -> void:
+	var tween: Tween = apron.create_tween()
+	tween.tween_interval(25.0)
+	tween.tween_property(apron, "modulate:a", 0.0, 12.0)
+	tween.tween_callback(apron.queue_free)
+
+
+## Terugslag na een schot.
+func kick() -> void:
+	_recoil = 1.0
+
+
 func refresh() -> void:
+	_recoil = maxf(0.0, _recoil - get_process_delta_time() / RECOIL_SECONDS)
 	if _turret != null:
 		var direction: Vector2 = Vector2.from_angle(_building.combat.turret_angle)
 		_turret.frame = Facing.to_index(direction, TURRET_DIRECTIONS)
-	_health_bar.update(_building.combat.health / _building.type.max_health, false)
+		var back: Vector2 = IsoMath.cell_to_screen(direction).normalized() * RECOIL_PIXELS * _recoil
+		_turret.offset = (Vector2(0.0, -1.0) - _building.type.turret_anchor - back) / Art.SCALE
+	var health: float = _building.combat.health / _building.type.max_health
+	_damage.show_health(health)
+	_health_bar.update(health, false)
+
+
+func _add_moving_parts(type: BuildingType) -> void:
+	# Vóór alle stroken van het gebouw sorteren.
+	var front: float = (type.footprint.x + type.footprint.y) * IsoMath.HALF_TILE.y - 2.0
+	if type.motion_texture != null:
+		var part: LoopedSheet = LoopedSheet.new()
+		part.setup(type.motion_texture, type.motion_frames, type.motion_speed, type.motion_is_swinging)
+		part.centered = false
+		part.scale = Vector2.ONE * Art.SCALE
+		part.position = Vector2(type.motion_position.x, front)
+		part.offset = (Vector2(0.0, type.motion_position.y - front) - type.motion_anchor) / Art.SCALE
+		add_child(part)
+	for point: Vector2 in type.smoke_points:
+		var smoke: SmokeSource = SmokeSource.new()
+		smoke.position = point
+		smoke.size = type.smoke_size
+		add_child(smoke)

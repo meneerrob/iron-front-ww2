@@ -2,6 +2,7 @@ class_name MapLayout
 extends RefCounted
 ## Leest een kaart uit data/maps. Die bestanden komen uit tools/maps/make_maps.py.
 
+const PAINT_PATH: String = "res://assets/maps/%s_%s.png"
 const OBSTACLE_PATH: String = "res://data/obstacles/%s.tres"
 const TERRAIN: Dictionary[String, TerrainCatalog.Id] = {
 	"grass": TerrainCatalog.Id.GRASS,
@@ -16,12 +17,14 @@ const TERRAIN: Dictionary[String, TerrainCatalog.Id] = {
 }
 
 var _data: Dictionary = {}
+var _name: String
 
 
 func _init(path: String) -> void:
 	var resource: JSON = load(path) as JSON
 	assert(resource != null, "Kaart ontbreekt: %s" % path)
 	_data = resource.data
+	_name = path.get_file().get_basename()
 
 
 func get_hash() -> String:
@@ -35,6 +38,14 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 			Rect2i(int(entry[1]), int(entry[2]), int(entry[3]), int(entry[4])), TERRAIN[entry[0]]
 		)
 	return map
+
+
+## De drie lagen grondverf. Zie terrain.gdshader.
+func get_paint() -> Array[Texture2D]:
+	var paint: Array[Texture2D] = []
+	for layer: String in ["a", "b", "c"]:
+		paint.append(load(PAINT_PATH % [_name, layer]) as Texture2D)
+	return paint
 
 
 func create_scenery() -> Array[Obstacle]:

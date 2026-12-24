@@ -17,6 +17,7 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 |---|---|
 | `studio.py` | Camera, licht, materialen en bouwstenen voor modellen |
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
+| `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender |
 
@@ -24,8 +25,8 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 
 - Sprites zijn op dubbele grootte gerenderd (`Art.SCALE`). Ankers en maten in `data/` zijn op enkele grootte.
 - Het licht komt van links, dus schaduwen vallen naar rechts.
-- Sheets hebben altijd 8 kolommen. Voertuigen en koepels hebben 32 richtingen, infanterie 8.
-- Infanterie: rij 0 staat, 1 tot en met 6 loopt, 7 richt en 8 ligt.
+- Sheets hebben altijd 8 kolommen. Voertuigen en koepels hebben 32 richtingen, infanterie 16.
+- Infanterie: stand 0 staat, 1 tot en met 12 loopt, 13 richt, 14 vuurt en 15 tot en met 17 valt.
 - Schaduwen van gebouwen en obstakels zijn losse bestanden in de grondlaag, zodat ze nooit over een ander object vallen. Bij units zit de schaduw in de sprite.
 - De koepel is apart gerenderd, zonder schaduw.
 
@@ -33,7 +34,9 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 
 `src/terrain/terrain.gdshader` kleurt de grond. De shader leest per cel de terreinsoort uit een kleine texture die `TerrainLayer` van de kaart maakt, en laat soorten met ruis in elkaar overlopen. Kliffen en de brug zijn sprites die bij de kaart horen (`Scenario.create_scenery`); het terrein bepaalt waar units kunnen komen.
 
-Akkers staan in een tweede texture (`field_map`): rood is graan, groen is ploegland.
+Wegen, akkers, kinderkopjes en oevers staan per kaart in drie geschilderde textures, `assets/maps/<kaart>_a`, `_b` en `_c`. Die maakt `tools/maps/make_maps.py`, samen met de JSON-kaart.
+
+`Mood` bepaalt per missie de kleur van het licht, de nevel en de wolkenschaduwen (`src/effects/atmosphere.gd`).
 
 Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools/art/countryside.py`. Namen op `_y` zijn dezelfde gebouwen, een kwartslag gedraaid.
 
