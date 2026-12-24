@@ -14,3 +14,4 @@ Opgeslagen spellen van eerdere versies werken niet meer, omdat alle kaarten nieu
 | 8 | Zet in missie 4 veel troepen bij elkaar | Rode cirkels en gefluit, twee seconden later inslagen |
 | 9 | Sla op tijdens een beschieting en laad | Schade, puin en beschieting gaan verder waar ze waren |
 | 10 | Druk op P | 100 units in gevecht op ongeveer 60 FPS of hoger |
+| 11 | Loop met units om een rotsheuvel heen | De heuvel gaat vloeiend over in het gras; units verdwijnen erachter en staan er goed voor |

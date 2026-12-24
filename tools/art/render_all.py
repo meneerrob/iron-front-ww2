@@ -233,10 +233,7 @@ JOBS = {
     "house": lambda: structure("house", scenery.house, (3, 2), 100),
     "hedge_x": lambda: structure("hedge_x", lambda: scenery.hedge(5, 1), (5, 1), 40, (60, 30)),
     "hedge_y": lambda: structure("hedge_y", lambda: scenery.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
-    "cliff_9x2": lambda: structure("cliff_9x2", lambda: scenery.cliff(9, 2, 9), (9, 2), 90, (90, 30)),
-    "cliff_11x2": lambda: structure("cliff_11x2", lambda: scenery.cliff(11, 2, 11), (11, 2), 90, (90, 30)),
-    "cliff_10x3": lambda: structure("cliff_10x3", lambda: scenery.cliff(10, 3, 10), (10, 3), 90, (90, 30)),
-    "cliff_3x8": lambda: structure("cliff_3x8", lambda: scenery.cliff(3, 8, 3), (3, 8), 90, (90, 30)),
+    **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
     **{f"tree_{i}": (lambda i=i, b=b: structure(f"tree_{i}", lambda: shifted(b()), (1, 1), 150, (110, 40)))

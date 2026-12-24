@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://7lsfpcpr3cw1"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://nb4ypg5wkkow" path="res://assets/sprites/bluff_1.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://lb6hy08blihm" path="res://assets/sprites/bluff_1_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Rotsheuvel"
+footprint = Vector2i(7, 25)
+texture = ExtResource("2_texture")
+anchor = Vector2(1624, 170)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(1624, 200)
+strip_depths = PackedFloat32Array(864, 864, 864, 864, 864, 832, 816, 784, 752, 720, 656, 640, 624, 608, 560, 544, 512, 496, 464, 416, 368, 336, 304, 272, 240, 208, 192, 160, 160, 160, 160, 160)

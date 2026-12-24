@@ -2,11 +2,19 @@
 voetafdruk (gebouwen, heggen) of in het midden van de cel (bomen, rotsen)."""
 import math
 import random
+import sys
+from pathlib import Path
 
 import bpy
+import bmesh
+import numpy as np
 from mathutils import Vector, noise
+from scipy import ndimage
 
-from studio import Kit, material
+from studio import Kit, P, material, srgb
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "maps"))
+import hills
 
 
 def leaf_mats(kind):
@@ -66,51 +74,154 @@ def hedge(w, h, seed=5):
     return k
 
 
-def cliff(w, h, seed=1, height=0.95):
-    """Rotsplateau met steile wanden in lagen en begroeiing bovenop."""
-    stone = material("rock", (138, 124, 100), (92, 82, 68), scale=2.6, contrast=0.8, bump=1.0, bump_scale=12,
-                     dirt=0.75, dirt_color=(58, 52, 36), wear=0.3, roughness=0.95)
-    turf = material("turf", (92, 100, 48), (72, 84, 38), scale=2.2, contrast=0.8, bump=0.9, bump_scale=40, dirt=0.2)
-    k, offset = Kit("cliff"), Vector((seed * 13.7, seed * 5.1, 0))
-    step = 0.035
-    nx, ny = int(w / step), int(h / step)
-    points, faces, tops = [], [], []
-    for j in range(ny + 1):
-        for i in range(nx + 1):
-            x, y = i * step, j * step
-            v = Vector((x, y, 0)) + offset
-            # Grillige rand: grote inhammen plus hoekige brokken.
-            edge = min(x, w - x, y, h - y)
-            edge += 0.13 * noise.noise(v * 1.3) + 0.1 * noise.noise(v * 3.1)
-            cell = noise.voronoi(v * 2.6)[0]
-            edge += 0.16 * (cell[1] - cell[0]) - 0.08
-            t = max(0.0, min(1.0, (edge - 0.05) / 0.3))
-            layers = 4
-            f = t * layers
-            z = (int(f) + min(1.0, (f - int(f)) * 3.2)) / layers  # terrassen
-            z = min(z, 1.0) * height * (0.86 + 0.22 * noise.noise(v * 0.7))
-            z += 0.035 * noise.noise(v * 9) * (1 if t > 0 else 0)
-            points.append((x, y, max(z, -0.02) if t > 0 else -0.03))
-            tops.append(t >= 1.0 and noise.noise(v * 2.3) > -0.25)
-    row = nx + 1
-    groups = {True: [], False: []}
-    for j in range(ny):
-        for i in range(nx):
-            q = (j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i)
-            if max(points[c][2] for c in q) <= -0.02:
-                continue
-            groups[all(tops[c] for c in q)].append(q)
-    for is_top, quads in groups.items():
-        if quads:
-            k.poly(points, quads, turf if is_top else stone)
+def ground_mix():
+    """Gras en gelaagde rots in één materiaal. De kleurlaag "mix" van het model zegt
+    waar rots ligt (rood), hoe dekkend het is (groen) en hoe diep de spleten zijn (blauw)."""
+    if "hill" in bpy.data.materials:
+        return bpy.data.materials["hill"]
+    mat = bpy.data.materials.new("hill")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    shader = nodes["Principled BSDF"]
+    shader.inputs["Roughness"].default_value = 0.95
+    coords = nodes.new("ShaderNodeTexCoord").outputs["Object"]
+
+    def noise(size, detail=5, stretch=1.0):
+        spot = nodes.new("ShaderNodeMapping")
+        spot.inputs["Scale"].default_value = (1, 1, stretch)
+        links.new(coords, spot.inputs["Vector"])
+        node = nodes.new("ShaderNodeTexNoise")
+        node.inputs["Scale"].default_value, node.inputs["Detail"].default_value = size, detail
+        links.new(spot.outputs["Vector"], node.inputs["Vector"])
+        return node.outputs["Fac"]
+
+    def ramp(value, low, high):
+        node = nodes.new("ShaderNodeMapRange")
+        node.inputs["From Min"].default_value, node.inputs["From Max"].default_value = low, high
+        links.new(value, node.inputs["Value"])
+        return node.outputs["Result"]
+
+    def mix(factor, a, b):
+        node = nodes.new("ShaderNodeMix")
+        node.data_type = "RGBA"
+        links.new(factor, node.inputs["Factor"])
+        for socket, value in ((node.inputs["A"], a), (node.inputs["B"], b)):
+            if isinstance(value, tuple):
+                socket.default_value = srgb(value)
+            else:
+                links.new(value, socket)
+        return node.outputs["Result"]
+
+    data = nodes.new("ShaderNodeAttribute")
+    data.attribute_name = "mix"
+    split = nodes.new("ShaderNodeSeparateColor")
+    links.new(data.outputs["Color"], split.inputs["Color"])
+    rock, alpha, crack = (split.outputs[c] for c in ("Red", "Green", "Blue"))
+    grass = mix(ramp(noise(0.8), 0.35, 0.65), (80, 92, 38), (102, 106, 46))
+    grass = mix(ramp(noise(2.3), 0.5, 0.72), grass, (122, 112, 58))
+    grass = mix(ramp(noise(26, 3), 0.4, 0.72), grass, (64, 80, 34))
+    stone = mix(ramp(noise(1.5), 0.36, 0.64), (134, 126, 108), (108, 100, 86))
+    stone = mix(ramp(noise(2.2, 4, 7.0), 0.5, 0.66), stone, (92, 82, 66))
+    stone = mix(ramp(noise(3.4), 0.56, 0.7), stone, (98, 102, 62))  # mos
+    ao = nodes.new("ShaderNodeAmbientOcclusion")
+    ao.inputs["Distance"].default_value, ao.samples = 0.22, 6
+    stone = mix(ramp(ao.outputs["AO"], 0.95, 0.35), stone, (52, 48, 36))
+    stone = mix(ramp(crack, 0.0, 1.0), stone, (58, 52, 40))
+    links.new(mix(rock, grass, stone), shader.inputs["Base Color"])
+    links.new(alpha, shader.inputs["Alpha"])
+    bump = nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.7, 0.02
+    links.new(noise(22, 4), bump.inputs["Height"])
+    links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+    return mat
+
+
+def smooth(value, low, high):
+    t = np.clip((value - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def hill(name):
+    """Glooiende heuvel waar op steile plekken de rots door het gras breekt."""
+    (w, h), _, bare = hills.HILLS[name]
+    seed, step, margin = hills.seed_of(name), 0.04, 0.0 if hills.is_full(name) else 0.6
+    xs, ys = np.arange(-margin, w + margin, step), np.arange(-margin, h + margin, step)
+    x, y = np.meshgrid(xs, ys)
+    d, top = hills.distance(name, x, y)
+    # Rotsblokken: elke cel van een voronoi krijgt een eigen hoogte, met spleten ertussen.
+    lump, crack = np.zeros(x.shape), np.zeros(x.shape)
+    for j, i in zip(*np.nonzero(d < 0.5)):
+        near, spots = noise.voronoi(Vector((x[j, i] * 1.7 + seed, y[j, i] * 1.7, 0)))
+        lump[j, i] = noise.cell(spots[0] * 9.0)
+        crack[j, i] = 1 - min(1.0, (near[1] - near[0]) / 0.16)
+    craggy = smooth(hills.ripple(x, y, seed + 4, 5.5) + (bare - 0.5) * 2.4, -0.35, 0.35)
+    inside = -d + 0.16 * (lump - 0.5) * craggy
+    gentle = smooth(inside, -0.25, 1.75)
+    ledge = np.zeros(x.shape)
+    for start, part in ((0.0, 0.42), (0.42, 0.33), (0.9, 0.25)):
+        begin = start + 0.16 * hills.ripple(x, y, seed + 6 + int(start * 10), 2.2)
+        ledge += part * smooth(inside, begin, begin + 0.15)
+    rise = gentle * (1 - craggy) + ledge * craggy
+    z = top * rise * (1 + 0.12 * hills.ripple(x, y, seed + 9, 2.6)) + 0.09 * smooth(-d, -0.6, 0.2)
+    slope = np.hypot(*np.gradient(z, step))
+    rock = smooth(slope, 0.75, 1.25) * smooth(craggy, 0.1, 0.5)
+    rock = np.maximum(rock, smooth(ndimage.gaussian_filter(rock, 2.2), 0.3, 0.55))
+    z += rock * (0.09 * (lump - 0.5) - 0.05 * crack) + 0.012 * hills.ripple(x, y, seed + 11, 0.35)
+    alpha = smooth(-d + 0.12 * hills.ripple(x, y, seed + 12, 0.6), -0.52, -0.12)
+    kit = Kit("hill")
+    keep = alpha > 0
+    row = len(xs)
+    number = np.arange(x.size).reshape(x.shape)
+    full = keep[:-1, :-1] | keep[1:, :-1] | keep[:-1, 1:] | keep[1:, 1:]
+    quads = np.stack([number[:-1, :-1], number[:-1, 1:], number[1:, 1:], number[1:, :-1]], -1)[full]
+    mesh = bpy.data.meshes.new("hill")
+    mesh.from_pydata(np.stack([x, -y, z], -1).reshape(-1, 3).tolist(), [], quads[:, ::-1].tolist())
+    colors = mesh.color_attributes.new("mix", "FLOAT_COLOR", "POINT")
+    colors.data.foreach_set("color", np.stack([rock, alpha, crack * rock, np.ones(x.shape)], -1).astype(np.float32).ravel())
+    kit.add(mesh, ground_mix(), smooth=True)
+
+    def height(a, b):
+        return z[min(int((b + margin) / step), len(ys) - 1), min(int((a + margin) / step), row - 1)]
+
     rng = random.Random(seed)
-    for _ in range(int(5 * (w + h))):
-        side = rng.random()
-        x, y = (rng.uniform(0.1, w - 0.1), h - rng.uniform(0.0, 0.1)) if side < 0.55 else (w - rng.uniform(0.0, 0.1), rng.uniform(0.1, h - 0.1))
-        k.ball((x, y, 0.02), rng.uniform(0.03, 0.09), stone, rng.uniform(0.6, 0.9), 1)
-    bushes = [(rng.uniform(0.4, w - 0.4), rng.uniform(0.4, h - 0.4), height * 0.95, rng.uniform(0.07, 0.15)) for _ in range(int(w * h * 0.5))]
-    k.leaves(bushes, 260 * len(bushes), 0.026, leaf_mats("hedge"), seed)
-    return k
+    stone = material("scree", (128, 120, 102), (96, 88, 74), scale=4, contrast=0.8, bump=0.8, bump_scale=14, dirt=0.6, dirt_color=(58, 56, 34))
+    spots = [(rng.uniform(0.3, w - 0.3), rng.uniform(0.3, h - 0.3)) for _ in range(w * h * 9)]
+    reach, _ = hills.distance(name, *np.array(spots).T)
+    bushes, trees = [], []
+    for (a, b), away in zip(spots, reach):
+        i, j = min(int((a + margin) / step), row - 1), min(int((b + margin) / step), len(ys) - 1)
+        if -0.1 < away < 0.3 and craggy[j, i] > 0.5 and rng.random() < 0.5:
+            size = rng.choice((0.05, 0.07, 0.1, 0.17))
+            boulder(kit, (a, b, height(a, b) + size * 0.2), size, stone, rng)
+        elif away < 0.05 and rock[j, i] < 0.15 and slope[j, i] < 0.8:
+            chance = rng.random()
+            if chance < 0.17:
+                bushes += [(a + rng.uniform(-0.15, 0.15), b + rng.uniform(-0.15, 0.15), height(a, b) + rng.uniform(0.02, 0.12), rng.uniform(0.08, 0.17)) for _ in range(3)]
+            elif chance < 0.3 and away < -0.5 and all(math.hypot(a - c, b - e) > 1.1 for c, e in trees):
+                trees.append((a, b))
+    kit.leaves(bushes, 260 * len(bushes), 0.027, leaf_mats("hedge"), seed)
+    if not hills.is_full(name):
+        for n, (a, b) in enumerate(trees[: max(2, w * h // 16)]):
+            plant = pine(seed + n) if n % 3 == 2 else tree(seed + n, ("tree", "birch")[n % 2])
+            plant.root.location = P(a, b, height(a, b) - 0.05)
+            plant.root.scale *= rng.uniform(0.62, 0.85)
+            kit.objects += plant.objects
+    return kit
+
+
+def boulder(kit, center, size, mat, rng):
+    """Hoekige kei: een bol waar vlakken van afgeslagen zijn."""
+    work = bmesh.new()
+    bmesh.ops.create_icosphere(work, subdivisions=3, radius=size)
+    for _ in range(9):
+        normal = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+        level = size * rng.uniform(0.6, 0.85)
+        for vertex in work.verts:
+            vertex.co -= normal * max(0.0, vertex.co.dot(normal) - level)
+    mesh = bpy.data.meshes.new("boulder")
+    work.to_mesh(mesh)
+    work.free()
+    kit.add(mesh, mat).location = P(*center)
 
 
 def tiled_roof(k, x0, x1, ridge_y, edge_y, ridge_z, edge_z, mat, step=0.055):

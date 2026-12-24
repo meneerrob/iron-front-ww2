@@ -108,9 +108,9 @@ void fragment() {
 	float is_beach = smoothstep(0.36, 0.62, beach + small * 0.05);
 	color = mix(color, dry, is_beach);
 
-	// Rotsgrond onder de kliffen
+	// Gruis aan de voet van de rotsheuvels, met gras ertussen
 	vec3 stone = mix(rgb(120, 112, 96), rgb(92, 86, 72), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
-	color = mix(color, stone * (1.0 + grain * 0.08), clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0));
+	color = mix(color, stone * (1.0 + grain * 0.08), clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0) * clamp(0.45 + small * 0.4, 0.0, 0.8));
 
 	// Weg met een vertrapte berm en karrensporen
 	float road = clamp((neat.g - 0.5) / 0.22 + 0.5, 0.0, 1.0);

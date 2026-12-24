@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
+import hills
 from terrain import PIXELS, Canvas, cover, curve, save
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +28,7 @@ FOOTPRINTS = {
     "half_timbered_1_y": (2, 3), "half_timbered_2_y": (2, 3), "stone_barn": (3, 2), "stone_barn_y": (2, 3), "dovecote": (2, 2), "norman_church": (4, 2),
     "stone_wall": (4, 1), "stone_wall_y": (1, 4), "hedgehog": (1, 1), "barbed_wire": (4, 1), "barbed_wire_y": (1, 4), "beached_boat": (3, 1), "beached_boat_y": (1, 3),
     "fence": (4, 1), "fence_y": (1, 4), "hedge_x": (5, 1), "hedge_y": (1, 5),
-    "cliff_9x2": (9, 2), "cliff_11x2": (11, 2), "cliff_10x3": (10, 3), "cliff_3x8": (3, 8), "bridge": (6, 2), "bridge_y": (2, 6),
+    "bridge": (6, 2), "bridge_y": (2, 6),
     "cottage_1": (2, 2),
     "cottage_2": (2, 2), "cottage_3": (2, 2),
     "villa_1": (2, 2), "villa_2": (2, 2),
@@ -78,6 +79,9 @@ class Map:
     def local(self, points):
         return [(x - self.origin[0], y - self.origin[1]) for x, y in points]
 
+    def inside(self, x, y):
+        return 0 <= x < self.w and 0 <= y < self.h
+
     # --- Terrein -----------------------------------------------------------
 
     def road(self, points, width=2.0, kind="road"):
@@ -115,14 +119,19 @@ class Map:
     def stamp(self, distance, kind, over):
         self.ground[(distance < 0) & np.isin(self.ground, over)] = kind
 
-    def cliff(self, kind, x, y):
+    def hill(self, name, x, y):
+        """Rotsheuvel met de achterste hoek van zijn voetafdruk op x, y. Zie hills.py."""
         x, y = self.local([(x, y)])[0]
-        w, h = FOOTPRINTS[kind]
-        if self.origin != (0, 0) and not (0 <= x and x + w <= self.w and 0 <= y and y + h <= self.h):
+        cells = hills.blocked(name)
+        spots = [(x + i, y + j) for j, i in zip(*np.nonzero(cells))]
+        if self.origin != (0, 0) and not all(self.inside(*spot) for spot in spots):
             return
-        self.ground[y:y + h, x:x + w] = "cliff"
-        self.cliffs.append((x, y, w, h))
-        self.data["scenery"].append([kind, x, y])
+        for i, j in spots:
+            if self.inside(i, j):
+                assert self.ground[j, i] in (*GREEN, "sand"), f"{self.name}: {name} raakt {self.ground[j, i]} op {i},{j}"
+                self.ground[j, i] = "cliff"
+        self.cliffs.append((name, x, y))
+        self.data["scenery"].append([name, x, y])
 
     def field(self, x, y, w, h, kind, angle=0.0, hedged=True):
         """Akker met heggen. Wijkt vanzelf voor wegen, water en huizen."""
@@ -392,8 +401,8 @@ class Map:
                 lane = np.minimum(lane, d)
         for line, width in self.rivers:
             layers["water"] = np.minimum(layers["water"], c.line(line) - width / 2)
-        for x, y, w, h in self.cliffs:
-            layers["cliff"] = np.minimum(layers["cliff"], c.box(x + (w - 1) / 2, y + (h - 1) / 2, w, h))
+        for name, x, y in self.cliffs:
+            layers["cliff"] = np.minimum(layers["cliff"], hills.distance(name, c.x - x + 0.5, c.y - y + 0.5)[0] + 0.2)
         for kind, distance, turn in self.fields:
             d = distance(c)
             layers[kind] = np.minimum(layers[kind], d)
@@ -485,8 +494,8 @@ def coast_region(m):
     m.patch(24, 30, 5.5, 6.5, "sand")
     m.patch(23.5, 54.5, 4.5, 3.6, "sand")
     m.shape("water", lambda c: c.x - coast_x(c.y) + 0.5, over=("grass", "sand"))
-    for x, y in ((22, 0), (21, 8), (22, 16), (22, 36), (21, 44), (22, 58), (21, 66)):
-        m.cliff("cliff_3x8", x, y)
+    for name, y in (("bluff_1", 0), ("bluff_2", 36), ("bluff_3", 57)):
+        m.hill(name, 20, y)
     m.patch(29, 30, 3.4)
     m.patch(50, 31, 7.5, 6)
 
@@ -563,8 +572,8 @@ def bridgehead():
     m.bridge(71, 56)
     for x, y, amount in ((28, 69, 25000), (67, 43, 20000), (107, 7, 25000), (104, 48, 20000), (68, 11, 20000)):
         m.supply(x, y, amount)
-    for kind, x, y in (("cliff_9x2", 80, 39), ("cliff_3x8", 82, 13), ("cliff_10x3", 98, 38), ("cliff_9x2", 58, 71)):
-        m.cliff(kind, x, y)
+    for kind, x, y in (("hill_5", 80, 36), ("hill_3", 80, 11), ("hill_1", 97, 36), ("hill_5", 59, 70)):
+        m.hill(kind, x, y)
     m.side("player", (35, 62), riflemen=[(42, 61), (43, 61), (42, 62), (43, 62), (42, 63), (43, 63)], bazookas=[(42, 64), (43, 64)], greyhounds=[(45, 60)])
     m.side("enemy", (97, 12), posts=[(81, 28), (80, 54)], soldiers=[(82, 31), (81, 33), (82, 57), (81, 58), (66, 13), (69, 8), (102, 47), (106, 51), (94, 20), (96, 21)],
            scouts=[(92, 22)])
@@ -602,8 +611,8 @@ def village_region(m, supplies):
     m.river([(88, -5), (92, 9), (88, 22), (91, 32), (91.5, 38), (91.5, 51), (88, 61), (91.5, 69), (91.5, 80), (94, 96)])
     m.bridge(90, 44)
     m.bridge(90, 74)
-    for kind, x, y in (("cliff_11x2", 37, 24), ("cliff_3x8", 44, 62), ("cliff_9x2", 71, 81), ("cliff_3x8", 78, 9), ("cliff_9x2", 7, 35)):
-        m.cliff(kind, x, y)
+    for kind, x, y in (("hill_1", 36, 21), ("hill_3", 43, 60), ("hill_2", 69, 80), ("hill_4", 76, 8), ("hill_5", 7, 33)):
+        m.hill(kind, x, y)
     for (x, y), amount in zip(((8, 80), (30, 55), (23, 27), (77, 65), (99, 13)), supplies):
         inside = 2 <= x - m.origin[0] < m.w - 4 and 2 <= y - m.origin[1] < m.h - 4
         if inside:
@@ -694,9 +703,9 @@ def first_strike():
         m.bridge(54, y)
     for x, y, amount in ((7, 90, 25000), (32, 57, 20000), (10, 11, 20000), (97, 9, 16000), (95, 90, 25000), (90, 60, 20000), (30, 29, 15000), (112, 60, 15000)):
         m.supply(x, y, amount)
-    for kind, x, y in (("cliff_11x2", 27, 38), ("cliff_3x8", 5, 40), ("cliff_10x3", 64, 38), ("cliff_9x2", 92, 42), ("cliff_3x8", 70, 65), ("cliff_3x8", 34, 88),
-                       ("cliff_9x2", 6, 30), ("cliff_11x2", 66, 8), ("cliff_10x3", 78, 94), ("cliff_9x2", 34, 12), ("cliff_3x8", 114, 8)):
-        m.cliff(kind, x, y)
+    for kind, x, y in (("hill_1", 27, 35), ("hill_3", 4, 38), ("hill_2", 63, 37), ("hill_5", 91, 41), ("hill_4", 69, 64), ("hill_3", 33, 87),
+                       ("hill_6", 7, 28), ("hill_1", 65, 6), ("hill_2", 77, 93), ("hill_5", 34, 10), ("hill_4", 111, 7)):
+        m.hill(kind, x, y)
     m.side("player", (18, 85), riflemen=[(x, 85) for x in range(24, 30)], bazookas=[(24, 84), (25, 84)])
     m.side("enemy", (86, 14), posts=[(60, 76), (60, 48)], scouts=[(90, 22)], guns=[(61, 78), (61, 83), (60, 20), (60, 25), (61, 50), (61, 55)],
            panzers=[(63, 80), (63, 23), (64, 52), (89, 21)],
@@ -740,8 +749,8 @@ def farmland():
     m.bridge(72, 40, "y")
     for x, y, amount in ((9, 10, 25000), (85, 80, 25000), (85, 10, 20000), (9, 78, 20000), (50, 22, 20000), (45, 73, 20000)):
         m.supply(x, y, amount)
-    for kind, x, y in (("cliff_11x2", 34, 36), ("cliff_11x2", 52, 56), ("cliff_3x8", 6, 33), ("cliff_3x8", 90, 52), ("cliff_10x3", 58, 7), ("cliff_10x3", 32, 80), ("cliff_9x2", 82, 18)):
-        m.cliff(kind, x, y)
+    for kind, x, y in (("hill_1", 33, 33), ("hill_2", 52, 54), ("hill_3", 4, 32), ("hill_4", 86, 50), ("hill_2", 57, 5), ("hill_1", 31, 77), ("hill_5", 82, 17)):
+        m.hill(kind, x, y)
     m.side("player", (17, 15), riflemen=[(x, 21) for x in range(17, 23)], bazookas=[(18, 22), (19, 22)], shermans=[(24, 20), (24, 23)])
     m.side("enemy", (77, 70), guns=[(27, 55), (70, 52)], posts=[(22, 55)], panzers=[(75, 68)],
            soldiers=[(21, 56), (76, 53), (84, 14), (82, 11), (9, 76), (13, 79), (45, 70), (49, 74), (73, 71), (76, 67)])

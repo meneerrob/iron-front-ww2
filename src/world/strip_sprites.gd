@@ -5,17 +5,18 @@ extends RefCounted
 
 ## Anchor is de plek die op de achterste hoek van de voetafdruk ligt.
 static func add_to(
-	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i
+	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i,
+	depths: PackedFloat32Array = PackedFloat32Array()
 ) -> void:
 	if footprint == Vector2i.ONE:
 		# Beide stroken sorteren op dezelfde hoogte, dus één sprite is genoeg.
-		var sprite: Sprite2D = _create(texture, anchor, footprint, 0)
+		var sprite: Sprite2D = _create(texture, anchor, footprint, 0, depths)
 		sprite.region_enabled = false
 		parent.add_child(sprite)
 		return
 	parent.y_sort_enabled = true
 	for strip: int in range(DepthStrips.count(footprint)):
-		parent.add_child(_create(texture, anchor, footprint, strip))
+		parent.add_child(_create(texture, anchor, footprint, strip, depths))
 
 
 ## Losse schaduw voor de grondlaag. Schaduwen zijn op enkele grootte gerenderd.
@@ -34,7 +35,7 @@ static func get_corner(cell: Vector2i) -> Vector2:
 
 
 static func _create(
-	texture: Texture2D, anchor: Vector2, footprint: Vector2i, strip: int
+	texture: Texture2D, anchor: Vector2, footprint: Vector2i, strip: int, depths: PackedFloat32Array
 ) -> Sprite2D:
 	var size: Vector2 = texture.get_size() * Art.SCALE
 	var left: float = anchor.x + DepthStrips.left_edge(footprint, strip)
@@ -54,6 +55,8 @@ static func _create(
 	)
 	sprite.scale = Vector2.ONE * Art.SCALE
 	# Godot sorteert op position.y; de offset zet het beeld terug op zijn plek.
-	sprite.position.y = DepthStrips.sort_y(footprint, strip)
+	sprite.position.y = (
+		DepthStrips.sort_y(footprint, strip) if depths.is_empty() else depths[strip]
+	)
 	sprite.offset = Vector2(left - anchor.x, -anchor.y - sprite.position.y) / Art.SCALE
 	return sprite

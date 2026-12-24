@@ -43,3 +43,5 @@ Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools
 `tools/art/village.py` bevat de overige huizen, boerderijen en bedrijven. Een cijfer achter de naam is een andere combinatie van muren, dak en verf.
 
 De wieken van de molen (`windmill_sails.png`) komen uit `tools/art/sails.py`. `Rotor` draait dat platte vooraanzicht en legt het met een `Transform2D` in het juiste vlak, en nog een keer als schaduw op de grond.
+
+Rotsheuvels en de rotskust staan als kromme rug in `tools/maps/hills.py`. Na een wijziging daarin moeten de sprite (`render_all.py hill_1`), de kaarten (`make_maps.py`) en `strip_depths` in `data/obstacles/` opnieuw gemaakt worden. `test_mission.gd` controleert of terrein en diepte bij elkaar passen.

@@ -101,3 +101,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Kaarten verschillen in grootte en hebben elk een eigen sfeerlicht (`Mood`) | Afwisseling tussen missies |
 | 2026-12-24 | Infanterie heeft 16 richtingen en 12 loopbeelden | Vloeiender, met beperkte sheets |
 | 2026-12-24 | De kaart ronddraaien en twee missie-ideeën zijn uitgesteld, zie `docs/ideas.md` | Eerst op één kijkrichting goed maken |
+| 2026-12-24 | Rotsheuvels hebben een grillige vorm uit `tools/maps/hills.py`; die bepaalt het beeld, de geblokkeerde cellen en de diepte per strook | Rechthoekige kliffen pasten niet in het landschap |
