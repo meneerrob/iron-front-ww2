@@ -27,6 +27,11 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		simulation.combat.projectiles.append(projectile)
 	for id: int in _data["path_queue"]:
 		simulation.movement.path_queue.append(get_entity(id) as Unit)
+	for entry: Dictionary in _data["landing"]:
+		var craft: LandingCraft = LandingCraft.new()
+		_apply(craft, entry, SimulationWriter.LANDING_FIELDS)
+		craft.cargo.assign(entry["cargo"].map(_load_type))
+		simulation.landing.add(craft)
 	simulation.combat.tick_count = _data["tick_count"]
 	simulation.last_order_id = _data["last_order_id"]
 	for team: Entity.Team in simulation.teams:

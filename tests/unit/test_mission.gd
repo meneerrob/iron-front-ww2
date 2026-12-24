@@ -129,7 +129,7 @@ func test_every_weapon_has_a_sound() -> void:
 
 
 func _create_scenarios() -> Array[CountryScenario]:
-	return [FirstStrikeScenario.new(), SkirmishScenario.new()]
+	return [FirstStrikeScenario.new(), SkirmishScenario.new(), BridgeheadScenario.new()]
 
 
 func _create() -> Simulation:

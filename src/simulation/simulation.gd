@@ -24,6 +24,7 @@ var production: ProductionSystem
 var harvest: HarvestSystem
 var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
+var landing: LandingSystem
 var last_order_id: int = 0
 
 var _grid: UnitGrid = UnitGrid.new()
@@ -35,6 +36,7 @@ func _init(map_data: MapData) -> void:
 	combat = CombatSystem.new(movement)
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
+	landing = LandingSystem.new(_unload_unit)
 
 
 ## Geeft false als de cel niet vrij is.
@@ -105,6 +107,7 @@ func tick() -> void:
 		point.grow(TICK_SECONDS)
 	repair.tick(teams, TICK_SECONDS)
 	production.tick(TICK_SECONDS)
+	landing.tick(TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	movement.tick(units, TICK_SECONDS)
 	var entities: Array[Entity] = []
@@ -256,6 +259,17 @@ func _spawn_unit(team: Entity.Team, type: UnitType) -> bool:
 	# Vrachtwagens gaan meteen aan het werk.
 	if state.rally_points.has(type.category) and type.cargo_capacity == 0:
 		execute(AttackMoveCommand.new([units[-1]], state.rally_points[type.category]))
+	return true
+
+
+## Zet een unit van een landingsboot af en laat hem het strand op lopen.
+func _unload_unit(type: UnitType, exit: Vector2i, rally: Vector2i) -> bool:
+	var cells: Array[Vector2i] = find_free_cells(exit, 1)
+	if cells.is_empty():
+		return false
+	if not add_unit(Unit.new(type, cells[0], Vector2.RIGHT, Entity.Team.PLAYER)):
+		return false
+	execute(AttackMoveCommand.new([units[-1]], rally))
 	return true
 
 

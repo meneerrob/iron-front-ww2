@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AiProfile" format=3 uid="uid://fir1ofi05v70"]
+
+[ext_resource type="Script" uid="uid://w3uk14k6jrf6" path="res://src/ai/ai_profile.gd" id="1"]
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="2"]
+[ext_resource type="Resource" uid="uid://h1iok1mq5n1e" path="res://data/buildings/german_power_plant.tres" id="3"]
+[ext_resource type="Resource" uid="uid://gfi1i82h47h4" path="res://data/buildings/german_supply_depot.tres" id="4"]
+[ext_resource type="Resource" uid="uid://558yn852rxf3" path="res://data/buildings/german_barracks.tres" id="5"]
+[ext_resource type="Resource" uid="uid://xx7gc2x7cjc6" path="res://data/buildings/german_war_factory.tres" id="6"]
+[ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="8"]
+[ext_resource type="Resource" uid="uid://2mnn8oukgubc" path="res://data/units/german_infantry.tres" id="9"]
+[ext_resource type="Resource" uid="uid://b5sfn1y146k0" path="res://data/units/german_mortar.tres" id="11"]
+[ext_resource type="Resource" uid="uid://g23y2rkw5yx1" path="res://data/units/sdkfz_222.tres" id="12"]
+[ext_resource type="Resource" uid="uid://gksqfj112h7c" path="res://data/buildings/german_mg_post.tres" id="13"]
+
+[resource]
+script = ExtResource("1")
+start_credits = 3500
+build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("13"), ExtResource("6"), ExtResource("3")])
+power_plant = ExtResource("3")
+truck = ExtResource("8")
+infantry = ExtResource("9")
+mortar = ExtResource("11")
+scout = ExtResource("12")
+first_attack_seconds = 390.0
+attack_interval = 130.0
+first_attack_size = 4
+starting_army = 3.0
+army_per_minute = 1.1
+max_army = 14
+base_infantry = 10
+max_scouts = 2
+max_mortars = 2
+mortar_seconds = 660.0
+attack_growth = 1
+max_attack_size = 9
+truck_count = 1

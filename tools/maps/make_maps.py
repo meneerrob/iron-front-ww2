@@ -15,6 +15,10 @@ FOOTPRINTS = {
     "farmhouse": (4, 2), "farmhouse_y": (2, 4), "barn": (3, 2), "barn_y": (2, 3), "townhouse_1": (2, 2), "townhouse_1_y": (2, 2),
     "townhouse_2": (2, 2), "townhouse_2_y": (2, 2), "townhouse_3": (2, 2), "townhouse_3_y": (2, 2), "church": (4, 2),
     "house": (3, 2), "house_y": (2, 3), "hayrick": (2, 2), "windmill": (2, 2), "ruin": (3, 2), "stooks": (1, 1),
+    "stone_house_1": (2, 2), "stone_house_2": (2, 2), "stone_house_3": (2, 2), "stone_house_1_y": (2, 2), "stone_house_2_y": (2, 2), "stone_house_3_y": (2, 2),
+    "stone_farm_1": (4, 2), "stone_farm_2": (4, 2), "stone_farm_1_y": (2, 4), "stone_farm_2_y": (2, 4), "half_timbered_1": (3, 2), "half_timbered_2": (3, 2),
+    "half_timbered_1_y": (2, 3), "half_timbered_2_y": (2, 3), "stone_barn": (3, 2), "stone_barn_y": (2, 3), "dovecote": (2, 2), "norman_church": (4, 2),
+    "stone_wall": (4, 1), "stone_wall_y": (1, 4), "hedgehog": (1, 1), "barbed_wire": (4, 1), "barbed_wire_y": (1, 4), "beached_boat": (3, 1), "beached_boat_y": (1, 3),
     "fence": (4, 1), "fence_y": (1, 4), "hedge_x": (5, 1), "hedge_y": (1, 5),
     "cliff_9x2": (9, 2), "cliff_11x2": (11, 2), "cliff_10x3": (10, 3), "cliff_3x8": (3, 8), "bridge": (6, 2), "bridge_y": (2, 6),
     "cottage_1": (2, 2),
@@ -46,18 +50,19 @@ RIVER_WIDTH = 4
 class Map:
     def __init__(self, name, size, river_axis, river, crossings, seed):
         self.name, self.size, self.axis, self.river, self.rng = name, size, river_axis, river, random.Random(seed)
+        self.w, self.h = size if isinstance(size, tuple) else (size, size)
         self.crossings = crossings
         self.problems = []
-        self.data = {"size": [size, size], "terrain": [], "scenery": [], "obstacles": [], "supplies": []}
-        self.ground = [["grass"] * size for _ in range(size)]
-        self.taken = [[False] * size for _ in range(size)]
+        self.data = {"size": [self.w, self.h], "terrain": [], "scenery": [], "obstacles": [], "supplies": []}
+        self.ground = [["grass"] * self.w for _ in range(self.h)]
+        self.taken = [[False] * self.w for _ in range(self.h)]
 
     # --- Terrein -----------------------------------------------------------
 
     def fill(self, x, y, w, h, kind):
         self.data["terrain"].append([kind, x, y, w, h])
-        for j in range(max(0, y), min(self.size, y + h)):
-            for i in range(max(0, x), min(self.size, x + w)):
+        for j in range(max(0, y), min(self.h, y + h)):
+            for i in range(max(0, x), min(self.w, x + w)):
                 self.ground[j][i] = kind
 
     def disc(self, x, y, r, kind="dirt"):
@@ -73,7 +78,7 @@ class Map:
         return base + round(swing * math.sin(i * speed + phase))
 
     def add_river(self):
-        for i in range(self.size):
+        for i in range(self.h if self.axis == "y" else self.w):
             at = self.river_at(i)
             self.fill(*((at, i, RIVER_WIDTH, 1) if self.axis == "y" else (i, at, 1, RIVER_WIDTH)), "water")
 
@@ -96,7 +101,7 @@ class Map:
 
     def can_put(self, kind, x, y, allowed=("grass", "dirt")):
         w, h = FOOTPRINTS[kind]
-        return all(0 <= i < self.size and 0 <= j < self.size and not self.taken[j][i] and self.ground[j][i] in allowed
+        return all(0 <= i < self.w and 0 <= j < self.h and not self.taken[j][i] and self.ground[j][i] in allowed
                    for i in range(x, x + w) for j in range(y, y + h))
 
     def put(self, kind, x, y, allowed=("grass", "dirt")):
@@ -110,8 +115,8 @@ class Map:
         self.data["obstacles"].append([kind, x, y])
 
     def reserve(self, x, y, w, h):
-        for j in range(max(0, y), min(self.size, y + h)):
-            for i in range(max(0, x), min(self.size, x + w)):
+        for j in range(max(0, y), min(self.h, y + h)):
+            for i in range(max(0, x), min(self.w, x + w)):
                 self.taken[j][i] = True
 
     def farm(self, x, y, kind="farmhouse"):
@@ -150,7 +155,7 @@ class Map:
 
     def lone_trees(self, count):
         while count > 0:
-            i, j = self.rng.randrange(self.size), self.rng.randrange(self.size)
+            i, j = self.rng.randrange(self.w), self.rng.randrange(self.h)
             kind = f"tree_{self.rng.randrange(5)}"
             if self.can_put(kind, i, j, ("grass",)):
                 self.put(kind, i, j)
@@ -162,8 +167,10 @@ class Map:
 
     def side(self, name, yard, **groups):
         """Beginopstelling van een partij; houdt de cellen vrij."""
-        self.data[name] = {"yard": list(yard), **{k: [list(c) for c in v] for k, v in groups.items()}}
-        self.reserve(yard[0] - 5, yard[1] - 5, 13, 13)
+        self.data[name] = {k: [list(c) for c in v] for k, v in groups.items()}
+        if yard:
+            self.data[name] = {"yard": list(yard), **self.data[name]}
+            self.reserve(yard[0] - 5, yard[1] - 5, 13, 13)
         for cells in groups.values():
             for x, y in cells:
                 self.reserve(x, y, 1, 1)
@@ -171,7 +178,7 @@ class Map:
     # --- Controle ----------------------------------------------------------
 
     def check(self):
-        blocked = [[self.ground[j][i] in ("water", "cliff") for i in range(self.size)] for j in range(self.size)]
+        blocked = [[self.ground[j][i] in ("water", "cliff") for i in range(self.w)] for j in range(self.h)]
         for kind, x, y in self.data["obstacles"]:
             w, h = FOOTPRINTS[kind]
             for j in range(y, y + h):
@@ -182,12 +189,13 @@ class Map:
             w, h = FOOTPRINTS[kind]
             if kind.startswith("cliff"):
                 assert all(self.ground[j][i] == "cliff" for i in range(x, x + w) for j in range(y, y + h)), (kind, x, y)
-        start = (self.data["player"]["yard"][0] + 4, self.data["player"]["yard"][1] + 4)
+        player = self.data["player"]
+        start = (player["yard"][0] + 4, player["yard"][1] + 4) if "yard" in player else tuple(next(iter(player.values()))[0])
         seen, queue = {start}, deque([start])
         while queue:
             i, j = queue.popleft()
             for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-                if 0 <= a < self.size and 0 <= b < self.size and not blocked[b][a] and (a, b) not in seen:
+                if 0 <= a < self.w and 0 <= b < self.h and not blocked[b][a] and (a, b) not in seen:
                     seen.add((a, b))
                     queue.append((a, b))
         goals = [(x - 1, y) for x, y, _ in self.data["supplies"]]
@@ -217,11 +225,11 @@ class Map:
         from PIL import Image, ImageDraw
         c = 9
         colors = {"grass": (88, 104, 48), "dirt": (126, 100, 68), "road": (150, 130, 100), "water": (50, 90, 105), "cliff": (140, 135, 120),
-                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44)}
-        image = Image.new("RGB", (self.size * c,) * 2)
+                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44), "sand": (214, 194, 148)}
+        image = Image.new("RGB", (self.w * c, self.h * c))
         draw = ImageDraw.Draw(image)
-        for j in range(self.size):
-            for i in range(self.size):
+        for j in range(self.h):
+            for i in range(self.w):
                 draw.rectangle((i * c, j * c, i * c + c - 1, j * c + c - 1), fill=colors[self.ground[j][i]])
         for kind, x, y in self.data["obstacles"]:
             w, h = FOOTPRINTS[kind]
@@ -235,6 +243,126 @@ class Map:
                     s = 3 if key == "yard" else 1
                     draw.rectangle((x * c, y * c, (x + s) * c, (y + s) * c), fill=color, outline=(0, 0, 0))
         image.save(Path(folder) / f"{self.name}.png")
+
+
+def coast(y):
+    """Eerste cel zand van de kust van Normandië."""
+    return 11 + round(2 * math.sin(y * 0.13))
+
+
+def hedged_field(m, x, y, w, h, kind):
+    """Akker met heggen eromheen, zoals het bocagelandschap; hier en daar een opening."""
+    m.field(x, y, w, h, kind)
+    for i in range(x, x + w - 4, 6):
+        for at in (y - 1, y + h):
+            if m.can_put("hedge_x", i, at):
+                m.put("hedge_x", i, at)
+    for j in range(y, y + h - 4, 6):
+        for at in (x - 1, x + w):
+            if m.can_put("hedge_y", at, j):
+                m.put("hedge_y", at, j)
+
+
+def norman_farm(m, x, y, style):
+    """Hoeve rond een erf van 12 bij 9 cellen, met muurtjes."""
+    m.disc(x + 5, y + 4, 4)
+    for kind, i, j in ((f"stone_farm_{style}", 3, 0), ("stone_barn_y", 9, 3), ("dovecote", 0, 2), ("stone_wall", 3, 8), ("hayrick", 1, 5), ("well", 5, 4)):
+        m.put(kind, x + i, y + j)
+
+
+def coast_region(m):
+    """Het gebied van missie 1: strand, twee doorgangen in de kliffen, gehucht Saint-Clair en twee hoeves."""
+    for y in range(m.h):
+        c = coast(y)
+        m.fill(0, y, c, 1, "water")
+        m.fill(c, y, 23 + (1 if y % 5 < 2 else 0) - c, 1, "sand")
+    for y in (0, 8, 16, 36, 44, 58, 66):
+        m.cliff("cliff_3x8", 22, y)
+    m.fill(21, 24, 7, 12, "sand")
+    m.fill(21, 52, 6, 6, "sand")
+    m.disc(29, 30, 3)
+    m.disc(50, 31, 7)
+    m.fill(23, 30, m.w - 23, 2, "road")
+    m.fill(50, 0, 2, m.h, "road")
+
+
+def coast_obstacles(m):
+    for y in range(4, m.h - 3, 5):
+        if not 26 <= y <= 37:
+            for dx in (1, 4):
+                at = (coast(y) + dx, y + (dx > 1) * 2)
+                if m.can_put("hedgehog", *at, ("sand",)):
+                    m.put("hedgehog", *at, ("sand",))
+    for y in (9, 15, 21, 38, 43, 48):
+        m.put("barbed_wire_y", 20, y, ("sand",))
+    m.put("beached_boat_y", 16, 61, ("sand",))
+    m.put("beached_boat", 15, 67, ("sand",))
+    # Saint-Clair
+    for kind, x, y in (("norman_church", 45, 27), ("half_timbered_1", 53, 28), ("stone_house_1", 57, 28), ("stone_house_2_y", 41, 28),
+                       ("stone_house_3", 44, 33), ("half_timbered_2", 47, 33), ("stone_house_1_y", 53, 33), ("stone_farm_2_y", 57, 33), ("well", 48, 29),
+                       ("stone_house_2", 53, 24), ("ruin", 46, 23), ("stone_wall", 40, 33), ("shed", 56, 25)):
+        m.put(kind, x, y)
+    norman_farm(m, 34, 8, 1)
+    norman_farm(m, 55, 60, 2)
+    for x, y, w, h, kind in ((33, 20, 10, 6, "wheat"), (53, 5, 11, 7, "plough"), (53, 14, 11, 7, "wheat"), (35, 38, 11, 7, "wheat"),
+                             (54, 40, 10, 7, "plough"), (54, 50, 10, 7, "wheat"), (38, 49, 10, 6, "plough")):
+        hedged_field(m, x, y, w, h, kind)
+
+
+def beach():
+    """Missie 1: landing en opmars naar Saint-Clair."""
+    m = Map("beach", (68, 74), "y", (0, 0, 0, 0), (), 61)
+    coast_region(m)
+    m.data["landing"] = [[coast(y), y] for y in (28, 31, 34)]
+    m.data["reinforcement"] = [coast(37), 37]
+    m.side("player", None, start=[(coast(31) + 2, 31)])
+    m.side("enemy", None, beach=[(16, 12), (18, 14), (17, 17), (17, 46), (18, 49), (16, 51), (18, 54)],
+           exit_bunkers=[(26, 26)], exit_posts=[(26, 34)], exit_soldiers=[(28, 28), (29, 33), (30, 30), (28, 35)],
+           patrol=[(37, 30), (38, 31), (37, 32)], patrol_scouts=[(39, 30)],
+           village_posts=[(43, 31), (52, 37)], village_guns=[(52, 29)],
+           village_soldiers=[(46, 30), (47, 31), (49, 32), (52, 32), (55, 31), (49, 25), (45, 36), (56, 36)], village_scouts=[(54, 32)],
+           farm_soldiers=[(38, 13), (41, 11), (43, 14), (59, 65), (61, 63), (58, 67)],
+           counter=[(60, 30), (61, 31), (60, 32), (61, 29), (62, 30)], counter_scouts=[(63, 31)],
+           hard=[(20, 31), (31, 32), (47, 29), (50, 34), (57, 31), (40, 14), (62, 65)])
+    m.reserve(28, 24, 5, 14)
+    coast_obstacles(m)
+    for x, y, r in ((30, 4, 3), (30, 18, 3), (46, 5, 3), (30, 44, 4), (31, 52, 3), (32, 66, 5), (45, 66, 4), (65, 25, 3), (65, 36, 3)):
+        m.forest(x, y, r)
+    m.lone_trees(26)
+    return m
+
+
+def bridgehead():
+    """Missie 2: eerste basis achter het strand, vijandelijke basis landinwaarts."""
+    m = Map("bridgehead", (112, 74), "y", (74, 3, 0.09, 0.5), (30, 56), 62)
+    coast_region(m)
+    m.fill(33, 56, 79, 2, "road")
+    m.fill(92, 0, 2, 74, "road")
+    m.disc(36, 63, 7)
+    m.disc(98, 14, 8)
+    for x, y, r in ((29, 70, 3), (68, 44, 3), (103, 50, 3), (72, 12, 3), (105, 8, 3)):
+        m.disc(x, y, r)
+    m.add_river()
+    m.add_bridges()
+    for kind, x, y in (("cliff_9x2", 80, 38), ("cliff_3x8", 84, 14), ("cliff_10x3", 96, 38), ("cliff_9x2", 60, 70)):
+        m.cliff(kind, x, y)
+    m.side("player", (35, 62), riflemen=[(42, 60), (43, 60), (42, 61), (43, 61), (42, 62), (43, 62)], bazookas=[(42, 63), (43, 63)], greyhounds=[(45, 60)])
+    m.side("enemy", (97, 12), posts=[(81, 29), (80, 55)], soldiers=[(82, 31), (81, 33), (82, 57), (81, 58), (72, 10), (74, 14), (102, 48), (105, 52), (94, 18), (96, 19)],
+           scouts=[(93, 20)])
+    for x, y, amount in ((28, 69, 25000), (68, 43, 20000), (105, 7, 25000), (103, 49, 20000), (71, 11, 20000)):
+        m.supply(x, y, amount)
+    coast_obstacles(m)
+    norman_farm(m, 80, 60, 1)
+    norman_farm(m, 95, 21, 2)
+    for kind, x, y in (("half_timbered_2", 87, 27), ("stone_house_3", 84, 26), ("stone_house_1", 83, 33), ("stone_barn", 87, 33), ("stone_house_2", 95, 53), ("half_timbered_1", 98, 53),
+                       ("stone_house_3_y", 95, 59), ("ruin", 67, 27), ("dovecote", 66, 33), ("stone_wall", 88, 53)):
+        m.put(kind, x, y)
+    for x, y, w, h, kind in ((67, 16, 6, 9, "wheat"), (56, 1, 10, 3, "wheat"), (80, 41, 10, 9, "wheat"), (97, 60, 12, 9, "wheat"), (97, 42, 10, 5, "plough"), (80, 2, 10, 9, "plough")):
+        hedged_field(m, x, y, w, h, kind)
+    for x, y, r in ((30, 4, 3), (30, 18, 3), (46, 5, 3), (30, 44, 4), (47, 70, 3), (67, 36, 3), (78, 20, 4), (108, 30, 4), (107, 20, 3), (87, 21, 3), (66, 66, 3), (90, 70, 3), (109, 72, 3)):
+        m.forest(x, y, r)
+    m.lone_trees(40)
+    return m
 
 
 def first_strike():
@@ -342,7 +470,7 @@ def farmland():
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for build in (farmland, first_strike):
+    for build in (farmland, first_strike, beach, bridgehead):
         result = build()
         if len(sys.argv) > 1:
             result.preview(sys.argv[1])

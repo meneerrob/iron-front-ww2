@@ -61,7 +61,7 @@ void fragment() {
 	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
 
 	// Akkers: ploegvoren en rijen graan, met een strakke rand
-	vec2 fields = texture(field_map, (cell + wobble * 0.05 + 0.5) / map_size).rg;
+	vec3 fields = texture(field_map, (cell + wobble * 0.05 + 0.5) / map_size).rgb;
 	float furrow = sin((cell.y + wobble.x * 0.02) * 25.13);
 	vec3 soil = mix(rgb(104, 76, 50), rgb(82, 58, 38), clamp(0.5 + furrow * 0.6, 0.0, 1.0));
 	soil *= 1.0 + grain * 0.07 + medium * 0.03;
@@ -74,6 +74,14 @@ void fragment() {
 	float ripe = smoothstep(0.42, 0.58, fields.r);
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
+
+	// Strand: droog zand met windribbels, dat in het gras overloopt
+	float beach = texture(field_map, (cell + wobble * 0.3 + 0.5) / map_size).b;
+	float dune = sin((cell.x * 0.8 + cell.y * 0.25 + wobble.y * 0.7) * 11.0);
+	vec3 dry = mix(rgb(206, 184, 138), rgb(184, 160, 114), clamp(medium * 0.4 + large * 0.2 + 0.4, 0.0, 1.0));
+	dry *= 1.0 + dune * 0.022 + grain * 0.045 + small * 0.025;
+	float is_beach = smoothstep(0.36, 0.62, beach + small * 0.05);
+	color = mix(color, dry, is_beach);
 
 	// Rotsgrond onder de kliffen
 	vec3 stone = mix(rgb(120, 112, 96), rgb(92, 86, 72), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
@@ -92,7 +100,9 @@ void fragment() {
 	// Oever en water
 	float shore = clamp((neat.b - 0.26) / 0.12, 0.0, 1.0);
 	vec3 sand = mix(rgb(142, 122, 84), rgb(104, 88, 60), clamp((neat.b - 0.3) / 0.2, 0.0, 1.0));
-	color = mix(color, sand * (1.0 + grain * 0.05), shore);
+	color = mix(color, sand * (1.0 + grain * 0.05), shore * (1.0 - is_beach));
+	// Nat zand langs de vloedlijn
+	color = mix(color, rgb(150, 128, 92) * (1.0 + grain * 0.04), smoothstep(0.08, 0.45, neat.b) * is_beach);
 	vec2 drift = vec2(TIME * 0.012, TIME * 0.02);
 	float ripple = soft_noise(world / vec2(900.0, 330.0) + drift).g;
 	ripple += 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;

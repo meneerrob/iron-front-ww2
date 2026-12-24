@@ -1,0 +1,62 @@
+class_name MissionRunner
+extends RefCounted
+## Volgt het verloop van een missie: doelen, gebeurtenissen en de afloop.
+
+signal objective_reached(objective: Objective)
+signal message_sent(message: RadioMessage)
+signal finished(has_won: bool)
+
+## Niet elke tik, want sommige voorwaarden lopen alle units langs.
+const INTERVAL: int = 5
+
+var objectives: Array[Objective] = []
+var is_finished: bool = false
+
+var _scenario: Scenario
+var _simulation: Simulation
+var _events: Array[MissionEvent] = []
+var _ticks: int = 0
+
+
+func _init(scenario: Scenario, simulation: Simulation) -> void:
+	_scenario = scenario
+	_simulation = simulation
+	objectives = scenario.create_objectives()
+	_events = scenario.create_events()
+
+
+## Na elke simulatietik aanroepen.
+func tick() -> void:
+	_ticks += 1
+	if is_finished or _ticks % INTERVAL != 0:
+		return
+	update_objectives()
+	for event: MissionEvent in _events:
+		if event.update(_simulation, INTERVAL * Simulation.TICK_SECONDS) and event.message != null:
+			message_sent.emit(event.message)
+	var outcome: Scenario.Outcome = _scenario.get_outcome(_simulation)
+	if outcome != Scenario.Outcome.OPEN:
+		is_finished = true
+		finished.emit(outcome == Scenario.Outcome.WON)
+
+
+func update_objectives() -> void:
+	for objective: Objective in objectives:
+		if objective.update(_simulation):
+			objective_reached.emit(objective)
+
+
+func get_state() -> Dictionary:
+	return {
+		"ticks": _ticks,
+		"events": _events.map(
+			func(event: MissionEvent) -> Array: return [event.is_done, event.waited]
+		),
+	}
+
+
+func restore(state: Dictionary) -> void:
+	_ticks = state["ticks"]
+	for i: int in range(_events.size()):
+		_events[i].is_done = state["events"][i][0]
+		_events[i].waited = state["events"][i][1]

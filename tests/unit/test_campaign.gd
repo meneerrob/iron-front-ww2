@@ -1,0 +1,213 @@
+extends "res://tests/test_case.gd"
+## Missies van de campagne: landing, verloop, uitleg en vrijspelen.
+
+const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
+const PLAYER: Entity.Team = Entity.Team.PLAYER
+const ENEMY: Entity.Team = Entity.Team.ENEMY
+const LANDED: int = 18
+
+
+func test_everything_on_the_beach_fits_and_can_be_reached() -> void:
+	for level: Difficulty.Level in Difficulty.NAMES:
+		var scenario: BeachScenario = BeachScenario.new()
+		scenario.difficulty = level
+		var simulation: Simulation = _create(scenario)
+		check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), "decor")
+		check_equal(simulation.units.size(), scenario.create_units().size(), "units")
+		check_equal(
+			simulation.teams[ENEMY].buildings.size(), scenario.create_buildings().size(), "gebouwen"
+		)
+		var finder: PathFinder = PathFinder.new(simulation.map)
+		var starts: Array[Vector2i] = scenario.layout.get_landing_cells()
+		starts.append(scenario.layout.get_reinforcement_cell())
+		for start: Vector2i in starts:
+			check(simulation.map.is_walkable(start), "aanleggen op %s" % start)
+			check(not simulation.map.is_walkable(start - Vector2i(2, 0)), "boot ligt in zee")
+			for unit: Unit in simulation.units:
+				var path: Array[Vector2i] = finder.find_path(start, unit.get_cell())
+				var is_reached: bool = not path.is_empty() and path[-1] == unit.get_cell()
+				check(is_reached, "geen route van %s naar %s" % [start, unit.get_cell()])
+
+
+func test_difficulty_changes_the_number_of_enemies() -> void:
+	var counts: Array[int] = []
+	for level: Difficulty.Level in Difficulty.NAMES:
+		var scenario: BeachScenario = BeachScenario.new()
+		scenario.difficulty = level
+		counts.append(scenario.create_units().size())
+	check(counts[0] < counts[1] and counts[1] < counts[2], "steeds meer vijanden: %s" % [counts])
+
+
+func test_landing_craft_bring_everyone_ashore_and_leave() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	check(simulation.get_team_units(PLAYER).is_empty(), "nog niemand aan land")
+	check_equal(simulation.landing.crafts.size(), 3, "drie boten")
+	check(simulation.landing.has_cargo(), "aan boord")
+	_advance(simulation, null, 20 * 25)
+	check(not simulation.landing.has_cargo(), "iedereen is uitgestapt")
+	var landed: int = simulation.get_team_units(PLAYER).size()
+	check(landed > LANDED - 5, "bijna iedereen leeft nog: %d" % landed)
+	check(simulation.landing.crafts.is_empty(), "boten zijn weer weg")
+
+
+func test_the_beach_is_won_when_every_enemy_is_gone() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	var runner: MissionRunner = MissionRunner.new(BeachScenario.new(), simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_advance(simulation, runner, 20 * 15)
+	check(results.is_empty(), "nog bezig")
+	_destroy(simulation, ENEMY)
+	_advance(simulation, runner, 10)
+	check_equal(results, [true] as Array[bool], "één keer gewonnen")
+	check(runner.objectives.all(func(goal: Objective) -> bool: return goal.is_done), "doelen")
+
+
+func test_reinforcements_come_once_and_then_it_is_over() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	var runner: MissionRunner = MissionRunner.new(BeachScenario.new(), simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_advance(simulation, runner, 20 * 25)
+	_destroy(simulation, PLAYER)
+	_advance(simulation, runner, 10)
+	check(simulation.landing.has_cargo(), "versterking is onderweg")
+	check(results.is_empty(), "dus nog niet verloren")
+	_advance(simulation, runner, 20 * 15)
+	check(simulation.get_team_units(PLAYER).size() > 0, "versterking is geland")
+	_destroy(simulation, PLAYER)
+	_advance(simulation, runner, 20)
+	check_equal(results, [false] as Array[bool], "tweede keer is verloren")
+
+
+func test_the_counter_attack_leaves_after_the_exit_is_taken() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	var runner: MissionRunner = MissionRunner.new(BeachScenario.new(), simulation)
+	_advance(simulation, runner, 20 * 10)
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		if entity.position.x < 35.0:
+			entity.combat.health = 0.0
+	_advance(simulation, runner, 20 * 17)
+	var advancing: int = simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.combat.is_assaulting()
+	).size()
+	check(advancing >= 4, "tegenaanval onderweg: %d" % advancing)
+
+
+## Ook met boten op zee en gebeurtenissen die nog moeten komen.
+func test_a_loaded_mission_continues_exactly_the_same() -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	for ticks: int in [130, 900]:
+		_advance(simulation, runner, ticks)
+		var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, runner)))
+		var reader: SimulationReader = SimulationReader.new(data["simulation"])
+		var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
+		var copy_runner: MissionRunner = MissionRunner.new(scenario, copy)
+		copy_runner.restore(data["mission"])
+		check(_snapshot(copy, copy_runner) == data, "direct na laden, tik %d" % ticks)
+		_advance(simulation, runner, 600)
+		_advance(copy, copy_runner, 600)
+		check(_snapshot(copy, copy_runner) == _snapshot(simulation, runner), "later, %d" % ticks)
+
+
+func test_the_bridgehead_has_a_short_build_menu() -> void:
+	var faction: Faction = load("res://data/factions/usa.tres")
+	var names: Array[String] = BridgeheadScenario.new().get_available_products()
+	var limited: Faction = faction.limited_to(names)
+	check_equal(limited.buildings.size() + limited.units.size(), names.size(), "alles bestaat")
+	check(limited.units.size() < faction.units.size(), "minder dan normaal")
+	check(not limited.units.has(TestScenario.SHERMAN), "geen zware tanks")
+	check_equal(faction.limited_to([]), faction, "zonder lijst blijft alles beschikbaar")
+
+
+func test_the_bridgehead_enemy_attacks_without_tanks() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile())
+	var sizes: Array[int] = []
+	ai.army.attack_launched.connect(sizes.append)
+	for i: int in range(20 * 540):
+		simulation.tick()
+		ai.tick()
+	check(not sizes.is_empty(), "valt aan")
+	check(ai.base.skipped.is_empty(), "elk gebouw past: %s" % [ai.base.skipped])
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		check(unit.type.armor != WeaponType.Armor.HEAVY, "geen zware tanks")
+
+
+func test_missions_unlock_one_by_one() -> void:
+	Campaign.path = "user://unit_test_campaign.json"
+	DirAccess.remove_absolute(Campaign.path)
+	check(Campaign.is_unlocked(0) and not Campaign.is_unlocked(1), "alleen de eerste missie")
+	Campaign.complete("first_strike")
+	check(not Campaign.is_unlocked(1), "een losse missie telt niet")
+	Campaign.complete("beach")
+	Campaign.complete("beach")
+	check(Campaign.is_completed("beach") and Campaign.is_unlocked(1), "tweede missie is vrij")
+	check_equal(Campaign.get_next("beach"), BridgeheadScenario, "volgende missie")
+	check_equal(Campaign.get_next("bridgehead"), null, "nog geen derde missie")
+	check_equal(Campaign.get_next("skirmish"), null, "vrij gevecht hoort er niet bij")
+	var file: FileAccess = FileAccess.open(Campaign.path, FileAccess.WRITE)
+	file.store_string("{kapot")
+	file.close()
+	check(not Campaign.is_unlocked(1), "kapot bestand telt als leeg")
+	DirAccess.remove_absolute(Campaign.path)
+	Campaign.path = "user://campaign.json"
+
+
+func test_tutorial_follows_what_the_player_does() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	var selection: Selection = Selection.new()
+	var camera: RtsCamera = RtsCamera.new()
+	var steps: Array[TutorialStep] = BeachScenario.new().create_tutorial()
+	var guide: TutorialGuide = TutorialGuide.new(steps, simulation, selection, camera)
+	guide.report_command(MoveCommand.new([], Vector2i.ZERO))
+	guide.update()
+	check_equal(guide.index, 0, "wacht op de camera")
+	camera.position += Vector2(900, 0)
+	guide.update()
+	check_equal(guide.index, 1, "camera bewogen")
+	camera.zoom *= 1.4
+	guide.update()
+	_advance(simulation, null, 20 * 25)
+	selection.replace(simulation.get_team_units(PLAYER))
+	guide.update()
+	check_equal(guide.index, 3, "soldaten gekozen")
+	guide.update()
+	check_equal(guide.index, 3, "een eerder bevel telt niet mee")
+	guide.report_command(MoveCommand.new([], Vector2i.ZERO))
+	guide.update()
+	check_equal(guide.index, 4, "bevel gegeven")
+	guide.skip()
+	check_equal(guide.get_step(), null, "uitleg overgeslagen")
+	guide.update()
+	camera.free()
+
+
+func _create(scenario: Scenario) -> Simulation:
+	return ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+
+
+func _advance(simulation: Simulation, runner: MissionRunner, ticks: int) -> void:
+	for i: int in range(ticks):
+		simulation.tick()
+		if runner != null:
+			runner.tick()
+
+
+func _destroy(simulation: Simulation, team: Entity.Team) -> void:
+	for entity: Entity in _get_entities(simulation, team):
+		entity.combat.health = 0.0
+
+
+func _get_entities(simulation: Simulation, team: Entity.Team) -> Array[Entity]:
+	var entities: Array[Entity] = []
+	entities.append_array(simulation.get_team_units(team))
+	entities.append_array(simulation.teams[team].buildings)
+	return entities
+
+
+func _snapshot(simulation: Simulation, runner: MissionRunner) -> Dictionary:
+	return {"mission": runner.get_state(), "simulation": SimulationWriter.new(simulation).write()}

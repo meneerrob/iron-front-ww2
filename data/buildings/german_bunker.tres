@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://bcxc36iix478"]
+
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
+[ext_resource type="Texture2D" uid="uid://yj0mpf5v10qe" path="res://assets/sprites/bunker.png" id="2_x"]
+[ext_resource type="Resource" uid="uid://h42e6glqmrod" path="res://data/weapons/mg42.tres" id="3_x"]
+[ext_resource type="Texture2D" uid="uid://0ykji62l0gyw" path="res://assets/sprites/bunker_shadow.png" id="8_shadow"]
+
+[resource]
+script = ExtResource("1_x")
+display_name = "Bunker"
+category = 1
+cost = 800
+build_time = 20.0
+icon = ExtResource("2_x")
+footprint = Vector2i(2, 2)
+max_health = 650.0
+power = 0
+weapon = ExtResource("3_x")
+texture = ExtResource("2_x")
+anchor = Vector2(152, 100)
+shadow_texture = ExtResource("8_shadow")
+shadow_anchor = Vector2(152, 120)
+muzzle = Vector2(1.15, 22)

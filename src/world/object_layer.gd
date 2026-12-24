@@ -7,6 +7,7 @@ extends Node2D
 
 var _unit_views: Dictionary[Unit, UnitView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
+var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
 var _supply_views: Array[SupplyPointView] = []
 
 
@@ -56,6 +57,18 @@ func remove_building(building: Building) -> void:
 	_building_views.erase(building)
 
 
+func add_landing_craft(craft: LandingCraft) -> void:
+	var view: LandingCraftView = LandingCraftView.new()
+	view.setup(craft)
+	add_child(view)
+	_craft_views[craft] = view
+
+
+func remove_landing_craft(craft: LandingCraft) -> void:
+	_craft_views[craft].queue_free()
+	_craft_views.erase(craft)
+
+
 func add_unit(unit: Unit) -> void:
 	var view: UnitView = UnitView.new()
 	view.setup(unit)
@@ -79,6 +92,8 @@ func update(weight: float) -> void:
 		view.refresh()
 	for view: SupplyPointView in _supply_views:
 		view.refresh()
+	for view: LandingCraftView in _craft_views.values():
+		view.refresh(weight)
 
 
 func show_selection(selected: Array[Unit]) -> void:

@@ -12,6 +12,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	Campaign.path = "user://test_campaign.json"
+	DirAccess.remove_absolute(Campaign.path)
 	await _menu()
 	var game: VisualScenario = VisualScenario.new(self)
 	await game.start(TestScenario.new())
@@ -32,6 +34,10 @@ func _run() -> void:
 	await game.start(SkirmishScenario.new())
 	await _countryside(game)
 	await _saving(game)
+	await game.start(BeachScenario.new())
+	await _beach(game)
+	await game.start(BridgeheadScenario.new())
+	await _bridgehead(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -44,10 +50,20 @@ func _menu() -> void:
 	await RenderingServer.frame_post_draw
 	var screen: Rect2 = Rect2(Vector2.ZERO, root.get_visible_rect().size)
 	var buttons: Array[Node] = menu.find_children("*", "Button", true, false)
-	_expect(buttons.size() == 5, "startmenu heeft vijf knoppen: %d" % buttons.size())
+	_expect(buttons.size() == 6, "startmenu heeft zes knoppen: %d" % buttons.size())
 	for button: Node in buttons:
 		var area: Rect2 = (button as Button).get_global_rect()
 		_expect(screen.encloses(area), "knop in beeld: %s" % (button as Button).text)
+	await _press(menu, "Campagne")
+	var campaign: CampaignPanel = menu.find_children("*", "CampaignPanel", true, false)[0]
+	await process_frame
+	_expect(_is_on_screen(campaign), "campagne past in beeld: %s" % campaign.get_global_rect())
+	var missions: Array[Node] = campaign.find_children("*", "Button", true, false)
+	_expect(not (missions[0] as Button).disabled, "eerste missie is vrij")
+	_expect((missions[1] as Button).disabled, "tweede missie nog niet")
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("res://build/screenshots/00-campagne.jpg", 0.85)
+	await _press(campaign, "Terug")
 	await _press(menu, "Vrij gevecht")
 	var panel: DifficultyPanel = menu.find_children("*", "DifficultyPanel", true, false)[0]
 	await process_frame
@@ -100,6 +116,78 @@ func _mission(game: VisualScenario) -> void:
 	var info: SelectionPanel = ui.get_node("SelectionPanel")
 	_expect(info.visible and _is_on_screen(info), "selectie in beeld: %s" % info.get_global_rect())
 	await game.screenshot("20-selectie")
+
+
+func _beach(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await game.screenshot("24-strand-briefing")
+	await _press(briefing, "Begin de missie")
+	_expect(not (ui.get_node("BuildPanel") as Control).visible, "geen bouwmenu op het strand")
+	await game.wait(4.5)
+	var radio: RadioPanel = ui.get_node("RadioPanel")
+	var tutorial: TutorialPanel = ui.get_node("TutorialPanel")
+	_expect(radio.visible and _is_on_screen(radio), "radio: %s" % radio.get_global_rect())
+	_expect(tutorial.visible and _is_on_screen(tutorial), "uitleg: %s" % tutorial.get_global_rect())
+	var goals: Control = ui.get_node("ObjectivePanel")
+	_expect(not goals.get_global_rect().intersects(radio.get_global_rect()), "radio naast de doelen")
+	_expect(
+		not goals.get_global_rect().intersects(tutorial.get_global_rect()), "uitleg onder de doelen"
+	)
+	await game.screenshot("25-landing")
+	await game.wait(4.0)
+	await game.screenshot("26-uitstappen")
+	await game.wait(9.0)
+	var units: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
+	_expect(units.size() > 10, "troepen zijn geland: %d" % units.size())
+	game.main.selection.replace(units)
+	await process_frame
+	var info: Control = ui.get_node("SelectionPanel")
+	_expect(
+		not info.get_global_rect().intersects(tutorial.get_global_rect()), "uitleg naast de selectie"
+	)
+	await game.screenshot("27-geland")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [
+		["bunker", 28, 30], ["saint-clair", 50, 31], ["hoeve", 40, 13], ["strand-zuid", 18, 60],
+	]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("28-%s" % place[0])
+	await _press(tutorial, "Overslaan")
+	_expect(not tutorial.visible, "uitleg is overgeslagen")
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		unit.combat.health = 0.0
+	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		building.combat.health = 0.0
+	await game.wait(1.0)
+	var end: EndScreen = ui.get_node("EndScreen")
+	_expect(end.visible and _is_on_screen(end), "missie gewonnen: %s" % end.get_global_rect())
+	var texts: Array = end.find_children("*", "Button", true, false).map(
+		func(button: Node) -> String: return (button as Button).text
+	)
+	_expect(texts.has("Volgende missie"), "volgende missie is te kiezen")
+	_expect(Campaign.is_unlocked(1), "tweede missie is vrijgespeeld")
+	await game.screenshot("29-strand-gewonnen")
+
+
+func _bridgehead(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await game.screenshot("30-bruggenhoofd-briefing")
+	await _press(briefing, "Begin de missie")
+	await game.wait(3.0)
+	_expect(game.button_of("mg_post") != Vector2.ZERO, "mitrailleurpost in het menu")
+	_expect(game.button_of("m4_sherman") == Vector2.ZERO, "geen Sherman in het menu")
+	await game.screenshot("31-bruggenhoofd")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [["brug", 77, 31], ["vijand", 98, 16], ["hoeve", 58, 64]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("32-%s" % place[0])
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

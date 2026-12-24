@@ -161,6 +161,14 @@ def radio(notes, seconds=0.09, gap=0.02):
     return band(x, 350, 3200) + unit(band(noise(len(x) / RATE), 800, 3000)[: len(x)]) * 0.03
 
 
+def squelch():
+    """Kraak en piep van een veldradio die aangaat."""
+    t = time(0.42)
+    hiss = unit(band(noise(0.42), 700, 3200)) * (decay(t, 0.05) + 0.35 * np.minimum(1, np.minimum(t, 0.42 - t) / 0.02))
+    beep = tone(t, 1250, (1, 0.2)) * (np.abs(t - 0.2) < 0.045)
+    return band(hiss * 0.6 + beep * 0.5, 400, 3200)
+
+
 def brass(notes):
     """Notenlijst van (start, duur, frequentie)."""
     end = max(s + d for s, d, _ in notes) + 0.5
@@ -261,6 +269,7 @@ def main():
 
     for i, pitch in enumerate((1.0, 0.94, 1.06)):
         save(f"machine_gun_{i + 1}", machine_gun(pitch), 0.5, 2.0)
+    save("ui_radio", squelch(), 0.45, 1.5)
 
 
 if __name__ == "__main__":
