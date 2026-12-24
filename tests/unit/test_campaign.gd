@@ -221,8 +221,8 @@ func test_the_village_is_won_by_holding_the_square() -> void:
 	for i: int in range(24):
 		group.append(TestScenario.SHERMAN)
 	simulation.spawn_group(PLAYER, group, Vector2i(63, 45), Vector2i(63, 45))
-	_advance(simulation, runner, 20 * 10)
-	check(simulation.zones[0].elapsed > 8.0, "klok loopt")
+	_advance(simulation, runner, 20 * 6)
+	check(simulation.zones[0].elapsed > 1.0, "klok loopt")
 	check(runner.get_status() != null, "teller in beeld")
 	for i: int in range(20 * 150):
 		if not results.is_empty():

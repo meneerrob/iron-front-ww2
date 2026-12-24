@@ -126,7 +126,10 @@ func create_events() -> Array[MissionEvent]:
 			CAPTAIN, "Vier minuten. De meeste druk komt uit het noorden en over de brug in het oosten.",
 			always, 1.5
 		),
-		say(SERGEANT, "Motoren in het noorden. Iedereen op zijn plek!", _is_time.bind(PREPARATION - 12.0)),
+		say(
+			SERGEANT, "Motoren in het noorden. Iedereen op zijn plek!",
+			_is_time.bind(PREPARATION - 12.0)
+		),
 		say(
 			CAPTAIN, "Ze proberen het nu ook vanuit het zuidoosten. Laat die kant niet open.",
 			_is_time.bind(_get_wave_time(3) - 15.0)

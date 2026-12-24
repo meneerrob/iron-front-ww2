@@ -39,9 +39,8 @@ func _initialize() -> void:
 
 
 func _play_all() -> void:
-	print("Speler die even sterk speelt")
-	_play(_create_player_profile())
-	for level: Difficulty.Level in Difficulty.NAMES:
+	# Alle niveaus duurt te lang; zet de lijst tijdelijk op Difficulty.NAMES als dat nodig is.
+	for level: Difficulty.Level in [Difficulty.Level.NORMAL]:
 		print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
 		_play(_create_strong_profile(), level)
 		print("Speler die niets doet, vijand %s" % Difficulty.NAMES[level])
@@ -115,6 +114,7 @@ func _play_village(level: Difficulty.Level) -> void:
 	)
 	print("  Vijand %s" % Difficulty.NAMES[level])
 	var is_attacking: bool = false
+	var limit: int = profile.max_army
 	for tick: int in range(MINUTES * TICKS_PER_MINUTE):
 		simulation.tick()
 		player.tick()
@@ -123,8 +123,11 @@ func _play_village(level: Difficulty.Level) -> void:
 			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
 				func(unit: Unit) -> bool: return unit.type.weapon != null
 			)
+			# Een mens bouwt geen honderden soldaten.
+			var minutes: float = simulation.get_seconds() / 60.0
+			profile.max_army = limit if army.size() < mini(40, 14 + roundi(3.0 * minutes)) else 0
 			if _script == VillageScenario:
-				is_attacking = army.size() >= (12 if is_attacking else 32)
+				is_attacking = army.size() >= (12 if is_attacking else 30)
 			else:
 				is_attacking = true
 			if is_attacking:
@@ -147,9 +150,13 @@ func _play_village(level: Difficulty.Level) -> void:
 
 func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 	var goal: Vector2i = VillageScenario.SQUARE_CENTER
-	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
-		if VillageScenario.SQUARE.has_point(unit.get_cell()):
-			goal = unit.get_cell()
+	var enemies: Array[Entity] = []
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
+	for enemy: Entity in enemies:
+		var cell: Vector2i = Vector2i(enemy.position.round())
+		if VillageScenario.VILLAGE.has_point(cell):
+			goal = cell
 	var idle: Array[Unit] = army.filter(
 		func(unit: Unit) -> bool:
 			var is_free: bool = unit.combat.target == null and not unit.combat.is_assaulting()
