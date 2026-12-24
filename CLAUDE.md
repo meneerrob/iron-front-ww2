@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.12 – De kanonnen in het bos
+- **Huidige release:** 0.13 – Het station
 
 ## Commando's
 
@@ -114,3 +114,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Hospik, halftrack en luchtaanval komen pas in missie 5; eerdere missies blijven zonder (`get_later_products`) | Balans van missie 1 tot en met 4 blijft gelijk |
 | 2026-12-24 | Het treinstation wordt missie 6, als strategische plek waar de missie daarna verdergaat | Keuze van Rob |
 | 2026-12-24 | Hinderlagen zijn op Gemiddeld en Moeilijk groter en hebben minstens één Panzerschreck | Wens van Rob; voertuigen vooruit is dan ook een risico |
+| 2026-12-24 | Treinen zitten in de simulatie (`TrainSystem`); het spoor gaat zes seconden van tevoren dicht en wie erop staat stapt opzij | Niemand wordt ongemerkt overreden, en routes lopen er vanzelf omheen |
+| 2026-12-24 | Zolang de vijand het seinhuis heeft, brengt een trein steeds nieuwe troepen; daarna moet het station standhouden tot de eigen trein er is | Keuze tussen eerst de aanvoer stoppen of meteen het station |
+| 2026-12-24 | Station en seinhuis zijn onverwoestbaar | Strategische plek; de volgende missie begint daar |
+| 2026-12-24 | Op spoor mag niet gebouwd worden; rijdende treinen zijn geen doelwit | Eenvoudig en duidelijk |

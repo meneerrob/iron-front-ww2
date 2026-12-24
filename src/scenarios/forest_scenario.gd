@@ -80,7 +80,7 @@ func get_epilogue(has_won: bool) -> String:
 		return (
 			"Het is stil in het bos. Tussen de lege hulzen vindt Riley een vrachtbrief. Alle granaten "
 			+ "kwamen per spoor, van station Saint-Vaast. Walker vouwt het papier dubbel. 'Dan weten "
-			+ "we waar we heen moeten.'\n\nWordt vervolgd."
+			+ "we waar we heen moeten.'"
 		)
 	return "Granaten vallen tussen de bomen, tot er niemand meer is die terugschiet."
 

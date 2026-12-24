@@ -24,7 +24,7 @@ func _initialize() -> void:
 	print("== Campagne: Het bruggenhoofd")
 	_script = BridgeheadScenario
 	_play_all()
-	for script: GDScript in [VillageScenario, LastStandScenario, ForestScenario]:
+	for script: GDScript in [VillageScenario, LastStandScenario, ForestScenario, StationScenario]:
 		_script = script
 		print("== Campagne: %s" % (script.new() as Scenario).get_title())
 		for level: Difficulty.Level in Difficulty.NAMES:
@@ -127,7 +127,7 @@ func _play_village(level: Difficulty.Level) -> void:
 			# Een mens bouwt geen honderden soldaten.
 			var minutes: float = simulation.get_seconds() / 60.0
 			profile.max_army = limit if army.size() < mini(40, 14 + roundi(3.0 * minutes)) else 0
-			if _script == ForestScenario:
+			if _script in [ForestScenario, StationScenario]:
 				_call_strike(simulation)
 			if _script != LastStandScenario:
 				is_attacking = army.size() >= (12 if is_attacking else 30)
@@ -139,6 +139,8 @@ func _play_village(level: Difficulty.Level) -> void:
 					player.army.garrison[unit] = true
 				if _script == ForestScenario:
 					_advance_to_guns(simulation, army)
+				elif _script == StationScenario:
+					_advance_to_station(simulation, army)
 				else:
 					_advance_to_square(simulation, army)
 		if tick % (4 * TICKS_PER_MINUTE) == 0 or not state["result"].is_empty():
@@ -155,6 +157,35 @@ func _play_village(level: Difficulty.Level) -> void:
 
 
 ## Via de houtzagerij naar het dichtstbijzijnde vijandelijke gebouw.
+## Eerst het seinhuis, dan het station; daar blijft het leger staan.
+func _advance_to_station(simulation: Simulation, army: Array[Unit]) -> void:
+	var idle: Array[Unit] = army.filter(
+		func(unit: Unit) -> bool:
+			return unit.combat.target == null and not unit.combat.is_assaulting()
+	)
+	if idle.size() < army.size() * 0.6:
+		return
+	var goal: Vector2i = Vector2i(66, 36)
+	if not simulation.trains.is_line_closed:
+		goal = Vector2i(96, 46)
+	var area: Rect2i = (
+		StationScenario.STATION_SURROUNDINGS if simulation.trains.is_line_closed
+		else StationScenario.SIGNAL_AREA
+	)
+	var best: Entity = null
+	var enemies: Array[Entity] = []
+	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	for enemy: Entity in enemies:
+		if not area.has_point(Vector2i(enemy.position)):
+			continue
+		if best == null or enemy.distance_from(army[0].position) < best.distance_from(army[0].position):
+			best = enemy
+	if best != null:
+		goal = Vector2i(best.position.round())
+	simulation.execute(AttackMoveCommand.new(army, goal))
+
+
 func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
 	var idle: Array[Unit] = army.filter(
 		func(unit: Unit) -> bool:

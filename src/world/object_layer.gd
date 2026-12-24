@@ -13,6 +13,7 @@ var _unit_views: Dictionary[Unit, UnitView] = {}
 var _obstacle_views: Dictionary[Obstacle, ObstacleView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
+var _train_views: Dictionary[Train, TrainView] = {}
 var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
@@ -106,6 +107,18 @@ func remove_landing_craft(craft: LandingCraft) -> void:
 	_craft_views.erase(craft)
 
 
+func add_train(train: Train) -> void:
+	var view: TrainView = TrainView.new()
+	view.setup(train, _map.size.x, ground)
+	add_child(view)
+	_train_views[train] = view
+
+
+func remove_train(train: Train) -> void:
+	_train_views[train].remove()
+	_train_views.erase(train)
+
+
 func add_unit(unit: Unit) -> void:
 	var view: UnitView = UnitView.new()
 	view.setup(unit)
@@ -132,6 +145,8 @@ func update(weight: float) -> void:
 	for view: SupplyPointView in _supply_views:
 		view.refresh()
 	for view: LandingCraftView in _craft_views.values():
+		view.refresh(weight)
+	for view: TrainView in _train_views.values():
 		view.refresh(weight)
 	_fade_trees()
 

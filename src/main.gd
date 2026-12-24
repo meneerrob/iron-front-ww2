@@ -155,6 +155,8 @@ func _show_world() -> void:
 		_object_layer.add_unit(unit)
 	for craft: LandingCraft in simulation.landing.crafts:
 		_object_layer.add_landing_craft(craft)
+	for train: Train in simulation.trains.trains:
+		_object_layer.add_train(train)
 
 
 func _connect_simulation() -> void:
@@ -179,6 +181,8 @@ func _connect_simulation() -> void:
 	simulation.team_defeated.connect(_on_team_defeated)
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
 	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
+	simulation.trains.train_added.connect(_object_layer.add_train)
+	simulation.trains.train_removed.connect(_object_layer.remove_train)
 	_mission.objective_reached.connect(_on_objective_reached)
 	_mission.message_sent.connect(_radio_panel.say)
 	_mission.finished.connect(_finish)

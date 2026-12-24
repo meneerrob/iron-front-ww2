@@ -20,6 +20,7 @@ const TERRAIN_COLORS: Dictionary[TerrainCatalog.Id, Color] = {
 	TerrainCatalog.Id.WHEAT: Color(0.66, 0.54, 0.27),
 	TerrainCatalog.Id.PLOUGHED: Color(0.36, 0.26, 0.17),
 	TerrainCatalog.Id.SAND: Color(0.76, 0.68, 0.5),
+	TerrainCatalog.Id.RAIL: Color(0.2, 0.18, 0.18),
 }
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
 
@@ -113,6 +114,12 @@ func _draw() -> void:
 	for team: Entity.Team in _simulation.teams:
 		for building: Building in _simulation.teams[team].buildings:
 			draw_rect(Rect2(building.get_area()), _get_color(team))
+	for train: Train in _simulation.trains.trains:
+		var area: Rect2 = Rect2(train.position, train.row - 0.3, train.get_length(), 1.6)
+		draw_rect(
+			area.intersection(Rect2(Vector2.ZERO, Vector2(_simulation.map.size))),
+			_get_color(train.team)
+		)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	for unit: Unit in _simulation.units:
 		if unit.combat.is_hidden:

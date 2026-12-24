@@ -12,6 +12,8 @@ const MARGIN: float = 200.0
 var interval: float = 0.4
 var size: float = 0.6
 var is_dark: bool = false
+## Extra verplaatsing van elke wolk, voor iets dat rijdt.
+var wind: Vector2 = Vector2.ZERO
 
 var _wait: float = randf() * 0.4
 
@@ -37,5 +39,5 @@ func _emit() -> void:
 	add_child(puff)
 	var drift: Vector2 = Vector2(randf_range(22.0, 38.0), randf_range(-78.0, -54.0)) * sqrt(size)
 	var tween: Tween = puff.create_tween().set_parallel()
-	tween.tween_property(puff, "position", drift, seconds)
+	tween.tween_property(puff, "position", drift + wind, seconds)
 	tween.tween_property(puff, "scale", puff.scale * 1.9, seconds)

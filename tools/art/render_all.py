@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import aircraft, battle, buildings, countryside, forest, normandy, portraits, sails, scenery, soldiers, vehicles, village
+import aircraft, battle, buildings, countryside, forest, normandy, portraits, railway, sails, scenery, soldiers, vehicles, village
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -216,6 +216,18 @@ JOBS = {
     "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
     "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
     "howitzer_gun": lambda: turning("howitzer_gun", forest.howitzer, (240, 200), (120, 130), 32, ground=False),
+    **{f"locomotive_{side}": (lambda side=side, turn=turn: structure(f"locomotive_{side}", lambda: railway.turned(railway.locomotive(side), 5) if turn else railway.locomotive(side), (5, 1), 80, (70, 40)))
+       for side, turn in (("de", True), ("us", False))},
+    **{n: (lambda n=n, b=b: structure(n, b, (3, 1), 70, (70, 40))) for n, b in {
+        "boxcar": railway.boxcar, "flatcar": railway.flatcar, "flatcar_shells": lambda: railway.flatcar("shells"), "tank_car": railway.tank_car}.items()},
+    "rails": lambda: structure("rails", railway.rails, (4, 1), 20, None),
+    "platform": lambda: structure("platform", railway.platform, (6, 1), 20, None),
+    "station": lambda: structure("station", railway.station, (8, 3), 220, (160, 60)),
+    "signal_box": lambda: structure("signal_box", railway.signal_box, (2, 2), 180, (130, 50)),
+    "goods_shed": lambda: structure("goods_shed", railway.goods_shed, (5, 3), 170, (130, 50)),
+    "semaphore": lambda: structure("semaphore", railway.semaphore, (1, 1), 150, (110, 50)),
+    "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
+    "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
     "medic": lambda: infantry("medic", "us", "medic"),
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
     "p47": lambda: aircraft.draw(sheet, shot),
