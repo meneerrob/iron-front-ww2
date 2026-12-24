@@ -366,7 +366,7 @@ def bridgehead():
     return m
 
 
-def village_ground(m):
+def village_ground(m, supplies):
     """Grond van Sainte-Marguerite: kruispunt met plein, een riviertje in het oosten en kliffen."""
     for x, y, r in ((63, 45, 6), (34, 49, 7), (15, 73, 8), (31, 55, 3), (9, 80, 3), (24, 27, 3), (78, 64, 3), (100, 13, 3)):
         m.disc(x, y, r)
@@ -376,7 +376,7 @@ def village_ground(m):
     m.add_bridges()
     for kind, x, y in (("cliff_11x2", 38, 24), ("cliff_3x8", 44, 60), ("cliff_9x2", 72, 80), ("cliff_3x8", 78, 10), ("cliff_9x2", 6, 36)):
         m.cliff(kind, x, y)
-    for x, y, amount in ((8, 80, 25000), (30, 55, 25000), (23, 27, 20000), (77, 64, 20000), (99, 12, 25000)):
+    for (x, y), amount in zip(((8, 80), (30, 55), (23, 27), (77, 64), (99, 12)), supplies):
         m.supply(x, y, amount)
 
 
@@ -410,13 +410,13 @@ def village_obstacles(m, damaged=()):
 def sainte_marguerite():
     """Missie 3: basis in het zuidwesten, zwaar verdedigd dorp."""
     m = Map("sainte_marguerite", (106, 92), "y", (90, 2, 0.08, 0.9), (44, 74), 63)
-    village_ground(m)
+    village_ground(m, (25000, 25000, 20000, 20000, 25000))
     m.data["entries"] = {"north": [62, 1], "west": [1, 44], "northwest": [22, 1]}
     m.side("player", (14, 72), riflemen=[(21, 70), (22, 70), (23, 70), (21, 71), (22, 71), (23, 71)], bazookas=[(21, 72), (22, 72), (23, 72)],
            greyhounds=[(24, 76)], shermans=[(26, 73), (26, 76)])
     m.side("enemy", None,
            west_bunkers=[(45, 41), (45, 47)], west_posts=[(43, 43)], west_guns=[(47, 43), (44, 49), (52, 46)], south_posts=[(60, 67)], south_bunkers=[(64, 63)], south_guns=[(64, 66), (61, 58)],
-           bunkers=[(66, 41), (58, 49)], posts=[(64, 35), (57, 43), (72, 46), (64, 53)], guns=[(60, 41), (66, 49), (61, 34), (57, 46), (64, 39)],
+           bunkers=[(66, 41), (58, 49)], posts=[(64, 35), (57, 43), (72, 46), (64, 53)], guns=[(60, 41), (66, 49), (61, 34), (56, 46), (64, 39)],
            panzers=[(61, 47), (65, 45), (62, 56), (54, 45), (63, 42), (49, 45)], scouts=[(57, 46), (72, 45), (62, 33)], mortars=[(56, 45), (64, 56), (68, 46), (63, 38), (59, 42), (53, 46)],
            soldiers=[(44, 44), (46, 45), (47, 46), (44, 50), (50, 45), (53, 44), (61, 64), (62, 65), (63, 63), (61, 60), (59, 44), (60, 48), (64, 43),
                      (66, 47), (63, 50), (62, 40), (70, 45), (75, 45), (62, 30), (63, 28), (78, 46), (57, 55), (48, 44), (51, 45), (62, 60), (63, 58), (60, 46), (65, 43), (67, 45), (62, 51)],
@@ -429,7 +429,7 @@ def sainte_marguerite():
 def last_stand():
     """Missie 4: hetzelfde dorp, nu gehavend en van de speler. De vijand komt van de randen."""
     m = Map("last_stand", (106, 92), "y", (90, 2, 0.08, 0.9), (44, 74), 63)
-    village_ground(m)
+    village_ground(m, (6000, 9000, 6000, 6000, 6000))
     m.data["entries"] = {"north": [62, 1], "east": [104, 44], "southeast": [104, 74], "south": [62, 90], "west": [1, 44]}
     m.side("player", (32, 47), power=[(38, 47), (38, 50)], depots=[(32, 51)], barracks=[(35, 51)], posts=[(64, 36), (74, 44)], guns=[(73, 46)],
            riflemen=[(60, 42), (61, 42), (64, 42), (65, 42), (67, 44), (67, 45), (66, 47), (60, 47)], bazookas=[(64, 41), (68, 44), (68, 46)],
