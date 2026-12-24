@@ -7,6 +7,12 @@ extends RefCounted
 static func add_to(
 	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i
 ) -> void:
+	if footprint == Vector2i.ONE:
+		# Beide stroken sorteren op dezelfde hoogte, dus één sprite is genoeg.
+		var sprite: Sprite2D = _create(texture, anchor, footprint, 0)
+		sprite.region_enabled = false
+		parent.add_child(sprite)
+		return
 	parent.y_sort_enabled = true
 	for strip: int in range(DepthStrips.count(footprint)):
 		parent.add_child(_create(texture, anchor, footprint, strip))

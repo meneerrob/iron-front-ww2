@@ -1,6 +1,6 @@
 class_name DigInSystem
 extends RefCounted
-## Infanterie die stilstaat en door een voertuig wordt beschoten, graaft zich
+## Infanterie die stilstaat en door een voertuig of artillerie wordt beschoten, graaft zich
 ## in. Een ingegraven soldaat krijgt minder schade tot hij weer gaat lopen.
 
 const DIG_SECONDS: float = 2.0
@@ -13,10 +13,11 @@ static func can_dig_in(entity: Entity) -> bool:
 	return unit != null and not unit.type.is_vehicle() and unit.type.weapon != null
 
 
-## Aanroepen bij elke treffer.
+## Aanroepen bij elke treffer. Artillerie heeft geen schutter.
 func report_hit(victim: Entity, attacker: Entity) -> void:
 	var shooter: Unit = attacker as Unit
-	if shooter != null and shooter.type.is_vehicle() and can_dig_in(victim):
+	var is_heavy_fire: bool = attacker == null or (shooter != null and shooter.type.is_vehicle())
+	if is_heavy_fire and can_dig_in(victim):
 		victim.combat.alarm_left = ALARM_SECONDS
 
 

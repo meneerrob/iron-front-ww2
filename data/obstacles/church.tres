@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
 [ext_resource type="Texture2D" uid="uid://cf6omunnsg3c" path="res://assets/sprites/church.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://ew0oe8uw55cu" path="res://assets/sprites/church_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" uid="uid://wtel6ojwwivd" path="res://assets/sprites/rubble_4x2_brick.png" id="9_rubble"]
 
 [resource]
 script = ExtResource("1_type")
@@ -12,3 +13,6 @@ texture = ExtResource("2_texture")
 anchor = Vector2(152, 265)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(152, 285)
+max_health = 1340.0
+rubble_texture = ExtResource("9_rubble")
+rubble_anchor = Vector2(152, 30)

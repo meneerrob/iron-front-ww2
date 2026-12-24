@@ -16,6 +16,11 @@ func get_title() -> String:
 	return "OPERATION FIRST STRIKE"
 
 
+## Najaar: laag licht en dunne nevel.
+func get_mood() -> Mood:
+	return Mood.create(Color(1.0, 0.94, 0.84), 0.12, Color(0.8, 0.78, 0.72), 0.2)
+
+
 func get_briefing() -> String:
 	return (
 		"West-Europa, najaar 1944. De Duitsers hebben zich achter de rivier ingegraven en houden "

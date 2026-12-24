@@ -12,7 +12,7 @@ def limb(k, a, b, r0, r1, mat):
     k.ball(b, r1, mat, 1, 2)
 
 
-def soldier(side="us", weapon="rifle", step=0.0, aim=False):
+def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     """Step loopt van 0 tot 1 over één volledige looppas; aim heft het wapen."""
     k = Kit("soldier", METERS)
     if side == "us":
@@ -25,6 +25,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
         legs = material("de_legs", (98, 106, 110), (80, 88, 92), scale=7, roughness=0.95, dirt=0.8)
         helmet = material("de_helmet", (84, 92, 94), (66, 74, 76), scale=8, dirt=0.4)
         pack = material("de_pack", (96, 82, 58), (74, 62, 44), scale=7, dirt=0.7)
+    web = material(f"{side}_web", *(((196, 182, 138), (166, 150, 110)) if side == "us" else ((58, 48, 38), (42, 36, 30))), scale=9, dirt=0.4)
     skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
     boot = material("boot", (58, 44, 34), dirt=0.6)
     wood = material("stock", (118, 78, 46), (90, 58, 34), scale=9)
@@ -46,6 +47,12 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
             knee = (0.06, -0.12, 0.09) if s < 0 else (0.34, 0.14, 0.5)
         limb(k, (0, s * 0.1, hip), knee, 0.105, 0.08, legs)
         limb(k, knee, foot, 0.082, 0.066, legs)
+        if side == "us":
+            shin = tuple(foot[i] + (knee[i] - foot[i]) * 0.55 for i in range(3))
+            k.tube(foot, shin, 0.078, 0.088, web, 12)
+        else:
+            shin = tuple(foot[i] + (knee[i] - foot[i]) * 0.75 for i in range(3))
+            k.tube(foot, shin, 0.076, 0.092, boot, 12)
         k.box(foot[0] - 0.09, foot[0] + 0.17, foot[1] - 0.055, foot[1] + 0.055, foot[2] - 0.09, foot[2] + 0.03, boot, bevel=0.03)
     chest = (lean + 0.02, 0, hip + 0.48)
     rings = []
@@ -53,6 +60,12 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
         x = lean * (z + 0.04) * 1.8
         rings.append([(x + rx * math.cos(2 * math.pi * i / 16), ry * math.sin(2 * math.pi * i / 16), hip + z) for i in range(16)])
     k.loft(rings, cloth, smooth=True)
+    # Draagriemen, veldfles en schep.
+    for s in (-1, 1):
+        k.tube((lean + 0.12, s * 0.09, hip + 0.12), (lean + 0.13, s * 0.115, hip + 0.5), 0.02, 0.02, web, 7)
+        k.tube((lean + 0.13, s * 0.115, hip + 0.5), (lean - 0.1, s * 0.11, hip + 0.53), 0.02, 0.02, web, 7)
+    k.tube((-0.06, 0.2, hip - 0.12), (-0.06, 0.2, hip + 0.06), 0.06, 0.055, web, 12, bevel=0.01)
+    k.box(-0.33 + lean, -0.29 + lean, -0.05, 0.05, hip + 0.02, hip + 0.4, wood, bevel=0.01)
     k.tube((lean * 0.2, 0, hip + 0.06), (lean * 0.2, 0, hip + 0.11), 0.185, 0.185, pack, 18)
     for y in (-0.13, 0.0, 0.13):
         k.box(0.12, 0.2, y - 0.05, y + 0.05, hip + 0.02, hip + 0.13, pack, bevel=0.015)
@@ -68,7 +81,12 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
     else:
         k.ball((head[0] - 0.01, 0, head[2] + 0.055), (0.16, 0.148), helmet, 0.92, 3)
         k.tube((head[0] - 0.025, 0, head[2] - 0.03), (head[0] - 0.015, 0, head[2] + 0.05), 0.185, 0.158, helmet, 20)
+    # Kinband en een net of band om de helm.
+    k.tube((head[0] + 0.02, -0.118, head[2] + 0.03), (head[0] + 0.05, 0.0, head[2] - 0.115), 0.011, 0.011, web, 6)
+    k.tube((head[0] + 0.02, 0.118, head[2] + 0.03), (head[0] + 0.05, 0.0, head[2] - 0.115), 0.011, 0.011, web, 6)
+    k.tube((head[0] - 0.008, 0, head[2] + 0.075), (head[0] - 0.008, 0, head[2] + 0.092), 0.163, 0.158, pack, 20)
     shoulder = hip + 0.45
+    recoil = 0.05 if fire else 0.0
     if weapon == "bazooka":
         tube = material("us_tube", (84, 88, 54), scale=5)
         z = shoulder + 0.13
@@ -117,6 +135,9 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
         k.tube(a, c, 0.042, 0.028, wood, 10)
         k.tube(c, b, 0.016, 0.013, steel, 8)
         hands = (tuple(a[i] + (b[i] - a[i]) * 0.25 for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.6 for i in range(3)))
+    if fire:
+        k.root.rotation_euler.y = 0.0
+        hands = tuple((h[0] - recoil, h[1], h[2] + 0.015) for h in hands)
     for s, hand in zip((-1, 1), hands):
         start = (lean, s * 0.23, shoulder)
         elbow = ((start[0] + hand[0]) / 2 - 0.03, (start[1] + hand[1]) / 2 + s * 0.09, (start[2] + hand[2]) / 2 - 0.1)

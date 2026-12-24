@@ -67,7 +67,7 @@ func _handle_advance(event: InputEvent) -> bool:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed:
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			advance_to(_cell_at(button.position), _enemy_at(button.position))
+			advance_to(_cell_at(button.position), _attackable_at(button.position))
 			return true
 		if button.button_index == MOUSE_BUTTON_RIGHT:
 			stop_advance()
@@ -80,7 +80,7 @@ func _handle_advance(event: InputEvent) -> bool:
 
 func _create_command(view_position: Vector2) -> Command:
 	var units: Array[Unit] = _selection.get_units()
-	var enemy: Entity = _enemy_at(view_position)
+	var enemy: Entity = _attackable_at(view_position) if _is_forced() else _enemy_at(view_position)
 	if enemy != null:
 		return AttackCommand.new(units, enemy)
 
@@ -97,7 +97,9 @@ func _create_command(view_position: Vector2) -> Command:
 
 ## Een kruis laat zien dat rechtsklikken aanvalt.
 func _update_cursor(view_position: Vector2) -> void:
-	var can_attack: bool = not _selection.is_empty() and _enemy_at(view_position) != null
+	var can_attack: bool = not _selection.is_empty() and (
+		_attackable_at(view_position) if _is_forced() else _enemy_at(view_position)
+	) != null
 	_show_cursor(can_attack or is_advancing)
 
 
@@ -112,6 +114,20 @@ func _enemy_at(view_position: Vector2) -> Entity:
 		return unit
 	var building: Building = _simulation.map.get_occupant(_cell_at(view_position)) as Building
 	return building if building != null and building.team == Entity.Team.ENEMY else null
+
+
+## Een vijand, of anders een huis dat kapot kan.
+func _attackable_at(view_position: Vector2) -> Entity:
+	var enemy: Entity = _enemy_at(view_position)
+	if enemy != null:
+		return enemy
+	var house: Obstacle = _simulation.map.get_occupant(_cell_at(view_position)) as Obstacle
+	return house if house != null and house.is_destructible() else null
+
+
+## Met Ctrl of Cmd ingedrukt val je ook huizen aan.
+static func _is_forced() -> bool:
+	return Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META)
 
 
 func _cell_at(view_position: Vector2) -> Vector2i:

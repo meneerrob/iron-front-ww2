@@ -89,6 +89,16 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	return TestMapBuilder.build(catalog)
 
 
+## Licht en weer.
+func get_mood() -> Mood:
+	return Mood.new()
+
+
+## Grondverf van de kaart, of niets.
+func get_paint() -> Array[Texture2D]:
+	return []
+
+
 ## Kliffen en bruggen: alleen beeld, het terrein bepaalt al waar units komen.
 func create_scenery() -> Array[Obstacle]:
 	return TestMapBuilder.create_scenery()

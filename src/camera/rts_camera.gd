@@ -4,6 +4,10 @@ extends Camera2D
 
 const MOVE_SHARPNESS: float = 14.0
 const ZOOM_SHARPNESS: float = 16.0
+## Trillen bij een ontploffing in de buurt.
+const SHAKE_PIXELS: float = 11.0
+const SHAKE_FADE: float = 3.2
+const SHAKE_REACH: float = 1500.0
 
 ## Snelheid in beeldpixels per seconde, dus gelijk op elk zoomniveau.
 @export var move_speed: float = 1400.0
@@ -20,6 +24,7 @@ var _target_zoom: float = 1.0
 var _zoom_offset: Vector2 = Vector2.ZERO
 var _mouse_inside: bool = false
 var _has_focus: bool = true
+var _shake: float = 0.0
 
 
 ## Moet worden aangeroepen voordat de camera bruikbaar is.
@@ -41,6 +46,12 @@ func restore(at: Vector2, saved_zoom: float) -> void:
 func center_on(cell: Vector2) -> void:
 	position = CameraMath.clamp_to_map(IsoMath.cell_to_screen(cell), _map_size)
 	_velocity = Vector2.ZERO
+
+
+## Trilt harder naarmate de klap dichterbij is. At is een plek in de wereld.
+func shake(at: Vector2, strength: float) -> void:
+	var near: float = 1.0 - at.distance_to(position) / SHAKE_REACH
+	_shake = clampf(maxf(_shake, strength * near), 0.0, 1.0)
 
 
 func _notification(what: int) -> void:
@@ -73,6 +84,9 @@ func _process(delta: float) -> void:
 	_update_zoom(delta)
 	_update_movement(delta)
 	position = CameraMath.clamp_to_map(position, _map_size)
+	_shake = maxf(0.0, _shake - SHAKE_FADE * _shake * delta - 0.05 * delta)
+	var push: Vector2 = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0))
+	offset = push * SHAKE_PIXELS * _shake / zoom.x
 	# Direct toepassen, zodat de cel onder de muis geen frame achterloopt.
 	force_update_scroll()
 

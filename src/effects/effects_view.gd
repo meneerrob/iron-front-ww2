@@ -2,7 +2,12 @@ class_name EffectsView
 extends Node
 ## Vertaalt gebeurtenissen uit de simulatie naar zichtbare effecten.
 
+## Een klap die de camera laat trillen. Strength 1 is een groot gebouw.
+signal ground_shaken(at: Vector2, strength: float)
+
 const EXPLOSION: Texture2D = preload("res://assets/sprites/explosion.png")
+const BLAST: Texture2D = preload("res://assets/sprites/blast.png")
+const EARTH: Texture2D = preload("res://assets/sprites/earth_burst.png")
 const SMOKE: Texture2D = preload("res://assets/sprites/smoke.png")
 const DUST: Texture2D = preload("res://assets/sprites/dust.png")
 const EXPLOSION_FRAMES: int = 24
@@ -12,6 +17,12 @@ const DUST_FRAMES: int = 12
 const EXPLOSION_SCALE: float = 0.62
 const SMOKE_SCALE: float = 0.62
 const DUST_SCALE: float = 0.75
+const BLAST_FRAMES: int = 32
+const BLAST_SCALE: float = 0.72
+const EARTH_FRAMES: int = 20
+const EARTH_SCALE: float = 0.62
+## Vanaf deze schade is een schot zwaar genoeg voor een lichtflits.
+const HEAVY_SHOT: float = 20.0
 
 var _layer: Node2D
 var _ground: Node2D
@@ -25,6 +36,10 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.combat.shot_fired.connect(_on_shot_fired)
 	simulation.combat.projectile_launched.connect(_on_projectile_launched)
 	simulation.combat.projectile_hit.connect(_on_projectile_hit)
+	simulation.combat.shell_landed.connect(_on_shell_landed)
+	simulation.barrage_added.connect(_on_barrage_added)
+	for barrage: Barrage in simulation.barrages:
+		_on_barrage_added(barrage)
 
 
 func update(weight: float) -> void:
@@ -38,21 +53,59 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 	wreck.smoke_left.connect(_add_smoke.bind(1.3))
 	_layer.add_child(wreck)
 	if unit.type.is_vehicle():
-		_add_explosion(IsoMath.cell_to_screen(unit.position), 1.25)
-		_add_crater(IsoMath.cell_to_screen(unit.position), 1.0)
+		var at: Vector2 = IsoMath.cell_to_screen(unit.position)
+		_add_blast(at, 0.62)
+		_add_debris(at, 9, 250.0)
+		_add_crater(at, 1.0)
+		ground_shaken.emit(at, 0.35)
 
 
-## Een reeks ontploffingen verspreid over het gebouw.
+## Eerst een grote klap, daarna kleinere ontploffingen verspreid over het gebied.
+## Munitie gaat het hardst de lucht in.
 func add_building_explosion(building: Building) -> void:
-	var cells: Array[Vector2i] = MapData.cells_in(building.get_area())
+	var is_munition: bool = building.type.resource_path.contains("ammunition")
+	_add_collapse(building.get_area(), 1.5 if is_munition else 1.0)
+	if is_munition:
+		for i: int in range(7):
+			var at: Vector2 = IsoMath.cell_to_screen(building.position) + _get_scatter(130.0)
+			_after(0.35 + i * 0.22, _add_blast.bind(at, randf_range(0.4, 0.8)))
+			_after(0.35 + i * 0.22, _add_debris.bind(at, 5, 340.0))
+
+
+func add_obstacle_destruction(obstacle: Obstacle) -> void:
+	var at: Vector2 = IsoMath.cell_to_screen(obstacle.position)
+	if obstacle.type.rubble_texture != null:
+		_add_collapse(obstacle.get_area(), 0.75)
+	else:
+		_add_debris(at, 6, 170.0)
+		add_dust(at)
+
+
+func _add_collapse(area: Rect2i, size: float) -> void:
+	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
+	var middle: Vector2 = IsoMath.cell_to_screen(center)
+	_add_blast(middle, size)
+	_add_debris(middle, 22, 380.0 * size)
+	ground_shaken.emit(middle, size)
+	var cells: Array[Vector2i] = MapData.cells_in(area)
 	cells.shuffle()
 	for i: int in range(cells.size()):
 		var at: Vector2 = IsoMath.cell_to_screen(cells[i])
-		var tween: Tween = create_tween()
-		tween.tween_interval(i * 0.07)
-		tween.tween_callback(_add_explosion.bind(at, randf_range(0.9, 1.5)))
-		tween.tween_callback(_add_smoke.bind(at + Vector2(0.0, -20.0), 2.2))
-		tween.tween_callback(_add_crater.bind(at, randf_range(0.8, 1.2)))
+		var wait: float = 0.1 + i * 0.08
+		_after(wait, _add_explosion.bind(at, randf_range(0.7, 1.2)))
+		_after(wait + 0.1, _add_smoke.bind(at + Vector2(0.0, -20.0), 2.4))
+		_after(wait, _add_crater.bind(at, randf_range(0.8, 1.2)))
+		_after(wait + 0.2, add_dust.bind(at + _get_scatter(40.0)))
+
+
+func _after(seconds: float, action: Callable) -> void:
+	var tween: Tween = create_tween()
+	tween.tween_interval(seconds)
+	tween.tween_callback(action)
+
+
+func _get_scatter(radius: float) -> Vector2:
+	return Vector2(randf_range(-1.0, 1.0), randf_range(-0.5, 0.5)) * radius
 
 
 ## Opstuivend stof achter een voertuig.
@@ -73,6 +126,30 @@ func _on_shot_fired(shooter: Entity, target: Entity) -> void:
 	else:
 		tracer.setup(from, IsoMath.cell_to_screen(target.position) + Vector2(0.0, -20.0), 8.0)
 	_layer.add_child(tracer)
+	if shooter.get_weapon().damage >= HEAVY_SHOT:
+		_add_flash(from, 90.0, 0.14, 0.7)
+		if not shooter.get_weapon().is_indirect:
+			_add_smoke(from, 0.7)
+
+
+func _on_barrage_added(barrage: Barrage) -> void:
+	barrage.shell_announced.connect(_on_shell_announced)
+
+
+## Een donkere stip op de grond groeit tot de granaat inslaat.
+func _on_shell_announced(at: Vector2, seconds: float) -> void:
+	var mark: ShellMark = ShellMark.new()
+	mark.setup(IsoMath.cell_to_screen(at), seconds)
+	_layer.add_child(mark)
+
+
+func _on_shell_landed(at: Vector2, _weapon: WeaponType) -> void:
+	var place: Vector2 = IsoMath.cell_to_screen(at)
+	_add_explosion(place, 0.9)
+	_add_earth(place, 1.7)
+	_add_debris(place, 8, 280.0)
+	_add_crater(place, randf_range(0.9, 1.25))
+	ground_shaken.emit(place, 0.45)
 
 
 func _on_projectile_launched(projectile: Projectile) -> void:
@@ -84,7 +161,13 @@ func _on_projectile_launched(projectile: Projectile) -> void:
 
 
 func _on_projectile_hit(projectile: Projectile) -> void:
-	_add_explosion(IsoMath.cell_to_screen(projectile.position), 0.55)
+	var at: Vector2 = IsoMath.cell_to_screen(projectile.position)
+	if projectile.weapon.is_indirect:
+		_add_earth(at, 1.15)
+		_add_debris(at, 4, 200.0)
+	else:
+		_add_explosion(at, 0.68)
+		_add_debris(at, 3, 170.0)
 	if projectile.weapon.splash_radius > 0.0 or randf() < 0.35:
 		_add_crater(IsoMath.cell_to_screen(projectile.position), randf_range(0.4, 0.6))
 	for view: ProjectileView in _projectiles:
@@ -117,6 +200,43 @@ func _add_explosion(at: Vector2, size: float) -> void:
 	effect.scale = Vector2.ONE * size * EXPLOSION_SCALE
 	effect.offset.y = -24.0 / effect.scale.y - 34.0
 	_layer.add_child(effect)
+	_add_flash(at, 130.0 * size, 0.28, 0.75)
+
+
+func _add_blast(at: Vector2, size: float) -> void:
+	var effect: SheetEffect = SheetEffect.new()
+	effect.setup(BLAST, BLAST_FRAMES, 1.5)
+	effect.position = at + Vector2(0.0, 40.0)
+	effect.scale = Vector2.ONE * size * BLAST_SCALE * randf_range(0.92, 1.08)
+	effect.flip_h = randf() < 0.5
+	effect.offset.y = -40.0 / effect.scale.y - 70.0
+	_layer.add_child(effect)
+	_add_flash(at, 330.0 * size, 0.55, 0.95)
+
+
+func _add_earth(at: Vector2, size: float) -> void:
+	var effect: SheetEffect = SheetEffect.new()
+	effect.setup(EARTH, EARTH_FRAMES, 0.95)
+	effect.position = at + Vector2(0.0, 20.0)
+	effect.scale = Vector2.ONE * size * EARTH_SCALE
+	effect.flip_h = randf() < 0.5
+	effect.offset.y = -20.0 / effect.scale.y - 52.0
+	_layer.add_child(effect)
+	_add_flash(at, 110.0 * size, 0.2, 0.7)
+
+
+func _add_debris(at: Vector2, count: int, power: float) -> void:
+	for i: int in range(count):
+		var piece: Debris = Debris.new()
+		piece.setup(at + _get_scatter(20.0), power * randf_range(0.6, 1.0))
+		_layer.add_child(piece)
+
+
+func _add_flash(at: Vector2, radius: float, seconds: float, strength: float) -> void:
+	var flash: LightFlash = LightFlash.new()
+	flash.setup(radius, seconds, strength)
+	flash.position = at
+	_layer.add_child(flash)
 
 
 func _add_smoke(at: Vector2, size: float) -> void:

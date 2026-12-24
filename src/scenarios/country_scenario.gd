@@ -31,6 +31,10 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	return layout.create_map(catalog)
 
 
+func get_paint() -> Array[Texture2D]:
+	return layout.get_paint()
+
+
 func create_scenery() -> Array[Obstacle]:
 	return layout.create_scenery()
 

@@ -149,13 +149,18 @@ func _play_village(level: Difficulty.Level) -> void:
 
 
 func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
+	var is_defending: bool = _script == LastStandScenario
 	var goal: Vector2i = VillageScenario.SQUARE_CENTER
+	var village: Rect2i = VillageScenario.VILLAGE
+	if is_defending:
+		goal = LastStandScenario.SQUARE_CENTER
+		village = LastStandScenario.SQUARE.grow(6)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	for enemy: Entity in enemies:
 		var cell: Vector2i = Vector2i(enemy.position.round())
-		if VillageScenario.VILLAGE.has_point(cell):
+		if village.has_point(cell):
 			goal = cell
 	var idle: Array[Unit] = army.filter(
 		func(unit: Unit) -> bool:
@@ -248,7 +253,8 @@ func _create_player_profile() -> AiProfile:
 	var profile: AiProfile = PROFILE.duplicate()
 	var order: Array[BuildingType] = []
 	for file_name: String in [
-		"power_plant", "supply_depot", "barracks", "war_factory", "gun_turret", "mg_post",
+		"power_plant", "supply_depot", "barracks", "war_factory", "ammunition_depot",
+		"gun_turret", "mg_post",
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))

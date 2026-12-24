@@ -75,17 +75,15 @@ func test_cell_description() -> void:
 	check_equal(CellInfoLabel.describe(map, Vector2i(5, 5)), "Buiten de kaart", "buiten")
 
 
-func test_road_map_follows_the_road() -> void:
-	var map: MapData = MapData.new(Vector2i(20, 20), load(CATALOG_PATH))
-	map.fill_terrain(Rect2i(0, 8, 20, 2), TerrainCatalog.Id.ROAD)
-	map.fill_terrain(Rect2i(4, 0, 2, 20), TerrainCatalog.Id.ROAD)
-	var image: Image = TerrainLayer.create_road_map(map).get_image()
-	var along_x: Color = image.get_pixel(12, 8)
-	check(along_x.r > 0.5 and along_x.g < 0.5, "weg langs x")
-	check_equal(roundi(along_x.b * 255.0), 17, "midden tussen rij 8 en 9")
-	check(image.get_pixel(4, 15).g > 0.5, "weg langs y")
-	check(image.get_pixel(4, 8).a < 0.5, "kruising zonder sporen")
-	check(image.get_pixel(12, 3).a < 0.5, "gras zonder sporen")
+func test_maps_without_paint_get_the_same_channels() -> void:
+	var map: MapData = MapData.new(Vector2i(4, 1), load(CATALOG_PATH))
+	map.set_terrain(Vector2i(1, 0), TerrainCatalog.Id.ROAD)
+	map.set_terrain(Vector2i(2, 0), TerrainCatalog.Id.WHEAT)
+	var ground: Image = TerrainLayer.create_terrain_map(map).get_image()
+	var fields: Image = TerrainLayer.create_field_map(map).get_image()
+	check_equal(ground.get_pixel(1, 0), Color(0, 1, 0, 0), "weg in groen")
+	check_equal(fields.get_pixel(2, 0), Color(1, 0, 0, 0), "graan in rood")
+	check_equal(fields.get_pixel(1, 0).a, 0.0, "geen kasseien")
 
 
 func test_scenery_covers_the_right_terrain() -> void:

@@ -37,6 +37,11 @@ func get_date_line() -> String:
 	return "6 juni 1944, Normandië"
 
 
+## Koude ochtend met zeemist.
+func get_mood() -> Mood:
+	return Mood.create(Color(0.84, 0.91, 1.0), 0.4, Color(0.72, 0.78, 0.83), 0.1)
+
+
 func get_briefing() -> String:
 	return (
 		"Kapitein Walker: 'Luitenant, dit is het. Fox Company landt als eerste op dit stuk strand. "

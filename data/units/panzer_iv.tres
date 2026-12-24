@@ -5,10 +5,13 @@
 [ext_resource type="Resource" uid="uid://6hxo73mo0ax8" path="res://data/weapons/gun_75mm.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://vxsr333oxbn6" path="res://assets/sprites/panzer_iv_turret.png" id="4_turret"]
 [ext_resource type="Texture2D" uid="uid://sni8y8kualat" path="res://assets/sprites/panzer_iv_icon.png" id="9_icon"]
+[ext_resource type="Resource" uid="uid://x1tu3gwh8h20" path="res://data/buildings/german_ammunition_depot.tres" id="20_ammo"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="21_product"]
 
 [resource]
 script = ExtResource("1_type")
 display_name = "Panzer IV"
+prerequisites = Array[ExtResource("21_product")]([ExtResource("20_ammo")])
 category = 3
 cost = 800
 build_time = 10.0

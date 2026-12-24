@@ -7,6 +7,7 @@
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
 region = Rect2(61, 133, 742, 543)
+[ext_resource type="Texture2D" uid="uid://k1rvjhehw1ut" path="res://assets/sprites/crane.png" id="30_motion"]
 
 [resource]
 script = ExtResource("1_x")
@@ -23,3 +24,9 @@ texture = ExtResource("2_x")
 anchor = Vector2(216, 150)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(216, 170)
+motion_texture = ExtResource("30_motion")
+motion_frames = 32
+motion_speed = 3.6
+motion_is_swinging = true
+motion_anchor = Vector2(200, 225)
+motion_position = Vector2(105.6, 97.6)

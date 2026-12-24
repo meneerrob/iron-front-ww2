@@ -37,6 +37,7 @@ var _had_warning: bool = false
 @onready var _effects: EffectsView = $Effects
 @onready var _cell_cursor: CellCursor = $CellCursor
 @onready var _camera: RtsCamera = $Camera
+@onready var _atmosphere: Atmosphere = $Atmosphere
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
 @onready var _build_info_label: Label = $UI/BuildInfoLabel
 @onready var _minimap: Minimap = $UI/Minimap
@@ -72,6 +73,7 @@ func _ready() -> void:
 	if profile != null:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
+	_atmosphere.setup(scenario.get_mood(), _camera)
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
@@ -134,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_world() -> void:
-	_terrain_layer.show_map(simulation.map)
+	_terrain_layer.show_map(simulation.map, scenario.get_paint())
 	_ground_details.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
 		_object_layer.add_obstacle(obstacle)
@@ -157,6 +159,11 @@ func _connect_simulation() -> void:
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.building_sold.connect(_on_building_sold)
+	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
+	simulation.combat.shot_fired.connect(
+		func(shooter: Entity, _target: Entity) -> void: _object_layer.show_shot(shooter)
+	)
+	_effects.ground_shaken.connect(_camera.shake)
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
@@ -318,7 +325,15 @@ func _on_building_destroyed(building: Building) -> void:
 	_forget_building(building)
 
 
+func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
+	_effects.add_obstacle_destruction(obstacle)
+	_object_layer.remove_obstacle(obstacle)
+
+
 func _on_entity_damaged(victim: Entity) -> void:
+	if victim is Obstacle:
+		_object_layer.show_obstacle_damage(victim as Obstacle)
+		return
 	var is_truck: bool = victim is Unit and (victim as Unit).harvest != null
 	if victim.team == PLAYER and (victim is Building or is_truck):
 		var message: String = "Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!"

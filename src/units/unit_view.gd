@@ -12,6 +12,19 @@ const SINK: float = 14.0
 const PIT_EDGE: float = 3.0
 ## Looppassen per afgelegde cel.
 const STRIDES_PER_CELL: float = 1.3
+## Houdingen na de looppassen.
+const AIM: int = 1
+const FIRE: int = 2
+const FALL: int = 3
+const POSES_AFTER_WALK: int = 6
+## Hoe snel een unit zichtbaar draait, in radialen per seconde.
+const VEHICLE_TURN: float = 5.5
+const SOLDIER_TURN: float = 14.0
+const RECOIL_SECONDS: float = 0.2
+const TURRET_RECOIL: float = 4.5
+const HULL_RECOIL: float = 1.6
+## Voertuigen deinen licht over het terrein.
+const SWAY_PIXELS: float = 0.9
 
 var is_selected: bool = false:
 	set(value):
@@ -28,12 +41,16 @@ var _sunk: Sprite2D
 var _rim: Sprite2D
 var _walked: float = 0.0
 var _last_position: Vector2
+var _angle: float = 0.0
+## Terugslag na een schot, van 1 naar 0.
+var _recoil: float = 0.0
 
 
 func setup(unit: Unit) -> void:
 	_unit = unit
 	_last_position = unit.position
-	var poses: int = unit.type.walk_frames + (3 if unit.type.has_combat_poses else 1)
+	_angle = unit.facing.angle()
+	var poses: int = unit.type.walk_frames + (POSES_AFTER_WALK if unit.type.has_combat_poses else 1)
 	_body = Art.create_sheet_sprite(
 		unit.type.texture, poses * unit.type.direction_count, unit.type.anchor
 	)
@@ -56,20 +73,31 @@ func refresh(weight: float = 1.0) -> void:
 	position = IsoMath.cell_to_screen(cell_position)
 	_walked += cell_position.distance_to(_last_position)
 	_last_position = cell_position
+	var delta: float = get_process_delta_time()
+	_recoil = maxf(0.0, _recoil - delta / RECOIL_SECONDS)
+	var turn: float = VEHICLE_TURN if _unit.type.is_vehicle() else SOLDIER_TURN
+	_angle = rotate_toward(_angle, _unit.facing.angle(), turn * delta)
 
 	_show_pose(_get_pose())
 	if _turret != null:
 		var direction: Vector2 = Vector2.from_angle(_unit.combat.turret_angle)
 		_turret.frame = Facing.to_index(direction, _unit.type.turret_direction_count)
+		var back: Vector2 = -IsoMath.cell_to_screen(direction).normalized() * _recoil
+		_body.position = back * HULL_RECOIL + Vector2(0.0, _get_sway())
+		_turret.position = back * TURRET_RECOIL + Vector2(0.0, _get_sway() * 1.3)
 	_show_foxhole()
 	_health_bar.update(_unit.combat.health / _unit.type.max_health, is_selected)
+
+
+func kick() -> void:
+	_recoil = 1.0
 
 
 ## Maakt de losse sprites vrij voor een wrak. De view zelf is daarna leeg.
 func release_sprites() -> Array[Sprite2D]:
 	_body.visible = true
 	if _unit.type.has_combat_poses:
-		_show_pose(_unit.type.walk_frames + 2)
+		_show_pose(_unit.type.walk_frames + FALL)
 	var sprites: Array[Sprite2D] = [_body]
 	if _turret != null:
 		sprites.append(_turret)
@@ -80,7 +108,7 @@ func release_sprites() -> Array[Sprite2D]:
 
 func _show_pose(pose: int) -> void:
 	var count: int = _unit.type.direction_count
-	_body.frame = pose * count + Facing.to_index(_unit.facing, count)
+	_body.frame = pose * count + Facing.to_index(Vector2.from_angle(_angle), count)
 
 
 func _show_foxhole() -> void:
@@ -121,11 +149,19 @@ func _create_foxhole() -> void:
 
 func _get_pose() -> int:
 	if not _unit.movement.is_stepping:
-		return _unit.type.walk_frames + 1 if _is_aiming() else 0
+		if not _is_aiming():
+			return 0
+		return _unit.type.walk_frames + (FIRE if _recoil > 0.3 else AIM)
 	if _unit.type.walk_frames == 0:
 		return 0
 	var phase: float = fposmod(_walked * STRIDES_PER_CELL, 1.0)
 	return 1 + mini(floori(phase * _unit.type.walk_frames), _unit.type.walk_frames - 1)
+
+
+func _get_sway() -> float:
+	if not _unit.movement.is_stepping:
+		return 0.0
+	return sin(_walked * 11.0) * SWAY_PIXELS
 
 
 func _is_aiming() -> bool:

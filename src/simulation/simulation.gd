@@ -7,10 +7,13 @@ signal unit_died(unit: Unit)
 signal building_added(building: Building)
 signal building_destroyed(building: Building)
 signal building_sold(building: Building)
+signal obstacle_destroyed(obstacle: Obstacle)
+signal barrage_added(barrage: Barrage)
 ## Een partij heeft geen gebouwen meer over, afgezien van geschut.
 signal team_defeated(team: Entity.Team)
 
 const TICK_SECONDS: float = 0.05
+const ARTILLERY: WeaponType = preload("res://data/weapons/artillery.tres")
 
 var map: MapData
 var units: Array[Unit] = []
@@ -28,6 +31,7 @@ var landing: LandingSystem
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
+var barrages: Array[Barrage] = []
 
 var _grid: UnitGrid = UnitGrid.new()
 
@@ -35,7 +39,7 @@ var _grid: UnitGrid = UnitGrid.new()
 func _init(map_data: MapData) -> void:
 	map = map_data
 	movement = MovementSystem.new(map, _grid)
-	combat = CombatSystem.new(movement)
+	combat = CombatSystem.new(movement, map)
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
@@ -117,6 +121,8 @@ func tick() -> void:
 	for state: TeamState in teams.values():
 		entities.append_array(state.buildings)
 	combat.tick(entities, units, TICK_SECONDS)
+	_advance_barrages()
+	_remove_ruined_obstacles()
 	_remove_dead_units()
 	_remove_dead_buildings()
 	for zone: ZoneHold in zones:
@@ -126,6 +132,17 @@ func tick() -> void:
 ## Verstreken speltijd.
 func get_seconds() -> float:
 	return combat.tick_count * TICK_SECONDS
+
+
+## Begint een beschieting van buiten de kaart.
+func bombard(team: Entity.Team, center: Vector2, radius: float, count: int, seconds: float) -> void:
+	var number: int = combat.tick_count * 31 + barrages.size()
+	add_barrage(Barrage.create(team, center, radius, count, seconds, number))
+
+
+func add_barrage(barrage: Barrage) -> void:
+	barrages.append(barrage)
+	barrage_added.emit(barrage)
 
 
 ## Laat een groep op de kaart verschijnen en oprukken.
@@ -304,6 +321,21 @@ func _add_unit_at(team: Entity.Team, type: UnitType, building: Building) -> bool
 	if cells.is_empty():
 		return false
 	return add_unit(Unit.new(type, cells[0], Vector2(1.0, 1.0), team))
+
+
+func _advance_barrages() -> void:
+	for barrage: Barrage in barrages:
+		for place: Vector2 in barrage.advance(TICK_SECONDS):
+			combat.strike(place, ARTILLERY, barrage.team)
+	barrages = barrages.filter(func(barrage: Barrage) -> bool: return not barrage.is_finished())
+
+
+## Het puin van een huis is begaanbaar.
+func _remove_ruined_obstacles() -> void:
+	for obstacle: Obstacle in combat.ruined:
+		map.vacate(obstacle.get_area())
+		obstacle_destroyed.emit(obstacle)
+	combat.ruined.clear()
 
 
 ## Past de lijst zelf aan, omdat anderen ernaar verwijzen.

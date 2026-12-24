@@ -9,6 +9,7 @@
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
 region = Rect2(61, 89, 486, 280)
+[ext_resource type="Texture2D" uid="uid://rl6pdhq7ibsb" path="res://assets/sprites/flag_us.png" id="30_motion"]
 
 [resource]
 script = ExtResource("1_x")
@@ -26,3 +27,10 @@ texture = ExtResource("2_x")
 anchor = Vector2(152, 60)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 80)
+motion_texture = ExtResource("30_motion")
+smoke_points = PackedVector2Array(-2, -14)
+smoke_size = 0.4
+motion_frames = 16
+motion_speed = 14.0
+motion_anchor = Vector2(52, 14)
+motion_position = Vector2(51.2, -11.5)

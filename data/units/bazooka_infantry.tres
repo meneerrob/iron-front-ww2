@@ -6,7 +6,7 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_texture")
-region = Rect2(340, 8, 112, 124)
+region = Rect2(772, 8, 112, 124)
 
 [resource]
 script = ExtResource("1_type")
@@ -20,7 +20,8 @@ max_health = 60.0
 armor = 0
 weapon = ExtResource("3_weapon")
 texture = ExtResource("2_texture")
-walk_frames = 6
+walk_frames = 12
+direction_count = 16
 anchor = Vector2(32, 58)
 body_rect = Rect2(-14, -50, 28, 56)
 ring_radius = 17.0

@@ -24,5 +24,16 @@ extends ProductType
 @export var shadow_anchor: Vector2 = Vector2.ZERO
 @export var turret_texture: Texture2D
 @export var turret_anchor: Vector2 = Vector2.ZERO
+## Schoorstenen waar rook uit komt: pixels vanaf de achterste hoek.
+@export var smoke_points: PackedVector2Array = PackedVector2Array()
+@export var smoke_size: float = 0.7
+## Bewegend deel, zoals een vlag of een kraan. Mag leeg zijn.
+@export var motion_texture: Texture2D
+@export var motion_frames: int = 16
+@export var motion_speed: float = 14.0
+@export var motion_is_swinging: bool = false
+## Draaipunt in een frame, en waar dat ligt vanaf de achterste hoek.
+@export var motion_anchor: Vector2 = Vector2.ZERO
+@export var motion_position: Vector2 = Vector2.ZERO
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)

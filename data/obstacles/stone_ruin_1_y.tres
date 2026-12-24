@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://qnhe61fg88t6"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://8ti23it533ws" path="res://assets/sprites/stone_ruin_1_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://0csodibhxxyv" path="res://assets/sprites/stone_ruin_1_y_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" uid="uid://6igvnv30fi4d" path="res://assets/sprites/rubble_2x3_stone.png" id="9_rubble"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Ruïne"
+footprint = Vector2i(2, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 140)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 160)
+max_health = 780.0
+rubble_texture = ExtResource("9_rubble")
+rubble_anchor = Vector2(216, 30)

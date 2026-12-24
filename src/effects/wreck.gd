@@ -9,10 +9,21 @@ const VEHICLE_SECONDS: float = 18.0
 const SOLDIER_SECONDS: float = 5.0
 const FADE_SECONDS: float = 2.5
 const SMOKE_INTERVAL: float = 0.22
+const FIRE: Texture2D = preload("res://assets/sprites/fire.png")
+const FIRE_FRAMES: int = 24
+const FIRE_SECONDS: float = 9.0
+## Een soldaat valt in drie houdingen.
+const FALL_POSES: int = 3
+const FALL_SECONDS: float = 0.1
 
 var _is_vehicle: bool = false
 var _time_left: float = 0.0
 var _since_smoke: float = 0.0
+var _elapsed: float = 0.0
+var _body: Sprite2D
+var _first_frame: int = 0
+var _directions: int = 1
+var _fire: LoopedSheet
 
 
 func setup(unit: Unit, sprites: Array[Sprite2D]) -> void:
@@ -22,13 +33,24 @@ func setup(unit: Unit, sprites: Array[Sprite2D]) -> void:
 	for sprite: Sprite2D in sprites:
 		add_child(sprite)
 	if _is_vehicle:
-		modulate = BURNT_COLOR
+		for sprite: Sprite2D in sprites:
+			sprite.modulate = BURNT_COLOR
 		# De koepel is door de klap iets verschoven.
 		sprites[-1].position += Vector2(4.0, 2.0)
+		_add_fire()
+	else:
+		_body = sprites[0]
+		_first_frame = _body.frame
+		_directions = unit.type.direction_count
 
 
 func _process(delta: float) -> void:
 	_time_left -= delta
+	_elapsed += delta
+	if _body != null:
+		_body.frame = _first_frame + get_fall_pose(_elapsed) * _directions
+	if _fire != null:
+		_fire.modulate.a = clampf((FIRE_SECONDS - _elapsed) / 2.0, 0.0, 1.0)
 	if _time_left <= 0.0:
 		queue_free()
 		return
@@ -37,3 +59,16 @@ func _process(delta: float) -> void:
 	if _is_vehicle and _time_left > FADE_SECONDS and _since_smoke >= SMOKE_INTERVAL:
 		_since_smoke = 0.0
 		smoke_left.emit(position + Vector2(randf_range(-10.0, 10.0), -26.0))
+
+
+static func get_fall_pose(elapsed: float) -> int:
+	return clampi(floori(elapsed / FALL_SECONDS), 0, FALL_POSES - 1)
+
+
+func _add_fire() -> void:
+	_fire = LoopedSheet.new()
+	_fire.setup(FIRE, FIRE_FRAMES, 20.0)
+	_fire.scale = Vector2.ONE * 0.5
+	_fire.position = Vector2(0.0, 2.0)
+	_fire.offset.y = -66.0
+	add_child(_fire)
