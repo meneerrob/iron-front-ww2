@@ -8,6 +8,7 @@ const GERMAN_YARD: BuildingType = preload("res://data/buildings/german_construct
 const GERMAN_GUN: BuildingType = preload("res://data/buildings/german_gun.tres")
 const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
+const SHERMAN: UnitType = preload("res://data/units/sherman.tres")
 const PANZER: UnitType = preload("res://data/units/panzer_iv.tres")
 const GERMAN: UnitType = preload("res://data/units/german_infantry.tres")
 const START_CREDITS: int = 4000
@@ -50,6 +51,7 @@ func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
 	_add_units(units, "player", "riflemen", RIFLEMAN)
 	_add_units(units, "player", "bazookas", BAZOOKA)
+	_add_units(units, "player", "shermans", SHERMAN)
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "soldiers", GERMAN)
 	return units
