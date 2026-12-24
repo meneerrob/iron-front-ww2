@@ -13,7 +13,7 @@ const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
-const CREDITS: int = 5000
+const CREDITS: int = 4500
 const HOWITZERS: int = 4
 const SAWMILL: Rect2i = Rect2i(44, 54, 15, 14)
 const GUN_AREA: Rect2i = Rect2i(76, 8, 32, 24)
@@ -28,8 +28,8 @@ const SALVOS: int = 40
 const SHELLS_PER_GUN: int = 3
 const SALVO_RADIUS: float = 4.2
 const SALVO_LENGTH: float = 5.0
-const FIRST_RAID: float = 240.0
-const RAID_INTERVAL: float = 150.0
+const FIRST_RAID: float = 210.0
+const RAID_INTERVAL: float = 135.0
 const RAIDS: int = 8
 const REFILL_INTERVAL: float = 140.0
 const REFILLS: int = 10
@@ -66,7 +66,7 @@ func get_briefing() -> String:
 		+ "zware houwitsers. Zolang ze er zijn, schieten ze op alles wat wij neerzetten. Tanks "
 		+ "kunnen alleen over de paden, en daar wachten ze ons op. Infanterie kan wel tussen de "
 		+ "bomen door en zit daar veilig. Stuur een Greyhound vooruit: die ziet een hinderlaag "
-		+ "voordat hij toeslaat. Vind die kanonnen en maak er schroot van.'"
+		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Vind die kanonnen en maak er schroot van.'"
 	)
 
 
@@ -86,10 +86,6 @@ func get_epilogue(has_won: bool) -> String:
 
 func get_later_products() -> Array[String]:
 	return []
-
-
-func has_air_support() -> bool:
-	return true
 
 
 func get_start_credits() -> int:
@@ -244,7 +240,7 @@ func _refill(simulation: Simulation, index: int) -> void:
 	if _are_guns_gone(simulation):
 		return
 	var types: Array[UnitType] = []
-	types.assign(_repeat(GERMAN, 2 + int(difficulty)) + _repeat(PANZER, index % 2))
+	types.assign(_repeat(GERMAN, 3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), Vector2i(91, 21))
 
 

@@ -7,7 +7,7 @@ signal strike_added(strike: AirStrike)
 const COOLDOWN: float = 150.0
 const BOMB: WeaponType = preload("res://data/weapons/bomb.tres")
 
-## Uit in missies van vóór de eerste luchtsteun.
+## Of een munitiedepot luchtsteun geeft. In missies regelt het verhaal dat.
 var is_enabled: bool = true
 var strikes: Array[AirStrike] = []
 
@@ -19,10 +19,10 @@ func _init(teams: Dictionary[Entity.Team, TeamState]) -> void:
 
 
 func is_available(team: Entity.Team) -> bool:
-	if not is_enabled:
-		return false
 	var state: TeamState = _teams[team]
-	return state.has_air_support or state.buildings.any(
+	if state.has_air_support:
+		return true
+	return is_enabled and state.buildings.any(
 		func(building: Building) -> bool: return building.type.gives_air_support
 	)
 

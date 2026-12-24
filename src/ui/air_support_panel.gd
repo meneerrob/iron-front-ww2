@@ -5,6 +5,7 @@ extends PanelContainer
 signal strike_requested
 
 const WIDTH: float = 214.0
+const HEIGHT: float = 76.0
 const MARGIN: float = 14.0
 
 var _button: Button
@@ -29,11 +30,13 @@ func _ready() -> void:
 	_bar.add_theme_stylebox_override("background", _create_bar(UiStyle.PANEL_DARK))
 	_bar.add_theme_stylebox_override("fill", _create_bar(UiStyle.GOLD))
 	column.add_child(_bar)
-	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_right = -BuildPanel.WIDTH - MARGIN
+	offset_left = offset_right - WIDTH
 	offset_bottom = -MARGIN
+	offset_top = offset_bottom - HEIGHT
 	hide()
 
 

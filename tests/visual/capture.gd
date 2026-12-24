@@ -280,7 +280,10 @@ func _forest(game: VisualScenario) -> void:
 	_expect(not air.visible, "nog geen luchtsteun")
 	simulation.teams[player].has_air_support = true
 	await game.wait(0.3)
-	_expect(air.visible and _is_on_screen(air), "luchtsteun: %s" % air.get_global_rect())
+	var is_small: bool = air.size.x < 260.0 and air.size.y < 120.0
+	_expect(
+		air.visible and is_small and _is_on_screen(air), "luchtsteun: %s" % air.get_global_rect()
+	)
 	var camera: Camera2D = game.main.get_node("Camera")
 	camera.position = IsoMath.cell_to_screen(Vector2(40, 70))
 	await game.wait(0.5)
