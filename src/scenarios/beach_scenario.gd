@@ -203,7 +203,7 @@ func get_outcome(simulation: Simulation) -> Outcome:
 func _send_reinforcement(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
 	cargo.assign(_repeat(RIFLEMAN, 5) + _repeat(BAZOOKA, 2) + _repeat(GREYHOUND, 2))
-	if difficulty == Difficulty.Level.EASY:
+	if difficulty != Difficulty.Level.HARD:
 		cargo.append_array(_repeat(RIFLEMAN, 4))
 	var shore: Vector2i = layout.get_reinforcement_cell()
 	simulation.landing.send(shore, cargo, Vector2i(RALLY.x, shore.y))
