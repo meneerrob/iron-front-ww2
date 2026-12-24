@@ -34,7 +34,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
     bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
     lean = 0.09 if step else 0.02
     # De mortierschutter knielt naast zijn wapen.
-    kneels = weapon == "mortar" and aim
+    kneels = weapon in ("mortar", "mg") and aim
     hip = 0.5 if kneels else 0.92 + bob
     for s in (-1, 1):
         phase = s * swing
@@ -91,6 +91,20 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False):
             k.tube((-0.45, -0.21, z), (-0.38, -0.21, z), 0.075, 0.075, steel, 14)
             k.tube((-0.4, 0, hip + 0.36), (-0.35, 0, hip + 0.36), 0.2, 0.2, tube, 16, bevel=0.01)
             hands = ((0.2, -0.21, z - 0.07), (0.32, 0.12, hip + 0.28))
+    elif weapon == "mg":
+        # Browning M1917A1 met waterkoeling, of een MG 42 met lange koelmantel.
+        z = shoulder + 0.02
+        jacket, length = (0.075, 0.62) if side == "us" else (0.042, 0.72)
+        k.box(0.5, 0.86, -0.13, -0.03, z - 0.07, z + 0.07, steel, bevel=0.012)
+        k.tube((0.86, -0.08, z + 0.01), (0.86 + length, -0.08, z + 0.02), jacket, jacket, helmet if side == "us" else steel, 16, bevel=0.006)
+        k.tube((0.84 + length, -0.08, z + 0.02), (1.02 + length, -0.08, z + 0.02), 0.026, 0.034, steel, 10)
+        k.box(0.6, 0.8, 0.0, 0.2, z - 0.16, z + 0.02, helmet, bevel=0.015)
+        top = (0.8, -0.08, z - 0.09)
+        for foot in ((1.0, -0.3, 0.3), (1.0, 0.14, 0.3), (0.5, -0.08, 0.2)):
+            k.tube(top, foot, 0.028, 0.022, steel, 8)
+        if side == "de":
+            k.tube((0.5, -0.08, z), (0.28, -0.08, z - 0.03), 0.04, 0.055, wood, 10)
+        hands = ((0.46, -0.14, z - 0.05), (0.52, 0.0, z - 0.02))
     elif aim:
         z = shoulder + 0.12
         k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)

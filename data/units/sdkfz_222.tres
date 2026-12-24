@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://g23y2rkw5yx1"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://ffji62wph3pr" path="res://assets/sprites/sdkfz_222_hull.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://bnxtqokpbaof" path="res://data/weapons/mg34.tres" id="3_weapon"]
+[ext_resource type="Texture2D" uid="uid://gf430ocdkwce" path="res://assets/sprites/sdkfz_222_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://cg03wveu7o0u" path="res://assets/sprites/sdkfz_222_icon.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Sd.Kfz. 222"
+category = 3
+cost = 400
+build_time = 6.0
+icon = ExtResource("9_icon")
+speed = 5.2
+max_health = 150.0
+armor = 1
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 280.0
+texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
+anchor = Vector2(56, 58)
+body_rect = Rect2(-36, -34, 72, 52)
+ring_radius = 40.0
+muzzle_height = 31.5
+muzzle_length = 0.3
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.3

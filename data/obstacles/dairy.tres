@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://e6c5xubnee5l"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://hnlge7fv4e0c" path="res://assets/sprites/dairy.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://ejylor0w31de" path="res://assets/sprites/dairy_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Zuivelfabriek"
+footprint = Vector2i(4, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 170)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 190)

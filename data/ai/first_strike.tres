@@ -11,16 +11,19 @@
 [ext_resource type="Resource" uid="uid://2mnn8oukgubc" path="res://data/units/german_infantry.tres" id="9"]
 [ext_resource type="Resource" uid="uid://cq1eglauhuuy" path="res://data/units/panzer_iv.tres" id="10"]
 [ext_resource type="Resource" uid="uid://b5sfn1y146k0" path="res://data/units/german_mortar.tres" id="11"]
+[ext_resource type="Resource" uid="uid://g23y2rkw5yx1" path="res://data/units/sdkfz_222.tres" id="12"]
+[ext_resource type="Resource" uid="uid://gksqfj112h7c" path="res://data/buildings/german_mg_post.tres" id="13"]
 
 [resource]
 script = ExtResource("1")
 start_credits = 3500
-build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("3"), ExtResource("7"), ExtResource("3"), ExtResource("7")])
+build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("13"), ExtResource("3"), ExtResource("7"), ExtResource("3"), ExtResource("7")])
 power_plant = ExtResource("3")
 truck = ExtResource("8")
 infantry = ExtResource("9")
 tank = ExtResource("10")
 mortar = ExtResource("11")
+scout = ExtResource("12")
 first_attack_seconds = 300.0
 attack_interval = 120.0
 starting_army = 4.0

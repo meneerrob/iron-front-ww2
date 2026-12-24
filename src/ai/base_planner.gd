@@ -6,6 +6,8 @@ extends RefCounted
 const MARGIN: int = 1
 ## Afstand die vrij blijft bij voorraden, voor de vrachtwagens.
 const SUPPLY_MARGIN: int = 2
+## De computer zet geschut niet verder van zijn basis dan dit.
+const MAX_DISTANCE: int = 7
 ## Onder deze conditie laat de computer een gebouw repareren, als hij geld over heeft.
 const REPAIR_BELOW: float = 0.7
 const REPAIR_CREDITS: int = 600
@@ -99,7 +101,7 @@ func _get_candidates(type: BuildingType) -> Array[Vector2i]:
 		# Los geschut buiten de basis is geen plek om omheen te bouwen.
 		if building.type.weapon != null:
 			continue
-		var reach: Rect2i = building.get_area().grow(Simulation.BUILD_RADIUS)
+		var reach: Rect2i = building.get_area().grow(mini(type.build_radius, MAX_DISTANCE))
 		reach.position -= type.footprint - Vector2i.ONE
 		reach.size += type.footprint - Vector2i.ONE
 		for cell: Vector2i in MapData.cells_in(reach):

@@ -81,6 +81,15 @@ def rifle(pitch):
     return echo(unit(crack) + unit(body) * 0.8 + thump * 0.6, ((0.07, 0.25), (0.15, 0.16)), 0.3)
 
 
+def machine_gun(pitch):
+    """Eén schot; de game speelt er een paar per seconde achter elkaar."""
+    t = time(0.2)
+    crack = band(noise(0.2), 700 * pitch, 6000) * decay(t, 0.009)
+    body = band(noise(0.2), 140, 1100 * pitch) * decay(t, 0.03)
+    thump = sweep(t, 210 * pitch, 60, 0.015) * decay(t, 0.04)
+    return echo(unit(crack) * 0.8 + unit(body) + thump * 0.9, ((0.08, 0.16),), 0.12)
+
+
 def cannon(size):
     t = time(0.9)
     crack = band(noise(0.9), 500, 6000) * decay(t, 0.02)
@@ -249,6 +258,9 @@ def main():
     save("victory", brass([(0, 0.2, 392), (0.24, 0.1, 392), (0.38, 0.35, 523), (0.78, 0.2, 494), (1.02, 0.2, 523), (1.26, 1.1, 659),
                            (1.26, 1.1, 392), (1.26, 1.1, 523)]), 0.75, 1.3)
     save("defeat", brass([(0, 0.4, 294), (0.5, 0.4, 277), (1.0, 0.4, 262), (1.5, 1.3, 220), (1.5, 1.3, 131), (1.5, 1.3, 156)]), 0.7, 1.3)
+
+    for i, pitch in enumerate((1.0, 0.94, 1.06)):
+        save(f"machine_gun_{i + 1}", machine_gun(pitch), 0.5, 2.0)
 
 
 if __name__ == "__main__":

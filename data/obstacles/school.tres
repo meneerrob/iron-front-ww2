@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://hebgwlftx23a"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://glopgq2f32n3" path="res://assets/sprites/school.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://fy4n4wp2h8yv" path="res://assets/sprites/school_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "School"
+footprint = Vector2i(4, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 165)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 185)

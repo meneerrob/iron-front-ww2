@@ -18,6 +18,9 @@ var reload_left: float = 0.0
 var reload_speed: float = 1.0
 ## Richting van de koepel in celruimte, als hoek in radialen.
 var turret_angle: float = 0.0
+## Ingraven gaat van 0 naar 1. Alleen DigInSystem wijzigt deze twee.
+var dig_progress: float = 0.0
+var alarm_left: float = 0.0
 ## Cel van het doel toen de achtervolging voor het laatst een route kreeg.
 var pursuit_cell: Vector2i = Vector2i.MIN
 
@@ -29,6 +32,10 @@ func _init(max_health: float, angle: float) -> void:
 
 func is_dead() -> bool:
 	return health <= 0.0
+
+
+func is_dug_in() -> bool:
+	return dig_progress >= 1.0
 
 
 func is_assaulting() -> bool:

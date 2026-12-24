@@ -6,10 +6,12 @@ extends Scenario
 const YARD: BuildingType = preload("res://data/buildings/construction_yard.tres")
 const GERMAN_YARD: BuildingType = preload("res://data/buildings/german_construction_yard.tres")
 const GERMAN_GUN: BuildingType = preload("res://data/buildings/german_gun.tres")
+const GERMAN_POST: BuildingType = preload("res://data/buildings/german_mg_post.tres")
 const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
 const SHERMAN: UnitType = preload("res://data/units/m4_sherman.tres")
 const PANZER: UnitType = preload("res://data/units/panzer_iv.tres")
+const SCOUT: UnitType = preload("res://data/units/sdkfz_222.tres")
 const GERMAN: UnitType = preload("res://data/units/german_infantry.tres")
 const START_CREDITS: int = 4000
 
@@ -44,6 +46,8 @@ func create_buildings() -> Array[Building]:
 	]
 	for cell: Vector2i in layout.get_cells("enemy", "guns"):
 		buildings.append(Building.new(GERMAN_GUN, cell, Entity.Team.ENEMY))
+	for cell: Vector2i in layout.get_cells("enemy", "posts"):
+		buildings.append(Building.new(GERMAN_POST, cell, Entity.Team.ENEMY))
 	return buildings
 
 
@@ -53,6 +57,7 @@ func create_units() -> Array[Unit]:
 	_add_units(units, "player", "bazookas", BAZOOKA)
 	_add_units(units, "player", "shermans", SHERMAN)
 	_add_units(units, "enemy", "panzers", PANZER)
+	_add_units(units, "enemy", "scouts", SCOUT)
 	_add_units(units, "enemy", "soldiers", GERMAN)
 	return units
 

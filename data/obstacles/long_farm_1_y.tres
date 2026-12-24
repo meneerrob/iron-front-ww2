@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://gkyseerne3ym"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://g6oel1gmfudu" path="res://assets/sprites/long_farm_1_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://e13m0106bxyr" path="res://assets/sprites/long_farm_1_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Boerderij"
+footprint = Vector2i(2, 5)
+texture = ExtResource("2_texture")
+anchor = Vector2(344, 140)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(344, 160)

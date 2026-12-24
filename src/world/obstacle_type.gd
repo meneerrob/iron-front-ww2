@@ -11,3 +11,11 @@ extends Resource
 @export var shadow_anchor: Vector2 = Vector2.ZERO
 ## Ligt plat op de grond, zoals een brug: units lopen er altijd overheen.
 @export var is_flat: bool = false
+
+@export_group("Draaiend deel")
+## Plat vooraanzicht van een rad dat in het vlak langs y draait.
+@export var rotor_texture: Texture2D
+## As in cellen vanaf de achterste hoek, met de hoogte als z.
+@export var rotor_hub: Vector3 = Vector3.ZERO
+## Halve breedte van de afbeelding in cellen.
+@export var rotor_reach: float = 1.0

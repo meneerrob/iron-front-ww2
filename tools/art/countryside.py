@@ -246,7 +246,7 @@ def church():
 
 
 def windmill():
-    """Achtkante korenmolen met rieten kap en vier wieken (2x2)."""
+    """Achtkante korenmolen met rieten kap (2x2)."""
     k, m = Kit("windmill"), paints()
     c = 1.0
 
@@ -260,23 +260,8 @@ def windmill():
     door(k, c - 0.11, c + 0.11, 0.4, "x", c + 0.67, m["green"], m)
     for y in (0.62, 1.24):
         window(k, c + 0.665, y, 0.18, 0.12, 0.16, "x", m["white"], m["glass"])
-    # Wieken voor de kap, gericht naar rechtsvoor.
-    hub = (c + 0.6, c, 1.96)
+    # De wieken draaien in de game en staan los in sails.py; hub op (c + 0.65, c, 1.96).
     k.tube((c + 0.2, c, 1.96), (c + 0.68, c, 1.96), 0.05, 0.045, m["timber"], 12)
-    for i in range(4):
-        t = math.radians(24 + 90 * i)
-        dy, dz = math.cos(t), math.sin(t)
-        px, py, pz = 0.0, -dz, dy
-        tip = 1.08
-        x = hub[0] + 0.05
-        k.tube((x, hub[1], hub[2]), (x, hub[1] + dy * tip, hub[2] + dz * tip), 0.024, 0.014, m["timber"], 8)
-        for j in range(11):
-            r = 0.24 + 0.083 * j
-            a = (x, hub[1] + dy * r, hub[2] + dz * r)
-            k.tube(a, (x + 0.01, a[1] + py * 0.19, a[2] + pz * 0.19), 0.0065, 0.0065, m["white"], 5)
-        for w in (0.1, 0.19):
-            k.tube((x, hub[1] + dy * 0.24 + py * w, hub[2] + dz * 0.24 + pz * w),
-                   (x, hub[1] + dy * tip + py * w, hub[2] + dz * tip + pz * w), 0.0065, 0.0065, m["white"], 5)
     return k
 
 

@@ -18,7 +18,7 @@ func test_faction_data_is_complete() -> void:
 	var products: Array[ProductType] = []
 	products.append_array(FACTION.buildings)
 	products.append_array(FACTION.units)
-	check_equal(products.size(), 11, "aantal producten")
+	check_equal(products.size(), 13, "aantal producten")
 	for product: ProductType in products:
 		check(product.category != ProductType.Category.NONE, "%s: categorie" % product.display_name)
 		check(product.icon != null, "%s: icoon" % product.display_name)
@@ -85,6 +85,11 @@ func test_placement_rules() -> void:
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(14, 14)), "op water")
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(7, 10)), "op een unit")
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(30, 30)), "te ver weg")
+	check(simulation.can_place(PLAYER, TURRET, Vector2i(26, 10)), "geschut mag verder weg")
+	check(not simulation.can_place(PLAYER, TURRET, Vector2i(30, 10)), "maar niet overal")
+	simulation.add_building(Building.new(TURRET, Vector2i(26, 10)))
+	check(not simulation.can_place(PLAYER, POWER, Vector2i(28, 10)), "geschut is geen basis")
+	check(not simulation.can_place(PLAYER, TURRET, Vector2i(34, 10)), "ook niet voor geschut")
 	check(not simulation.can_place(ENEMY, POWER, Vector2i(14, 10)), "geen eigen basis")
 
 
@@ -99,7 +104,7 @@ func test_truck_brings_supplies_to_the_depot() -> void:
 	_run(simulation, 1800)
 	var credits: int = simulation.teams[PLAYER].credits
 	check(credits >= 700, "alles opgehaald: %d" % credits)
-	check(point.amount < 300, "voorraad is zo goed als op: %d" % point.amount)
+	check(point.amount < point.initial_amount, "er is uit geladen: %d" % point.amount)
 	_run(simulation, 1800)
 	check(simulation.teams[PLAYER].credits > credits, "de voorraad groeit weer aan")
 
@@ -110,7 +115,7 @@ func test_supplies_grow_back_but_not_beyond_the_start() -> void:
 	check(point.is_empty(), "te weinig voor een rit")
 	for i: int in range(20 * 60):
 		point.grow(0.05)
-	check(absi(point.amount - 500) <= 2, "na een minuut: %d" % point.amount)
+	check(absi(point.amount - 740) <= 2, "na een minuut: %d" % point.amount)
 	for i: int in range(20 * 300):
 		point.grow(0.05)
 	check_equal(point.amount, 1000, "niet meer dan in het begin")

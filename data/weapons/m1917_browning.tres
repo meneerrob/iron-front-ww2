@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://f6nifmt74a5e"]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" uid="uid://ggqod20agyln" path="res://assets/audio/machine_gun_1.wav" id="s0"]
+[ext_resource type="AudioStream" uid="uid://doo37gfakeit" path="res://assets/audio/machine_gun_2.wav" id="s1"]
+[ext_resource type="AudioStream" uid="uid://gbhdbc0f7cdl" path="res://assets/audio/machine_gun_3.wav" id="s2"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Browning M1917A1"
+damage = 6.5
+attack_range = 7.0
+reload_time = 0.2
+projectile_speed = 0.0
+against_none = 1.0
+against_light = 0.35
+against_heavy = 0.04
+against_building = 0.1
+against_dug_in = 0.6
+sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2")])

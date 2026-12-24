@@ -277,3 +277,141 @@ def truck(owner="us"):
                        1.3 + (1.12 + sag) * math.sin(math.pi * j / 14) ** 0.62) for j in range(15)])
     k.loft(rings, m["canvas"], smooth=True)
     return k
+
+
+def wheel(k, m, x, side, inner, outer, radius):
+    k.tube((x, side * inner, radius), (x, side * outer, radius), radius, radius, m["rubber"], 24, bevel=0.05)
+    k.tube((x, side * (outer - 0.08), radius), (x, side * (outer + 0.03), radius), radius * 0.56, radius * 0.46, m["body"], bevel=0.02)
+    k.tube((x, side * outer, radius), (x, side * (outer + 0.07), radius), radius * 0.2, radius * 0.17, m["dark"])
+
+
+def cross(k, m, x, y, z, side):
+    """Balkenkreuz op een zijkant."""
+    for size, thick, extra, mat in ((0.2, 0.085, 0.012, "white"), (0.165, 0.042, 0.018, "black")):
+        yy = side * (y + extra)
+        k.box(x - size, x + size, yy - 0.004, yy + 0.004, z - thick, z + thick, m[mat], bevel=0)
+        k.box(x - thick, x + thick, yy - 0.004, yy + 0.004, z - size, z + size, m[mat], bevel=0)
+
+
+def machine_gun(k, m, x, z, y=0.0, length=1.5, jacket=0.045):
+    """Zware mitrailleur met munitiekist, loop naar voren."""
+    k.box(x - 0.45, x + 0.2, y - 0.07, y + 0.07, z - 0.08, z + 0.09, m["steel"], bevel=0.015)
+    k.tube((x + 0.2, y, z + 0.02), (x + length * 0.62, y, z + 0.03), jacket, jacket, m["steel"], 14)
+    k.tube((x + length * 0.6, y, z + 0.03), (x + length, y, z + 0.035), 0.028, 0.026, m["steel"], 10)
+    k.box(x - 0.2, x + 0.12, y + 0.08, y + 0.28, z - 0.12, z + 0.08, m["dark"], bevel=0.015)
+    for s in (-0.05, 0.05):
+        k.tube((x - 0.45, y + s, z), (x - 0.6, y + s, z + 0.02), 0.018, 0.018, m["wood"], 8)
+
+
+def greyhound_hull():
+    m, k = paints("us"), Kit("hull", METERS * 1.08)
+    for x in (-1.75, -0.72, 1.62):
+        for side in (-1, 1):
+            wheel(k, m, x, side, 0.78, 1.14, 0.47)
+    k.profile([(-2.4, 0.75), (-2.45, 1.32), (-2.1, 1.52), (0.75, 1.56), (1.7, 1.3), (2.42, 0.98), (2.2, 0.55), (-2.2, 0.5)], -0.82, 0.82, m["body"], bevel=0.04)
+    # Spatborden, achter met schorten.
+    for side in (-1, 1):
+        y0, y1 = sorted((side * 0.8, side * 1.22))
+        k.profile([(-2.4, 0.86), (-2.36, 1.12), (-0.1, 1.12), (-0.02, 0.86), (-0.12, 1.05), (-2.3, 1.05)], y0, y1, m["body"], bevel=0.015)
+        k.box(-2.36, -0.06, side * 1.2 - 0.02, side * 1.2 + 0.02, 0.8, 1.1, m["body"], bevel=0.01)
+        k.profile([(0.98, 0.92), (1.1, 1.08), (2.1, 1.06), (2.32, 0.84), (2.28, 0.8), (2.06, 1.0), (1.14, 1.02), (1.03, 0.88)], y0, y1, m["body"], bevel=0.012)
+        k.box(0.05, 0.98, side * 1.0 - 0.18, side * 1.0 + 0.18, 0.55, 0.95, m["body"], bevel=0.03)
+        star(k, m, (-1.2, side * 1.225, 0.96), 0.13, "y")
+        star(k, m, (0.3, side * 0.828, 1.24), 0.2, "y")
+        k.tube((2.1, side * 0.6, 1.16), (2.24, side * 0.6, 1.16), 0.085, 0.085, m["white"])
+    k.box(-2.3, -1.2, -0.62, 0.62, 1.5, 1.56, m["dark"])
+    for i in range(5):
+        k.box(-2.2 + i * 0.2, -2.1 + i * 0.2, -0.55, 0.55, 1.55, 1.6, m["body"], bevel=0.008)
+    for y in (-0.38, 0.38):
+        k.box(0.9, 1.35, y - 0.28, y + 0.28, 1.45, 1.6, m["body"], bevel=0.04)
+        k.box(1.32, 1.4, y - 0.12, y + 0.12, 1.44, 1.52, m["black"])
+    k.tube((-2.5, -0.5, 1.2), (-2.5, 0.5, 1.2), 0.13, 0.13, m["canvas"])
+    k.box(-0.6, 0.3, 0.88, 1.14, 0.96, 1.16, m["canvas"], bevel=0.06)
+    return k
+
+
+def greyhound_turret():
+    m, k = paints("us"), Kit("turret", METERS * 1.08)
+    rings = [[(r * math.cos(2 * math.pi * i / 24) - 0.05, r * 0.94 * math.sin(2 * math.pi * i / 24), z) for i in range(24)]
+             for z, r in ((1.54, 0.72), (1.95, 0.76), (2.06, 0.72), (2.06, 0.6), (1.72, 0.58))]
+    k.loft(rings, m["body"], bevel=0.0)
+    k.tube((-0.05, 0, 1.7), (-0.05, 0, 1.76), 0.56, 0.56, m["black"], 20)
+    k.box(0.5, 0.82, -0.28, 0.28, 1.66, 2.0, m["body"], bevel=0.07)
+    k.tube((0.78, -0.08, 1.84), (1.75, -0.08, 1.86), 0.05, 0.04, m["steel"])
+    # De zware .50 Browning op een ring, met schutter erachter.
+    k.tube((-0.1, 0.12, 1.9), (-0.1, 0.12, 2.32), 0.04, 0.035, m["steel"], 10)
+    machine_gun(k, m, 0.1, 2.4, 0.12, 1.75, 0.055)
+    crew(k, "us", -0.58, 0.08, 1.8)
+    return k
+
+
+def scout_hull():
+    """Sd.Kfz. 222: hoekige pantserwagen op vier wielen."""
+    m, k = paints("de"), Kit("hull", METERS * 1.12)
+    for x in (-1.4, 1.42):
+        for side in (-1, 1):
+            wheel(k, m, x, side, 0.66, 0.99, 0.48)
+    k.box(-2.0, 2.0, -0.6, 0.6, 0.45, 0.8, m["dark"], bevel=0.03)
+    # Romp met knik halverwege de zijkant.
+    low, middle, top = 0.62, 1.02, 1.56
+    outline = [(-2.4, 0.55), (-0.95, 0.96), (0.85, 0.96), (2.4, 0.5)]
+
+    def ring(scale_y, z, x0, x1):
+        half = [(max(x0, min(x1, x)), y * scale_y) for x, y in outline]
+        return [(x, y, z) for x, y in half] + [(x, -y, z) for x, y in reversed(half)]
+    k.loft([ring(0.72, low, -2.15, 2.2), ring(1.0, middle, -2.4, 2.4), ring(0.66, top, -1.75, 1.0)], m["body"], bevel=0.02)
+    for side in (-1, 1):
+        y0, y1 = sorted((side * 0.62, side * 1.02))
+        for x in (-1.4, 1.42):
+            k.profile([(x - 0.62, 0.78), (x - 0.42, 1.03), (x + 0.42, 1.03), (x + 0.62, 0.78), (x + 0.57, 0.76), (x + 0.38, 0.97), (x - 0.38, 0.97), (x - 0.57, 0.76)],
+                      y0, y1, m["body"], bevel=0.01)
+        k.box(-0.62, 0.62, side * 0.93 - 0.1, side * 0.93 + 0.1, 0.62, 0.9, m["body"], bevel=0.03)
+        k.tube((2.2, side * 0.6, 1.06), (2.34, side * 0.6, 1.06), 0.09, 0.09, m["black"])
+        cross(k, m, -0.3, 0.83, 1.28, side)
+        k.box(0.52, 0.8, side * 0.79 - 0.02, side * 0.79 + 0.02, 1.34, 1.42, m["black"])
+    k.box(0.98, 1.3, -0.4, 0.4, 1.38, 1.5, m["dark"], bevel=0.02)
+    for i in range(5):
+        k.box(-2.1 + i * 0.17, -2.0 + i * 0.17, -0.34, 0.34, 1.33 + i * 0.05, 1.38 + i * 0.05, m["dark"], bevel=0.008)
+    k.tube((-2.42, 0, 1.12), (-2.55, 0, 1.12), 0.4, 0.4, m["rubber"], 22, bevel=0.05)
+    k.box(-0.2, 0.55, 0.97, 1.1, 0.92, 1.12, m["wood"], bevel=0.015)
+    return k
+
+
+def scout_turret():
+    m, k = paints("de"), Kit("turret", METERS * 1.12)
+
+    def ring(r, z):
+        return [(r * 1.12 * math.cos(math.pi / 10 + math.pi * i / 5) - 0.05, r * math.sin(math.pi / 10 + math.pi * i / 5), z) for i in range(10)]
+    k.loft([ring(0.8, 1.52), ring(0.56, 1.94), ring(0.48, 1.94), ring(0.6, 1.62)], m["body"], bevel=0.012)
+    k.tube((-0.05, 0, 1.6), (-0.05, 0, 1.66), 0.6, 0.6, m["black"], 20)
+    # Opengeklapte gaasluiken tegen handgranaten.
+    for side in (-1, 1):
+        for i in range(5):
+            x = -0.45 + i * 0.2
+            k.tube((x, side * 0.5, 1.94), (x, side * 0.86, 2.16), 0.013, 0.013, m["steel"], 5)
+        for f in (0.0, 0.5, 1.0):
+            y, z = side * (0.5 + 0.36 * f), 1.94 + 0.22 * f
+            k.tube((-0.45, y, z), (0.35, y, z), 0.016, 0.016, m["steel"], 5)
+    k.tube((0.2, -0.1, 1.98), (1.35, -0.1, 2.0), 0.05, 0.035, m["steel"], 12)
+    k.tube((1.33, -0.1, 2.0), (1.46, -0.1, 2.0), 0.055, 0.055, m["steel"], 12)
+    machine_gun(k, m, 0.12, 2.06, 0.14, 1.55, 0.05)
+    crew(k, "de", -0.42, 0.05, 1.68)
+    return k
+
+
+def crew(k, side, x, y, z):
+    """Bovenlijf van een schutter in de koepel."""
+    if side == "us":
+        cloth = material("us_cloth", (150, 138, 96), (126, 116, 80), scale=7, roughness=0.95, dirt=0.7)
+        helmet = material("us_helmet", (104, 108, 66), (84, 88, 54), scale=8, dirt=0.4)
+    else:
+        cloth = material("de_cloth", (118, 130, 128), (96, 108, 108), scale=7, roughness=0.95, dirt=0.7)
+        helmet = material("de_helmet", (84, 92, 94), (66, 74, 76), scale=8, dirt=0.4)
+    skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
+    k.loft([[(x + rx * math.cos(2 * math.pi * i / 14), y + ry * math.sin(2 * math.pi * i / 14), z + dz) for i in range(14)]
+            for dz, rx, ry in ((0, 0.17, 0.22), (0.36, 0.17, 0.27), (0.48, 0.09, 0.12))], cloth, smooth=True)
+    k.ball((x + 0.04, y, z + 0.6), 0.13, skin, 1.1, 3)
+    k.ball((x + 0.02, y, z + 0.66), (0.18, 0.165), helmet, 0.9, 3)
+    for s in (-1, 1):
+        k.tube((x, y + s * 0.24, z + 0.38), (x + 0.24, y + s * 0.22, z + 0.36), 0.07, 0.06, cloth, 10)
+        k.tube((x + 0.24, y + s * 0.22, z + 0.36), (x + 0.42, y + s * 0.07, z + 0.5), 0.06, 0.05, cloth, 10)

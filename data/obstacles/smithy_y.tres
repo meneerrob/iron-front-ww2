@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://bb7sgm7ar0on"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://c46mejh2sk35" path="res://assets/sprites/smithy_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://dg3ix6ep07fn" path="res://assets/sprites/smithy_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Smederij"
+footprint = Vector2i(2, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 150)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 170)

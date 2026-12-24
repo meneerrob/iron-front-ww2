@@ -14,9 +14,11 @@
 [ext_resource type="Resource" uid="uid://nd33sjnuer4h" path="res://data/units/m4_sherman.tres" id="12_x"]
 [ext_resource type="Resource" uid="uid://sr8ki6da75ed" path="res://data/units/supply_truck.tres" id="13_x"]
 [ext_resource type="Resource" uid="uid://gstji80ogl7p" path="res://data/units/mortar_infantry.tres" id="14_x"]
+[ext_resource type="Resource" uid="uid://ftgwwfiahv2u" path="res://data/buildings/mg_post.tres" id="15_x"]
+[ext_resource type="Resource" uid="uid://fifxkdirxuos" path="res://data/units/m8_greyhound.tres" id="16_x"]
 
 [resource]
 script = ExtResource("1_x")
 display_name = "Verenigde Staten"
-buildings = Array[ExtResource("2_x")]([ExtResource("3_x"), ExtResource("4_x"), ExtResource("5_x"), ExtResource("6_x"), ExtResource("7_x")])
-units = Array[ExtResource("8_x")]([ExtResource("9_x"), ExtResource("10_x"), ExtResource("14_x"), ExtResource("11_x"), ExtResource("12_x"), ExtResource("13_x")])
+buildings = Array[ExtResource("2_x")]([ExtResource("3_x"), ExtResource("4_x"), ExtResource("5_x"), ExtResource("6_x"), ExtResource("15_x"), ExtResource("7_x")])
+units = Array[ExtResource("8_x")]([ExtResource("9_x"), ExtResource("10_x"), ExtResource("14_x"), ExtResource("16_x"), ExtResource("11_x"), ExtResource("12_x"), ExtResource("13_x")])

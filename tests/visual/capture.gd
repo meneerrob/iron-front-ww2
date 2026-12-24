@@ -221,6 +221,10 @@ func _base_building(game: VisualScenario) -> void:
 	_expect(state.credits > credits, "vrachtwagen levert voorraden af")
 	_expect(trained == 2, "twee soldaten getraind: %d" % trained)
 	await game.screenshot("13-economie")
+	var count: int = state.buildings.size()
+	await game.build("mg_post", Vector2(27, 38))
+	_expect(state.buildings.size() == count + 1, "mitrailleurpost staat buiten de basis")
+	await game.screenshot("13-mitrailleurpost")
 
 
 func _base_management(game: VisualScenario) -> void:
