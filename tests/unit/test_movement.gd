@@ -135,7 +135,7 @@ func _run(simulation: Simulation, max_ticks: int, label: String) -> int:
 		var claimed: Dictionary[Vector2i, bool] = {}
 		for unit: Unit in simulation.units:
 			var cell: Vector2i = unit.movement.get_upcoming_cell()
-			if claimed.has(cell) or not simulation.map.is_walkable(cell):
+			if claimed.has(cell) or not simulation.map.is_walkable(cell, unit.is_on_foot()):
 				check(false, "%s: cel %s dubbel bezet of geblokkeerd, tik %d" % [label, cell, tick])
 				return tick
 			claimed[cell] = true

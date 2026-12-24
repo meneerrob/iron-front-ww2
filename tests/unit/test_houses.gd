@@ -38,23 +38,22 @@ func test_a_ruined_house_can_be_crossed() -> void:
 	check_equal(tank.get_cell(), house.cell, "tank rijdt over het puin")
 
 
-func test_shells_nearby_damage_houses_but_not_trees() -> void:
+func test_shells_nearby_damage_houses_and_fell_trees() -> void:
 	var simulation: Simulation = _create()
 	var house: Obstacle = _add_house(simulation)
 	var tree: Obstacle = Obstacle.new(TREE, Vector2i(14, 13))
 	simulation.map.add_obstacle(tree)
-	check(not tree.is_destructible(), "bomen blijven staan")
 	simulation.bombard(ENEMY, Vector2(13, 12), 0.5, 3, 1.0)
 	_advance(simulation, 100)
 	check(house.combat.health < house.get_max_health(), "huis is geraakt")
-	check(simulation.map.get_occupant(tree.cell) == tree, "boom staat nog")
+	check(simulation.map.is_walkable(tree.cell), "boom is om")
 
 
 func test_damage_survives_saving() -> void:
 	var scenario: VillageScenario = VillageScenario.new()
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var houses: Array[Obstacle] = simulation.map.obstacles.filter(
-		func(obstacle: Obstacle) -> bool: return obstacle.type.rubble_texture != null
+		func(obstacle: Obstacle) -> bool: return obstacle.type.max_health >= 400.0
 	)
 	check(houses.size() > 20, "genoeg huizen: %d" % houses.size())
 	houses[0].combat.health = 100.0

@@ -6,6 +6,7 @@ extends RefCounted
 const COMBAT_FIELDS: Array[String] = [
 	"health", "is_pursuing", "is_retaliating", "assault_goal", "assault_attempts", "reload_left",
 	"reload_speed", "turret_angle", "dig_progress", "alarm_left", "pursuit_cell",
+	"is_hidden", "is_aboard",
 ]
 const MOVEMENT_FIELDS: Array[String] = [
 	"cell", "next_cell", "is_stepping", "step_cost", "has_target", "target", "order_id",
@@ -20,6 +21,7 @@ const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "e
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
 ]
+const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -75,6 +77,9 @@ func write() -> Dictionary:
 		"barrages": _simulation.barrages.map(
 			func(barrage: Barrage) -> Dictionary: return copy_fields(barrage, BARRAGE_FIELDS)
 		),
+		"strikes": _simulation.air.strikes.map(
+			func(strike: AirStrike) -> Dictionary: return copy_fields(strike, STRIKE_FIELDS)
+		),
 		"obstacles": _write_obstacles(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
@@ -127,6 +132,9 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["facing"] = unit.facing
 	data["movement"] = copy_fields(unit.movement, MOVEMENT_FIELDS)
 	data["path"] = Array(unit.movement.path, TYPE_NIL, &"", null)
+	data["is_unloading"] = unit.is_unloading
+	data["boarding"] = get_id(unit.boarding) if is_living else -1
+	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:
 		data["harvest"] = copy_fields(unit.harvest, HARVEST_FIELDS)
 		data["source"] = _simulation.supply_points.find(unit.harvest.source)
@@ -157,7 +165,10 @@ func _write_team(team: Entity.Team) -> Dictionary:
 			"progress": queue.progress,
 			"is_ready": queue.is_ready,
 		}
-	return {"credits": state.credits, "rally": rally, "queues": queues}
+	return {
+		"credits": state.credits, "rally": rally, "queues": queues,
+		"air_wait": state.air_wait, "has_air_support": state.has_air_support,
+	}
 
 
 func _write_projectile(projectile: Projectile) -> Dictionary:

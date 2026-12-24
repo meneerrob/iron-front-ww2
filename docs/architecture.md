@@ -67,6 +67,11 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 `DamageView` toont schade met `damage.gdshader`: roet, gaten, rook en vuur nemen toe naarmate een gebouw verder kapot is.
 
+- **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
+- **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
+- **Hospik en transport:** `HealSystem` en `TransportSystem`. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
+- **Luchtaanval:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
+
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 ## Economie en bouwen

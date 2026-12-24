@@ -21,6 +21,10 @@ var turret_angle: float = 0.0
 ## Ingraven gaat van 0 naar 1. Alleen DigInSystem wijzigt deze twee.
 var dig_progress: float = 0.0
 var alarm_left: float = 0.0
+## In een hinderlaag: onzichtbaar en nog niet in gevecht. Zie AmbushSystem.
+var is_hidden: bool = false
+## Zit in een voertuig en kan niet geraakt worden.
+var is_aboard: bool = false
 ## Cel van het doel toen de achtervolging voor het laatst een route kreeg.
 var pursuit_cell: Vector2i = Vector2i.MIN
 

@@ -52,6 +52,16 @@ func get_available_products() -> Array[String]:
 	return []
 
 
+## Bestandsnamen van wat pas in een latere missie beschikbaar komt.
+func get_later_products() -> Array[String]:
+	return []
+
+
+## Of een munitiedepot in dit gevecht luchtsteun geeft.
+func has_air_support() -> bool:
+	return true
+
+
 func create_objectives() -> Array[Objective]:
 	return []
 

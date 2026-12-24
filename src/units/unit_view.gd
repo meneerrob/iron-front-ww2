@@ -31,10 +31,14 @@ var is_selected: bool = false:
 		is_selected = value
 		queue_redraw()
 
+## Wordt van buiten gezet: alleen de kaart weet waar bomen staan.
+var has_cover: bool = false
+
 var _unit: Unit
 var _body: Sprite2D
 var _turret: Sprite2D
 var _health_bar: HealthBar
+var _marks: UnitMarks
 ## Put, soldaat tot aan zijn middel, en de wal die voor hem langs gaat.
 var _pit: Sprite2D
 var _sunk: Sprite2D
@@ -64,11 +68,16 @@ func setup(unit: Unit) -> void:
 	_health_bar.setup_for(unit, unit.type.body_rect.size.x * 0.8)
 	_health_bar.position.y = unit.type.body_rect.position.y - 12.0
 	add_child(_health_bar)
+	_marks = UnitMarks.new()
+	_marks.setup(unit)
+	_marks.position.y = _health_bar.position.y - 4.0
+	add_child(_marks)
 	refresh()
 
 
 ## Weight is hoever we tussen de vorige en de huidige simulatietik zitten.
 func refresh(weight: float = 1.0) -> void:
+	visible = not _unit.combat.is_hidden
 	var cell_position: Vector2 = _unit.previous_position.lerp(_unit.position, weight)
 	position = IsoMath.cell_to_screen(cell_position)
 	_walked += cell_position.distance_to(_last_position)
@@ -87,6 +96,7 @@ func refresh(weight: float = 1.0) -> void:
 		_turret.position = back * TURRET_RECOIL + Vector2(0.0, _get_sway() * 1.3)
 	_show_foxhole()
 	_health_bar.update(_unit.combat.health / _unit.type.max_health, is_selected)
+	_marks.update(has_cover and is_selected)
 
 
 func kick() -> void:
@@ -166,6 +176,8 @@ func _get_sway() -> float:
 
 func _is_aiming() -> bool:
 	var target: Entity = _unit.combat.target
+	if _unit.patient != null:
+		return true
 	if target == null or not _unit.type.has_combat_poses:
 		return false
 	return target.distance_from(_unit.position) <= _unit.type.weapon.attack_range

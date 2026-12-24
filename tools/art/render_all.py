@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import battle, buildings, countryside, normandy, portraits, sails, scenery, soldiers, vehicles, village
+import aircraft, battle, buildings, countryside, forest, normandy, portraits, sails, scenery, soldiers, vehicles, village
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -207,6 +207,18 @@ JOBS = {
     "cart_y": lambda: structure("cart_y", lambda: countryside.swapped(battle.cart()), (1, 2), 50, (60, 30)),
     "signpost": lambda: structure("signpost", battle.signpost, (1, 1), 85, (60, 30)),
     "growth": lambda: (growth_sheet()),
+    **{f"grove_{i}": (lambda i=i: structure(f"grove_{i}", lambda: forest.grove(i), (2, 2), 140, (110, 50))) for i in forest.SPOTS},
+    **{f"fallen_{i}": (lambda i=i: structure(f"fallen_{i}", lambda: forest.fallen(i), (2, 2), 30, None)) for i in (1, 2)},
+    "fallen_small": lambda: structure("fallen_small", lambda: forest.fallen(3, 1, 1), (1, 1), 30, None),
+    "log_pile": lambda: structure("log_pile", forest.log_pile, (3, 1), 60, (60, 30)),
+    "log_pile_y": lambda: structure("log_pile_y", lambda: countryside.swapped(forest.log_pile()), (1, 3), 60, (60, 30)),
+    "tent": lambda: structure("tent", forest.tent, (2, 2), 70, (70, 40)),
+    "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
+    "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
+    "howitzer_gun": lambda: turning("howitzer_gun", forest.howitzer, (240, 200), (120, 130), 32, ground=False),
+    "medic": lambda: infantry("medic", "us", "medic"),
+    "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
+    "p47": lambda: aircraft.draw(sheet, shot),
 
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
@@ -256,6 +268,7 @@ JOBS = {
     "rifle_infantry": lambda: infantry("rifle_infantry", "us", "rifle"),
     "bazooka_infantry": lambda: infantry("bazooka_infantry", "us", "bazooka"),
     "german_infantry": lambda: infantry("german_infantry", "de", "rifle"),
+    "german_rocket": lambda: infantry("german_rocket", "de", "bazooka"),
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "details": lambda: decal("details", [

@@ -37,6 +37,10 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		var barrage: Barrage = Barrage.new()
 		_apply(barrage, entry, SimulationWriter.BARRAGE_FIELDS)
 		simulation.barrages.append(barrage)
+	for entry: Dictionary in _data["strikes"]:
+		var strike: AirStrike = AirStrike.new()
+		_apply(strike, entry, SimulationWriter.STRIKE_FIELDS)
+		simulation.air.strikes.append(strike)
 	for entry: Dictionary in _data["zones"]:
 		var zone: ZoneHold = ZoneHold.new()
 		_apply(zone, entry, SimulationWriter.ZONE_FIELDS)
@@ -89,6 +93,11 @@ func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 	unit.previous_position = entry["previous_position"]
 	_apply(unit.movement, entry["movement"], SimulationWriter.MOVEMENT_FIELDS)
 	unit.movement.path.assign(entry["path"])
+	unit.is_unloading = entry["is_unloading"]
+	for data: Dictionary in entry["passengers"]:
+		var passenger: Unit = _create_entity(data, simulation) as Unit
+		_apply(passenger.combat, data["combat"], SimulationWriter.COMBAT_FIELDS)
+		unit.passengers.append(passenger)
 	return unit
 
 
@@ -108,7 +117,10 @@ func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
 	_apply(entity.combat, entry["combat"], SimulationWriter.COMBAT_FIELDS)
 	entity.combat.target = get_entity(entry["target"])
 	var unit: Unit = entity as Unit
-	if unit == null or unit.harvest == null:
+	if unit == null:
+		return
+	unit.boarding = get_entity(entry["boarding"]) as Unit
+	if unit.harvest == null:
 		return
 	_apply(unit.harvest, entry["harvest"], SimulationWriter.HARVEST_FIELDS)
 	unit.harvest.depot = get_entity(entry["depot"]) as Building
@@ -120,6 +132,8 @@ func _restore_team(simulation: Simulation, team: Entity.Team) -> void:
 	var entry: Dictionary = _data["teams"][int(team)]
 	var state: TeamState = simulation.teams[team]
 	state.credits = entry["credits"]
+	state.air_wait = entry["air_wait"]
+	state.has_air_support = entry["has_air_support"]
 	for category: int in entry["rally"]:
 		state.rally_points[category as ProductType.Category] = entry["rally"][category]
 	for category: ProductType.Category in SimulationWriter.CATEGORIES:

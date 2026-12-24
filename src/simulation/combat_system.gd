@@ -22,12 +22,18 @@ const MAX_ASSAULT_ATTEMPTS: int = 5
 ## Ook een granaat zonder splinterwerking beschadigt huizen vlak naast de inslag.
 const HOUSE_RADIUS: float = 0.8
 const HOUSE_SHARE: float = 0.6
+## Schade die overblijft voor infanterie tussen de bomen. Geldt niet voor wat van
+## boven komt.
+const COVER_SHARE: float = 0.6
+## Zo vaak zoekt een stilstaande achtervolger opnieuw een route.
+const CHASE_INTERVAL: int = 10
 
 var projectiles: Array[Projectile] = []
 var tick_count: int = 0
 
 ## Huizen die deze tik kapotgegaan zijn. De simulatie ruimt ze op.
 var ruined: Array[Obstacle] = []
+var ambush: AmbushSystem = AmbushSystem.new()
 
 var _movement: MovementSystem
 var _map: MapData
@@ -51,9 +57,10 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 	tick_count += 1
 	_entities = entities
 	_dig_in.tick(units, delta)
+	ambush.tick(units, tick_count)
 	for i: int in range(entities.size()):
 		var entity: Entity = entities[i]
-		if entity.get_weapon() == null or entity.combat.is_dead():
+		if entity.get_weapon() == null or entity.combat.is_dead() or entity.combat.is_hidden:
 			continue
 		var combat: CombatState = entity.combat
 		combat.reload_left = maxf(0.0, combat.reload_left - delta * combat.reload_speed)
@@ -82,7 +89,8 @@ func _drop_lost_target(entity: Entity) -> void:
 	var distance: float = combat.target.distance_from(entity.position)
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
 	var is_too_close: bool = distance < entity.get_weapon().min_range
-	if combat.target.combat.is_dead() or has_escaped or is_too_close:
+	var is_gone: bool = combat.target.combat.is_dead() or combat.target.combat.is_aboard
+	if is_gone or has_escaped or is_too_close:
 		if combat.is_pursuing:
 			_movement.halt(entity as Unit)
 		combat.clear_target()
@@ -97,7 +105,7 @@ func _find_target(entity: Entity) -> Entity:
 	var best: Entity = null
 	var best_score: float = INF
 	for other: Entity in _entities:
-		if not entity.is_enemy_of(other) or other.combat.is_dead():
+		if not entity.is_enemy_of(other) or other.combat.is_dead() or other.combat.is_hidden:
 			continue
 		var distance: float = other.distance_from(entity.position)
 		var weapon: WeaponType = entity.get_weapon()
@@ -151,9 +159,12 @@ func _continue_assault(unit: Unit) -> void:
 func _chase(unit: Unit) -> void:
 	var goal: Vector2 = unit.combat.target.get_closest_point(unit.position)
 	var cell: Vector2i = Vector2i(goal.round())
-	if cell != unit.combat.pursuit_cell or unit.movement.is_idle():
-		unit.combat.pursuit_cell = cell
-		_movement.set_target(unit, cell, 0)
+	var is_stuck: bool = unit.movement.is_idle() and tick_count % CHASE_INTERVAL == 0
+	if cell == unit.combat.pursuit_cell and not is_stuck:
+		return
+	unit.combat.pursuit_cell = cell
+	# Een voertuig rijdt naar de dichtstbijzijnde plek buiten de bomen.
+	_movement.set_target(unit, Formation.find_nearest_walkable(cell, _map, unit.is_on_foot()), 0)
 
 
 ## Geeft true als het wapen op het doel gericht is en mag vuren.
@@ -231,11 +242,21 @@ func _damage_houses(at: Vector2, weapon: WeaponType, direct_target: Entity) -> v
 		_damage(house, weapon, HOUSE_SHARE, null)
 
 
+## Of dit een soldaat tussen de bomen is.
+func is_in_cover(entity: Entity) -> bool:
+	var unit: Unit = entity as Unit
+	return unit != null and unit.is_on_foot() and _map.is_forest(unit.get_cell())
+
+
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:
-	if victim.combat.is_dead():
+	if victim.combat.is_dead() or victim.combat.is_aboard:
 		return
-	if victim.combat.is_dug_in():
-		share *= weapon.against_dug_in
+	var protection: float = weapon.against_dug_in if victim.combat.is_dug_in() else 1.0
+	if attacker != null and not weapon.is_indirect and is_in_cover(victim):
+		protection = minf(protection, COVER_SHARE)
+	share *= protection
+	if victim.combat.is_hidden:
+		ambush.reveal(victim as Unit, _get_units())
 	victim.combat.health -= weapon.get_damage_against(victim.get_armor()) * share
 	_dig_in.report_hit(victim, attacker)
 	entity_damaged.emit(victim)
@@ -257,7 +278,7 @@ func _retaliate(victim: Entity, attacker: Entity) -> void:
 		var unit: Unit = entity as Unit
 		if unit == null or unit.team != victim.team or unit.type.weapon == null:
 			continue
-		if unit.combat.is_dead() or unit.combat.target != null:
+		if unit.combat.is_dead() or unit.combat.is_hidden or unit.combat.target != null:
 			continue
 		if not unit.movement.is_idle() and not unit.combat.is_assaulting():
 			continue
@@ -267,8 +288,17 @@ func _retaliate(victim: Entity, attacker: Entity) -> void:
 			_pursue(unit, attacker, true)
 
 
+func _get_units() -> Array[Unit]:
+	var units: Array[Unit] = []
+	for entity: Entity in _entities:
+		if entity is Unit:
+			units.append(entity as Unit)
+	return units
+
+
 func _pursue(unit: Unit, target: Entity, is_retaliating: bool) -> void:
 	unit.combat.clear_target()
+	unit.boarding = null
 	unit.combat.target = target
 	unit.combat.is_pursuing = true
 	unit.combat.is_retaliating = is_retaliating

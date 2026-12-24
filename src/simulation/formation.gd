@@ -1,6 +1,7 @@
 class_name Formation
 extends RefCounted
-## Verdeelt doelcellen, zodat elke unit in een groep een eigen plek krijgt.
+## Verdeelt doelcellen, zodat elke unit in een groep een eigen plek krijgt. Alleen
+## een groep zonder voertuigen kan zich tussen bomen opstellen.
 
 const NEIGHBOURS: Array[Vector2i] = [
 	Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1),
@@ -11,7 +12,8 @@ const NEIGHBOURS: Array[Vector2i] = [
 static func assign(
 	units: Array[Unit], goal: Vector2i, map: MapData, grid: UnitGrid
 ) -> Dictionary[Unit, Vector2i]:
-	var cells: Array[Vector2i] = find_free_cells(goal, units.size(), map, grid, units)
+	var on_foot: bool = units.all(func(unit: Unit) -> bool: return unit.is_on_foot())
+	var cells: Array[Vector2i] = find_free_cells(goal, units.size(), map, grid, units, on_foot)
 	var center: Vector2 = Vector2.ZERO
 	for unit: Unit in units:
 		center += unit.position / units.size()
@@ -34,14 +36,16 @@ static func assign(
 ## De dichtstbijzijnde vrije cellen die vanaf het doel bereikbaar zijn. Cellen
 ## van stilstaande units tellen als bezet, behalve van units uit moving.
 static func find_free_cells(
-	goal: Vector2i, count: int, map: MapData, grid: UnitGrid, moving: Array[Unit]
+	goal: Vector2i, count: int, map: MapData, grid: UnitGrid, moving: Array[Unit],
+	on_foot: bool = false
 ) -> Array[Vector2i]:
 	var ignored: Dictionary[Unit, bool] = {}
 	for unit: Unit in moving:
 		ignored[unit] = true
 	var free: Array[Vector2i] = []
 	# Ruimer zoeken dan nodig en daarna sorteren geeft een ronde groep.
-	for cell: Vector2i in _flood(_nearest_walkable(goal, map), map, count * 2 + 200):
+	var start: Vector2i = find_nearest_walkable(goal, map, on_foot)
+	for cell: Vector2i in _flood(start, map, count * 2 + 200, on_foot):
 		var unit: Unit = grid.get_unit(cell)
 		if unit == null or ignored.has(unit) or not unit.movement.is_idle():
 			free.append(cell)
@@ -71,7 +75,10 @@ static func find_adjacent_cell(
 	return best
 
 
-static func _nearest_walkable(goal: Vector2i, map: MapData) -> Vector2i:
+## De dichtstbijzijnde cel waar een unit kan komen, los van andere units.
+static func find_nearest_walkable(
+	goal: Vector2i, map: MapData, on_foot: bool = false
+) -> Vector2i:
 	var start: Vector2i = goal.clamp(Vector2i.ZERO, map.size - Vector2i.ONE)
 	var queue: Array[Vector2i] = [start]
 	var seen: Dictionary[Vector2i, bool] = {start: true}
@@ -79,7 +86,7 @@ static func _nearest_walkable(goal: Vector2i, map: MapData) -> Vector2i:
 	while index < queue.size():
 		var cell: Vector2i = queue[index]
 		index += 1
-		if map.is_walkable(cell):
+		if map.is_walkable(cell, on_foot):
 			return cell
 		for offset: Vector2i in NEIGHBOURS:
 			var next: Vector2i = cell + offset
@@ -89,14 +96,16 @@ static func _nearest_walkable(goal: Vector2i, map: MapData) -> Vector2i:
 	return start
 
 
-static func _flood(start: Vector2i, map: MapData, limit: int) -> Array[Vector2i]:
+static func _flood(
+	start: Vector2i, map: MapData, limit: int, on_foot: bool
+) -> Array[Vector2i]:
 	var queue: Array[Vector2i] = [start]
 	var seen: Dictionary[Vector2i, bool] = {start: true}
 	var index: int = 0
 	while index < queue.size() and queue.size() < limit:
 		for offset: Vector2i in NEIGHBOURS:
 			var next: Vector2i = queue[index] + offset
-			if map.is_walkable(next) and not seen.has(next):
+			if map.is_walkable(next, on_foot) and not seen.has(next):
 				seen[next] = true
 				queue.append(next)
 		index += 1

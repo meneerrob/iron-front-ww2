@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://ghbd5pmqyss5"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://vl4tjrb0v21c" path="res://assets/sprites/log_pile.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://7lh06kcvwnst" path="res://assets/sprites/log_pile_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Houtstapel"
+footprint = Vector2i(3, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 60)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(88, 75)
+max_health = 180.0

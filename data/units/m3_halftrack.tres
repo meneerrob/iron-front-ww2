@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="UnitType" format=3 uid="uid://gnx5wj3t7ypv"]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://cv7kruvghgxm" path="res://assets/sprites/m3_halftrack_hull.png" id="2_texture"]
+[ext_resource type="Resource" uid="uid://erdr8dkh4v3g" path="res://data/weapons/m2_browning.tres" id="3_weapon"]
+[ext_resource type="Texture2D" uid="uid://hsumbtiolvsb" path="res://assets/sprites/m3_halftrack_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" uid="uid://r1sqp8eqnv1v" path="res://assets/sprites/m3_halftrack_icon.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "M3 Halftrack"
+category = 3
+cost = 450
+build_time = 7.0
+icon = ExtResource("9_icon")
+speed = 4.4
+sight = 10.0
+seats = 8
+max_health = 240.0
+armor = 1
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 220.0
+texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
+anchor = Vector2(56, 58)
+body_rect = Rect2(-38, -36, 76, 54)
+ring_radius = 40.0
+muzzle_height = 41.0
+muzzle_length = 0.36
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.36

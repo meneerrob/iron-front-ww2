@@ -27,6 +27,7 @@ const HEAVY_SHOT: float = 20.0
 var _layer: Node2D
 var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
+var _planes: Array[AirStrikeView] = []
 
 
 ## Layer is de laag die op diepte sorteert, ground ligt daaronder.
@@ -38,6 +39,11 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.combat.projectile_hit.connect(_on_projectile_hit)
 	simulation.combat.shell_landed.connect(_on_shell_landed)
 	simulation.barrage_added.connect(_on_barrage_added)
+	simulation.gun_fired.connect(_on_gun_fired)
+	simulation.air.strike_added.connect(_on_strike_added)
+	simulation.healing.unit_treated.connect(_on_unit_treated)
+	for strike: AirStrike in simulation.air.strikes:
+		_on_strike_added(strike)
 	for barrage: Barrage in simulation.barrages:
 		_on_barrage_added(barrage)
 
@@ -45,6 +51,11 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 func update(weight: float) -> void:
 	for view: ProjectileView in _projectiles:
 		view.refresh(weight)
+	for plane: AirStrikeView in _planes.duplicate():
+		plane.refresh(weight * Simulation.TICK_SECONDS)
+		if plane.strike.is_finished():
+			_planes.erase(plane)
+			plane.remove()
 
 
 func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
@@ -74,7 +85,10 @@ func add_building_explosion(building: Building) -> void:
 
 func add_obstacle_destruction(obstacle: Obstacle) -> void:
 	var at: Vector2 = IsoMath.cell_to_screen(obstacle.position)
-	if obstacle.type.rubble_texture != null:
+	if obstacle.type.is_forest:
+		for i: int in range(obstacle.type.footprint.x * 2):
+			_after(0.75 + i * 0.05, add_dust.bind(at + _get_scatter(70.0)))
+	elif obstacle.type.rubble_texture != null:
 		_add_collapse(obstacle.get_area(), 0.75)
 	else:
 		_add_debris(at, 6, 170.0)
@@ -136,6 +150,32 @@ func _on_barrage_added(barrage: Barrage) -> void:
 	barrage.shell_announced.connect(_on_shell_announced)
 
 
+## Vuurflits en rook aan de loop van een houwitser.
+func _on_gun_fired(gun: Building) -> void:
+	var direction: Vector2 = Vector2.from_angle(gun.combat.turret_angle)
+	var from: Vector2 = IsoMath.cell_to_screen(gun.position + direction * gun.type.muzzle.x)
+	from.y -= gun.type.muzzle.y
+	_add_flash(from, 260.0, 0.3, 0.95)
+	for i: int in range(4):
+		_after(i * 0.07, _add_smoke.bind(from + _get_scatter(16.0), 1.8))
+	add_dust(IsoMath.cell_to_screen(gun.position))
+	ground_shaken.emit(from, 0.3)
+
+
+func _on_strike_added(strike: AirStrike) -> void:
+	var view: AirStrikeView = AirStrikeView.new()
+	view.setup(strike, _ground)
+	_layer.add_child(view)
+	_planes.append(view)
+
+
+func _on_unit_treated(patient: Unit) -> void:
+	var mark: HealMark = HealMark.new()
+	mark.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
+	mark.z_index = 1
+	_layer.add_child(mark)
+
+
 ## Een donkere stip op de grond groeit tot de granaat inslaat.
 func _on_shell_announced(at: Vector2, seconds: float) -> void:
 	var mark: ShellMark = ShellMark.new()
@@ -143,8 +183,10 @@ func _on_shell_announced(at: Vector2, seconds: float) -> void:
 	_layer.add_child(mark)
 
 
-func _on_shell_landed(at: Vector2, _weapon: WeaponType) -> void:
+func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 	var place: Vector2 = IsoMath.cell_to_screen(at)
+	if weapon == AirSupport.BOMB:
+		_add_blast(place, 0.85)
 	_add_explosion(place, 0.9)
 	_add_earth(place, 1.7)
 	_add_debris(place, 8, 280.0)

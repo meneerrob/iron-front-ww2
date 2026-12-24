@@ -296,7 +296,7 @@ def beached_boat():
 def bunker():
     """Betonnen kazemat, half in het duin (2x2)."""
     k, m = Kit("bunker"), mats()
-    sand = material("dune", (196, 176, 132), (178, 156, 112), scale=5, bump=0.8, bump_scale=30, dirt=0.3)
+    sand = material("bank", (138, 116, 80), (108, 92, 62), scale=5, bump=0.8, bump_scale=30, dirt=0.3)
     net = material("net", (92, 98, 58), (112, 104, 66), scale=18, contrast=0.2, bump=1.0, bump_scale=36, dirt=0.4)
     k.loft([[(-0.0, -0.0, 0), (2.0, 0.0, 0), (2.0, 2.0, 0), (0.0, 2.0, 0)], [(0.24, 0.24, 0.26), (1.8, 0.24, 0.26), (1.8, 1.8, 0.26), (0.24, 1.8, 0.26)]], sand)
     k.box(0.26, 1.74, 0.26, 1.74, 0, 0.62, m["concrete"], bevel=0.03)

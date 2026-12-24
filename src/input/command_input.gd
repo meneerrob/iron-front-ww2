@@ -2,11 +2,16 @@ class_name CommandInput
 extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
 ## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
-## units vechten dan onderweg met alles wat ze tegenkomen.
+## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
+## doel van een luchtaanval.
 
 signal command_issued(command: Command)
 
+const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
+
 var is_advancing: bool = false
+## De speler kiest een plek voor een luchtaanval.
+var is_targeting: bool = false
 
 var _selection: Selection
 var _simulation: Simulation
@@ -17,7 +22,46 @@ func setup(selection: Selection, simulation: Simulation) -> void:
 	_simulation = simulation
 
 
+## Toont waar de bommen vallen.
+func _process(_delta: float) -> void:
+	if is_targeting:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not is_targeting:
+		return
+	var preview: AirStrike = AirStrike.create(
+		Entity.Team.PLAYER, _cell_at(get_viewport().get_mouse_position())
+	)
+	for i: int in range(AirStrike.BOMBS):
+		draw_set_transform(
+			IsoMath.cell_to_screen(preview.get_impact(i)), 0.0, Vector2(1.0, 0.5)
+		)
+		draw_circle(Vector2.ZERO, 74.0, Color(STRIKE_COLOR, 0.14))
+		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 36, Color(STRIKE_COLOR, 0.75), 3.0, true)
+
+
+func start_strike() -> void:
+	if not _simulation.air.is_ready(Entity.Team.PLAYER):
+		return
+	stop_advance()
+	is_targeting = true
+	_show_cursor(true)
+
+
+func stop_strike() -> void:
+	is_targeting = false
+	queue_redraw()
+	_show_cursor(false)
+
+
+func unload() -> void:
+	command_issued.emit(UnloadCommand.new(_selection.get_units()))
+
+
 func start_advance() -> void:
+	stop_strike()
 	is_advancing = _selection.get_units().any(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
@@ -40,12 +84,12 @@ func advance_to(cell: Vector2i, enemy: Entity) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_advancing and _handle_advance(event):
+	var is_choosing: bool = is_advancing or is_targeting
+	if is_choosing and (_handle_strike(event) if is_targeting else _handle_advance(event)):
 		get_viewport().set_input_as_handled()
 		return
-	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_Q:
-		start_advance()
+	if event is InputEventKey:
+		_handle_key(event as InputEventKey)
 		return
 	if event is InputEventMouseMotion:
 		_update_cursor((event as InputEventMouseMotion).position)
@@ -60,6 +104,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		command_issued.emit(
 			RallyCommand.new(Entity.Team.PLAYER, category, _cell_at(button.position))
 		)
+
+
+func _handle_key(key: InputEventKey) -> void:
+	if not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_Q:
+			start_advance()
+		KEY_F:
+			start_strike()
+		KEY_U:
+			unload()
+
+
+## Geeft true als deze invoer bij de luchtaanval hoort.
+func _handle_strike(event: InputEvent) -> bool:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
+		stop_strike()
+		var goal: Vector2i = _cell_at(button.position)
+		if _simulation.map.is_in_bounds(goal):
+			command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
+		return true
+	var is_cancelled: bool = event.is_action_pressed("ui_cancel")
+	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
+		is_cancelled = true
+	if is_cancelled:
+		stop_strike()
+	return is_cancelled
 
 
 ## Geeft true als deze invoer bij het oprukken hoort.
@@ -84,6 +157,9 @@ func _create_command(view_position: Vector2) -> Command:
 	if enemy != null:
 		return AttackCommand.new(units, enemy)
 
+	var transport: Unit = _transport_at(view_position)
+	if transport != null:
+		return BoardCommand.new(units, transport)
 	var cell: Vector2i = _cell_at(view_position)
 	var occupant: RefCounted = _simulation.map.get_occupant(cell)
 	if occupant is SupplyPoint:
@@ -100,15 +176,32 @@ func _update_cursor(view_position: Vector2) -> void:
 	var can_attack: bool = not _selection.is_empty() and (
 		_attackable_at(view_position) if _is_forced() else _enemy_at(view_position)
 	) != null
-	_show_cursor(can_attack or is_advancing)
+	if not can_attack and not is_advancing and _transport_at(view_position) != null:
+		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
+		return
+	_show_cursor(can_attack or is_advancing or is_targeting)
 
 
 func _show_cursor(is_cross: bool) -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_cross else Input.CURSOR_ARROW)
 
 
+## Een eigen voertuig met plek voor de geselecteerde soldaten, of null.
+func _transport_at(view_position: Vector2) -> Unit:
+	var units: Array[Unit] = _selection.get_units()
+	if not units.any(func(unit: Unit) -> bool: return unit.is_on_foot()):
+		return null
+	var transports: Array[Unit] = _simulation.get_team_units(Entity.Team.PLAYER).filter(
+		func(unit: Unit) -> bool:
+			return unit.type.seats > unit.passengers.size() and not units.has(unit)
+	)
+	return UnitPicker.pick(transports, _to_world(view_position))
+
+
 func _enemy_at(view_position: Vector2) -> Entity:
-	var enemies: Array[Unit] = _simulation.get_team_units(Entity.Team.ENEMY)
+	var enemies: Array[Unit] = _simulation.get_team_units(Entity.Team.ENEMY).filter(
+		func(unit: Unit) -> bool: return not unit.combat.is_hidden
+	)
 	var unit: Unit = UnitPicker.pick(enemies, _to_world(view_position))
 	if unit != null:
 		return unit

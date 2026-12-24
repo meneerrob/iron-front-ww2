@@ -1,14 +1,20 @@
+# gdlint: disable=max-public-methods
 class_name Simulation
 extends RefCounted
 ## Alle spellogica, op een vaste tik en los van de weergave.
 
 signal unit_added(unit: Unit)
 signal unit_died(unit: Unit)
+## Een soldaat stapt in een voertuig of komt er weer uit.
+signal unit_boarded(unit: Unit)
+signal unit_disembarked(unit: Unit)
 signal building_added(building: Building)
 signal building_destroyed(building: Building)
 signal building_sold(building: Building)
 signal obstacle_destroyed(obstacle: Obstacle)
 signal barrage_added(barrage: Barrage)
+## Een houwitser schiet over de kaart. De inslagen komen als Barrage.
+signal gun_fired(gun: Building)
 ## Een partij heeft geen gebouwen meer over, afgezien van geschut.
 signal team_defeated(team: Entity.Team)
 
@@ -28,6 +34,9 @@ var harvest: HarvestSystem
 var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
 var landing: LandingSystem
+var transport: TransportSystem
+var healing: HealSystem
+var air: AirSupport
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -43,12 +52,15 @@ func _init(map_data: MapData) -> void:
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
+	transport = TransportSystem.new(movement, _take_aboard, _set_down)
+	healing = HealSystem.new(movement)
+	air = AirSupport.new(teams)
 
 
 ## Geeft false als de cel niet vrij is.
 func add_unit(unit: Unit) -> bool:
 	var cell: Vector2i = unit.get_cell()
-	if not map.is_walkable(cell) or _grid.get_unit(cell) != null:
+	if not map.is_walkable(cell, unit.is_on_foot()) or _grid.get_unit(cell) != null:
 		return false
 	_grid.reserve(cell, unit)
 	units.append(unit)
@@ -93,7 +105,15 @@ func execute(command: Command) -> void:
 	elif command is AttackCommand:
 		var attack: AttackCommand = command as AttackCommand
 		for unit: Unit in attack.units:
+			unit.is_unloading = false
 			combat.order_attack(unit, attack.target)
+	elif command is BoardCommand:
+		_board(command as BoardCommand)
+	elif command is UnloadCommand:
+		_unload(command as UnloadCommand)
+	elif command is AirStrikeCommand:
+		var strike: AirStrikeCommand = command as AirStrikeCommand
+		air.call_strike(strike.team, strike.goal)
 	elif command is HarvestCommand:
 		_harvest(command as HarvestCommand)
 	elif command is ProductionCommand:
@@ -115,13 +135,16 @@ func tick() -> void:
 	production.tick(TICK_SECONDS)
 	landing.tick(TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
+	transport.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
+	healing.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
 	entities.append_array(units)
 	for state: TeamState in teams.values():
 		entities.append_array(state.buildings)
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
+	air.tick(combat, TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
 	_remove_dead_buildings()
@@ -165,9 +188,11 @@ func get_team_units(team: Entity.Team) -> Array[Unit]:
 
 
 ## Cellen waar nu niemand staat of naartoe loopt, het dichtst bij center.
-func find_free_cells(center: Vector2i, count: int) -> Array[Vector2i]:
+func find_free_cells(
+	center: Vector2i, count: int, on_foot: bool = false
+) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = Formation.find_free_cells(
-		center, count + units.size(), map, _grid, []
+		center, count + units.size(), map, _grid, [], on_foot
 	)
 	var empty: Array[Vector2i] = cells.filter(
 		func(cell: Vector2i) -> bool: return _grid.get_unit(cell) == null
@@ -221,19 +246,64 @@ func _move(command: MoveCommand) -> void:
 		unit.combat.clear_target()
 		unit.combat.stop_assault()
 		harvest.pause(unit)
+		_forget_transport(unit)
 		movement.set_target(unit, targets[unit], last_order_id)
 
 
-## Ongewapende units blijven achter.
+## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
 	var armed: Array[Unit] = command.units.filter(
-		func(unit: Unit) -> bool: return unit.type.weapon != null
+		func(unit: Unit) -> bool: return unit.type.weapon != null or unit.type.heal_rate > 0.0
 	)
 	var targets: Dictionary[Unit, Vector2i] = Formation.assign(armed, command.goal, map, _grid)
 	for unit: Unit in targets:
-		unit.combat.start_assault(targets[unit])
+		_forget_transport(unit)
+		if unit.type.weapon != null:
+			unit.combat.start_assault(targets[unit])
 		movement.set_target(unit, targets[unit], last_order_id)
+
+
+func _forget_transport(unit: Unit) -> void:
+	unit.boarding = null
+	unit.is_unloading = false
+
+
+## Wie niet kan instappen, blijft waar hij is.
+func _board(command: BoardCommand) -> void:
+	for unit: Unit in command.units:
+		if TransportSystem.can_board(unit, command.transport):
+			transport.order_boarding(unit, command.transport)
+
+
+func _unload(command: UnloadCommand) -> void:
+	for unit: Unit in command.units:
+		if not unit.passengers.is_empty():
+			unit.is_unloading = true
+			unit.combat.stop_assault()
+			movement.halt(unit)
+
+
+func _take_aboard(unit: Unit) -> void:
+	units.erase(unit)
+	movement.remove(unit)
+	unit_boarded.emit(unit)
+
+
+## Zet een passagier zo dicht mogelijk bij deze cel neer.
+func _set_down(unit: Unit, near: Vector2i) -> bool:
+	var cells: Array[Vector2i] = find_free_cells(near, 1, true)
+	if cells.is_empty() or Vector2(cells[0]).distance_to(near) > 4.0:
+		return false
+	unit.position = cells[0]
+	unit.previous_position = unit.position
+	unit.movement = UnitMovement.new(cells[0])
+	if cells[0] != near:
+		unit.facing = Vector2(cells[0] - near)
+	_grid.reserve(cells[0], unit)
+	units.append(unit)
+	unit_disembarked.emit(unit)
+	return true
 
 
 ## Units die niets kunnen ophalen, lopen gewoon naar de plek toe.
@@ -346,7 +416,10 @@ func _remove_dead_units() -> void:
 			units.remove_at(i)
 			# Verbreekt verwijzingen over en weer, anders blijft de unit in het geheugen.
 			unit.combat.clear_target()
+			unit.boarding = null
+			unit.patient = null
 			movement.remove(unit)
+			transport.bail_out(unit)
 			unit_died.emit(unit)
 
 

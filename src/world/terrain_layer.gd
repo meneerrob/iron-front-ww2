@@ -66,10 +66,10 @@ static func create_field_map(map: MapData) -> ImageTexture:
 
 
 ## Zonder grondverf zijn er geen karrensporen, voren in een andere richting of
-## schaduwen: rood staat voor ver van het midden van een weg.
+## schaduwen: rood staat voor ver van het midden van een weg. Alfa is bosgrond.
 static func create_lane_map(_map: MapData) -> ImageTexture:
-	var image: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
-	image.fill(Color(1, 0, 0))
+	var image: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	image.fill(Color(1, 0, 0, 0))
 	return ImageTexture.create_from_image(image)
 
 

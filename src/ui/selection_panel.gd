@@ -5,6 +5,7 @@ extends PanelContainer
 
 signal type_chosen(type: UnitType)
 signal advance_requested
+signal unload_requested
 
 const ICON_SIZE: Vector2 = Vector2(84, 64)
 
@@ -42,6 +43,8 @@ func show_units(units: Array[Unit]) -> void:
 			_add_type_button(type, counts[type])
 	if units.any(func(unit: Unit) -> bool: return unit.type.weapon != null):
 		_add_advance_button()
+	if units.any(func(unit: Unit) -> bool: return unit.type.seats > 0):
+		_add_button("Uitstappen\n(U)", "Iedereen stapt uit", unload_requested.emit)
 	# Krimpt niet vanzelf na een bredere selectie.
 	reset_size()
 	refresh()
@@ -72,6 +75,10 @@ static func describe(unit: Unit) -> String:
 		lines.append("%s, bereik %.1f" % [
 			unit.type.weapon.display_name, unit.type.weapon.attack_range
 		])
+	if unit.type.seats > 0:
+		lines.append("Aan boord %d / %d" % [unit.passengers.size(), unit.type.seats])
+	if unit.type.heal_rate > 0.0:
+		lines.append("Verzorgt gewonde soldaten")
 	if unit.combat.is_dug_in():
 		lines.append("Ingegraven: minder schade")
 	return "\n".join(lines)
@@ -112,11 +119,19 @@ func _add_type_button(type: UnitType, count: int) -> void:
 
 
 func _add_advance_button() -> void:
+	_add_button(
+		"Oprukken\n(Q)",
+		"Klik daarna op de kaart: units vechten onderweg met wie ze tegenkomen",
+		advance_requested.emit
+	)
+
+
+func _add_button(text: String, hint: String, action: Callable) -> void:
 	var button: Button = Button.new()
-	button.text = "Oprukken\n(Q)"
-	button.tooltip_text = "Klik daarna op de kaart: units vechten onderweg met wie ze tegenkomen"
+	button.text = text
+	button.tooltip_text = hint
 	UiStyle.apply_to_button(button, 21)
-	button.pressed.connect(advance_requested.emit)
+	button.pressed.connect(action)
 	_row.add_child(button)
 
 

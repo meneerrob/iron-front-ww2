@@ -24,7 +24,7 @@ func _initialize() -> void:
 	print("== Campagne: Het bruggenhoofd")
 	_script = BridgeheadScenario
 	_play_all()
-	for script: GDScript in [VillageScenario, LastStandScenario]:
+	for script: GDScript in [VillageScenario, LastStandScenario, ForestScenario]:
 		_script = script
 		print("== Campagne: %s" % (script.new() as Scenario).get_title())
 		for level: Difficulty.Level in Difficulty.NAMES:
@@ -127,7 +127,9 @@ func _play_village(level: Difficulty.Level) -> void:
 			# Een mens bouwt geen honderden soldaten.
 			var minutes: float = simulation.get_seconds() / 60.0
 			profile.max_army = limit if army.size() < mini(40, 14 + roundi(3.0 * minutes)) else 0
-			if _script == VillageScenario:
+			if _script == ForestScenario:
+				_call_strike(simulation)
+			if _script != LastStandScenario:
 				is_attacking = army.size() >= (12 if is_attacking else 30)
 			else:
 				is_attacking = true
@@ -135,7 +137,10 @@ func _play_village(level: Difficulty.Level) -> void:
 				# Dit leger luistert niet meer naar de computerspeler.
 				for unit: Unit in army:
 					player.army.garrison[unit] = true
-				_advance_to_square(simulation, army)
+				if _script == ForestScenario:
+					_advance_to_guns(simulation, army)
+				else:
+					_advance_to_square(simulation, army)
 		if tick % (4 * TICKS_PER_MINUTE) == 0 or not state["result"].is_empty():
 			var goals: Array[Objective] = runner.objectives.filter(
 				func(goal: Objective) -> bool: return goal.is_done
@@ -147,6 +152,35 @@ func _play_village(level: Difficulty.Level) -> void:
 		if not state["result"].is_empty():
 			return
 	print("    TIJD OP")
+
+
+## Via de houtzagerij naar het dichtstbijzijnde vijandelijke gebouw.
+func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
+	var idle: Array[Unit] = army.filter(
+		func(unit: Unit) -> bool:
+			return unit.combat.target == null and not unit.combat.is_assaulting()
+	)
+	if idle.size() < army.size() * 0.6:
+		return
+	var center: Vector2 = Vector2.ZERO
+	for unit: Unit in army:
+		center += unit.position / army.size()
+	var best: Building = null
+	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if best == null or building.distance_from(center) < best.distance_from(center):
+			best = building
+	if best != null:
+		simulation.execute(AttackMoveCommand.new(army, Vector2i(best.position.round())))
+
+
+func _call_strike(simulation: Simulation) -> void:
+	if not simulation.air.is_ready(Entity.Team.PLAYER):
+		return
+	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if building.type == ForestScenario.HOWITZER:
+			var goal: Vector2i = Vector2i(building.position.round())
+			simulation.execute(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
+			return
 
 
 ## Een echte speler haalt zijn troepen weg zodra hij de cirkels ziet.
