@@ -22,6 +22,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 - `main` is stabiel. Push er nooit rechtstreeks naartoe zonder toestemming van Rob.
 - Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
 - Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
+- Zet alleen downloads voor Windows en macOS klaar (`release/<versie>`) als Rob daar voor die build om vraagt.
 - Geen force pushes of andere destructieve Git-acties zonder toestemming.
 - Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
 - Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
