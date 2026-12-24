@@ -407,13 +407,21 @@ func _base_management(game: VisualScenario) -> void:
 
 
 func _countryside(game: VisualScenario) -> void:
-	var camera: Camera2D = game.main.get_node("Camera")
+	var camera: RtsCamera = game.main.get_node("Camera")
 	for place: Array in [
 		["start", 22, 19], ["dorp", 48, 28], ["brug", 73, 55], ["akkers", 48, 12], ["zuid", 50, 80],
 	]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("21-vrij-%s" % place[0])
+	var clouds: CanvasItem = game.main.get_node("Atmosphere").get_child(1)
+	_expect(not clouds.visible, "geen wolken bij gewone zoom")
+	var old_zoom: float = camera.zoom.x
+	camera.restore(IsoMath.cell_to_screen(Vector2(45, 42)), camera.min_zoom)
+	await game.wait(0.4)
+	_expect(clouds.visible, "wolken als je helemaal uitzoomt")
+	await game.screenshot("21-vrij-wolken")
+	camera.restore(camera.position, old_zoom)
 
 
 func _saving(game: VisualScenario) -> void:
