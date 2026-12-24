@@ -3,11 +3,11 @@
 [ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
 [ext_resource type="Texture2D" uid="uid://f0a8fgvi0gb5" path="res://assets/sprites/german_construction_yard.png" id="2_x"]
 [ext_resource type="Texture2D" uid="uid://7ce687csvelq" path="res://assets/sprites/construction_yard_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" uid="uid://0c1ydt44ehfu" path="res://assets/sprites/german_crane.png" id="30_motion"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
 region = Rect2(61, 133, 742, 543)
-[ext_resource type="Texture2D" uid="uid://0c1ydt44ehfu" path="res://assets/sprites/german_crane.png" id="30_motion"]
 
 [resource]
 script = ExtResource("1_x")
