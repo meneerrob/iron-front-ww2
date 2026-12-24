@@ -6,6 +6,9 @@ extends TileMapLayer
 const ATLAS_SOURCE_ID: int = 0
 ## Vanaf deze lengte telt een rij wegcellen als doorgaande weg.
 const MIN_ROAD_LENGTH: int = 5
+const SAND_NEIGHBOURS: Array[TerrainCatalog.Id] = [
+	TerrainCatalog.Id.WATER, TerrainCatalog.Id.ROAD, TerrainCatalog.Id.DIRT, TerrainCatalog.Id.CLIFF,
+]
 
 
 func show_map(map: MapData) -> void:
@@ -44,7 +47,7 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 
 
 ## Per cel graan in rood, ploegland in groen en strand in blauw. Zand loopt door
-## onder de eerste cellen water, anders komt er gras langs de vloedlijn.
+## onder de cellen ernaast, anders komt er een rand gras langs water en weg.
 static func create_field_map(map: MapData) -> ImageTexture:
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGB8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
@@ -53,7 +56,7 @@ static func create_field_map(map: MapData) -> ImageTexture:
 			image.set_pixelv(cell, Color(1, 0, 0))
 		elif id == TerrainCatalog.Id.PLOUGHED:
 			image.set_pixelv(cell, Color(0, 1, 0))
-		elif id == TerrainCatalog.Id.SAND or (id == TerrainCatalog.Id.WATER and _is_by_sand(map, cell)):
+		elif id == TerrainCatalog.Id.SAND or (id in SAND_NEIGHBOURS and _is_by_sand(map, cell)):
 			image.set_pixelv(cell, Color(0, 0, 1))
 	return ImageTexture.create_from_image(image)
 

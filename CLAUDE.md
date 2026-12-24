@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.8 – Opslaan en moeilijkheid
+- **Huidige release:** 0.9 – Campagne, missie 1 en 2
 
 ## Commando's
 
@@ -83,3 +83,10 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Opgeslagen spel hoort bij één kaart en heeft een controlegetal | Beschadigde of verouderde bestanden worden geweigerd in plaats van half geladen |
 | 2026-12-24 | Kraters en wrakken worden niet opgeslagen | Alleen versiering; houdt bestanden klein |
 | 2026-12-24 | Opgeslagen spel: beschrijving in JSON, inhoud als exacte Godot-gegevens zonder objecten | JSON rondt getallen af, waardoor een geladen spel anders verliep |
+| 2026-12-24 | Campagne van vier missies in Normandië, met verzonnen dorpen; 0.9 bevat missie 1 en 2, 0.10 missie 3 en 4 | Logische opbouw en eerder te testen |
+| 2026-12-24 | Kapitein Walker en sergeant Riley vertellen het verhaal via briefing en radio | Vaste gezichten, zonder ingesproken stemmen |
+| 2026-12-24 | Missies komen één voor één vrij; troepen gaan niet mee | Vaste beginopstelling is beter te balanceren |
+| 2026-12-24 | `MissionRunner` volgt doelen, gebeurtenissen en afloop op de simulatietik | Hoort bij het opgeslagen spel en blijft zonder weergave te testen |
+| 2026-12-24 | Landingsboten zitten in de simulatie (`LandingSystem`) | Ze bepalen waar en wanneer units verschijnen |
+| 2026-12-24 | De uitleg kijkt alleen mee en geeft zelf geen bevelen (`TutorialGuide`) | Overslaan verandert niets aan het spel |
+| 2026-12-24 | Een missie kan het bouwmenu beperken (`Faction.limited_to`) | Nieuwe spelers leren stap voor stap |

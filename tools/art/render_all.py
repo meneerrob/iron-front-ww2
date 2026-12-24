@@ -144,10 +144,12 @@ FARM |= VILLAGE | NORMANDY
 def farm(name, turned):
     """Gebouwen van het platteland, langs x of (met _y) langs y."""
     build, (w, h), top = FARM[name]
+    # Torens werpen een langere schaduw.
+    shadow = (200, 40) if top >= 260 else (110, 40)
     if turned:
-        structure(f"{name}_y", lambda: countryside.swapped(build()), (h, w), top)
+        structure(f"{name}_y", lambda: countryside.swapped(build()), (h, w), top, shadow)
     else:
-        structure(name, build, (w, h), top)
+        structure(name, build, (w, h), top, shadow)
 
 
 JOBS = {
