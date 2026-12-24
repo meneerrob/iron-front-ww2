@@ -240,7 +240,8 @@ func test_a_zone_pauses_when_contested_and_resets_when_left() -> void:
 	_destroy(simulation, PLAYER)
 	simulation.tick()
 	var zone: ZoneHold = simulation.zones[0]
-	var holder: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(63, 45), Vector2.RIGHT, PLAYER)
+	var spot: Vector2 = VillageScenario.SQUARE_CENTER
+	var holder: Unit = Unit.new(TestScenario.RIFLEMAN, spot, Vector2.RIGHT, PLAYER)
 	simulation.add_unit(holder)
 	_advance(simulation, null, 40)
 	var before: float = zone.elapsed
