@@ -26,6 +26,8 @@ var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
 var landing: LandingSystem
 var last_order_id: int = 0
+## Plekken die een partij een tijd in handen moet houden.
+var zones: Array[ZoneHold] = []
 
 var _grid: UnitGrid = UnitGrid.new()
 
@@ -117,6 +119,28 @@ func tick() -> void:
 	combat.tick(entities, units, TICK_SECONDS)
 	_remove_dead_units()
 	_remove_dead_buildings()
+	for zone: ZoneHold in zones:
+		zone.tick(units, teams, TICK_SECONDS)
+
+
+## Verstreken speltijd.
+func get_seconds() -> float:
+	return combat.tick_count * TICK_SECONDS
+
+
+## Laat een groep op de kaart verschijnen en oprukken.
+func spawn_group(
+	team: Entity.Team, types: Array[UnitType], entry: Vector2i, goal: Vector2i
+) -> void:
+	var group: Array[Unit] = []
+	var cells: Array[Vector2i] = find_free_cells(entry, types.size())
+	var facing: Vector2 = Vector2(entry).direction_to(goal)
+	for i: int in range(cells.size()):
+		var unit: Unit = Unit.new(types[i], cells[i], facing, team)
+		if add_unit(unit):
+			group.append(unit)
+	if not group.is_empty():
+		execute(AttackMoveCommand.new(group, goal))
 
 
 func get_team_units(team: Entity.Team) -> Array[Unit]:

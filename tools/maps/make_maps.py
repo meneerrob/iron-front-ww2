@@ -204,6 +204,7 @@ class Map:
                 for x, y in ([cells] if key == "yard" else cells):
                     assert not blocked[y][x], f"{self.name}: {name} {key} {x},{y} staat niet vrij"
                     goals.append((x, y))
+        goals += [tuple(cell) for cell in self.data.get("entries", {}).values()]
         for goal in goals:
             assert goal in seen, f"{self.name}: {goal} is onbereikbaar"
 
@@ -365,6 +366,79 @@ def bridgehead():
     return m
 
 
+def village_ground(m, supplies):
+    """Grond van Sainte-Marguerite: kruispunt met plein, een riviertje in het oosten en kliffen."""
+    for x, y, r in ((63, 45, 6), (34, 49, 7), (15, 73, 8), (31, 55, 3), (9, 80, 3), (24, 27, 3), (78, 64, 3), (100, 13, 3)):
+        m.disc(x, y, r)
+    m.add_river()
+    for road in ((0, 44, m.w, 2), (0, 74, m.w, 2), (62, 0, 2, m.h), (22, 44, 2, 31)):
+        m.fill(*road, "road")
+    m.add_bridges()
+    for kind, x, y in (("cliff_11x2", 38, 24), ("cliff_3x8", 44, 60), ("cliff_9x2", 72, 80), ("cliff_3x8", 78, 10), ("cliff_9x2", 6, 36)):
+        m.cliff(kind, x, y)
+    for (x, y), amount in zip(((8, 80), (30, 55), (23, 27), (77, 64), (99, 12)), supplies):
+        m.supply(x, y, amount)
+
+
+def village_obstacles(m, damaged=()):
+    """Huizen, hoeves, akkers en bos. Van beschadigde huizen staat alleen nog een ruïne."""
+    m.reserve(58, 40, 11, 11)
+    for kind, x, y in (("norman_church", 57, 37), ("half_timbered_1", 65, 37), ("stone_house_1", 69, 37), ("stone_house_2", 57, 52), ("half_timbered_2", 53, 52),
+                       ("stone_house_3", 65, 52), ("stone_farm_1", 68, 52), ("stone_house_1_y", 55, 40), ("half_timbered_1_y", 55, 47), ("half_timbered_2_y", 70, 40),
+                       ("stone_house_2_y", 70, 47), ("stone_house_2", 50, 42), ("stone_house_3", 49, 47), ("half_timbered_2", 74, 41), ("stone_barn", 74, 47),
+                       ("stone_house_1", 79, 41), ("stone_farm_2_y", 65, 30), ("stone_house_3_y", 59, 31), ("half_timbered_1_y", 59, 26), ("stone_house_2_y", 65, 25),
+                       ("stone_house_1_y", 59, 57), ("stone_farm_1_y", 65, 57), ("half_timbered_2_y", 59, 62), ("dovecote", 53, 36), ("stone_barn_y", 74, 53),
+                       ("stone_wall", 48, 40), ("stone_wall", 75, 38), ("stone_wall_y", 53, 47), ("stone_wall_y", 68, 60), ("shed", 72, 50), ("well", 61, 38)):
+        x_size, y_size = FOOTPRINTS[kind]
+        if (x, y) in damaged:
+            kind = "ruin" if x_size == 3 else "ruin_y" if y_size == 3 else "hedgehog"
+        m.put(kind, x, y)
+    norman_farm(m, 31, 62, 1)
+    norman_farm(m, 74, 24, 2)
+    norman_farm(m, 6, 14, 2)
+    norman_farm(m, 48, 78, 1)
+    for x, y, w, h, kind in ((40, 29, 11, 9, "wheat"), (26, 31, 10, 9, "plough"), (42, 50, 7, 8, "wheat"), (48, 62, 9, 9, "plough"), (71, 67, 12, 6, "wheat"),
+                             (74, 57, 12, 5, "plough"), (4, 52, 13, 9, "wheat"), (40, 8, 14, 9, "plough"), (24, 8, 12, 11, "wheat"), (66, 8, 10, 9, "wheat"),
+                             (25, 78, 14, 10, "wheat"), (84, 28, 5, 10, "wheat"), (98, 24, 6, 14, "plough"), (98, 52, 6, 16, "wheat"), (66, 82, 5, 8, "plough")):
+        hedged_field(m, x, y, w, h, kind)
+    for x, y, r in ((4, 5, 4), (18, 6, 4), (38, 4, 3), (56, 6, 3), (54, 21, 4), (70, 20, 3), (86, 20, 4), (100, 40, 3), (4, 43, 3), (12, 32, 3), (28, 66, 3),
+                    (52, 73, 3), (42, 88, 3), (58, 86, 4), (84, 86, 4), (100, 84, 5), (100, 4, 4), (84, 5, 4), (17, 87, 3), (45, 20, 3), (84, 70, 3)):
+        m.forest(x, y, r)
+    m.lone_trees(45)
+
+
+def sainte_marguerite():
+    """Missie 3: basis in het zuidwesten, zwaar verdedigd dorp."""
+    m = Map("sainte_marguerite", (106, 92), "y", (90, 2, 0.08, 0.9), (44, 74), 63)
+    village_ground(m, (25000, 25000, 20000, 20000, 25000))
+    m.data["entries"] = {"north": [62, 1], "west": [1, 44], "northwest": [22, 1]}
+    m.side("player", (14, 72), riflemen=[(21, 70), (22, 70), (23, 70), (21, 71), (22, 71), (23, 71)], bazookas=[(21, 72), (22, 72), (23, 72)],
+           greyhounds=[(24, 76)], shermans=[(26, 73), (26, 76)])
+    m.side("enemy", None,
+           west_bunkers=[(45, 41), (45, 47)], west_posts=[(43, 43)], west_guns=[(47, 43), (44, 49), (52, 46)], south_posts=[(60, 67)], south_bunkers=[(64, 63)], south_guns=[(64, 66), (61, 58)],
+           bunkers=[(66, 41), (58, 49)], posts=[(64, 35), (57, 43), (72, 46), (64, 53)], guns=[(60, 41), (66, 49), (61, 34), (56, 46), (64, 39)],
+           panzers=[(61, 47), (65, 45), (62, 56), (54, 45), (63, 42), (49, 45)], scouts=[(57, 46), (72, 45), (62, 33)], mortars=[(56, 45), (64, 56), (68, 46), (63, 38), (59, 42), (53, 46)],
+           soldiers=[(44, 44), (46, 45), (47, 46), (44, 50), (50, 45), (53, 44), (61, 64), (62, 65), (63, 63), (61, 60), (59, 44), (60, 48), (64, 43),
+                     (66, 47), (63, 50), (62, 40), (70, 45), (75, 45), (62, 30), (63, 28), (78, 46), (57, 55), (48, 44), (51, 45), (62, 60), (63, 58), (60, 46), (65, 43), (67, 45), (62, 51)],
+           supply_posts=[(33, 53)], supply_soldiers=[(28, 58), (32, 58), (29, 53), (26, 29), (22, 30), (27, 26)],
+           hard=[(48, 45), (55, 45), (62, 54), (64, 47), (60, 43), (73, 44), (63, 61), (45, 52)])
+    village_obstacles(m)
+    return m
+
+
+def last_stand():
+    """Missie 4: hetzelfde dorp, nu gehavend en van de speler. De vijand komt van de randen."""
+    m = Map("last_stand", (106, 92), "y", (90, 2, 0.08, 0.9), (44, 74), 63)
+    village_ground(m, (6000, 9000, 6000, 6000, 6000))
+    m.data["entries"] = {"north": [62, 1], "east": [104, 44], "southeast": [104, 74], "south": [62, 90], "west": [1, 44]}
+    m.side("player", (32, 47), power=[(38, 47), (38, 50)], depots=[(32, 51)], barracks=[(35, 51)], posts=[(64, 36), (74, 44)], guns=[(73, 46)],
+           riflemen=[(60, 42), (61, 42), (64, 42), (65, 42), (67, 44), (67, 45), (66, 47), (60, 47)], bazookas=[(64, 41), (68, 44), (68, 46)],
+           mortars=[(60, 45), (61, 46)], shermans=[(65, 44), (63, 48)], greyhounds=[(58, 45)], trucks=[(34, 56)])
+    m.side("enemy", None)
+    village_obstacles(m, {(69, 37), (70, 40), (74, 41), (65, 25), (59, 26), (59, 62), (53, 52), (74, 53), (70, 47)})
+    return m
+
+
 def first_strike():
     """Missie: rivierdal met drie bruggen, dorpen en boerderijen."""
     m = Map("first_strike", 104, "y", (49, 7, 0.085, 0.4), (22, 52, 80), 44)
@@ -470,7 +544,7 @@ def farmland():
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for build in (farmland, first_strike, beach, bridgehead):
+    for build in (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand):
         result = build()
         if len(sys.argv) > 1:
             result.preview(sys.argv[1])

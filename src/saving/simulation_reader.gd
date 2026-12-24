@@ -32,6 +32,11 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		_apply(craft, entry, SimulationWriter.LANDING_FIELDS)
 		craft.cargo.assign(entry["cargo"].map(_load_type))
 		simulation.landing.add(craft)
+	# Spellen van vóór versie 0.10 hebben dit nog niet.
+	for entry: Dictionary in _data.get("zones", []):
+		var zone: ZoneHold = ZoneHold.new()
+		_apply(zone, entry, SimulationWriter.ZONE_FIELDS)
+		simulation.zones.append(zone)
 	simulation.combat.tick_count = _data["tick_count"]
 	simulation.last_order_id = _data["last_order_id"]
 	for team: Entity.Team in simulation.teams:

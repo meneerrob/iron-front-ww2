@@ -95,9 +95,7 @@ func create_units() -> Array[Unit]:
 	for group: String in SOLDIER_GROUPS:
 		_add_units(units, "enemy", group, GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		# Elke derde soldaat blijft thuis.
-		for i: int in range(units.size() - 1, -1, -3):
-			units.remove_at(i)
+		_thin_out(units)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
 	for group: String in SCOUT_GROUPS:
@@ -195,10 +193,6 @@ func get_outcome(simulation: Simulation) -> Outcome:
 	return Outcome.LOST if is_wiped_out and not simulation.landing.has_cargo() else Outcome.OPEN
 
 
-func _add_buildings(buildings: Array[Building], group: String, type: BuildingType) -> void:
-	for cell: Vector2i in layout.get_cells("enemy", group):
-		buildings.append(Building.new(type, cell, ENEMY))
-
 
 func _send_reinforcement(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
@@ -207,23 +201,11 @@ func _send_reinforcement(simulation: Simulation) -> void:
 	simulation.landing.send(shore, cargo, Vector2i(RALLY.x, shore.y))
 
 
-static func _repeat(type: UnitType, count: int) -> Array:
-	var types: Array = []
-	types.resize(count)
-	types.fill(type)
-	return types
-
 
 static func _has_landed(simulation: Simulation) -> bool:
 	return not simulation.get_team_units(PLAYER).is_empty()
 
 
-static func _is_clear(simulation: Simulation, area: Rect2i) -> bool:
-	return count_in(simulation, ENEMY, area) == 0
-
-
-static func _is_everyone_gone(simulation: Simulation) -> bool:
-	return count_all(simulation, ENEMY) == 0
 
 
 static func _needs_help(simulation: Simulation) -> bool:

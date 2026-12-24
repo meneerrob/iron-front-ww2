@@ -35,6 +35,7 @@
 [ext_resource type="Script" uid="uid://chpppjuin45s" path="res://src/ui/building_marker.gd" id="33_marker"]
 [ext_resource type="Script" uid="uid://pcn3kchn4fhc" path="res://src/ui/radio_panel.gd" id="34_radio"]
 [ext_resource type="Script" uid="uid://kwiem2l14q1t" path="res://src/ui/tutorial_panel.gd" id="35_tutorial"]
+[ext_resource type="Script" uid="uid://3v3by27vibbm" path="res://src/ui/status_panel.gd" id="36_status"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -146,6 +147,9 @@ script = ExtResource("34_radio")
 
 [node name="TutorialPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("35_tutorial")
+
+[node name="StatusPanel" type="PanelContainer" parent="UI"]
+script = ExtResource("36_status")
 
 [node name="AlertLabel" type="Label" parent="UI"]
 script = ExtResource("24_alert")
