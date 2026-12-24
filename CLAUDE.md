@@ -68,7 +68,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Geluid wordt voorlopig met een script gemaakt (`tools/audio/`) | Gratis en eigen werk; Rob vervangt het later |
 | 2026-12-23 | Lettertypen Black Ops One en Barlow Semi Condensed (OFL) | Vrij te gebruiken en mee te leveren |
 | 2026-12-23 | Interface wordt in code opgebouwd met `UiStyle` en `MenuPanel` | Eén plek voor vormgeving |
-| 2026-12-24 | Voorraden groeien langzaam aan (8 per seconde) | Wie als eerste alles bezet, wint niet meer automatisch |
+| 2026-12-24 | Voorraden groeien langzaam aan (12 per seconde) | Wie als eerste alles bezet, wint niet meer automatisch |
 | 2026-12-24 | Kaarten staan als JSON in `data/maps/` en komen uit `tools/maps/make_maps.py` | Te controleren en te bekijken zonder Godot; basis voor meer kaarten |
 | 2026-12-24 | Mortiergranaten vallen op een plek en volgen geen doel | Sterk tegen groepen en geschut, zwak tegen wie beweegt |
 | 2026-12-24 | Los geschut heeft een eigen pantserklasse | De mortier moet er goed tegen zijn zonder gebouwen te slopen |

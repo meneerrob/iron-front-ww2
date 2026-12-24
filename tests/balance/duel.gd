@@ -98,8 +98,8 @@ func _create_player_profile() -> AiProfile:
 	var profile: AiProfile = PROFILE.duplicate()
 	var order: Array[BuildingType] = []
 	for file_name: String in [
-		"power_plant", "supply_depot", "barracks", "war_factory", "mg_post", "gun_turret",
-		"power_plant", "mg_post", "gun_turret",
+		"power_plant", "supply_depot", "barracks", "war_factory", "gun_turret", "mg_post",
+		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
 	profile.build_order = order

@@ -17,7 +17,7 @@
 [resource]
 script = ExtResource("1")
 start_credits = 3500
-build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("13"), ExtResource("7"), ExtResource("3"), ExtResource("13"), ExtResource("7"), ExtResource("3"), ExtResource("7")])
+build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("13"), ExtResource("3"), ExtResource("13"), ExtResource("7"), ExtResource("3"), ExtResource("7")])
 power_plant = ExtResource("3")
 truck = ExtResource("8")
 infantry = ExtResource("9")

@@ -115,7 +115,7 @@ func test_supplies_grow_back_but_not_beyond_the_start() -> void:
 	check(point.is_empty(), "te weinig voor een rit")
 	for i: int in range(20 * 60):
 		point.grow(0.05)
-	check(absi(point.amount - 500) <= 2, "na een minuut: %d" % point.amount)
+	check(absi(point.amount - 740) <= 2, "na een minuut: %d" % point.amount)
 	for i: int in range(20 * 300):
 		point.grow(0.05)
 	check_equal(point.amount, 1000, "niet meer dan in het begin")
