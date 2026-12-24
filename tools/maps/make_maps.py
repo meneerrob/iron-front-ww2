@@ -662,7 +662,7 @@ def sainte_marguerite():
 def last_stand():
     """Missie 4: het midden van hetzelfde dorp, gehavend en van de speler. De vijand komt van alle kanten."""
     m = Map("last_stand", (80, 74), 63, (20, 10))
-    roads = village_region(m, (0, 15000, 15000, 15000, 0))
+    roads = village_region(m, (0, 20000, 20000, 20000, 0))
     m.entries(north=(61, 11), east=(98, 44), southeast=(98, 74), south=(62, 82), northwest=(42, 11), west=(21, 45))
     m.side("player", (32, 47), power=[(38, 48), (38, 51)], depots=[(32, 51)], barracks=[(35, 51)], ammunition=[(28, 48)], posts=[(64, 35), (74, 44)], guns=[(73, 48)],
            riflemen=[(60, 42), (61, 42), (64, 42), (65, 42), (67, 44), (67, 45), (66, 47), (60, 47)], bazookas=[(64, 41), (68, 44), (68, 46)],
