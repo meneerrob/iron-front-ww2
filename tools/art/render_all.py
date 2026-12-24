@@ -158,7 +158,7 @@ def farm(name, turned):
         structure(name, build, (w, h), top, shadow)
 
 
-RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (2, 5), (4, 3)]
+RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (5, 3), (2, 5), (4, 3)]
 
 
 def flag_sheet(name, owner):

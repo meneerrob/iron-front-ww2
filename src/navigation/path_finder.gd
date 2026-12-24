@@ -28,7 +28,13 @@ func find_path(from: Vector2i, to: Vector2i, avoid: Array[Vector2i] = []) -> Arr
 		if cell != from and not _grid.is_point_solid(cell):
 			_grid.set_point_solid(cell, true)
 			temporary.append(cell)
+	# Wie op een cel staat die intussen dicht is, zoals een spoor, moet er wel af kunnen.
+	var is_shut_in: bool = _grid.is_point_solid(from)
+	if is_shut_in:
+		_grid.set_point_solid(from, false)
 	var path: Array[Vector2i] = _grid.get_id_path(from, to, true)
+	if is_shut_in:
+		_grid.set_point_solid(from, true)
 	for cell: Vector2i in temporary:
 		_grid.set_point_solid(cell, false)
 	if not path.is_empty() and path[0] == from:

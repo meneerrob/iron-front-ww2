@@ -14,7 +14,7 @@ func test_a_train_unloads_and_leaves_again() -> void:
 	check(not _send(simulation, 5), "geen tweede trein op hetzelfde spoor")
 	check(not simulation.map.is_walkable(Vector2i(30, ROW)), "spoor is dicht")
 	check(simulation.map.is_walkable(Vector2i(5, ROW)), "achter het eindpunt niet")
-	_advance(simulation, 20 * 20)
+	_advance(simulation, 20 * 15 + 10)
 	check_equal(simulation.trains.trains[0].step, Train.Step.HALTED, "staat stil")
 	check_equal(simulation.trains.trains[0].position, 12.0, "op de goede plek")
 	_advance(simulation, 20 * 30)
@@ -117,7 +117,7 @@ func test_the_mission_is_won_when_our_train_arrives() -> void:
 	runner.finished.connect(results.append)
 	_clear(simulation, Rect2i(0, 0, 200, 200))
 	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45), Vector2.DOWN, PLAYER))
-	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(66, 44), Vector2.DOWN, PLAYER))
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(66, 41), Vector2.DOWN, PLAYER))
 	var waves: Array[int] = [0]
 	simulation.unit_added.connect(
 		func(unit: Unit) -> void:
