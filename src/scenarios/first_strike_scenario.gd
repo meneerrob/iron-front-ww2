@@ -8,6 +8,10 @@ const ENEMY_PROFILE: AiProfile = preload("res://data/ai/first_strike.tres")
 const BRIDGE_GUN_COUNT: int = 2
 
 
+func get_key() -> String:
+	return "first_strike"
+
+
 func get_title() -> String:
 	return "OPERATION FIRST STRIKE"
 

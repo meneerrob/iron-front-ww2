@@ -35,6 +35,8 @@ extends Resource
 @export var first_attack_size: int = 5
 @export var attack_growth: int = 3
 @export var max_attack_size: int = 24
+## Zoveel units blijven bij een aanval altijd thuis.
+@export var home_guard: int = 0
 
 
 func get_army_limit(seconds: float) -> int:

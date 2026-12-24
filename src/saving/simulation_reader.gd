@@ -1,0 +1,114 @@
+class_name SimulationReader
+extends RefCounted
+## Bouwt een simulatie op uit de gegevens van SimulationWriter.
+
+var _data: Dictionary
+var _entities: Array[Entity] = []
+
+
+func _init(data: Dictionary) -> void:
+	_data = data
+
+
+func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulation:
+	var simulation: Simulation = ScenarioLoader.create_world(scenario, catalog)
+	for i: int in range(simulation.supply_points.size()):
+		simulation.supply_points[i].amount = _data["supplies"][i][0]
+		simulation.supply_points[i].growth = _data["supplies"][i][1]
+	for entry: Dictionary in _data["entities"]:
+		_entities.append(_create_entity(entry))
+	_add_living(simulation)
+	for i: int in range(_entities.size()):
+		_link(_entities[i], _data["entities"][i], simulation)
+	for entry: Dictionary in _data["projectiles"]:
+		var shooter: Entity = get_entity(entry["shooter"])
+		var projectile: Projectile = Projectile.new(shooter, get_entity(entry["target"]))
+		_apply(projectile, entry, SimulationWriter.PROJECTILE_FIELDS)
+		simulation.combat.projectiles.append(projectile)
+	for id: int in _data["path_queue"]:
+		simulation.movement.path_queue.append(get_entity(id) as Unit)
+	simulation.combat.tick_count = _data["tick_count"]
+	simulation.last_order_id = _data["last_order_id"]
+	for team: Entity.Team in simulation.teams:
+		_restore_team(simulation, team)
+	return simulation
+
+
+## Na het maken van de computerspeler, want die begint met zijn startgeld.
+func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
+	for team: Entity.Team in simulation.teams:
+		simulation.teams[team].credits = _data["teams"][int(team)]["credits"]
+	ai.ticks = data["ticks"]
+	ai.base.skipped.assign(data["skipped"].map(_load_type))
+	ai.army.garrison.clear()
+	for id: int in data["garrison"]:
+		ai.army.garrison[get_entity(id) as Unit] = true
+	ai.army.attackers.assign(data["attackers"].map(get_entity))
+	ai.army.next_attack = data["next_attack"]
+	ai.army.attack_size = data["attack_size"]
+
+
+func get_entity(id: int) -> Entity:
+	return _entities[id] if id >= 0 else null
+
+
+func _create_entity(entry: Dictionary) -> Entity:
+	var team: Entity.Team = entry["team"] as Entity.Team
+	if entry.has("building"):
+		var building: Building = Building.new(_load_type(entry["building"]), entry["cell"], team)
+		building.is_repairing = entry["is_repairing"]
+		building.repair_debt = entry["repair_debt"]
+		return building
+	var type: UnitType = _load_type(entry["unit"])
+	var unit: Unit = Unit.new(type, entry["position"], entry["facing"], team)
+	unit.previous_position = entry["previous_position"]
+	_apply(unit.movement, entry["movement"], SimulationWriter.MOVEMENT_FIELDS)
+	unit.movement.path.assign(entry["path"])
+	return unit
+
+
+func _add_living(simulation: Simulation) -> void:
+	var units: Array[Unit] = []
+	for i: int in range(_data["living_count"]):
+		var building: Building = _entities[i] as Building
+		if building == null:
+			units.append(_entities[i] as Unit)
+		elif not simulation.add_building(building):
+			push_error("Geen plaats voor %s op %s" % [building.type.display_name, building.cell])
+	simulation.restore_units(units)
+
+
+## Pas als alles bestaat kunnen units en gebouwen naar elkaar verwijzen.
+func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
+	_apply(entity.combat, entry["combat"], SimulationWriter.COMBAT_FIELDS)
+	entity.combat.target = get_entity(entry["target"])
+	var unit: Unit = entity as Unit
+	if unit == null or unit.harvest == null:
+		return
+	_apply(unit.harvest, entry["harvest"], SimulationWriter.HARVEST_FIELDS)
+	unit.harvest.depot = get_entity(entry["depot"]) as Building
+	var source: int = entry["source"]
+	unit.harvest.source = simulation.supply_points[source] if source >= 0 else null
+
+
+func _restore_team(simulation: Simulation, team: Entity.Team) -> void:
+	var entry: Dictionary = _data["teams"][int(team)]
+	var state: TeamState = simulation.teams[team]
+	state.credits = entry["credits"]
+	for category: int in entry["rally"]:
+		state.rally_points[category as ProductType.Category] = entry["rally"][category]
+	for category: ProductType.Category in SimulationWriter.CATEGORIES:
+		var saved: Dictionary = entry["queues"][int(category)]
+		var queue: ProductionQueue = simulation.production.get_queue(team, category)
+		queue.items.assign(saved["items"].map(_load_type))
+		queue.progress = saved["progress"]
+		queue.is_ready = saved["is_ready"]
+
+
+func _apply(to: Object, values: Dictionary, fields: Array[String]) -> void:
+	for field: String in fields:
+		to.set(field, values[field])
+
+
+func _load_type(path: String) -> Resource:
+	return load(path)

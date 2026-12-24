@@ -18,9 +18,10 @@ const ASSIST_RADIUS: float = 5.0
 const ASSAULT_ARRIVAL: float = 2.0
 const MAX_ASSAULT_ATTEMPTS: int = 5
 
+var projectiles: Array[Projectile] = []
+var tick_count: int = 0
+
 var _movement: MovementSystem
-var _projectiles: Array[Projectile] = []
-var _tick_count: int = 0
 var _entities: Array[Entity] = []
 var _dig_in: DigInSystem = DigInSystem.new()
 
@@ -37,7 +38,7 @@ func order_attack(unit: Unit, target: Entity) -> void:
 
 
 func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
-	_tick_count += 1
+	tick_count += 1
 	_entities = entities
 	_dig_in.tick(units, delta)
 	for i: int in range(entities.size()):
@@ -47,7 +48,7 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 		var combat: CombatState = entity.combat
 		combat.reload_left = maxf(0.0, combat.reload_left - delta * combat.reload_speed)
 		_drop_lost_target(entity)
-		if combat.target == null and (i + _tick_count) % SCAN_INTERVAL == 0:
+		if combat.target == null and (i + tick_count) % SCAN_INTERVAL == 0:
 			combat.target = _find_target(entity)
 			if combat.is_assaulting():
 				_continue_assault(entity as Unit)
@@ -161,17 +162,17 @@ func _fire(entity: Entity) -> void:
 	shot_fired.emit(entity, entity.combat.target)
 	if weapon.projectile_speed > 0.0:
 		var projectile: Projectile = Projectile.new(entity, entity.combat.target)
-		_projectiles.append(projectile)
+		projectiles.append(projectile)
 		projectile_launched.emit(projectile)
 	else:
 		_damage(entity.combat.target, weapon, 1.0, entity)
 
 
 func _advance_projectiles(delta: float) -> void:
-	for projectile: Projectile in _projectiles:
+	for projectile: Projectile in projectiles:
 		if projectile.advance(delta):
 			_explode(projectile)
-	_projectiles = _projectiles.filter(
+	projectiles = projectiles.filter(
 		func(projectile: Projectile) -> bool: return not projectile.is_finished
 	)
 

@@ -1,8 +1,6 @@
 class_name SettingsPanel
-extends MenuPanel
+extends SubPanel
 ## Volume en schermvullend. Wijzigingen gelden meteen.
-
-signal closed
 
 const SLIDERS: Dictionary[String, String] = {
 	"effects_volume": "Gevecht",
@@ -19,14 +17,8 @@ func _ready() -> void:
 		_add_slider(key, SLIDERS[key])
 	_fullscreen = add_button("", _toggle_fullscreen)
 	_show_fullscreen()
-	add_button("Terug", _close)
+	add_button("Terug", close)
 	place_in_center()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close()
 
 
 func _toggle_fullscreen() -> void:
@@ -55,7 +47,6 @@ func _add_slider(key: String, text: String) -> void:
 	column.add_child(slider)
 
 
-func _close() -> void:
+func close() -> void:
 	GameSettings.save_to_disk()
-	hide()
-	closed.emit()
+	super()

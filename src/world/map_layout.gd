@@ -23,6 +23,10 @@ func _init(path: String) -> void:
 	_data = resource.data
 
 
+func get_hash() -> String:
+	return JSON.stringify(_data).md5_text()
+
+
 func create_map(catalog: TerrainCatalog) -> MapData:
 	var map: MapData = MapData.new(_to_cell(_data["size"]), catalog)
 	for entry: Array in _data["terrain"]:

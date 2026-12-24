@@ -23,6 +23,10 @@ func get_map_path() -> String:
 	return "res://data/maps/farmland.json"
 
 
+func get_map_hash() -> String:
+	return layout.get_hash()
+
+
 func create_map(catalog: TerrainCatalog) -> MapData:
 	return layout.create_map(catalog)
 

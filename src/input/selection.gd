@@ -7,9 +7,10 @@ signal changed
 
 ## Het geselecteerde gebouw, of null. Wijzigen met choose_building.
 var building: Building
+## Groepen onder de cijfertoetsen.
+var groups: Dictionary[int, Array] = {}
 
 var _units: Array[Unit] = []
-var _groups: Dictionary[int, Array] = {}
 
 
 func get_units() -> Array[Unit]:
@@ -55,7 +56,7 @@ func toggle(unit: Unit) -> void:
 
 ## Haalt een unit overal weg, ook uit de groepen.
 func remove(unit: Unit) -> void:
-	for group: Array in _groups.values():
+	for group: Array in groups.values():
 		group.erase(unit)
 	if _units.has(unit):
 		_units.erase(unit)
@@ -65,11 +66,11 @@ func remove(unit: Unit) -> void:
 ## Een lege selectie overschrijft een bestaande groep niet.
 func store_group(number: int) -> void:
 	if not _units.is_empty():
-		_groups[number] = _units.duplicate()
+		groups[number] = _units.duplicate()
 
 
 func recall_group(number: int) -> void:
-	if _groups.has(number):
+	if groups.has(number):
 		var units: Array[Unit] = []
-		units.assign(_groups[number])
+		units.assign(groups[number])
 		replace(units)

@@ -45,7 +45,7 @@ Verzamelpunt        Kies een kazerne of fabriek, rechtermuisknop op de kaart
 Annuleren           Rechtermuisknop op de knop in het menu
 Minimap             Klikken verplaatst de camera
 Naar aanval         Spatiebalk
-Pauze, instellingen Escape
+Pauze, opslaan      Escape
 Groep maken         Ctrl of Cmd + 1 t/m 9, daarna 1 t/m 9
 Prestatietest       P
 
