@@ -1,0 +1,57 @@
+class_name UiSound
+extends RefCounted
+## Geluiden zonder plek op de kaart: knoppen, meldingen en de lus op de
+## achtergrond. Werkt in elke scene en ook tijdens een pauze.
+
+const CLICK: AudioStream = preload("res://assets/audio/ui_click.wav")
+const SELECT: AudioStream = preload("res://assets/audio/ui_select.wav")
+const ORDER: AudioStream = preload("res://assets/audio/ui_order.wav")
+const DENIED: AudioStream = preload("res://assets/audio/ui_denied.wav")
+const PLACE: AudioStream = preload("res://assets/audio/ui_place.wav")
+const BUILDING_READY: AudioStream = preload("res://assets/audio/ui_building_ready.wav")
+const UNIT_READY: AudioStream = preload("res://assets/audio/ui_unit_ready.wav")
+const ALERT: AudioStream = preload("res://assets/audio/ui_alert.wav")
+const OBJECTIVE: AudioStream = preload("res://assets/audio/ui_objective.wav")
+const VICTORY: AudioStream = preload("res://assets/audio/victory.wav")
+const DEFEAT: AudioStream = preload("res://assets/audio/defeat.wav")
+const MARCH: AudioStream = preload("res://assets/audio/march_loop.wav")
+const AMBIENCE: AudioStream = preload("res://assets/audio/ambience_loop.wav")
+
+const VOICES: int = 6
+
+static var _players: Array[AudioStreamPlayer] = []
+static var _loop: AudioStreamPlayer
+static var _next: int = 0
+
+
+static func play(stream: AudioStream) -> void:
+	if _players.is_empty():
+		for i: int in range(VOICES):
+			_players.append(_create_player(GameSettings.INTERFACE_BUS))
+	_play_on(_players[_next], stream)
+	_next = (_next + 1) % VOICES
+
+
+static func play_loop(stream: AudioStream, bus: StringName) -> void:
+	if _loop == null:
+		_loop = _create_player(bus)
+	if _loop.stream != stream:
+		_loop.bus = bus
+		_play_on(_loop, stream)
+
+
+static func _create_player(bus: StringName) -> AudioStreamPlayer:
+	var player: AudioStreamPlayer = AudioStreamPlayer.new()
+	player.bus = bus
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(player)
+	return player
+
+
+## Bij het eerste geluid staat de speler nog niet in de boom.
+static func _play_on(player: AudioStreamPlayer, stream: AudioStream) -> void:
+	player.stream = stream
+	if player.is_inside_tree():
+		player.play()
+	else:
+		player.play.call_deferred()

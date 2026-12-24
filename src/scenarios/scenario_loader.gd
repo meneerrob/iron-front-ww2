@@ -1,0 +1,25 @@
+class_name ScenarioLoader
+extends RefCounted
+## Maakt van een scenario een simulatie, zonder weergave.
+
+
+static func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulation:
+	var simulation: Simulation = Simulation.new(scenario.create_map(catalog))
+	simulation.teams[Entity.Team.PLAYER].credits = scenario.get_start_credits()
+	for obstacle: Obstacle in scenario.create_obstacles():
+		if not simulation.map.add_obstacle(obstacle):
+			_report(obstacle.type.display_name, obstacle.cell)
+	for point: SupplyPoint in scenario.create_supply_points():
+		if not simulation.add_supply_point(point):
+			_report("voorraad", point.cell)
+	for building: Building in scenario.create_buildings():
+		if not simulation.add_building(building):
+			_report(building.type.display_name, building.cell)
+	for unit: Unit in scenario.create_units():
+		if not simulation.add_unit(unit):
+			_report(unit.type.display_name, unit.get_cell())
+	return simulation
+
+
+static func _report(what: String, cell: Vector2i) -> void:
+	push_error("Geen plaats voor %s op %s" % [what, cell])

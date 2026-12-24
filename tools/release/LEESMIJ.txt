@@ -1,5 +1,5 @@
 IRON FRONT - WORLD WAR II
-Vroege testversie. Nog zonder geluid en opslaan.
+Vroege testversie. Opslaan kan nog niet.
 
 STARTEN
 
@@ -20,10 +20,12 @@ geregistreerd.
 
 WAT KUN JE DOEN
 
+Kies in het menu Operation First Strike (missie) of Vrij gevecht.
+
 1. Bouw rechts in het menu een Power Plant, dan een Supply Depot en Barracks.
 2. Staat er PLAATSEN op de knop? Klik er nog eens op en kies een groene plek.
 3. Vrachtwagens halen vanzelf geld op bij de voorraden.
-4. Na ongeveer vier minuten valt de vijand aan, over de brug in het midden.
+4. Na ongeveer vier minuten valt de vijand aan, over een van de bruggen.
    Zorg dat er dan soldaten, tanks of geschut klaarstaan.
 5. Verover meer voorraden en vernietig de basis in het noordoosten.
 
@@ -34,6 +36,9 @@ Zoomen              Scrollwiel, of knijpen op een trackpad
 Selecteren          Klik, sleepkader of dubbelklik
 Bewegen, aanvallen  Rechtermuisknop
 Annuleren           Rechtermuisknop op de knop in het menu
+Minimap             Klikken verplaatst de camera
+Naar aanval         Spatiebalk
+Pauze, instellingen Escape
 Groep maken         Ctrl of Cmd + 1 t/m 9, daarna 1 t/m 9
 Prestatietest       P
 

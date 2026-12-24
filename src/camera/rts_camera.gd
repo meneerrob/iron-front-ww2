@@ -30,6 +30,12 @@ func setup(map_size: Vector2i, start_cell: Vector2) -> void:
 	position = IsoMath.cell_to_screen(start_cell)
 
 
+## Springt meteen naar een plek op de kaart.
+func center_on(cell: Vector2) -> void:
+	position = CameraMath.clamp_to_map(IsoMath.cell_to_screen(cell), _map_size)
+	_velocity = Vector2.ZERO
+
+
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_MOUSE_ENTER:

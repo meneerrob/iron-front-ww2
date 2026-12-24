@@ -25,6 +25,12 @@
 [ext_resource type="Script" uid="uid://hdngwvt3rnkc" path="res://src/terrain/track_marks.gd" id="23_tracks"]
 [ext_resource type="Script" uid="uid://1ntnhv62kusy" path="res://src/ui/alert_label.gd" id="24_alert"]
 [ext_resource type="Script" uid="uid://p6i7tpjgl0ra" path="res://src/ui/end_screen.gd" id="25_end"]
+[ext_resource type="Script" uid="uid://bje4vno3n8b1" path="res://src/ui/minimap.gd" id="26_minimap"]
+[ext_resource type="Script" uid="uid://eth5ebkhnmid" path="res://src/ui/selection_panel.gd" id="27_selection"]
+[ext_resource type="Script" uid="uid://ftb37ng5njga" path="res://src/ui/objective_panel.gd" id="28_objectives"]
+[ext_resource type="Script" uid="uid://b8n7htwa5lik" path="res://src/ui/briefing_panel.gd" id="29_briefing"]
+[ext_resource type="Script" uid="uid://b5wv7ri4xbsj" path="res://src/ui/pause_menu.gd" id="30_pause"]
+[ext_resource type="Script" uid="uid://b7lg61rnv8ic" path="res://src/audio/battle_sound.gd" id="31_sound"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -71,6 +77,9 @@ script = ExtResource("12_command")
 [node name="BuildingPlacer" type="Node2D" parent="World"]
 script = ExtResource("16_placer")
 
+[node name="BattleSound" type="Node2D" parent="World"]
+script = ExtResource("31_sound")
+
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("9_camera")
 
@@ -86,33 +95,51 @@ script = ExtResource("14_stress")
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="BuildInfoLabel" type="Label" parent="UI"]
+visible = false
 offset_left = 32.0
-offset_top = 32.0
+offset_top = 232.0
 offset_right = 832.0
-offset_bottom = 182.0
+offset_bottom = 382.0
 theme_override_font_sizes/font_size = 32
 script = ExtResource("2_build")
 
 [node name="CellInfoLabel" type="Label" parent="UI"]
+visible = false
 offset_left = 32.0
-offset_top = 200.0
+offset_top = 400.0
 offset_right = 632.0
-offset_bottom = 300.0
+offset_bottom = 500.0
 theme_override_font_sizes/font_size = 32
 script = ExtResource("6_info")
 
 [node name="StressTestLabel" type="Label" parent="UI"]
 offset_left = 32.0
-offset_top = 320.0
+offset_top = 520.0
 offset_right = 932.0
-offset_bottom = 470.0
+offset_bottom = 670.0
 theme_override_font_sizes/font_size = 32
 
 [node name="BuildPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("17_panel")
+
+[node name="Minimap" type="Control" parent="UI"]
+script = ExtResource("26_minimap")
+
+[node name="SelectionPanel" type="PanelContainer" parent="UI"]
+script = ExtResource("27_selection")
+
+[node name="ObjectivePanel" type="PanelContainer" parent="UI"]
+script = ExtResource("28_objectives")
 
 [node name="AlertLabel" type="Label" parent="UI"]
 script = ExtResource("24_alert")
 
 [node name="EndScreen" type="PanelContainer" parent="UI"]
 script = ExtResource("25_end")
+
+[node name="BriefingPanel" type="PanelContainer" parent="UI"]
+visible = false
+script = ExtResource("29_briefing")
+
+[node name="PauseMenu" type="PanelContainer" parent="UI"]
+script = ExtResource("30_pause")

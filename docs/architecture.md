@@ -29,6 +29,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/simulation/` | Vaste tik (20 per seconde), bevelen, formatie, beweging, bezetting en gevecht |
 | `src/buildings/` | Gebouwen en hun weergave |
 | `src/economy/` | Geld, stroom, productie en voorraden |
+| `src/audio/` | Geluid van gevecht en meldingen |
 | `src/ai/` | Computertegenstander |
 | `src/scenarios/` | Beginsituaties |
 | `src/effects/` | Explosies, rook, projectielen en wrakken |
@@ -39,7 +40,7 @@ input  ->  commando  ->  simulatie  ->  weergave
 | `src/debug/` | Prestatietest |
 | `scenes/` | Godot-scenes |
 | `data/` | Resources met speldata |
-| `assets/` | Sprites, gemaakt met `tools/art/` |
+| `assets/` | Sprites en geluid, gemaakt met `tools/art/` en `tools/audio/`; lettertypen (OFL) |
 | `tests/` | Testrunner en tests |
 | `tools/` | Hulpscripts voor ontwikkeling |
 
@@ -70,6 +71,17 @@ Waarden staan in `data/units/` en `data/weapons/`.
 - **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
+
+## Scenes, scenario's en missies
+
+Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de spelscene. Een `Scenario` levert kaart, beginopstelling, tegenstander, briefing en doelen; `ScenarioLoader` maakt daar een simulatie van. Een `Objective` is een tekst met een voorwaarde.
+
+## Geluid
+
+- `BattleSound` luistert naar de simulatie en speelt geluid af op de plek van het gevecht. Wapens hebben hun geluid in `data/weapons/`.
+- `UiSound` speelt meldingen en de achtergrondlus, ook in menu's en tijdens een pauze.
+- Alle geluiden komen uit `tools/audio/make_sounds.py`. Vervangen kan door een wav-bestand met dezelfde naam.
+- Volumes staan in `GameSettings`, bewaard in `user://settings.json`.
 
 ## Computertegenstander
 

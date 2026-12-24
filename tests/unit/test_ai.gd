@@ -124,17 +124,7 @@ func _is_truck(unit: Unit) -> bool:
 
 
 func _create_battle() -> Simulation:
-	var scenario: BaseScenario = BaseScenario.new()
-	var simulation: Simulation = Simulation.new(TestMapBuilder.build(load(CATALOG_PATH)))
-	for obstacle: Obstacle in scenario.create_obstacles():
-		simulation.map.add_obstacle(obstacle)
-	for point: SupplyPoint in scenario.create_supply_points():
-		simulation.add_supply_point(point)
-	for building: Building in scenario.create_buildings():
-		simulation.add_building(building)
-	for unit: Unit in scenario.create_units():
-		simulation.add_unit(unit)
-	return simulation
+	return ScenarioLoader.create_simulation(BaseScenario.new(), load(CATALOG_PATH))
 
 
 func _open_map() -> MapData:

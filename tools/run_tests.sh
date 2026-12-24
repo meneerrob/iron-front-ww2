@@ -33,11 +33,13 @@ run() {
 
 status=0
 echo "== Importeren"
+# De allereerste keer mist het lettertype van het project nog; dat is geen fout.
+"$godot" --headless --path . --import >/dev/null 2>&1
 run --import || status=1
 echo "== Tests"
 run --script res://tests/run_tests.gd || status=1
 echo "== Hoofdscene starten"
-run --quit-after 30 || status=1
+run --quit-after 30 && run res://scenes/main/main.tscn --quit-after 30 || status=1
 
 if grep -Eq "$error_pattern" "$log"; then
 	echo "Fout: scriptfouten gevonden in het log." >&2

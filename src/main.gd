@@ -9,11 +9,14 @@ const PLAYER: Entity.Team = Entity.Team.PLAYER
 @export var faction: Faction
 
 ## Kan vóór het toevoegen aan de scene vervangen worden, bijvoorbeeld in tests.
-var scenario: Scenario = BaseScenario.new()
+var scenario: Scenario = GameSession.create_scenario()
 var simulation: Simulation
 var selection: Selection = Selection.new()
 
 var _enemy: AiPlayer
+var _objectives: Array[Objective] = []
+## Plek van de laatste waarschuwing; de spatiebalk springt erheen.
+var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
 var _play_seconds: float = 0.0
 var _is_over: bool = false
@@ -31,6 +34,13 @@ var _is_over: bool = false
 @onready var _cell_cursor: CellCursor = $CellCursor
 @onready var _camera: RtsCamera = $Camera
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
+@onready var _build_info_label: Label = $UI/BuildInfoLabel
+@onready var _minimap: Minimap = $UI/Minimap
+@onready var _selection_panel: SelectionPanel = $UI/SelectionPanel
+@onready var _objective_panel: ObjectivePanel = $UI/ObjectivePanel
+@onready var _briefing_panel: BriefingPanel = $UI/BriefingPanel
+@onready var _pause_menu: PauseMenu = $UI/PauseMenu
+@onready var _battle_sound: BattleSound = $World/BattleSound
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
 @onready var _end_screen: EndScreen = $UI/EndScreen
@@ -39,38 +49,27 @@ var _is_over: bool = false
 
 
 func _ready() -> void:
-	var map: MapData = TestMapBuilder.build(terrain_catalog)
-	_terrain_layer.show_map(map)
-	_ground_details.setup(map)
-	for scenery: Obstacle in TestMapBuilder.create_scenery():
-		_object_layer.add_obstacle(scenery)
-	simulation = Simulation.new(map)
-	_effects.setup(simulation, _object_layer, _object_layer.ground)
-	_track_marks.dust_raised.connect(_effects.add_dust)
-	simulation.unit_added.connect(_object_layer.add_unit)
-	simulation.unit_died.connect(_on_unit_died)
-	_load_scenario()
-	simulation.building_added.connect(_object_layer.add_building.bind(true))
-	simulation.building_destroyed.connect(_on_building_destroyed)
-
-	simulation.combat.entity_damaged.connect(_on_entity_damaged)
-	simulation.team_defeated.connect(_on_team_defeated)
-	_end_screen.restart_requested.connect(get_tree().reload_current_scene)
+	GameSettings.load_from_disk()
+	_objectives = scenario.create_objectives()
+	simulation = ScenarioLoader.create_simulation(scenario, terrain_catalog)
+	_show_world()
+	_connect_simulation()
 	if scenario.get_enemy_profile() != null:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, scenario.get_enemy_profile())
-
-	_camera.setup(map.size, scenario.get_start_cell())
+	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
 	_build_panel.setup(faction)
+	_build_panel.refresh(simulation, PLAYER)
+	_minimap.setup(simulation, _camera)
+	_objective_panel.setup(_objectives)
+	_battle_sound.setup(simulation)
 	_stress_test.setup(simulation, _stress_label)
-	selection.changed.connect(_on_selection_changed)
-	_command_input.command_issued.connect(_on_command_issued)
-	_building_placer.placement_chosen.connect(_on_placement_chosen)
-	_build_panel.product_chosen.connect(_on_product_chosen)
-	_build_panel.product_cancelled.connect(_on_product_cancelled)
-	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)
+	_connect_input()
+	UiSound.play_loop(UiSound.AMBIENCE, GameSettings.MUSIC_BUS)
+	if not scenario.get_briefing().is_empty():
+		_briefing_panel.open(scenario, _objectives)
 
 
 func _process(delta: float) -> void:
@@ -83,41 +82,95 @@ func _process(delta: float) -> void:
 		# De prestatietest geeft zelf bevelen aan beide legers.
 		if _enemy != null and not _is_over and not _stress_test.is_running:
 			_enemy.tick()
+		_update_objectives()
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
 	_effects.update(weight)
 	_track_marks.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
+	_selection_panel.refresh()
 
 
-func _load_scenario() -> void:
-	simulation.teams[PLAYER].credits = scenario.get_start_credits()
-	for obstacle: Obstacle in scenario.create_obstacles():
-		if simulation.map.add_obstacle(obstacle):
-			_object_layer.add_obstacle(obstacle)
-		else:
-			push_error("Geen plaats voor %s op %s" % [obstacle.type.display_name, obstacle.cell])
-	for point: SupplyPoint in scenario.create_supply_points():
-		if simulation.add_supply_point(point):
-			_object_layer.add_supply_point(point)
-		else:
-			push_error("Geen plaats voor voorraad op %s" % point.cell)
-	for building: Building in scenario.create_buildings():
-		if simulation.add_building(building):
+func _unhandled_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if event.is_action_pressed("ui_cancel"):
+		_pause_menu.open()
+	elif key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3:
+		_build_info_label.visible = not _build_info_label.visible
+		_cell_info_label.visible = _build_info_label.visible
+	elif key != null and key.pressed and key.physical_keycode == KEY_SPACE:
+		if _last_alert != Vector2.INF:
+			_camera.center_on(_last_alert)
+
+
+func _show_world() -> void:
+	_terrain_layer.show_map(simulation.map)
+	_ground_details.setup(simulation.map)
+	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
+		_object_layer.add_obstacle(obstacle)
+	for point: SupplyPoint in simulation.supply_points:
+		_object_layer.add_supply_point(point)
+	for state: TeamState in simulation.teams.values():
+		for building: Building in state.buildings:
 			_object_layer.add_building(building, false)
-		else:
-			push_error("Geen plaats voor %s op %s" % [building.type.display_name, building.cell])
-	for unit: Unit in scenario.create_units():
-		if not simulation.add_unit(unit):
-			push_error("Geen plaats voor %s op %s" % [unit.type.display_name, unit.get_cell()])
+	for unit: Unit in simulation.units:
+		_object_layer.add_unit(unit)
+
+
+func _connect_simulation() -> void:
+	_effects.setup(simulation, _object_layer, _object_layer.ground)
+	_track_marks.dust_raised.connect(_effects.add_dust)
+	simulation.unit_added.connect(_on_unit_added)
+	simulation.unit_died.connect(_on_unit_died)
+	simulation.building_added.connect(_on_building_added)
+	simulation.building_destroyed.connect(_on_building_destroyed)
+	simulation.production.building_ready.connect(_on_building_ready)
+	simulation.combat.entity_damaged.connect(_on_entity_damaged)
+	simulation.team_defeated.connect(_on_team_defeated)
+
+
+func _connect_input() -> void:
+	selection.changed.connect(_on_selection_changed)
+	_command_input.command_issued.connect(_on_command_issued)
+	_building_placer.placement_chosen.connect(_on_placement_chosen)
+	_build_panel.product_chosen.connect(_on_product_chosen)
+	_build_panel.product_cancelled.connect(_on_product_cancelled)
+	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)
+	_minimap.order_requested.connect(_on_minimap_order)
+	_selection_panel.type_chosen.connect(_on_type_chosen)
+	for panel: MenuPanel in [_end_screen, _pause_menu]:
+		panel.connect("restart_requested", GameSession.restart.bind(get_tree()))
+		panel.connect("menu_requested", GameSession.open_menu.bind(get_tree()))
+
+
+func _update_objectives() -> void:
+	for objective: Objective in _objectives:
+		if objective.update(simulation):
+			_objective_panel.refresh()
+			UiSound.play(UiSound.OBJECTIVE)
 
 
 func _on_selection_changed() -> void:
 	_object_layer.show_selection(selection.get_units())
+	_selection_panel.show_units(selection.get_units())
+	if not selection.is_empty():
+		UiSound.play(UiSound.SELECT)
+
+
+func _on_type_chosen(type: UnitType) -> void:
+	selection.replace(
+		selection.get_units().filter(func(unit: Unit) -> bool: return unit.type == type)
+	)
+
+
+func _on_minimap_order(cell: Vector2i) -> void:
+	if not selection.is_empty():
+		_on_command_issued(MoveCommand.new(selection.get_units(), cell))
 
 
 func _on_command_issued(command: Command) -> void:
 	simulation.execute(command)
+	UiSound.play(UiSound.ORDER)
 	if command is MoveCommand:
 		_order_marker.show_at((command as MoveCommand).goal, OrderMarker.MOVE_COLOR)
 	elif command is AttackCommand:
@@ -131,8 +184,11 @@ func _on_command_issued(command: Command) -> void:
 func _on_product_chosen(type: ProductType) -> void:
 	if type is BuildingType and simulation.production.get_ready_building(PLAYER) == type:
 		_building_placer.start(type as BuildingType)
-	else:
-		simulation.execute(ProductionCommand.new(PLAYER, type))
+		return
+	var credits: int = simulation.teams[PLAYER].credits
+	simulation.execute(ProductionCommand.new(PLAYER, type))
+	var is_accepted: bool = simulation.teams[PLAYER].credits < credits
+	UiSound.play(UiSound.CLICK if is_accepted else UiSound.DENIED)
 
 
 func _on_product_cancelled(type: ProductType) -> void:
@@ -142,6 +198,23 @@ func _on_product_cancelled(type: ProductType) -> void:
 
 func _on_placement_chosen(cell: Vector2i) -> void:
 	simulation.execute(PlaceBuildingCommand.new(PLAYER, cell))
+
+
+func _on_unit_added(unit: Unit) -> void:
+	_object_layer.add_unit(unit)
+	if unit.team == PLAYER and not _stress_test.is_running:
+		UiSound.play(UiSound.UNIT_READY)
+
+
+func _on_building_added(building: Building) -> void:
+	_object_layer.add_building(building, true)
+	if building.team == PLAYER:
+		UiSound.play(UiSound.PLACE)
+
+
+func _on_building_ready(team: Entity.Team, _type: BuildingType) -> void:
+	if team == PLAYER:
+		UiSound.play(UiSound.BUILDING_READY)
 
 
 func _on_unit_died(unit: Unit) -> void:
@@ -158,13 +231,19 @@ func _on_building_destroyed(building: Building) -> void:
 func _on_entity_damaged(victim: Entity) -> void:
 	var is_truck: bool = victim is Unit and (victim as Unit).harvest != null
 	if victim.team == PLAYER and (victim is Building or is_truck):
-		_alert_label.alert("Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!")
+		var message: String = "Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!"
+		if _alert_label.alert(message):
+			_last_alert = victim.position
+			_minimap.ping(victim.position)
+			UiSound.play(UiSound.ALERT)
 
 
 func _on_team_defeated(team: Entity.Team) -> void:
 	if not _is_over:
 		_is_over = true
+		_update_objectives()
 		_end_screen.show_result(team != PLAYER, _play_seconds)
+		UiSound.play(UiSound.DEFEAT if team == PLAYER else UiSound.VICTORY)
 
 
 func _on_hovered_cell_changed(cell: Vector2i) -> void:
