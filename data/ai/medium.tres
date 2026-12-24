@@ -22,5 +22,3 @@ infantry = ExtResource("9")
 tank = ExtResource("10")
 mortar = ExtResource("11")
 truck_count = 3
-army_per_minute = 2.8
-max_army = 36

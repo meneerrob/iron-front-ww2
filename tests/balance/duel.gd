@@ -106,5 +106,6 @@ func _create_player_profile() -> AiProfile:
 	profile.power_plant = order[0]
 	profile.truck = load("res://data/units/supply_truck.tres")
 	profile.infantry = TestScenario.RIFLEMAN
+	profile.mortar = load("res://data/units/mortar_infantry.tres")
 	profile.tank = TestScenario.SHERMAN
 	return profile

@@ -5,7 +5,7 @@ extends RefCounted
 
 const FOOTPRINT: Vector2i = Vector2i(2, 2)
 ## Aanvulling per seconde.
-const GROWTH: float = 5.0
+const GROWTH: float = 8.0
 ## Onder deze hoeveelheid loont een rit niet en heet de voorraad leeg.
 const MIN_LOAD: int = 100
 
