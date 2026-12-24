@@ -2,6 +2,9 @@ class_name CameraMath
 extends RefCounted
 ## Rekenwerk van de camera, los van Godot-nodes zodat het testbaar is.
 
+## Vanaf zoveel keer de kleinste zoom komen de wolken in beeld.
+const CLOUD_RANGE: float = 1.4
+
 
 ## Houdt het midden van het beeld op de kaart. Begrenzen gebeurt in celruimte,
 ## zodat de camera de schuine kaartranden volgt.
@@ -31,6 +34,11 @@ static func zoom_around(
 	camera: Vector2, offset: Vector2, old_zoom: float, new_zoom: float
 ) -> Vector2:
 	return camera + offset / old_zoom - offset / new_zoom
+
+
+## Hoe ver de camera boven de wolken hangt: 0 tot vlak voor het uiterste, 1 helemaal uitgezoomd.
+static func cloud_height(zoom: float, min_zoom: float) -> float:
+	return 1.0 - smoothstep(min_zoom, min_zoom * CLOUD_RANGE, zoom)
 
 
 ## Gewicht voor vloeiend bewegen dat bij elke framerate hetzelfde aanvoelt.

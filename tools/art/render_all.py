@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import buildings, countryside, normandy, portraits, sails, scenery, soldiers, vehicles, village
+import battle, buildings, countryside, normandy, portraits, sails, scenery, soldiers, vehicles, village
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -67,22 +67,28 @@ def turning(name, build, size, anchor, directions=32, ground=True, samples=16):
     sheet(name, frames)
 
 
+WALK_FRAMES, INFANTRY_DIRECTIONS = 12, 16
+
+
 def infantry(name, side, weapon):
-    """Rij 0 staat, rij 1 tot en met 6 loopt, rij 7 richt, rij 8 ligt."""
+    """Per houding alle richtingen: staan, twaalf looppassen, richten, vuren en drie keer vallen."""
     frames = []
-    poses = [(0.0, False)] + [((i + 0.5) / 6, False) for i in range(6)] + [(0.0, True), (0.25, False)]
-    for row, (step, aim) in enumerate(poses):
-        studio.reset(16)
+    stand = [(0.0, False, False, 0)]
+    walk = [((i + 0.5) / WALK_FRAMES, False, False, 0) for i in range(WALK_FRAMES)]
+    poses = stand + walk + [(0.0, True, False, 0), (0.0, True, True, 0)] + [(0.25, False, False, tilt) for tilt in (28, 62, 90)]
+    for step, aim, fire, tilt in poses:
+        studio.reset(12)
         studio.add_ground()
-        kit = soldiers.soldier(side, weapon, step, aim)
-        for i in range(8):
-            angle = 2 * math.pi * i / 8
+        kit = soldiers.soldier(side, weapon, step, aim, fire)
+        for i in range(INFANTRY_DIRECTIONS):
+            angle = 2 * math.pi * i / INFANTRY_DIRECTIONS
             kit.root.rotation_euler.z = -angle
-            if row == 8:
-                # Achterover gevallen, met het midden van het lichaam op de grondpositie.
-                kit.root.rotation_euler.y = -math.pi / 2
-                kit.root.location = studio.P(0.3 * math.cos(angle), 0.3 * math.sin(angle), 0.05)
-            frames.append(shot((84, 72), (32, 58)))
+            if tilt:
+                # Valt achterover, met het midden van het lichaam op de grondpositie.
+                part = tilt / 90
+                kit.root.rotation_euler.y = -math.radians(tilt)
+                kit.root.location = studio.P(0.3 * part * math.cos(angle), 0.3 * part * math.sin(angle), 0.05 * part)
+            frames.append(shot((96, 72), (32, 58)))
     sheet(name, frames)
 
 
@@ -152,7 +158,56 @@ def farm(name, turned):
         structure(name, build, (w, h), top, shadow)
 
 
+RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (2, 5), (4, 3)]
+
+
+def flag_sheet(name, owner):
+    frames = []
+    for i in range(16):
+        studio.reset(24)
+        battle.flag(i / 16, owner)
+        frames.append(shot((72, 72), (52, 14)))
+    sheet(name, frames)
+
+
+def crane_sheet(name):
+    """32 standen van 110 graden heen; de game speelt ze heen en terug af."""
+    studio.reset(20)
+    kit, frames = battle.crane(), []
+    for i in range(32):
+        kit.root.rotation_euler.z = math.radians(-30 + 110 * i / 31)
+        frames.append(shot((400, 290), (200, 225)))
+    sheet(name, frames)
+
+
+def german_job(job):
+    buildings.side = "de"
+    job()
+    buildings.side = "us"
+
+
 JOBS = {
+    **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
+       for w, h in RUBBLE for s in ("stone", "brick")},
+    "stone_ruin_1": lambda: structure("stone_ruin_1", lambda: battle.stone_ruin(3, 2, 3), (3, 2), 140),
+    "stone_ruin_1_y": lambda: structure("stone_ruin_1_y", lambda: countryside.swapped(battle.stone_ruin(3, 2, 3)), (2, 3), 140),
+    "stone_ruin_2": lambda: structure("stone_ruin_2", lambda: battle.stone_ruin(2, 2, 8), (2, 2), 140),
+    "stone_ruin_2_y": lambda: structure("stone_ruin_2_y", lambda: countryside.swapped(battle.stone_ruin(2, 2, 11)), (2, 2), 140),
+    "ammunition_depot": lambda: structure("ammunition_depot", battle.ammunition_depot, (3, 2), 60),
+    "german_ammunition_depot": lambda: german_job(lambda: structure("german_ammunition_depot", battle.ammunition_depot, (3, 2), 60, None)),
+    "crane": lambda: crane_sheet("crane"),
+    "german_crane": lambda: german_job(lambda: crane_sheet("german_crane")),
+    "flag_us": lambda: flag_sheet("flag_us", "us"),
+    "flag_german": lambda: flag_sheet("flag_german", "de"),
+    **{f"bush_{i}": (lambda i=i: structure(f"bush_{i}", lambda: battle.bush(i, ("hedge", "hedge", "tree")[i % 3]), (1, 1), 50, (40, 24))) for i in range(4)},
+    "garden_1": lambda: structure("garden_1", lambda: battle.garden(1), (2, 2), 24, (30, 20)),
+    "garden_2": lambda: structure("garden_2", lambda: battle.garden(7), (2, 2), 24, (30, 20)),
+    "monument": lambda: structure("monument", battle.monument, (2, 2), 140),
+    "cart": lambda: structure("cart", battle.cart, (2, 1), 50, (60, 30)),
+    "cart_y": lambda: structure("cart_y", lambda: countryside.swapped(battle.cart()), (1, 2), 50, (60, 30)),
+    "signpost": lambda: structure("signpost", battle.signpost, (1, 1), 85, (60, 30)),
+    "growth": lambda: (growth_sheet()),
+
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
     "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
@@ -178,10 +233,7 @@ JOBS = {
     "house": lambda: structure("house", scenery.house, (3, 2), 100),
     "hedge_x": lambda: structure("hedge_x", lambda: scenery.hedge(5, 1), (5, 1), 40, (60, 30)),
     "hedge_y": lambda: structure("hedge_y", lambda: scenery.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
-    "cliff_9x2": lambda: structure("cliff_9x2", lambda: scenery.cliff(9, 2, 9), (9, 2), 90, (90, 30)),
-    "cliff_11x2": lambda: structure("cliff_11x2", lambda: scenery.cliff(11, 2, 11), (11, 2), 90, (90, 30)),
-    "cliff_10x3": lambda: structure("cliff_10x3", lambda: scenery.cliff(10, 3, 10), (10, 3), 90, (90, 30)),
-    "cliff_3x8": lambda: structure("cliff_3x8", lambda: scenery.cliff(3, 8, 3), (3, 8), 90, (90, 30)),
+    **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
     **{f"tree_{i}": (lambda i=i, b=b: structure(f"tree_{i}", lambda: shifted(b()), (1, 1), 150, (110, 40)))
@@ -211,6 +263,19 @@ JOBS = {
         lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),
         lambda: scenery.pebbles(1), lambda: scenery.pebbles(4), lambda: scenery.shrub(2)], (48, 36), (20, 24)),
 }
+
+
+def growth_sheet():
+    """Begroeiing langs muren: vier varianten langs x en vier langs y."""
+    frames = []
+    for turned in (False, True):
+        for seed in range(4):
+            studio.reset(24)
+            kit = battle.base_growth(seed)
+            if turned:
+                countryside.swapped(kit)
+            frames.append(shot((104, 72), (52, 40)))
+    sheet("growth", frames)
 
 
 def tank(name, hull, turret):

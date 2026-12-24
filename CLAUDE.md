@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.9 – Campagne, missie 1 en 2
+- **Huidige release:** 0.11 – Beeld, kaarten en verwoesting
 
 ## Commando's
 
@@ -23,6 +23,9 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 - Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
 - Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
 - Zet alleen downloads voor Windows en macOS klaar (`release/<versie>`) als Rob daar voor die build om vraagt.
+- Test naar verhouding: bij alleen beeld een voorbeeldplaatje en de gewone tests; verandert ook de kaart, controleer dan of alles bereikbaar blijft; de gevechtstest (`Balans` in GitHub Actions) alleen bij spelregels, waarden, missies of de vijand.
+- Laat bij een grotere grafische wijziging eerst één voorbeeld zien voordat alles wordt uitgewerkt.
+- Pas de balans niet ongevraagd aan; meld wat opvalt en laat Rob beslissen.
 - Geen force pushes of andere destructieve Git-acties zonder toestemming.
 - Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
 - Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
@@ -90,3 +93,16 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Landingsboten zitten in de simulatie (`LandingSystem`) | Ze bepalen waar en wanneer units verschijnen |
 | 2026-12-24 | De uitleg kijkt alleen mee en geeft zelf geen bevelen (`TutorialGuide`) | Overslaan verandert niets aan het spel |
 | 2026-12-24 | Een missie kan het bouwmenu beperken (`Faction.limited_to`) | Nieuwe spelers leren stap voor stap |
+| 2026-12-24 | Missie 3 en 4 delen dezelfde plattegrond; in missie 4 is het dorp beschadigd | Herkenbaar, en één plek om de kaart aan te passen |
+| 2026-12-24 | In missie 3 en 4 bouwt de vijand niet; golven staan vast per missie (`EnemyWave`) | Spanning is dan te plannen en te balanceren |
+| 2026-12-24 | Een plein vasthouden telt in de simulatie (`ZoneHold`); een gevecht zet de klok stil | Wordt mee opgeslagen en werkt voor beide partijen |
+| 2026-12-24 | Huizen en andere obstakels zijn neutrale entiteiten met levenspunten; na verwoesting blijft puin waar units over kunnen | Alles kan kapot, met hetzelfde gevechtssysteem |
+| 2026-12-24 | Units schieten nooit vanzelf op huizen; dat gebeurt op bevel of door granaten vlakbij | Anders verspillen troepen hun tijd |
+| 2026-12-24 | Artillerie (`Barrage`) kondigt elke granaat 2,2 seconden vooraf aan | Eerlijk: de speler kan zijn troepen weghalen |
+| 2026-12-24 | Mortar Infantry en M4 Sherman vereisen een Ammunition Depot, ook bij de vijand | Extra keuze in de opbouw en een kwetsbaar doel |
+| 2026-12-24 | Wegen, rivieren en akkers zijn vloeiende lijnen in `tools/maps/terrain.py`; de grond wordt per kaart geschilderd in `assets/maps/` | Natuurlijk landschap, terwijl de spellogica in cellen blijft |
+| 2026-12-24 | Kaarten verschillen in grootte en hebben elk een eigen sfeerlicht (`Mood`) | Afwisseling tussen missies |
+| 2026-12-24 | Infanterie heeft 16 richtingen en 12 loopbeelden | Vloeiender, met beperkte sheets |
+| 2026-12-24 | De kaart ronddraaien en twee missie-ideeën zijn uitgesteld, zie `docs/ideas.md` | Eerst op één kijkrichting goed maken |
+| 2026-12-24 | Rotsheuvels hebben een grillige vorm uit `tools/maps/hills.py`; die bepaalt het beeld, de geblokkeerde cellen en de diepte per strook | Rechthoekige kliffen pasten niet in het landschap |
+| 2026-12-24 | Helemaal uitgezoomd kijkt de speler tussen de wolken door (`clouds.gdshader`); het midden van het beeld blijft vrij van dikke wolken | Sfeer, zonder het spel te hinderen |

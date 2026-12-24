@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.9 – Campagne, missie 1 en 2.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.11 – Beeld, kaarten en verwoesting.
 
 ## Starten
 
@@ -20,6 +20,7 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Alle units van hetzelfde type in beeld | Dubbelklik |
 | Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
 | Aanvallen | Rechtermuisknop op een vijand |
+| Een huis of ander gebouw op de kaart kapotschieten | Ctrl (of Cmd) + rechtermuisknop, of Q en dan klikken op het gebouw |
 | Oprukken en onderweg vechten | Q, daarna klikken op de kaart of minimap |
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
@@ -60,3 +61,6 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.7](docs/testplan-0.7.md)
 - [Testplan 0.8](docs/testplan-0.8.md)
 - [Testplan 0.9](docs/testplan-0.9.md)
+- [Testplan 0.10](docs/testplan-0.10.md)
+- [Testplan 0.11](docs/testplan-0.11.md)
+- [Ideeën voor later](docs/ideas.md)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://1hvcb8gwdlvs"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://qcnnsocdqjjv" path="res://assets/sprites/cart_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://21hjhrqhhn6f" path="res://assets/sprites/cart_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Hooikar"
+footprint = Vector2i(1, 2)
+texture = ExtResource("2_texture")
+anchor = Vector2(152, 50)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(152, 65)
+max_health = 70.0

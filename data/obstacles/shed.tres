@@ -12,3 +12,4 @@ texture = ExtResource("2_texture")
 anchor = Vector2(88, 65)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(88, 85)
+max_health = 140.0

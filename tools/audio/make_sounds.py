@@ -161,6 +161,15 @@ def radio(notes, seconds=0.09, gap=0.02):
     return band(x, 350, 3200) + unit(band(noise(len(x) / RATE), 800, 3000)[: len(x)]) * 0.03
 
 
+def whistle():
+    """Artilleriegranaat die steeds lager fluitend aankomt."""
+    t = time(2.1)
+    f = 1500 - 830 * (t / 2.1) ** 1.6 + 9 * np.sin(2 * np.pi * 23 * t)
+    tone_part = np.sin(2 * np.pi * np.cumsum(f) / RATE)
+    air = unit(band(noise(2.1), 500, 2600))
+    return (tone_part * 0.55 + air * 0.4) * (t / 2.1) ** 1.7 * np.minimum(1, (2.1 - t) / 0.03)
+
+
 def squelch():
     """Kraak en piep van een veldradio die aangaat."""
     t = time(0.42)
@@ -269,6 +278,7 @@ def main():
 
     for i, pitch in enumerate((1.0, 0.94, 1.06)):
         save(f"machine_gun_{i + 1}", machine_gun(pitch), 0.5, 2.0)
+    save("shell_whistle", whistle(), 0.5, 1.4)
     save("ui_radio", squelch(), 0.45, 1.5)
 
 

@@ -62,7 +62,12 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
 - **Ingraven:** `DigInSystem` houdt bij wie door een voertuig wordt beschoten. Een stilstaande soldaat is na twee seconden ingegraven; `against_dug_in` van het wapen bepaalt hoeveel schade er dan overblijft.
 
-Waarden staan in `data/units/` en `data/weapons/`.
+- **Huizen:** een `Obstacle` is een neutrale `Entity`. Units kiezen het niet zelf als doel, maar een aanvalsbevel of een granaat vlakbij beschadigt het. Bij nul punten maakt `MapData` de cellen vrij en blijft er puin liggen.
+- **Artillerie:** `Simulation.bombard()` start een `Barrage`. Elke granaat wordt eerst gemeld (`shell_announced`), zodat `ShellMark` en het gefluit de speler waarschuwen.
+
+`DamageView` toont schade met `damage.gdshader`: roet, gaten, rook en vuur nemen toe naarmate een gebouw verder kapot is.
+
+Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 ## Economie en bouwen
 
@@ -122,3 +127,5 @@ Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook 
 - briefing, kaartje en slottekst.
 
 `MissionRunner` loopt dit na elke simulatietik na. `RadioPanel` toont de berichten, `TutorialPanel` de uitleg. `LandingSystem` laat boten aanleggen en units uitstappen. De kaartjes bij de briefing komen uit `tools/maps/make_briefing.py`; draai dat opnieuw als een kaart verandert.
+
+Missies zonder computerspeler sturen de vijand zelf: `EnemyWave` zet op een vast moment een groep neer en `Scenario.command_enemy()` geeft wie stilstaat een nieuw doel. `ZoneHold` telt hoe lang een partij een plek vasthoudt. `Scenario.get_status()` levert de teller voor `StatusPanel`.

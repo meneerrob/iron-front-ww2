@@ -9,11 +9,13 @@ import math
 import random
 from pathlib import Path
 
+import numpy as np
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 WIDTH, HEIGHT = 1240, 700
+PIXELS = 6  # Van de grondverf, per cel.
 DRAW = 2  # Op dubbele grootte tekenen geeft gladde randen.
 PAPER = (222, 206, 168)
 INK = (58, 46, 34)
@@ -34,6 +36,7 @@ def font(size):
 
 class Sheet:
     def __init__(self, name):
+        self.name = name
         self.data = json.loads((ROOT / f"data/maps/{name}.json").read_text())
         self.w, self.h = self.data["size"]
         self.image = Image.new("RGB", (WIDTH * DRAW, HEIGHT * DRAW), PAPER)
@@ -50,15 +53,35 @@ class Sheet:
     def area(self, x, y, w, h, color):
         self.draw.polygon([self.at(x, y), self.at(x + w, y), self.at(x + w, y + h), self.at(x, y + h)], fill=color)
 
+    def paint(self):
+        """Kleurt het papier met de vloeiende grondverf van de kaart."""
+        layers = [np.asarray(Image.open(ROOT / f"assets/maps/{self.name}_{layer}.png"), float) / 255 for layer in "ab"]
+        y, x = np.mgrid[0:HEIGHT * DRAW, 0:WIDTH * DRAW].astype(float)
+        left, top = self.at(0, 0)
+        across, down = (x - left) / self.scale, (y - top) * 2 / self.scale
+        u, v = (across + down) / 2, (down - across) / 2
+        inside = (u >= 0) & (v >= 0) & (u < self.w) & (v < self.h)
+        i, j = (u[inside] * PIXELS).astype(int), (v[inside] * PIXELS).astype(int)
+        color = np.full((len(i), 3), COLORS["grass"], float)
+        order = ((0, 0, "dirt"), (1, 0, "wheat"), (1, 1, "plough"), (1, 2, "sand"), (0, 1, "road"), (1, 3, "cliff"), (0, 3, "cliff"), (0, 2, "water"))
+        for layer, channel, kind in order:
+            part = np.clip((layers[layer][j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
+            color = color * (1 - part) + np.array(COLORS[kind]) * part
+        data = np.asarray(self.image).copy()
+        data[inside] = color.astype(np.uint8)
+        self.image.paste(Image.fromarray(data))
+        for kind, x, y, w, h in self.data["terrain"]:
+            if kind == "bridge":
+                self.area(x, y, w, h, COLORS[kind])
+
     def ground(self):
-        for kind, x, y, w, h in [["grass", 0, 0, self.w, self.h]] + self.data["terrain"]:
-            self.area(x, y, w, h, COLORS[kind])
+        self.paint()
         for kind, x, y in self.data["obstacles"]:
             cx, cy = self.at(x + 0.5, y + 0.5)
             r = self.scale * 0.55
-            if kind.startswith("tree"):
+            if kind.startswith(("tree", "bush")):
                 self.draw.ellipse([cx - r, cy - r, cx + r, cy + r * 0.7], fill=(142, 146, 98))
-        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2)}
+        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2)}
         for kind, x, y in self.data["obstacles"]:
             for start, (w, h) in sizes.items():
                 if kind.startswith(start):
@@ -147,6 +170,43 @@ def bridgehead():
     sheet.save("bridgehead")
 
 
+def village_sheet(name):
+    sheet = Sheet(name)
+    sheet.ground()
+    return sheet
+
+
+def sainte_marguerite():
+    sheet = village_sheet("sainte_marguerite")
+    sheet.ring(15, 73, 8, BLUE)
+    sheet.arrow([(24, 72), (24, 46), (39, 45)])
+    sheet.arrow([(27, 75), (61, 75), (62, 70)])
+    for x, y in ((46, 44), (61, 66), (62, 35)):
+        sheet.cross(x, y)
+    sheet.ring(63, 45, 9, RED)
+    sheet.label("Jouw basis", 9, 61, BLUE)
+    sheet.label("Sainte-Marguerite", 72, 30, RED)
+    sheet.label("Bunkers", 41, 38, RED)
+    sheet.save("sainte_marguerite")
+
+
+def last_stand():
+    sheet = village_sheet("last_stand")
+    for line in ([(41, 1), (43, 14), (43, 23)], [(78, 34), (62, 35), (55, 35)], [(78, 64), (60, 64), (47, 48)], [(43, 73), (43, 58)], [(22, 2), (33, 17)]):
+        sheet.arrow(line, RED)
+    sheet.ring(43, 35, 7, BLUE)
+    sheet.ring(14, 39, 6, BLUE)
+    for x, y in ((38, 30), (49, 40), (41, 42)):
+        sheet.cross(x, y)
+    sheet.label("Het plein", 34, 27, BLUE)
+    sheet.label("Jouw basis", 7, 31, BLUE)
+    sheet.label("Artillerie", 58, 42, RED)
+    sheet.label("Tanks", 52, 10, RED)
+    sheet.save("last_stand")
+
+
 if __name__ == "__main__":
     beach()
     bridgehead()
+    sainte_marguerite()
+    last_stand()

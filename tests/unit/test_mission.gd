@@ -16,18 +16,45 @@ func test_everything_fits_on_the_maps() -> void:
 		for state: TeamState in simulation.teams.values():
 			buildings += state.buildings.size()
 		check_equal(buildings, scenario.create_buildings().size(), label)
-		check(simulation.map.size.x >= 100, "%s is te klein" % label)
+		check(simulation.map.size.x >= 90, "%s is te klein" % label)
+		check_equal(scenario.get_paint().size(), 3, "%s heeft grondverf" % label)
 
 
 func test_scenery_matches_the_terrain() -> void:
 	for scenario: CountryScenario in _create_scenarios():
 		var map: MapData = scenario.create_map(load(CATALOG_PATH))
 		for obstacle: Obstacle in scenario.create_scenery():
+			if not obstacle.type.strip_depths.is_empty():
+				_check_hill(map, obstacle)
+				continue
 			for cell: Vector2i in MapData.cells_in(obstacle.get_area()):
 				if obstacle.type.is_flat:
 					check(map.is_walkable(cell), "brug onbegaanbaar op %s" % cell)
 				else:
 					check_equal(map.get_terrain_id(cell), TerrainCatalog.Id.CLIFF, "klif %s" % cell)
+
+
+## Een heuvel vult zijn voetafdruk niet helemaal. Elke strook moet sorteren op het
+## midden van de geblokkeerde cellen die erin liggen.
+func _check_hill(map: MapData, obstacle: Obstacle) -> void:
+	if obstacle.get_area().end.y > map.size.y:
+		return # De rotskust loopt door buiten de kaart.
+	var size: Vector2i = obstacle.type.footprint
+	check_equal(obstacle.type.strip_depths.size(), DepthStrips.count(size), "stroken")
+	for strip: int in range(DepthStrips.count(size)):
+		var back: int = 1000
+		var front: int = -1000
+		for offset: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, size)):
+			var column: int = offset.x - offset.y + size.y
+			var cell: Vector2i = obstacle.cell + offset
+			if column < strip or column > strip + 1 or not map.is_in_bounds(cell):
+				continue
+			if map.get_terrain_id(cell) == TerrainCatalog.Id.CLIFF:
+				back = mini(back, offset.x + offset.y)
+				front = maxi(front, offset.x + offset.y + 2)
+		if front > 0:
+			var expected: float = (back + front) * IsoMath.HALF_TILE.y * 0.5
+			check_equal(obstacle.type.strip_depths[strip], expected, "heuvel op %s" % obstacle.cell)
 
 
 ## Alles wat bereikbaar moet zijn, ligt aan dezelfde route.

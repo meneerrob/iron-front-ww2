@@ -16,6 +16,10 @@ const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
+const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
+const BARRAGE_FIELDS: Array[String] = [
+	"team", "times", "places", "elapsed", "announced", "landed",
+]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -68,6 +72,13 @@ func write() -> Dictionary:
 		),
 		"projectiles": projectiles,
 		"path_queue": path_queue,
+		"barrages": _simulation.barrages.map(
+			func(barrage: Barrage) -> Dictionary: return copy_fields(barrage, BARRAGE_FIELDS)
+		),
+		"obstacles": _write_obstacles(),
+		"zones": _simulation.zones.map(
+			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
+		),
 		"landing": _simulation.landing.crafts.map(_write_craft),
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
@@ -99,6 +110,9 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 		# Vernietigde objecten houden geen doel, anders blijft de lijst groeien.
 		"target": get_id(entity.combat.target) if is_living else -1,
 	}
+	if entity is Obstacle:
+		data["obstacle"] = _simulation.map.obstacles.find(entity)
+		return data
 	var building: Building = entity as Building
 	if building != null:
 		data["building"] = building.type.resource_path
@@ -118,6 +132,16 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 		data["source"] = _simulation.supply_points.find(unit.harvest.source)
 		data["depot"] = get_id(unit.harvest.depot) if is_living else -1
 	return data
+
+
+## Alleen wat beschadigd of verdwenen is: volgnummer en conditie.
+func _write_obstacles() -> Dictionary:
+	var damaged: Dictionary = {}
+	var obstacles: Array[Obstacle] = _simulation.map.obstacles
+	for i: int in range(obstacles.size()):
+		if obstacles[i].combat.health < obstacles[i].get_max_health():
+			damaged[i] = obstacles[i].combat.health
+	return damaged
 
 
 func _write_team(team: Entity.Team) -> Dictionary:

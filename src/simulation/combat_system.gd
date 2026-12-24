@@ -7,6 +7,8 @@ signal shot_fired(shooter: Entity, target: Entity)
 signal projectile_launched(projectile: Projectile)
 signal projectile_hit(projectile: Projectile)
 signal entity_damaged(victim: Entity)
+## Een granaat van buiten de kaart, zonder schutter.
+signal shell_landed(at: Vector2, weapon: WeaponType)
 
 ## Zoeken naar doelen is het duurst en gebeurt daarom om de paar tikken.
 const SCAN_INTERVAL: int = 5
@@ -17,21 +19,29 @@ const ASSIST_RADIUS: float = 5.0
 ## Zo dicht bij het doel is een aanvalsbeweging klaar.
 const ASSAULT_ARRIVAL: float = 2.0
 const MAX_ASSAULT_ATTEMPTS: int = 5
+## Ook een granaat zonder splinterwerking beschadigt huizen vlak naast de inslag.
+const HOUSE_RADIUS: float = 0.8
+const HOUSE_SHARE: float = 0.6
 
 var projectiles: Array[Projectile] = []
 var tick_count: int = 0
 
+## Huizen die deze tik kapotgegaan zijn. De simulatie ruimt ze op.
+var ruined: Array[Obstacle] = []
+
 var _movement: MovementSystem
+var _map: MapData
 var _entities: Array[Entity] = []
 var _dig_in: DigInSystem = DigInSystem.new()
 
 
-func _init(movement: MovementSystem) -> void:
+func _init(movement: MovementSystem, map: MapData) -> void:
 	_movement = movement
+	_map = map
 
 
 func order_attack(unit: Unit, target: Entity) -> void:
-	if unit.type.weapon == null or target.combat.is_dead() or not unit.is_enemy_of(target):
+	if unit.type.weapon == null or target.combat.is_dead() or not target.can_be_attacked_by(unit):
 		return
 	unit.combat.stop_assault()
 	_pursue(unit, target, false)
@@ -54,6 +64,15 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 				_continue_assault(entity as Unit)
 		_engage(entity, delta)
 	_advance_projectiles(delta)
+
+
+## Inslag van artillerie van deze partij.
+func strike(at: Vector2, weapon: WeaponType, team: Entity.Team) -> void:
+	for entity: Entity in _entities:
+		if entity.team != team:
+			_damage_within(entity, at, weapon, null)
+	_damage_houses(at, weapon, null)
+	shell_landed.emit(at, weapon)
 
 
 func _drop_lost_target(entity: Entity) -> void:
@@ -185,11 +204,31 @@ func _explode(projectile: Projectile) -> void:
 	for entity: Entity in _entities:
 		if entity == direct_target or not entity.is_enemy_of(projectile.shooter):
 			continue
-		var distance: float = entity.distance_from(projectile.position)
-		if distance < weapon.splash_radius:
-			var share: float = 1.0 - 0.7 * distance / weapon.splash_radius
-			_damage(entity, weapon, share, projectile.shooter)
+		_damage_within(entity, projectile.position, weapon, projectile.shooter)
+	_damage_houses(projectile.position, weapon, direct_target)
 	projectile_hit.emit(projectile)
+
+
+## Schade door splinters, minder naarmate het doel verder weg staat.
+func _damage_within(victim: Entity, at: Vector2, weapon: WeaponType, attacker: Entity) -> void:
+	var distance: float = victim.distance_from(at)
+	if distance < weapon.splash_radius:
+		_damage(victim, weapon, 1.0 - 0.7 * distance / weapon.splash_radius, attacker)
+
+
+func _damage_houses(at: Vector2, weapon: WeaponType, direct_target: Entity) -> void:
+	var radius: float = maxf(weapon.splash_radius, HOUSE_RADIUS)
+	var reach: Vector2i = Vector2i.ONE * ceili(radius)
+	var hit: Array[Obstacle] = []
+	var area: Rect2i = Rect2i(Vector2i(at.round()) - reach, reach * 2 + Vector2i.ONE)
+	for cell: Vector2i in MapData.cells_in(area):
+		var house: Obstacle = _map.get_occupant(cell) as Obstacle
+		if house == null or not house.is_destructible() or house == direct_target:
+			continue
+		if not hit.has(house) and house.distance_from(at) < radius:
+			hit.append(house)
+	for house: Obstacle in hit:
+		_damage(house, weapon, HOUSE_SHARE, null)
 
 
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:
@@ -200,6 +239,10 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 	victim.combat.health -= weapon.get_damage_against(victim.get_armor()) * share
 	_dig_in.report_hit(victim, attacker)
 	entity_damaged.emit(victim)
+	if victim is Obstacle:
+		if victim.combat.is_dead():
+			ruined.append(victim as Obstacle)
+		return
 	if not victim.combat.is_dead():
 		_retaliate(victim, attacker)
 
@@ -208,7 +251,7 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 ## bondgenoten in de buurt die niets te doen hebben. Wie met zijn wapen niets
 ## tegen de aanvaller kan beginnen, blijft staan en graaft zich zo nodig in.
 func _retaliate(victim: Entity, attacker: Entity) -> void:
-	if attacker.combat.is_dead():
+	if attacker == null or attacker.combat.is_dead():
 		return
 	for entity: Entity in _entities:
 		var unit: Unit = entity as Unit

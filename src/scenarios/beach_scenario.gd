@@ -15,6 +15,7 @@ const COUNTER_GOAL: Vector2i = Vector2i(30, 31)
 const RALLY: Vector2i = Vector2i(14, 31)
 ## Bij zo weinig units komt de versterking.
 const REINFORCE_BELOW: int = 7
+const REINFORCE_BELOW_EASY: int = 10
 const SOLDIER_GROUPS: Array[String] = [
 	"beach", "exit_soldiers", "patrol", "village_soldiers", "farm_soldiers", "counter",
 ]
@@ -35,6 +36,11 @@ func get_title() -> String:
 
 func get_date_line() -> String:
 	return "6 juni 1944, Normandië"
+
+
+## Koude ochtend met zeemist.
+func get_mood() -> Mood:
+	return Mood.create(Color(0.84, 0.91, 1.0), 0.4, Color(0.72, 0.78, 0.83), 0.1)
 
 
 func get_briefing() -> String:
@@ -95,9 +101,7 @@ func create_units() -> Array[Unit]:
 	for group: String in SOLDIER_GROUPS:
 		_add_units(units, "enemy", group, GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		# Elke derde soldaat blijft thuis.
-		for i: int in range(units.size() - 1, -1, -3):
-			units.remove_at(i)
+		_thin_out(units)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
 	for group: String in SCOUT_GROUPS:
@@ -149,7 +153,7 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			SERGEANT, "We verliezen te veel mannen! Er komt versterking aan op het strand.",
-			_needs_help, 0.0, _send_reinforcement
+			_needs_help.bind(_get_help_limit()), 0.0, _send_reinforcement
 		),
 	]
 
@@ -195,41 +199,32 @@ func get_outcome(simulation: Simulation) -> Outcome:
 	return Outcome.LOST if is_wiped_out and not simulation.landing.has_cargo() else Outcome.OPEN
 
 
-func _add_buildings(buildings: Array[Building], group: String, type: BuildingType) -> void:
-	for cell: Vector2i in layout.get_cells("enemy", group):
-		buildings.append(Building.new(type, cell, ENEMY))
-
 
 func _send_reinforcement(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
 	cargo.assign(_repeat(RIFLEMAN, 5) + _repeat(BAZOOKA, 2) + _repeat(GREYHOUND, 2))
+	if difficulty != Difficulty.Level.HARD:
+		cargo.append_array(_repeat(RIFLEMAN, 4))
 	var shore: Vector2i = layout.get_reinforcement_cell()
 	simulation.landing.send(shore, cargo, Vector2i(RALLY.x, shore.y))
 
-
-static func _repeat(type: UnitType, count: int) -> Array:
-	var types: Array = []
-	types.resize(count)
-	types.fill(type)
-	return types
 
 
 static func _has_landed(simulation: Simulation) -> bool:
 	return not simulation.get_team_units(PLAYER).is_empty()
 
 
-static func _is_clear(simulation: Simulation, area: Rect2i) -> bool:
-	return count_in(simulation, ENEMY, area) == 0
 
 
-static func _is_everyone_gone(simulation: Simulation) -> bool:
-	return count_all(simulation, ENEMY) == 0
+## Op Makkelijk komt de versterking eerder.
+func _get_help_limit() -> int:
+	return REINFORCE_BELOW_EASY if difficulty == Difficulty.Level.EASY else REINFORCE_BELOW
 
 
-static func _needs_help(simulation: Simulation) -> bool:
+static func _needs_help(simulation: Simulation, limit: int) -> bool:
 	if simulation.landing.has_cargo():
 		return false
-	return simulation.get_team_units(PLAYER).size() < REINFORCE_BELOW
+	return simulation.get_team_units(PLAYER).size() < limit
 
 
 static func _launch_counter_attack(simulation: Simulation) -> void:

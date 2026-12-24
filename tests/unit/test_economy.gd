@@ -9,6 +9,7 @@ const POWER: BuildingType = preload("res://data/buildings/power_plant.tres")
 const DEPOT: BuildingType = preload("res://data/buildings/supply_depot.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
+const AMMUNITION: BuildingType = preload("res://data/buildings/ammunition_depot.tres")
 const TURRET: BuildingType = preload("res://data/buildings/gun_turret.tres")
 const TRUCK: UnitType = preload("res://data/units/supply_truck.tres")
 const FACTION: Faction = preload("res://data/factions/usa.tres")
@@ -18,7 +19,7 @@ func test_faction_data_is_complete() -> void:
 	var products: Array[ProductType] = []
 	products.append_array(FACTION.buildings)
 	products.append_array(FACTION.units)
-	check_equal(products.size(), 13, "aantal producten")
+	check_equal(products.size(), 14, "aantal producten")
 	for product: ProductType in products:
 		check(product.category != ProductType.Category.NONE, "%s: categorie" % product.display_name)
 		check(product.icon != null, "%s: icoon" % product.display_name)
@@ -34,6 +35,9 @@ func test_tech_tree_can_be_completed_with_the_start_budget() -> void:
 	_build(simulation, BARRACKS, Vector2i(14, 14))
 	_build(simulation, FACTORY, Vector2i(17, 10))
 	check_equal(state.buildings.size(), 5, "alle gebouwen staan")
+	check(not simulation.production.is_unlocked(PLAYER, TestScenario.SHERMAN), "eerst munitie")
+	state.credits = 700
+	_build(simulation, AMMUNITION, Vector2i(10, 17))
 	check(simulation.production.is_unlocked(PLAYER, TestScenario.SHERMAN), "Sherman beschikbaar")
 
 

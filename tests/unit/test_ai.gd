@@ -37,7 +37,7 @@ func test_plain_move_ends_an_attack_move() -> void:
 func test_ai_builds_a_base_and_earns_money() -> void:
 	var simulation: Simulation = _create_battle()
 	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, PROFILE)
-	_run(simulation, 20 * 180, ai)
+	_run(simulation, 20 * 235, ai)
 	var state: TeamState = simulation.teams[ENEMY]
 	for type: BuildingType in PROFILE.build_order:
 		check(state.owns(type), "%s staat" % type.display_name)

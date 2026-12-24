@@ -139,12 +139,7 @@ def barracks():
         k.tube((0.5, y + 0.39, 0.38), (0.5, y + 0.39, 0.6), 0.03, 0.03, m["steel"], 10)
         k.box(1.52, 1.72, y + 0.2, y + 0.58, 0.04, 0.06, m["wood"])
     k.tube((1.8, 1.0, 0.04), (1.8, 1.0, 1.3), 0.018, 0.012, m["white"], 10)
-    flag = []
-    for i in range(9):
-        y = 1.01 + i * 0.052
-        flag.append([(1.8 + 0.025 * math.sin(i * 1.1), y, 1.27 - i * 0.006), (1.8 + 0.025 * math.sin(i * 1.1), y, 1.03 - i * 0.008)])
-    k.poly([p for pair in flag for p in pair], [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(8)],
-           material("flag", *(((66, 104, 58), (52, 86, 48)) if side == "us" else ((70, 76, 86), (44, 48, 56))), scale=4, dirt=0.1))
+    # De vlag zelf wappert: battle.flag().
     sandbags(k, m, [(1.86, 0.2 + i * 0.14, math.pi / 2) for i in range(5)])
     sandbags(k, m, [(1.86, 1.28 + i * 0.14, math.pi / 2) for i in range(4)])
     crate(k, m, 1.58, 0.86, 0.04, 0.16)
@@ -182,20 +177,7 @@ def construction_yard():
         z = 0.2 + i * 0.142
         for a, b in (((-0.07, -0.07), (0.07, -0.07)), ((0.07, -0.07), (0.07, 0.07)), ((0.07, 0.07), (-0.07, 0.07)), ((-0.07, 0.07), (-0.07, -0.07))):
             k.tube((cx + a[0], cy + a[1], z), (cx + b[0], cy + b[1], z + 0.142), 0.008, 0.008, m["yellow"], 5)
-    k.box(cx - 0.11, cx + 0.11, cy + 0.08, cy + 0.28, top - 0.22, top, m["yellow"])
-    for sx in (-0.045, 0.045):
-        k.tube((cx + sx, cy - 0.5, top + 0.02), (cx + sx, cy + 1.75, top + 0.02), 0.012, 0.012, m["yellow"], 6)
-    k.tube((cx, cy - 0.3, top + 0.12), (cx, cy + 1.7, top + 0.1), 0.012, 0.012, m["yellow"], 6)
-    for i in range(16):
-        y = cy - 0.4 + i * 0.133
-        k.tube((cx - 0.045, y, top + 0.02), (cx, y + 0.066, top + 0.11), 0.007, 0.007, m["yellow"], 5)
-        k.tube((cx + 0.045, y + 0.133, top + 0.02), (cx, y + 0.066, top + 0.11), 0.007, 0.007, m["yellow"], 5)
-    k.tube((cx, cy, top), (cx, cy, top + 0.4), 0.02, 0.01, m["yellow"], 8)
-    k.tube((cx, cy, top + 0.38), (cx, cy + 1.4, top + 0.11), 0.006, 0.006, m["dark"], 5)
-    k.tube((cx, cy, top + 0.38), (cx, cy - 0.45, top + 0.04), 0.006, 0.006, m["dark"], 5)
-    k.box(cx - 0.12, cx + 0.12, cy - 0.55, cy - 0.32, top - 0.18, top + 0.02, m["pad"])
-    k.tube((cx, cy + 1.3, top), (cx, cy + 1.3, 0.8), 0.006, 0.006, m["dark"], 5)
-    crate(k, m, cx - 0.13, cy + 1.17, 0.55, 0.26)
+    # Het draaiende deel staat in battle.crane().
     for x, y, z in ((0.35, 2.05, 0.04), (0.66, 2.02, 0.04), (0.35, 2.36, 0.04), (0.5, 2.18, 0.27)):
         crate(k, m, x, y, z, 0.27)
     for layer in range(3):

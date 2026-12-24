@@ -80,6 +80,17 @@ def add_track(kit, m, side, inner, outer, half, top, wheels, wheel_radius, drive
         kit.tube((x, face, z), (x, face + side * 0.1, z), r * 0.4, r * 0.35, m["body"])
 
 
+def jerrycan(k, m, x, y, z):
+    k.box(x - 0.09, x + 0.09, y - 0.17, y + 0.17, z, z + 0.46, m["dark"], bevel=0.03)
+    k.box(x - 0.02, x + 0.02, y - 0.1, y + 0.1, z + 0.46, z + 0.52, m["steel"], bevel=0.01)
+
+
+def spare_links(k, m, x, y, z, count, slope=0.0):
+    """Reserveschakels van de rups op het pantser."""
+    for i in range(count):
+        k.box(x, x + 0.2, y + i * 0.17, y + i * 0.17 + 0.14, z - slope * 0.1, z + 0.07, m["track"], bevel=0.02)
+
+
 def star(kit, m, center, radius, normal="z", side=1):
     points = []
     for i in range(10):
@@ -115,6 +126,15 @@ def sherman_hull():
     for side in (-1, 1):
         star(k, m, (-1.4, side * 1.295, 1.38), 0.27, "y")
         k.box(-2.8, 2.35, side * 1.02 - 0.3, side * 1.02 + 0.3, 1.0, 1.04, m["body"])
+    # Bepakking die de bemanning onderweg verzamelt.
+    for y in (-1.0, 1.02):
+        jerrycan(k, m, -2.5, y, 1.74)
+    spare_links(k, m, 1.62, -0.42, 1.6, 5, 1.0)
+    k.box(-1.95, -1.4, -1.22, -0.88, 1.76, 2.02, m["wood"], bevel=0.02)
+    k.tube((-1.05, -1.18, 1.84), (0.35, -1.18, 1.84), 0.1, 0.1, m["canvas"])
+    for x in (-0.8, -0.2, 0.2):
+        k.tube((x - 0.02, -1.18, 1.84), (x + 0.02, -1.18, 1.84), 0.112, 0.112, m["dark"])
+    k.tube((0.9, 0.95, 1.78), (0.9, 0.95, 1.9), 0.16, 0.16, m["steel"])
     return k
 
 
@@ -143,6 +163,7 @@ def sherman_turret():
     k.box(-1.5, -1.15, -0.55, 0.55, 2.0, 2.3, m["canvas"], bevel=0.08)
     star(k, m, (-0.62, 0.28, 2.565), 0.26)
     k.tube((-0.95, 0.6, 2.4), (-1.2, 0.62, 3.6), 0.012, 0.006, m["steel"], 6)
+    crew(k, "us", -0.15, -0.38, 2.5)
     return k
 
 
@@ -179,6 +200,12 @@ def panzer_hull():
     k.tube((-2.95, -0.55, 1.0), (-2.95, 0.55, 1.0), 0.15, 0.15, m["steel"])
     k.box(-1.0, 0.3, 1.21, 1.3, 1.14, 1.24, m["wood"])
     k.box(-2.4, -1.7, -1.38, -1.05, 1.1, 1.32, m["body"], bevel=0.03)
+    for y in (-0.3, 0.12):
+        jerrycan(k, m, -2.55, y, 1.74)
+    k.tube((-1.5, -1.3, 1.24), (0.4, -1.3, 1.24), 0.11, 0.11, m["canvas"])
+    for x in (-1.2, -0.5, 0.2):
+        k.tube((x - 0.02, -1.3, 1.24), (x + 0.02, -1.3, 1.24), 0.122, 0.122, m["dark"])
+    k.box(-0.9, -0.3, 1.0, 1.28, 1.64, 1.84, m["wood"], bevel=0.02)
     return k
 
 
@@ -199,6 +226,9 @@ def panzer_turret():
         k.box(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 2.42, 2.5, m["black"])
     for y in (-0.5, 0.5):
         k.box(0.1, 0.5, y - 0.18, y + 0.18, 2.29, 2.33, m["dark"])
+    crew(k, "de", -0.6, 0, 2.4)
+    spare_links(k, m, 0.62, -0.42, 2.28, 5)
+    k.tube((-0.7, 0.72, 2.2), (-0.95, 0.74, 3.5), 0.012, 0.006, m["steel"], 6)
     return k
 
 
@@ -234,6 +264,7 @@ def stuart_turret():
     k.tube((-0.75, 0, 2.05), (-0.75, 0, 2.42), 0.028, 0.028, m["steel"])
     k.tube((-1.0, 0, 2.45), (-0.05, 0, 2.47), 0.04, 0.022, m["steel"])
     k.tube((-0.65, -0.45, 2.1), (-0.85, -0.46, 3.0), 0.012, 0.006, m["steel"], 6)
+    crew(k, "us", -0.25, 0.3, 1.98)
     return k
 
 

@@ -15,8 +15,9 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 	for i: int in range(simulation.supply_points.size()):
 		simulation.supply_points[i].amount = _data["supplies"][i][0]
 		simulation.supply_points[i].growth = _data["supplies"][i][1]
+	_restore_obstacles(simulation)
 	for entry: Dictionary in _data["entities"]:
-		_entities.append(_create_entity(entry))
+		_entities.append(_create_entity(entry, simulation))
 	_add_living(simulation)
 	for i: int in range(_entities.size()):
 		_link(_entities[i], _data["entities"][i], simulation)
@@ -32,6 +33,14 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		_apply(craft, entry, SimulationWriter.LANDING_FIELDS)
 		craft.cargo.assign(entry["cargo"].map(_load_type))
 		simulation.landing.add(craft)
+	for entry: Dictionary in _data["barrages"]:
+		var barrage: Barrage = Barrage.new()
+		_apply(barrage, entry, SimulationWriter.BARRAGE_FIELDS)
+		simulation.barrages.append(barrage)
+	for entry: Dictionary in _data["zones"]:
+		var zone: ZoneHold = ZoneHold.new()
+		_apply(zone, entry, SimulationWriter.ZONE_FIELDS)
+		simulation.zones.append(zone)
 	simulation.combat.tick_count = _data["tick_count"]
 	simulation.last_order_id = _data["last_order_id"]
 	for team: Entity.Team in simulation.teams:
@@ -57,7 +66,18 @@ func get_entity(id: int) -> Entity:
 	return _entities[id] if id >= 0 else null
 
 
-func _create_entity(entry: Dictionary) -> Entity:
+## Kapotte huizen zijn weg vóórdat units en gebouwen hun plek krijgen.
+func _restore_obstacles(simulation: Simulation) -> void:
+	for index: int in _data["obstacles"]:
+		var obstacle: Obstacle = simulation.map.obstacles[index]
+		obstacle.combat.health = _data["obstacles"][index]
+		if obstacle.combat.is_dead():
+			simulation.map.vacate(obstacle.get_area())
+
+
+func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
+	if entry.has("obstacle"):
+		return simulation.map.obstacles[entry["obstacle"]]
 	var team: Entity.Team = entry["team"] as Entity.Team
 	if entry.has("building"):
 		var building: Building = Building.new(_load_type(entry["building"]), entry["cell"], team)

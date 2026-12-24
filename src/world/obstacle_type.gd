@@ -11,6 +11,16 @@ extends Resource
 @export var shadow_anchor: Vector2 = Vector2.ZERO
 ## Ligt plat op de grond, zoals een brug: units lopen er altijd overheen.
 @export var is_flat: bool = false
+## Voor grillige vormen, zoals een heuvel: per strook de hoogte op het scherm
+## waarop hij sorteert. Leeg betekent dat de hele voetafdruk meetelt.
+@export var strip_depths: PackedFloat32Array = PackedFloat32Array()
+
+@export_group("Schade")
+## Bij 0 is het obstakel onverwoestbaar.
+@export var max_health: float = 0.0
+## Puin dat achterblijft en waar units overheen kunnen. Mag leeg zijn.
+@export var rubble_texture: Texture2D
+@export var rubble_anchor: Vector2 = Vector2.ZERO
 
 @export_group("Draaiend deel")
 ## Plat vooraanzicht van een rad dat in het vlak langs y draait.

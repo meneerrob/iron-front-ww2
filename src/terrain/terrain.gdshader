@@ -2,9 +2,14 @@ shader_type canvas_item;
 // Kleurt het terrein. Alle patronen volgen de celruimte, zodat het perspectief
 // klopt. Ruistexturen bevatten waarden van -3 tot 3, verdeeld rond 0.
 
-uniform sampler2D terrain_map : filter_linear, repeat_disable;
-uniform sampler2D road_map : filter_nearest, repeat_disable;
-uniform sampler2D field_map : filter_linear, repeat_disable;
+// De grondverf komt uit tools/maps, met zes pixels per cel. Kaarten zonder verf
+// krijgen dezelfde kanalen van TerrainLayer, met één pixel per cel.
+// paint_a: aarde, weg, water, klif. paint_b: graan, ploegland, strand, kasseien.
+// paint_c: afstand tot het midden van de weg, richting van de voren, schaduw.
+uniform sampler2D paint_a : filter_linear, repeat_disable;
+uniform sampler2D paint_b : filter_linear, repeat_disable;
+uniform sampler2D paint_c : filter_linear, repeat_disable;
+uniform bool is_painted = false;
 uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(64.0);
@@ -27,12 +32,27 @@ vec3 rgb(float r, float g, float b) {
 	return vec3(r, g, b) / 255.0;
 }
 
-// Vloeiende waarde tussen de middens van de cellen, met een verschoven rand.
-vec4 sample_map(vec2 cell) {
-	vec2 whole = floor(cell);
-	vec2 part = fract(cell);
-	part = part * part * (3.0 - 2.0 * part);
-	return texture(terrain_map, (whole + part + 0.5) / map_size);
+// Bij één pixel per cel lopen de waarden vloeiend van midden naar midden.
+vec2 to_uv(vec2 cell) {
+	if (!is_painted) {
+		vec2 part = fract(cell);
+		cell = floor(cell) + part * part * (3.0 - 2.0 * part);
+	}
+	return (cell + 0.5) / map_size;
+}
+
+// Kasseien: rijen stenen met voegen, elke steen iets anders van kleur.
+vec3 cobbles(vec2 cell, float grain, float medium) {
+	// Afwisselend stukken met stenen langs x en langs y, zoals een stratenmaker legt.
+	vec2 block = floor(cell / 2.5);
+	vec2 at = (mod(block.x + block.y, 2.0) < 0.5 ? cell : cell.yx) * vec2(5.2, 7.6);
+	at.x += 0.5 * mod(floor(at.y), 2.0);
+	float tint = fract(sin(dot(floor(at) + block * 17.0, vec2(12.9898, 78.233))) * 43758.5453);
+	vec2 stone = abs(fract(at) - 0.5);
+	float joint = smoothstep(0.38, 0.5, max(stone.x, stone.y) + (tint - 0.5) * 0.05);
+	vec3 color = mix(rgb(126, 120, 106), rgb(154, 146, 128), tint);
+	color = mix(color, rgb(112, 108, 92), clamp(medium * 0.3 + 0.2, 0.0, 0.6));
+	return mix(color, rgb(92, 86, 68), joint * 0.62) * (1.0 + grain * 0.05);
 }
 
 void fragment() {
@@ -46,13 +66,15 @@ void fragment() {
 
 	vec2 wobble = vec2(soft_noise(cell / 26.0).g, soft_noise(cell.yx / 26.0 + 0.3).g) * 1.3;
 	wobble += vec2(soft_noise(cell / 9.0).g, soft_noise(cell.yx / 9.0 + 0.6).g) * 0.35;
-	vec4 rough = sample_map(cell + wobble * 0.16);
-	vec4 neat = sample_map(cell + wobble * 0.07);
+	vec4 rough = texture(paint_a, to_uv(cell + wobble * 0.16));
+	vec4 neat = texture(paint_a, to_uv(cell + wobble * 0.07));
+	vec4 lanes = texture(paint_c, to_uv(cell));
 
 	// Gras
 	vec3 color = mix(rgb(74, 90, 40), rgb(98, 106, 50), clamp(large * 0.35 + 0.5, 0.0, 1.0));
 	color = mix(color, rgb(122, 114, 64), clamp(medium * 0.4 + large * 0.3 - 0.35, 0.0, 1.0));
 	color = mix(color, rgb(56, 72, 32), clamp(small * 0.5 - 0.35, 0.0, 1.0));
+	color = mix(color, rgb(104, 122, 48), clamp(soft_noise(cell / 19.0 + 0.7).r * 0.45 - 0.3, 0.0, 0.7));
 	color *= 1.0 + grain * 0.05 + blades * 0.06;
 
 	// Aarde
@@ -60,42 +82,48 @@ void fragment() {
 	dirt *= 1.0 + grain * 0.055 + small * 0.05;
 	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
 
-	// Akkers: ploegvoren en rijen graan, met een strakke rand
-	vec3 fields = texture(field_map, (cell + wobble * 0.05 + 0.5) / map_size).rgb;
-	float furrow = sin((cell.y + wobble.x * 0.02) * 25.13);
+	// Akkers: ploegvoren en rijen graan in de richting van het veld
+	vec4 fields = texture(paint_b, to_uv(cell + wobble * 0.05));
+	float turn = lanes.g * 3.14159;
+	float across_field = dot(cell, vec2(-sin(turn), cos(turn))) + wobble.x * 0.02;
+	float furrow = sin(across_field * 25.13);
 	vec3 soil = mix(rgb(104, 76, 50), rgb(82, 58, 38), clamp(0.5 + furrow * 0.6, 0.0, 1.0));
 	soil *= 1.0 + grain * 0.07 + medium * 0.03;
 	color = mix(color, soil, smoothstep(0.42, 0.58, fields.g));
-	float row = sin((cell.y + wobble.x * 0.015) * 37.7);
-	vec3 wheat = mix(rgb(196, 160, 82), rgb(160, 126, 58), clamp(0.5 + row * 0.5, 0.0, 1.0));
-	// De wind trekt als lichte golven door het graan.
-	float gust = soft_noise(cell / 34.0 + vec2(TIME * 0.02, TIME * 0.012)).g;
-	wheat *= 1.0 + grain * 0.09 + blades * 0.07 + clamp(gust, -1.5, 1.5) * 0.05;
+	float row = sin(across_field * 37.7);
+	vec3 wheat = mix(rgb(198, 162, 84), rgb(158, 124, 58), clamp(0.5 + row * 0.5, 0.0, 1.0));
+	// Sporen van de wagen en plekken waar het graan plat ligt.
+	float tram = abs(fract(across_field / 3.4) - 0.5) * 3.4;
+	wheat = mix(wheat, rgb(138, 108, 56), smoothstep(0.09, 0.03, abs(tram - 0.24)) * 0.6);
+	wheat *= 1.0 + grain * 0.09 + blades * 0.07 + clamp(medium, -1.5, 1.5) * 0.045;
 	float ripe = smoothstep(0.42, 0.58, fields.r);
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
 
 	// Strand: droog zand met windribbels, dat in het gras overloopt
-	float beach = texture(field_map, (cell + wobble * 0.3 + 0.5) / map_size).b;
+	float beach = texture(paint_b, to_uv(cell + wobble * 0.3)).b;
 	float dune = sin((cell.x * 0.8 + cell.y * 0.25 + wobble.y * 0.7) * 11.0);
 	vec3 dry = mix(rgb(206, 184, 138), rgb(184, 160, 114), clamp(medium * 0.4 + large * 0.2 + 0.4, 0.0, 1.0));
 	dry *= 1.0 + dune * 0.022 + grain * 0.045 + small * 0.025;
 	float is_beach = smoothstep(0.36, 0.62, beach + small * 0.05);
 	color = mix(color, dry, is_beach);
 
-	// Rotsgrond onder de kliffen
+	// Gruis aan de voet van de rotsheuvels, met gras ertussen
 	vec3 stone = mix(rgb(120, 112, 96), rgb(92, 86, 72), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
-	color = mix(color, stone * (1.0 + grain * 0.08), clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0));
+	color = mix(color, stone * (1.0 + grain * 0.08), clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0) * clamp(0.45 + small * 0.4, 0.0, 0.8));
 
 	// Weg met een vertrapte berm en karrensporen
 	float road = clamp((neat.g - 0.5) / 0.22 + 0.5, 0.0, 1.0);
 	color = mix(color, mix(color, rgb(104, 92, 60), 0.55), clamp((neat.g - 0.25) / 0.25, 0.0, 1.0) * 0.8);
 	vec3 gravel = mix(rgb(138, 120, 92), rgb(112, 96, 72), clamp(medium * 0.4 + 0.4, 0.0, 1.0));
 	color = mix(color, gravel * (1.0 + grain * 0.055), road);
-	vec4 lane = texture(road_map, (floor(cell + 0.5) + 0.5) / map_size);
-	float across = abs(mix(cell.x, cell.y, lane.r) - lane.b * 255.0 * 0.5);
-	float rut = exp(-pow(min(abs(across - 0.27), abs(across - 0.72)) / 0.06, 2.0));
-	color *= 1.0 - rut * lane.a * road * clamp(0.55 + small * 0.25, 0.0, 1.0) * 0.26;
+	float rut = exp(-pow((lanes.r * 4.0 - 0.42) / 0.075, 2.0));
+	float is_paved = clamp((fields.a - 0.5) / 0.3 + 0.5, 0.0, 1.0);
+	color *= 1.0 - rut * road * (1.0 - is_paved) * clamp(0.65 + small * 0.25, 0.0, 1.0) * 0.32;
+	color = mix(color, cobbles(cell, grain, medium), is_paved * clamp(0.94 + small * 0.12, 0.0, 1.0));
+
+	// Gedempt licht onder bomen en tegen muren
+	color *= 1.0 - lanes.b * vec3(0.34, 0.26, 0.34);
 
 	// Oever en water
 	float shore = clamp((neat.b - 0.26) / 0.12, 0.0, 1.0);

@@ -8,6 +8,7 @@ signal finished(has_won: bool)
 
 ## Niet elke tik, want sommige voorwaarden lopen alle units langs.
 const INTERVAL: int = 5
+const COMMAND_INTERVAL: int = 40
 
 var objectives: Array[Objective] = []
 var is_finished: bool = false
@@ -34,6 +35,8 @@ func tick() -> void:
 	for event: MissionEvent in _events:
 		if event.update(_simulation, INTERVAL * Simulation.TICK_SECONDS) and event.message != null:
 			message_sent.emit(event.message)
+	if _ticks % COMMAND_INTERVAL == 0:
+		_scenario.command_enemy(_simulation)
 	var outcome: Scenario.Outcome = _scenario.get_outcome(_simulation)
 	if outcome != Scenario.Outcome.OPEN:
 		is_finished = true
@@ -44,6 +47,10 @@ func update_objectives() -> void:
 	for objective: Objective in objectives:
 		if objective.update(_simulation):
 			objective_reached.emit(objective)
+
+
+func get_status() -> MissionStatus:
+	return _scenario.get_status(_simulation)
 
 
 func get_state() -> Dictionary:

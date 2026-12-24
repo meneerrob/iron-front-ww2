@@ -11,6 +11,7 @@ const LARGE: Array[AudioStream] = [
 	preload("res://assets/audio/explosion_large_2.wav"),
 ]
 const COLLAPSE: Array[AudioStream] = [preload("res://assets/audio/collapse.wav")]
+const WHISTLE: Array[AudioStream] = [preload("res://assets/audio/shell_whistle.wav")]
 const ENGINE: AudioStream = preload("res://assets/audio/engine_loop.wav")
 
 const VOICES: int = 24
@@ -47,6 +48,11 @@ func setup(simulation: Simulation) -> void:
 	)
 	simulation.unit_died.connect(_on_unit_died)
 	simulation.building_destroyed.connect(_on_building_destroyed)
+	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
+	simulation.barrage_added.connect(_on_barrage_added)
+	simulation.combat.shell_landed.connect(
+		func(at: Vector2, _weapon: WeaponType) -> void: _play(LARGE, at, -2.0)
+	)
 
 
 func _process(delta: float) -> void:
@@ -81,6 +87,18 @@ func _on_unit_died(unit: Unit) -> void:
 func _on_building_destroyed(building: Building) -> void:
 	_play(LARGE, building.position, 2.0)
 	_play(COLLAPSE, building.position, 0.0)
+
+
+func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
+	if obstacle.type.rubble_texture != null:
+		_play(LARGE, obstacle.position, -3.0)
+		_play(COLLAPSE, obstacle.position, 0.0)
+
+
+func _on_barrage_added(barrage: Barrage) -> void:
+	barrage.shell_announced.connect(
+		func(at: Vector2, _seconds: float) -> void: _play(WHISTLE, at, 0.0)
+	)
 
 
 func _play(choices: Array[AudioStream], cell: Vector2, volume_db: float) -> void:

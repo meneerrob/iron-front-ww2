@@ -23,6 +23,7 @@ var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
 var _saver: GameSaver = GameSaver.new()
 var _is_over: bool = false
+var _had_warning: bool = false
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
 @onready var _track_marks: TrackMarks = $World/TrackMarks
@@ -36,6 +37,7 @@ var _is_over: bool = false
 @onready var _effects: EffectsView = $Effects
 @onready var _cell_cursor: CellCursor = $CellCursor
 @onready var _camera: RtsCamera = $Camera
+@onready var _atmosphere: Atmosphere = $Atmosphere
 @onready var _cell_info_label: CellInfoLabel = $UI/CellInfoLabel
 @onready var _build_info_label: Label = $UI/BuildInfoLabel
 @onready var _minimap: Minimap = $UI/Minimap
@@ -50,6 +52,7 @@ var _is_over: bool = false
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
+@onready var _status_panel: StatusPanel = $UI/StatusPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
 @onready var _stress_label: Label = $UI/StressTestLabel
@@ -70,6 +73,7 @@ func _ready() -> void:
 	if profile != null:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
+	_atmosphere.setup(scenario.get_mood(), _camera)
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
@@ -116,6 +120,7 @@ func _process(delta: float) -> void:
 	_building_panel.refresh()
 	_minimap.is_choosing_goal = _command_input.is_advancing
 	_guide.update()
+	_update_status()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -131,7 +136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_world() -> void:
-	_terrain_layer.show_map(simulation.map)
+	_terrain_layer.show_map(simulation.map, scenario.get_paint())
 	_ground_details.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
 		_object_layer.add_obstacle(obstacle)
@@ -154,6 +159,11 @@ func _connect_simulation() -> void:
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.building_sold.connect(_on_building_sold)
+	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
+	simulation.combat.shot_fired.connect(
+		func(shooter: Entity, _target: Entity) -> void: _object_layer.show_shot(shooter)
+	)
+	_effects.ground_shaken.connect(_camera.shake)
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
@@ -187,6 +197,16 @@ func _connect_input() -> void:
 func _on_menu_requested() -> void:
 	_saver.save_automatically()
 	GameSession.open_menu(get_tree())
+
+
+func _update_status() -> void:
+	var status: MissionStatus = null if _is_over else _mission.get_status()
+	_status_panel.show_status(status)
+	var is_warning: bool = status != null and status.is_warning
+	if is_warning and not _had_warning:
+		_alert_label.alert(status.title)
+		UiSound.play(UiSound.ALERT)
+	_had_warning = is_warning
 
 
 func _start_next_mission() -> void:
@@ -305,7 +325,15 @@ func _on_building_destroyed(building: Building) -> void:
 	_forget_building(building)
 
 
+func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
+	_effects.add_obstacle_destruction(obstacle)
+	_object_layer.remove_obstacle(obstacle)
+
+
 func _on_entity_damaged(victim: Entity) -> void:
+	if victim is Obstacle:
+		_object_layer.show_obstacle_damage(victim as Obstacle)
+		return
 	var is_truck: bool = victim is Unit and (victim as Unit).harvest != null
 	if victim.team == PLAYER and (victim is Building or is_truck):
 		var message: String = "Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!"

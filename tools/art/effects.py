@@ -137,6 +137,94 @@ def cloud(name, size, frames, color, count, spread, rise, strength, seed):
     save_sheet(name, result)
 
 
+def blast(size=320, frames=32):
+    """Grote ontploffing: vuurbal, zuil van rook en rondvliegend puin."""
+    rng, puffs, result, parts = np.random.default_rng(21), Puffs(size, 9), [], []
+    for i in range(66):
+        angle, speed = rng.uniform(0, 2 * math.pi), rng.uniform(0.1, 1) ** 0.7
+        up = rng.random() < 0.45
+        parts.append({
+            "vx": math.cos(angle) * speed * (44 if up else 104), "vy": -rng.uniform(40, 150) if up else math.sin(angle) * speed * 52 - rng.uniform(0, 26),
+            "r": rng.uniform(17, 36), "grow": rng.uniform(1.1, 2.0), "cool": rng.uniform(0.9, 2.3) * (0.8 if up else 1.15),
+            "start": rng.uniform(0, 0.09), "depth": rng.random(), "roll": rng.uniform(0, 256)})
+    parts.sort(key=lambda p: p["depth"])
+    bits = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.5), rng.uniform(1.6, 4.2), rng.random() < 0.4) for _ in range(44)]
+    for f in range(frames):
+        t = (f + 0.5) / frames
+        canvas = np.zeros((size, size, 4), np.float32)
+        for p in parts:
+            age = t - p["start"]
+            if age <= 0:
+                continue
+            travel = 1 - math.exp(-4.6 * age)
+            heat = math.exp(-p["cool"] * age * 2.5)
+            fade = min(1, (1 - t) * 1.6) * (0.42 + 0.58 * min(1, heat * 2.2))
+            puffs.draw(canvas, p["vx"] * travel, 78 + p["vy"] * travel - 42 * age, p["r"] * (0.4 + p["grow"] * travel),
+                       None, fade * 0.94, 0, p["roll"] + age * 22, heat)
+        for vx, vy, r, hot in bits:
+            x, y = vx * 170 * t, 78 - vy * 330 * t + 420 * t * t
+            if t < 0.75 and y < 96:
+                color = ramp(0.9 - t, HEAT) if hot else np.array([46, 40, 34], np.float32)
+                puffs.draw(canvas, x, y, r * (1 - 0.4 * t), color, min(1, (0.75 - t) * 5), 1 if hot else 0, 0)
+        if f < 3:
+            puffs.draw(canvas, 0, 64, 70 + 34 * f, np.array([255, 246, 214], np.float32), 0.92 - 0.34 * f, 1, 3)
+        result.append(canvas)
+    save_sheet("blast", result)
+
+
+def earth_burst(size=176, frames=20):
+    """Inslag in de grond: een fontein van aarde met weinig vuur."""
+    rng, puffs, result = np.random.default_rng(5), Puffs(size, 12), []
+    jets = [(rng.normal(0, 0.42), rng.uniform(0.5, 1.25), rng.uniform(3.5, 8.5), rng.uniform(0, 256), rng.uniform(0.7, 1.2)) for _ in range(74)]
+    clods = [(rng.uniform(-1, 1), rng.uniform(0.6, 1.5), rng.uniform(1.2, 3.2)) for _ in range(34)]
+    for f in range(frames):
+        t = (f + 0.5) / frames
+        canvas = np.zeros((size, size, 4), np.float32)
+        for vx, vy, r, roll, tone in jets:
+            x, y = vx * vy * 62 * (1 - math.exp(-5 * t)), 58 - vy * 98 * (1 - math.exp(-8 * t)) + 74 * t * t
+            y = min(y, 62)
+            puffs.draw(canvas, x, y, r * (0.7 + 2.1 * t), np.array([104, 84, 60], np.float32) * tone, min(1, (1 - t) * 1.5) * 0.85, 0, roll + t * 16)
+        for vx, vy, r in clods:
+            x, y = vx * 82 * t, 58 - vy * 235 * t + 260 * t * t
+            if y < 62 and t < 0.85:
+                puffs.draw(canvas, x, y, r, np.array([58, 46, 34], np.float32), 1, 0, 0)
+        if f < 4:
+            puffs.draw(canvas, 0, 50, 15 + 8 * f, None, 0.95 - 0.2 * f, 0, 3, 1 - 0.2 * f)
+        result.append(canvas)
+    save_sheet("earth_burst", result)
+
+
+def fire(size=112, frames=24):
+    """Vlammen die naadloos herhalen."""
+    rng, puffs, result = np.random.default_rng(31), Puffs(size, 14), []
+    tongues = [(rng.normal(0, 13), rng.uniform(0, 1), rng.uniform(9, 17), rng.uniform(0, 256), rng.uniform(46, 74), rng.integers(1, 3)) for _ in range(34)]
+    for f in range(frames):
+        canvas = np.zeros((size, size, 4), np.float32)
+        for x, phase, r, roll, height, loops in sorted(tongues, key=lambda a: -((a[1] + f / frames * a[5]) % 1)):
+            age = (phase + f / frames * loops) % 1
+            sway = 5 * math.sin(2 * math.pi * (age + phase))
+            puffs.draw(canvas, x * (1 - 0.6 * age) + sway * age, 38 - height * age, r * (1 - 0.62 * age),
+                       None, min(1, age * 7) * (1 - age) ** 0.7 * 0.9, 0, roll + age * 20, 0.84 - 0.5 * age)
+        result.append(canvas)
+    save_sheet("fire", result)
+
+
+def debris(size=20, variants=8):
+    """Losse brokken die bij een instorting wegvliegen."""
+    rng = np.random.default_rng(17)
+    y, x = (np.mgrid[0:size, 0:size] + 0.5 - size / 2) / (size / 2)
+    sheet = np.zeros((size, size * COLUMNS, 4), np.uint8)
+    for i in range(variants):
+        level = np.full((size, size), 9.0)
+        for _ in range(6):
+            a, d = rng.uniform(0, 2 * math.pi), rng.uniform(0.45, 0.85)
+            level = np.minimum(level, d - (x * math.cos(a) + y * math.sin(a)))
+        tone = np.array([[176, 160, 130], [120, 74, 58], [78, 72, 66], [92, 66, 44]][i % 4], float)
+        light = np.clip(0.85 - 0.35 * x - 0.35 * y, 0.4, 1.25)
+        sheet[:, i * size:(i + 1) * size] = np.dstack([tone[None, None] * light[..., None], np.clip(level * size * 0.5, 0, 1) * 255]).clip(0, 255)
+    Image.fromarray(sheet).save(OUTPUT / "debris.png")
+
+
 def flash(size=64):
     y, x = (np.mgrid[0:size, 0:size] + 0.5 - size / 2) / (size / 2)
     r, angle = np.hypot(x, y), np.arctan2(y, x)
@@ -172,6 +260,18 @@ def craters(width=220, height=128, variants=4):
     Image.fromarray(sheet).save(OUTPUT / "crater.png")
 
 
+def apron(size=512):
+    """Kale, vertrapte grond onder gebouwen die de speler neerzet; in celruimte."""
+    y, x = (np.mgrid[0:size // 2, 0:size] + 0.5).astype(float)
+    x, y = (x - size / 2) / (size / 2), (y - size / 4) / (size / 4)
+    u, v = (x + y) / 2, (y - x) / 2
+    noise, fine = fbm(512, 3, 1.4, 41)[: size // 2, :size], fbm(512, 30, 0.8, 42)[: size // 2, :size]
+    edge = np.maximum(np.abs(u), np.abs(v)) * 2
+    alpha = np.clip((0.86 + noise * 0.05 + fine * 0.03 - edge) / 0.16, 0, 1)
+    rgb = np.array([112, 90, 62]) * (1 + 0.07 * noise + 0.06 * fine)[..., None]
+    Image.fromarray(np.dstack([rgb, alpha * 225]).clip(0, 255).astype(np.uint8)).save(OUTPUT / "apron.png")
+
+
 def tile_mask():
     """Eén ruit van 128x64 met 2 pixels extra rand tegen naden."""
     y, x = np.mgrid[0:68, 0:132] + 0.5
@@ -183,6 +283,12 @@ if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
     terrain_noise()
     explosion()
+    blast()
+    earth_burst()
+    fire()
+    debris()
+    apron()
+    cloud("smoke_dark", 128, 20, (52, 48, 46), 15, 13, 40, 0.8, 6)
     cloud("smoke", 96, 16, (92, 87, 83), 12, 11, 24, 0.75, 3)
     cloud("dust", 64, 12, (176, 154, 116), 11, 9, 9, 0.5, 8)
     flash()

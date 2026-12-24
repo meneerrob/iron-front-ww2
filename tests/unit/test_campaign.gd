@@ -147,7 +147,8 @@ func test_missions_unlock_one_by_one() -> void:
 	Campaign.complete("beach")
 	check(Campaign.is_completed("beach") and Campaign.is_unlocked(1), "tweede missie is vrij")
 	check_equal(Campaign.get_next("beach"), BridgeheadScenario, "volgende missie")
-	check_equal(Campaign.get_next("bridgehead"), null, "nog geen derde missie")
+	check_equal(Campaign.get_next("bridgehead"), VillageScenario, "derde missie")
+	check_equal(Campaign.get_next("last_stand"), null, "de campagne houdt op")
 	check_equal(Campaign.get_next("skirmish"), null, "vrij gevecht hoort er niet bij")
 	var file: FileAccess = FileAccess.open(Campaign.path, FileAccess.WRITE)
 	file.store_string("{kapot")
@@ -184,6 +185,178 @@ func test_tutorial_follows_what_the_player_does() -> void:
 	check_equal(guide.get_step(), null, "uitleg overgeslagen")
 	guide.update()
 	camera.free()
+
+
+func test_the_village_maps_fit_and_can_be_reached() -> void:
+	var centers: Dictionary[String, Vector2i] = {
+		"village": VillageScenario.SQUARE_CENTER, "last_stand": LastStandScenario.SQUARE_CENTER,
+	}
+	for level: Difficulty.Level in Difficulty.NAMES:
+		for scenario: MissionScenario in [VillageScenario.new(), LastStandScenario.new()]:
+			scenario.difficulty = level
+			var label: String = scenario.get_key()
+			var simulation: Simulation = _create(scenario)
+			var placed: int = simulation.teams[PLAYER].buildings.size()
+			placed += simulation.teams[ENEMY].buildings.size()
+			check_equal(simulation.units.size(), scenario.create_units().size(), label)
+			check_equal(placed, scenario.create_buildings().size(), label)
+			check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), label)
+			check_equal(simulation.supply_points.size(), 5 if label == "village" else 3, label)
+			check(not simulation.teams[PLAYER].has_low_power(), "%s heeft stroom" % label)
+			var finder: PathFinder = PathFinder.new(simulation.map)
+			for place: String in ["north", "west"]:
+				var path: Array[Vector2i] = finder.find_path(
+					scenario.layout.get_entry(place), centers[label]
+				)
+				check(path[-1] == centers[label], "%s: route %s" % [label, place])
+
+
+func test_the_village_is_won_by_holding_the_square() -> void:
+	var scenario: VillageScenario = VillageScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_destroy(simulation, ENEMY)
+	_advance(simulation, runner, 20 * 5)
+	check_equal(runner.get_status(), null, "nog niemand op het plein")
+	var group: Array[UnitType] = []
+	for i: int in range(24):
+		group.append(TestScenario.SHERMAN)
+	simulation.spawn_group(PLAYER, group, Vector2i(63, 45), Vector2i(63, 45))
+	_advance(simulation, runner, 20 * 6)
+	check(simulation.zones[0].elapsed > 1.0, "klok loopt")
+	check(runner.get_status() != null, "teller in beeld")
+	for i: int in range(20 * 150):
+		if not results.is_empty():
+			break
+		_advance(simulation, runner, 1)
+	check_equal(results, [true] as Array[bool], "gewonnen na de tegenaanval")
+
+
+func test_a_zone_pauses_when_contested_and_resets_when_left() -> void:
+	var simulation: Simulation = _create(VillageScenario.new())
+	_destroy(simulation, ENEMY)
+	_destroy(simulation, PLAYER)
+	simulation.tick()
+	var zone: ZoneHold = simulation.zones[0]
+	var spot: Vector2 = VillageScenario.SQUARE_CENTER
+	var holder: Unit = Unit.new(TestScenario.RIFLEMAN, spot, Vector2.RIGHT, PLAYER)
+	simulation.add_unit(holder)
+	_advance(simulation, null, 40)
+	var before: float = zone.elapsed
+	check(before > 1.8, "loopt: %.2f" % before)
+	var enemy: Unit = Unit.new(TestScenario.GERMAN, Vector2(62, 25), Vector2.RIGHT, ENEMY)
+	simulation.add_unit(enemy)
+	_advance(simulation, null, 20)
+	check_equal(zone.elapsed, before, "vijand in het dorp zet de klok stil")
+	enemy.combat.health = 0.0
+	holder.combat.health = 0.0
+	_advance(simulation, null, 2)
+	check_equal(zone.elapsed, 0.0, "verlaten plein begint opnieuw")
+
+
+func test_waves_arrive_and_the_square_can_be_lost() -> void:
+	var scenario: LastStandScenario = LastStandScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_advance(simulation, runner, 20 * 65)
+	check_equal(count_enemies(simulation), 0, "rust in de voorbereiding")
+	check(runner.get_status().text.contains("0:1"), "telt af: %s" % runner.get_status().text)
+	_advance(simulation, runner, 20 * 11)
+	check_equal(count_enemies(simulation), scenario.get_waves()[0].types.size(), "eerste golf")
+	for unit: Unit in simulation.get_team_units(PLAYER):
+		unit.combat.health = 0.0
+	for building: Building in simulation.teams[PLAYER].buildings:
+		if building.type.weapon != null:
+			building.combat.health = 0.0
+	for i: int in range(20 * 150):
+		if not results.is_empty():
+			break
+		_advance(simulation, runner, 1)
+	check_equal(results, [false] as Array[bool], "verloren als niemand het plein verdedigt")
+
+
+func test_the_last_stand_is_won_after_the_last_wave() -> void:
+	var scenario: LastStandScenario = LastStandScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	var relief: Array[Unit] = []
+	var spawned: Array[Unit] = []
+	simulation.unit_added.connect(
+		func(unit: Unit) -> void:
+			if unit.team == ENEMY:
+				spawned.append(unit)
+			elif unit.type == TestScenario.SHERMAN:
+				relief.append(unit)
+	)
+	for second: int in range(1600):
+		_destroy(simulation, ENEMY)
+		_advance(simulation, runner, 20)
+		if not results.is_empty():
+			break
+	var expected: int = 0
+	for wave: EnemyWave in scenario.get_waves():
+		expected += wave.types.size()
+	check_equal(spawned.size(), expected, "alle golven zijn gekomen")
+	check(relief.size() >= 3, "de Shermans zijn er")
+	check_equal(results, [true] as Array[bool], "gewonnen")
+
+
+func test_a_loaded_last_stand_continues_exactly_the_same() -> void:
+	var scenario: LastStandScenario = LastStandScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	_advance(simulation, runner, 20 * 224)
+	var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, runner)))
+	var reader: SimulationReader = SimulationReader.new(data["simulation"])
+	var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
+	var copy_runner: MissionRunner = MissionRunner.new(scenario, copy)
+	copy_runner.restore(data["mission"])
+	check(_snapshot(copy, copy_runner) == data, "direct na laden")
+	_advance(simulation, runner, 20 * 100)
+	_advance(copy, copy_runner, 20 * 100)
+	check(_snapshot(copy, copy_runner) == _snapshot(simulation, runner), "ook na een nieuwe golf")
+
+
+func test_artillery_warns_and_hits_the_largest_group() -> void:
+	var simulation: Simulation = _create(LastStandScenario.new())
+	var place: Vector2 = LastStandScenario.find_cluster(simulation)
+	var near: int = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return unit.position.distance_to(place) <= 4.0
+	).size()
+	check(near >= 4, "grootste groep gevonden: %d" % near)
+	var warnings: Array[Vector2] = []
+	var hits: Array[Vector2] = []
+	simulation.bombard(ENEMY, place, 4.0, 10, 5.0)
+	simulation.barrages[0].shell_announced.connect(
+		func(at: Vector2, _seconds: float) -> void: warnings.append(at)
+	)
+	simulation.combat.shell_landed.connect(
+		func(at: Vector2, _weapon: WeaponType) -> void: hits.append(at)
+	)
+	_advance(simulation, null, 20)
+	check(not warnings.is_empty() and hits.is_empty(), "eerst een waarschuwing")
+	var health: float = _get_total_health(simulation)
+	_advance(simulation, null, 20 * 8)
+	check_equal(hits.size(), 10, "alle granaten zijn gevallen")
+	check(_get_total_health(simulation) < health, "ze richten schade aan")
+	check(simulation.barrages.is_empty(), "beschieting is voorbij")
+
+
+func _get_total_health(simulation: Simulation) -> float:
+	var total: float = 0.0
+	for unit: Unit in simulation.get_team_units(PLAYER):
+		total += unit.combat.health
+	return total
+
+
+func count_enemies(simulation: Simulation) -> int:
+	return simulation.get_team_units(ENEMY).size()
 
 
 func _create(scenario: Scenario) -> Simulation:

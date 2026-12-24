@@ -32,6 +32,11 @@ func get_date_line() -> String:
 	return "8 juni 1944, bij Saint-Clair"
 
 
+## Heldere dag met overdrijvende wolken.
+func get_mood() -> Mood:
+	return Mood.create(Color(1.0, 0.99, 0.95), 0.0, Color.WHITE, 0.26)
+
+
 func get_briefing() -> String:
 	return (
 		"Kapitein Walker: 'Het strand is van ons, maar zonder voorraden zijn we over drie dagen "
@@ -50,15 +55,15 @@ func get_epilogue(has_won: bool) -> String:
 		return (
 			"Het bruggenhoofd houdt stand. In de puinhopen vindt Riley een kaart met één naam "
 			+ "omcirkeld: Sainte-Marguerite. 'Dat dorp ligt op elk kruispunt dat we nodig hebben,' "
-			+ "zegt Walker. 'En dat weten zij ook.'\n\nWordt vervolgd."
+			+ "zegt Walker. 'En dat weten zij ook.'"
 		)
 	return "De Duitsers dringen Fox Company terug naar het strand. De beek kleurt grijs van de rook."
 
 
 func get_available_products() -> Array[String]:
 	return [
-		"power_plant", "supply_depot", "barracks", "war_factory", "mg_post", "rifle_infantry",
-		"bazooka_infantry", "mortar_infantry", "m8_greyhound", "supply_truck",
+		"power_plant", "supply_depot", "barracks", "war_factory", "ammunition_depot", "mg_post",
+		"rifle_infantry", "bazooka_infantry", "mortar_infantry", "m8_greyhound", "supply_truck",
 	]
 
 
