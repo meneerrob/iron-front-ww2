@@ -112,6 +112,7 @@ func _play_village(level: Difficulty.Level) -> void:
 			if team == Entity.Team.PLAYER:
 				state["result"] = "BASIS KWIJT"
 	)
+	simulation.barrage_added.connect(_dodge.bind(simulation))
 	print("  Vijand %s" % Difficulty.NAMES[level])
 	var is_attacking: bool = false
 	var limit: int = profile.max_army
@@ -146,6 +147,18 @@ func _play_village(level: Difficulty.Level) -> void:
 		if not state["result"].is_empty():
 			return
 	print("    TIJD OP")
+
+
+## Een echte speler haalt zijn troepen weg zodra hij de cirkels ziet.
+func _dodge(barrage: Barrage, simulation: Simulation) -> void:
+	var center: Vector2 = Vector2.ZERO
+	for place: Vector2 in barrage.places:
+		center += place / barrage.places.size()
+	for unit: Unit in simulation.get_team_units(Entity.Team.PLAYER):
+		var offset: Vector2 = unit.position - center
+		if offset.length() < LastStandScenario.BARRAGE_RADIUS + 1.0:
+			var away: Vector2 = center + offset.normalized() * 9.0
+			simulation.execute(MoveCommand.new([unit], Vector2i(away.round())))
 
 
 func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:

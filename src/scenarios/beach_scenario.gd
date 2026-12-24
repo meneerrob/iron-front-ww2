@@ -15,6 +15,7 @@ const COUNTER_GOAL: Vector2i = Vector2i(30, 31)
 const RALLY: Vector2i = Vector2i(14, 31)
 ## Bij zo weinig units komt de versterking.
 const REINFORCE_BELOW: int = 7
+const REINFORCE_BELOW_EASY: int = 10
 const SOLDIER_GROUPS: Array[String] = [
 	"beach", "exit_soldiers", "patrol", "village_soldiers", "farm_soldiers", "counter",
 ]
@@ -152,7 +153,7 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			SERGEANT, "We verliezen te veel mannen! Er komt versterking aan op het strand.",
-			_needs_help, 0.0, _send_reinforcement
+			_needs_help.bind(_get_help_limit()), 0.0, _send_reinforcement
 		),
 	]
 
@@ -215,10 +216,15 @@ static func _has_landed(simulation: Simulation) -> bool:
 
 
 
-static func _needs_help(simulation: Simulation) -> bool:
+## Op Makkelijk komt de versterking eerder.
+func _get_help_limit() -> int:
+	return REINFORCE_BELOW_EASY if difficulty == Difficulty.Level.EASY else REINFORCE_BELOW
+
+
+static func _needs_help(simulation: Simulation, limit: int) -> bool:
 	if simulation.landing.has_cargo():
 		return false
-	return simulation.get_team_units(PLAYER).size() < REINFORCE_BELOW
+	return simulation.get_team_units(PLAYER).size() < limit
 
 
 static func _launch_counter_attack(simulation: Simulation) -> void:
