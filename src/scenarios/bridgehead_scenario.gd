@@ -123,8 +123,7 @@ func create_tutorial() -> Array[TutorialStep]:
 		TutorialStep.after_building("Bouw Barracks. Daarmee train je infanterie.", BARRACKS),
 		TutorialStep.new(
 			"Train drie soldaten: klik een paar keer op Rifle Infantry. Rechtsklikken annuleert.",
-			func(guide: TutorialGuide) -> bool:
-				return guide.simulation.get_team_units(PLAYER).filter(_is_soldier).size() >= 11
+			_has_trained
 		),
 		TutorialStep.after_command(
 			"Klik op je Barracks en daarna met de rechtermuisknop op de kaart. Nieuwe soldaten "
@@ -138,6 +137,11 @@ func create_tutorial() -> Array[TutorialStep]:
 			+ "klik er dan op en kies Repareren.", FACTORY
 		),
 	]
+
+
+## Bij het begin staan er al acht.
+static func _has_trained(guide: TutorialGuide) -> bool:
+	return guide.simulation.get_team_units(PLAYER).filter(_is_soldier).size() >= 11
 
 
 static func _is_soldier(unit: Unit) -> bool:
