@@ -20,6 +20,18 @@ func limited_to(names: Array[String]) -> Faction:
 	return result
 
 
+## Dezelfde partij zonder deze producten.
+func without(names: Array[String]) -> Faction:
+	if names.is_empty():
+		return self
+	var allowed: Array[String] = []
+	for product: ProductType in (buildings as Array) + (units as Array):
+		var key: String = product.resource_path.get_file().get_basename()
+		if not names.has(key):
+			allowed.append(key)
+	return limited_to(allowed)
+
+
 func get_products(category: ProductType.Category) -> Array[ProductType]:
 	var products: Array[ProductType] = []
 	products.append_array(buildings)

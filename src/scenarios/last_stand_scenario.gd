@@ -91,7 +91,7 @@ func get_epilogue(has_won: bool) -> String:
 		return (
 			"In de ochtendmist rollen de colonnes over het plein, eindeloos, richting het zuiden. "
 			+ "Riley schenkt twee bekers koffie in. 'Op Fox Company,' zegt Walker. 'En op wie er "
-			+ "niet meer bij is.'\n\nEinde van de campagne. Bedankt voor het spelen!"
+			+ "niet meer bij is.' In het oosten rommelt het nog. Die kanonnen staan er nog steeds."
 		)
 	return (
 		"Het plein is gevallen. De weg naar het strand ligt open, en Walker roept om hulp die er "

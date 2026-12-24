@@ -1,0 +1,150 @@
+"""Het bos: groepjes bomen, omgevallen stammen en wat er tussen de bomen staat.
+Maten in cellen, oorsprong op de achterste hoek van de voetafdruk."""
+import math
+import random
+
+from scenery import boulder, leaf_mats, pine, tree
+from studio import Kit, P, material
+
+# Plek van elke boom in een groepje van twee bij twee cellen.
+SPOTS = {
+    1: [(0.45, 0.5, "tree"), (1.45, 0.42, "pine"), (0.55, 1.5, "birch"), (1.5, 1.45, "tree")],
+    2: [(0.5, 0.42, "pine"), (1.5, 0.6, "pine"), (0.98, 1.2, "tree"), (0.35, 1.6, "pine")],
+    3: [(0.6, 0.55, "tree"), (1.55, 0.9, "tree"), (0.7, 1.55, "tree")],
+    4: [(0.4, 0.4, "birch"), (1.2, 0.5, "tree"), (0.5, 1.35, "pine"), (1.55, 1.5, "birch")],
+    5: [(0.45, 0.6, "pine"), (1.4, 0.4, "tree"), (1.0, 1.05, "pine"), (0.5, 1.6, "tree"), (1.6, 1.55, "pine")],
+}
+
+
+def bark():
+    return material("bark", (92, 74, 54), (62, 48, 36), scale=12, bump=0.8, bump_scale=24, dirt=0.3)
+
+
+def grove(number):
+    """Dicht groepje bomen met varens en struiken eronder (2x2)."""
+    rng, kit = random.Random(number * 7), Kit("grove")
+    for i, (x, y, kind) in enumerate(SPOTS[number]):
+        plant = pine(number * 11 + i) if kind == "pine" else tree(number * 11 + i, kind)
+        plant.root.location = P(x, y)
+        plant.root.rotation_euler.z = rng.uniform(0, 6.3)
+        plant.root.scale *= rng.uniform(0.76, 0.94)
+        kit.objects += plant.objects
+    undergrowth(kit, rng, 2, 2, 12)
+    return kit
+
+
+def undergrowth(kit, rng, w, h, count):
+    blobs = [(rng.uniform(0.2, w - 0.2), rng.uniform(0.2, h - 0.2), rng.uniform(0.02, 0.07), rng.uniform(0.06, 0.13)) for _ in range(count)]
+    kit.leaves(blobs, 190 * count, 0.03, leaf_mats("birch" if count % 2 else "tree"), 3)
+
+
+def fallen(number, w=2, h=2):
+    """Omgevallen stammen en stronken; units kunnen eroverheen."""
+    rng, kit = random.Random(number * 5), Kit("fallen")
+    wood = material("cut_wood", (188, 150, 100), (160, 122, 78), scale=14, dirt=0.3)
+    needles = leaf_mats("pine" if number % 2 else "tree")
+    count = 3 if w > 1 else 1
+    for i in range(count):
+        x, y = rng.uniform(0.25, w - 0.25), rng.uniform(0.25, h - 0.25)
+        top = rng.uniform(0.1, 0.17)
+        kit.tube((x, y, 0), (x, y, top), 0.085, 0.07, bark(), 12)
+        for j in range(7):  # splinters
+            t = j * 0.9
+            kit.tube((x + 0.045 * math.cos(t), y + 0.045 * math.sin(t), top - 0.02), (x + 0.05 * math.cos(t), y + 0.05 * math.sin(t), top + rng.uniform(0.02, 0.09)), 0.018, 0.003, wood, 5)
+        turn = rng.uniform(-0.5, 0.5) + (0.8 if number % 2 else 2.4)
+        length = min(w, 1.7) * rng.uniform(0.65, 0.85)
+        cx, cy = min(max(x, 0.5), w - 0.5), min(max(y, 0.5), h - 0.5)
+        dx, dy = math.cos(turn) * length / 2, math.sin(turn) * length / 2
+        kit.tube((cx - dx, cy - dy, 0.06), (cx + dx, cy + dy, 0.05), 0.065, 0.03, bark(), 10)
+        kit.tube((cx - dx * 1.02, cy - dy * 1.02, 0.06), (cx - dx, cy - dy, 0.06), 0.055, 0.06, wood, 10)
+        crown = [(cx + dx * rng.uniform(0.3, 1.0), cy + dy * rng.uniform(0.3, 1.0), 0.04, rng.uniform(0.08, 0.15)) for _ in range(6)]
+        kit.leaves(crown, 900, 0.03, needles, number + i)
+    return kit
+
+
+def log_pile():
+    """Gezaagde stammen op een stapel (3x1)."""
+    rng, kit = random.Random(4), Kit("logs")
+    wood = material("cut_wood", (188, 150, 100), (160, 122, 78), scale=14, dirt=0.3)
+    for row, n in enumerate((5, 4, 3, 2)):
+        for i in range(n):
+            y, z = 0.17 + row * 0.08 + i * 0.165, 0.085 + row * 0.145
+            a, b = 0.14 + rng.uniform(0, 0.08), 2.86 - rng.uniform(0, 0.08)
+            kit.tube((a, y, z), (b, y, z), 0.083, 0.078, bark(), 14)
+            kit.tube((b, y, z), (b + 0.004, y, z), 0.07, 0.07, wood, 14)
+    for x in (0.5, 2.5):
+        for y in (0.06, 0.94):
+            kit.tube((x, y, 0), (x, y, 0.42), 0.035, 0.03, bark(), 8)
+    return kit
+
+
+def tent(side="de"):
+    """Legertent met openstaande flap (2x2)."""
+    kit = Kit("tent")
+    canvas = material(f"{side}_tent", *(((118, 118, 92), (92, 94, 72)) if side == "de" else ((134, 128, 88), (108, 104, 70))), scale=5, dirt=0.6, bump=0.4, bump_scale=14)
+    dark = material("tent_dark", (34, 32, 26), dirt=0)
+    wood = material("pole", (108, 82, 54), scale=9)
+    x0, x1, y0, y1, ridge, side_z = 0.2, 1.8, 0.35, 1.65, 0.72, 0.16
+    mid = (y0 + y1) / 2
+    kit.loft([[(x, y0, 0), (x, y0, side_z), (x, mid, ridge), (x, y1, side_z), (x, y1, 0)] for x in (x0, 0.6, 1.0, 1.4, x1)], canvas, bevel=0.006)
+    kit.poly([(x1 + 0.006, mid - 0.2, 0), (x1 + 0.006, mid, ridge - 0.12), (x1 + 0.006, mid + 0.2, 0)], [(0, 1, 2)], dark)
+    kit.poly([(x1 + 0.01, mid + 0.2, 0), (x1 + 0.01, mid, ridge - 0.12), (x1 + 0.16, mid + 0.42, 0.02)], [(0, 1, 2)], canvas)
+    for x in (x0, x1):
+        kit.tube((x, mid, 0), (x, mid, ridge + 0.05), 0.016, 0.014, wood, 7)
+    for x in (0.3, 0.8, 1.3, 1.75):
+        for y, out in ((y0, 0.12), (y1, 1.88)):
+            kit.tube((x, y, side_z), (x, out, 0), 0.006, 0.006, wood, 5)
+            kit.tube((x, out, 0), (x, out, 0.05), 0.012, 0.012, wood, 5)
+    return kit
+
+
+def howitzer_pit():
+    """Ingegraven stelling voor een zware houwitser, met camouflagenet op palen (3x3)."""
+    rng, kit = random.Random(9), Kit("pit")
+    earth = material("pit_earth", (112, 88, 60), (84, 64, 44), scale=5, dirt=0.3, bump=0.9, bump_scale=14)
+    sand = material("sandbag", (164, 146, 106), (140, 122, 86), scale=8, dirt=0.7, bump=0.4)
+    wood = material("crate_wood", (132, 100, 62), (104, 78, 48), scale=9, dirt=0.5)
+    shell = material("shell", (112, 112, 96), (92, 92, 80), metallic=0.3, roughness=0.5)
+    brass = material("brass", (176, 138, 66), metallic=0.8, roughness=0.35)
+    kit.ball((1.5, 1.5, -0.02), (1.28, 1.28), earth, 0.03, 4)
+    for ring, (radius, z) in enumerate(((1.3, 0.07), (1.27, 0.18), (1.31, 0.29))):
+        n = 34
+        for i in range(n):
+            t = 2 * math.pi * (i + ring * 0.5) / n
+            if 0.55 < t < 1.02:  # doorgang linksvoor
+                continue
+            x, y = 1.5 + radius * math.cos(t), 1.5 + radius * math.sin(t)
+            bag = kit.ball((0, 0, 0), 0.11, sand, 0.55, 2)
+            bag.location, bag.rotation_euler.z = P(x, y, z), -t + math.pi / 2 + rng.uniform(-0.1, 0.1)
+            bag.scale = (1.25, 0.72, 1.0)
+    for i in range(5):
+        kit.tube((2.18 + (i % 3) * 0.1, 0.72 + (i // 3) * 0.12, 0.02), (2.18 + (i % 3) * 0.1, 0.72 + (i // 3) * 0.12, 0.26), 0.042, 0.04, brass, 10)
+        kit.tube((2.18 + (i % 3) * 0.1, 0.72 + (i // 3) * 0.12, 0.26), (2.18 + (i % 3) * 0.1, 0.72 + (i // 3) * 0.12, 0.38), 0.04, 0.008, shell, 10)
+    kit.box(0.62, 1.0, 2.05, 2.3, 0.02, 0.2, wood, bevel=0.01)
+    kit.box(0.7, 1.05, 2.1, 2.32, 0.2, 0.36, wood, bevel=0.01)
+    return kit
+
+
+def howitzer(tilt=34):
+    """15 cm houwitser op wielen, met schild. Voorkant richting +x, draait om de affuit."""
+    kit = Kit("howitzer", 1.35)
+    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, wear=0.35, dirt=0.6)
+    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.4, roughness=0.5)
+    tyre = material("gun_tyre", (46, 42, 38), dirt=0.6)
+    for s in (-1, 1):
+        kit.tube((0.0, s * 0.27, 0.22), (0.0, s * 0.35, 0.22), 0.22, 0.22, tyre, 26, bevel=0.015)
+        kit.tube((0.0, s * 0.26, 0.22), (0.0, s * 0.36, 0.22), 0.15, 0.15, paint, 20, bevel=0.01)
+        kit.tube((-0.05, s * 0.12, 0.24), (-0.95, s * 0.34, 0.05), 0.05, 0.04, paint, 10)
+        kit.box(-1.03, -0.92, s * 0.34 - 0.08, s * 0.34 + 0.08, 0.0, 0.16, dark, bevel=0.01)
+    kit.box(-0.18, 0.14, -0.22, 0.22, 0.2, 0.36, paint, bevel=0.02)
+    kit.loft([[(0.12, -0.38, 0.16), (0.12, 0.38, 0.16), (0.02, 0.36, 0.66), (0.02, -0.36, 0.66)],
+              [(0.145, -0.38, 0.16), (0.145, 0.38, 0.16), (0.045, 0.36, 0.66), (0.045, -0.36, 0.66)]], paint, bevel=0.006)
+    a = math.radians(tilt)
+    along = lambda d, up=0.0: (d * math.cos(a) - up * math.sin(a) - 0.05, 0, 0.42 + d * math.sin(a) + up * math.cos(a))
+    kit.tube(along(-0.42), along(0.3), 0.085, 0.08, dark, 18, bevel=0.01)
+    kit.tube(along(0.3), along(1.12), 0.058, 0.044, paint, 16)
+    kit.tube(along(1.1), along(1.17), 0.052, 0.052, dark, 14)
+    kit.tube(along(-0.3, -0.1), along(0.66, -0.1), 0.05, 0.045, paint, 12)
+    kit.tube(along(-0.2, 0.1), along(0.5, 0.1), 0.04, 0.036, paint, 12)
+    kit.box(-0.56, -0.38, -0.09, 0.09, 0.1, 0.32, dark, bevel=0.02)
+    return kit

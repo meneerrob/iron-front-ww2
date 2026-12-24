@@ -19,6 +19,7 @@ static func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Si
 ## Alleen de kaart met obstakels en voorraden, nog zonder partijen.
 static func create_world(scenario: Scenario, catalog: TerrainCatalog) -> Simulation:
 	var simulation: Simulation = Simulation.new(scenario.create_map(catalog))
+	simulation.air.is_enabled = scenario.has_air_support()
 	for obstacle: Obstacle in scenario.create_obstacles():
 		if not simulation.map.add_obstacle(obstacle):
 			_report(obstacle.type.display_name, obstacle.cell)

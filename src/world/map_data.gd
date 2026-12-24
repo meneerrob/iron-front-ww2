@@ -5,6 +5,9 @@ extends RefCounted
 ## Een gebied is geblokkeerd geraakt of juist vrijgekomen.
 signal area_changed(area: Rect2i)
 
+## Tussen bomen gaat lopen langzamer.
+const FOREST_COST: float = 1.35
+
 var size: Vector2i
 var catalog: TerrainCatalog
 var obstacles: Array[Obstacle] = []
@@ -54,12 +57,24 @@ func get_terrain(cell: Vector2i) -> TerrainType:
 	return catalog.get_type(get_terrain_id(cell))
 
 
-func is_walkable(cell: Vector2i) -> bool:
-	return is_in_bounds(cell) and get_terrain(cell).walkable and not _occupant_by_cell.has(cell)
+func is_walkable(cell: Vector2i, on_foot: bool = false) -> bool:
+	if not is_in_bounds(cell) or not get_terrain(cell).walkable:
+		return false
+	return not _occupant_by_cell.has(cell) or (on_foot and is_forest(cell))
+
+
+## Of hier bomen staan.
+func is_forest(cell: Vector2i) -> bool:
+	var obstacle: Obstacle = _occupant_by_cell.get(cell) as Obstacle
+	return obstacle != null and obstacle.type.is_forest
+
+
+func get_movement_cost(cell: Vector2i) -> float:
+	return get_terrain(cell).movement_cost * (FOREST_COST if is_forest(cell) else 1.0)
 
 
 func is_area_walkable(area: Rect2i) -> bool:
-	return cells_in(area).all(is_walkable)
+	return cells_in(area).all(func(cell: Vector2i) -> bool: return is_walkable(cell))
 
 
 ## Geeft false en verandert niets als het gebied niet helemaal vrij is.

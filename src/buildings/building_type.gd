@@ -13,6 +13,8 @@ extends ProductType
 ## Unit die gratis meekomt bij het plaatsen.
 @export var free_unit: UnitType
 @export var weapon: WeaponType
+## Met dit gebouw kan een partij vliegtuigen oproepen.
+@export var gives_air_support: bool = false
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
 

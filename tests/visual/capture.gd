@@ -42,6 +42,8 @@ func _run() -> void:
 	await _village(game)
 	await game.start(LastStandScenario.new())
 	await _last_stand(game)
+	await game.start(ForestScenario.new())
+	await _forest(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -241,6 +243,63 @@ func _last_stand(game: VisualScenario) -> void:
 	_expect(damaged > 0, "huizen zijn beschadigd: %d" % damaged)
 	await game.wait(3.0)
 	await game.screenshot("39-na-artillerie")
+
+
+func _forest(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	var briefing: BriefingPanel = ui.get_node("BriefingPanel")
+	_expect(_is_on_screen(briefing), "briefing past in beeld: %s" % briefing.get_global_rect())
+	await game.screenshot("40-bos-briefing")
+	await _press(briefing, "Begin de missie")
+	await game.wait(2.0)
+	_expect(game.button_of("medic") != Vector2.ZERO, "hospik in het menu")
+	var menu: Rect2 = (ui.get_node("BuildPanel") as Control).get_global_rect()
+	for file_name: String in ["medic", "m3_halftrack"]:
+		var at: Vector2 = game.button_of(file_name)
+		_expect(menu.has_point(at) and at.y < 880.0, "%s boven de minimap: %s" % [file_name, at])
+	await game.screenshot("41-bos-basis")
+	var player: Entity.Team = Entity.Team.PLAYER
+	var transport: Unit = null
+	for unit: Unit in simulation.get_team_units(player):
+		transport = unit if unit.type.seats > 0 else transport
+	var soldiers: Array[Unit] = simulation.get_team_units(player).filter(
+		func(unit: Unit) -> bool: return unit.is_on_foot()
+	)
+	game.main.selection.replace(soldiers)
+	await game.click(game.view_of(transport.position) + Vector2(0, -14), MOUSE_BUTTON_RIGHT)
+	await game.wait(7.0)
+	_expect(transport.passengers.size() == 8, "acht man aan boord: %d" % transport.passengers.size())
+	game.main.selection.replace([transport] as Array[Unit])
+	await game.wait(0.3)
+	await game.screenshot("42-halftrack")
+	await game.key(KEY_U)
+	await game.wait(3.0)
+	_expect(transport.passengers.is_empty(), "U laat iedereen uitstappen")
+	var air: AirSupportPanel = ui.get_node("AirSupportPanel")
+	_expect(not air.visible, "nog geen luchtsteun")
+	simulation.teams[player].has_air_support = true
+	await game.wait(0.3)
+	_expect(air.visible and _is_on_screen(air), "luchtsteun: %s" % air.get_global_rect())
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(40, 70))
+	await game.wait(0.5)
+	await game.key(KEY_F)
+	await game.screenshot("43-doel-kiezen")
+	await game.click(game.view_of(Vector2(38, 71)))
+	_expect(simulation.air.strikes.size() == 1, "vliegtuig onderweg")
+	await game.wait(3.0)
+	await game.screenshot("44-luchtaanval")
+	await game.wait(4.0)
+	await game.screenshot("45-gevelde-bomen")
+	var felled: int = simulation.map.obstacles.filter(
+		func(tree: Obstacle) -> bool: return tree.combat.is_dead()
+	).size()
+	_expect(felled > 2, "bomen zijn om: %d" % felled)
+	for place: Array in [["zagerij", 50, 61], ["kanonnen", 91, 18], ["vijver", 64, 30]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.4)
+		await game.screenshot("46-bos-%s" % place[0])
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

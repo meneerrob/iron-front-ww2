@@ -9,6 +9,8 @@ var fog: float = 0.0
 var fog_color: Color = Color(0.8, 0.84, 0.86)
 ## Schaduwen van overdrijvende wolken, van 0 tot 1.
 var clouds: float = 0.18
+## Zonnestralen die schuin door de mist vallen, van 0 tot 1.
+var rays: float = 0.0
 ## Donkere randen in beeld, van 0 tot 1.
 var vignette: float = 0.22
 

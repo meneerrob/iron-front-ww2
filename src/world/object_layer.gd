@@ -4,6 +4,8 @@ extends Node2D
 
 const APRON: Texture2D = preload("res://assets/sprites/apron.png")
 
+const FOREST_SHADOW: float = 0.62
+
 ## Laag onder alle objecten, voor schaduwen en platte elementen.
 @export var ground: Node2D
 
@@ -12,6 +14,13 @@ var _obstacle_views: Dictionary[Obstacle, ObstacleView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
 var _supply_views: Array[SupplyPointView] = []
+## Bomen die nu (half) doorzichtig zijn.
+var _faded: Dictionary[Obstacle, bool] = {}
+var _map: MapData
+
+
+func setup(map: MapData) -> void:
+	_map = map
 
 
 func _init() -> void:
@@ -30,8 +39,10 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		ground.add_child(sprite)
 		return
 	var view: ObstacleView = ObstacleView.new()
-	if type.shadow_texture != null:
+	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
 		view.shadow = _add_shadow(type.shadow_texture, type.shadow_anchor, obstacle.cell)
+		# In een bos vallen veel schaduwen over elkaar heen.
+		view.shadow.modulate.a = FOREST_SHADOW if type.is_forest else 1.0
 	view.setup(obstacle)
 	add_child(view)
 	if type.rotor_texture != null:
@@ -48,7 +59,11 @@ func show_obstacle_damage(obstacle: Obstacle) -> void:
 func remove_obstacle(obstacle: Obstacle) -> void:
 	if not _obstacle_views.has(obstacle):
 		return
-	_obstacle_views[obstacle].remove()
+	if obstacle.type.is_forest:
+		_obstacle_views[obstacle].fall()
+		_faded.erase(obstacle)
+	else:
+		_obstacle_views[obstacle].remove()
 	_obstacle_views.erase(obstacle)
 	_add_rubble(obstacle)
 
@@ -108,7 +123,9 @@ func remove_unit(unit: Unit) -> Array[Sprite2D]:
 
 ## Weight is hoever we tussen de vorige en de huidige simulatietik zitten.
 func update(weight: float) -> void:
-	for view: UnitView in _unit_views.values():
+	for unit: Unit in _unit_views:
+		var view: UnitView = _unit_views[unit]
+		view.has_cover = view.is_selected and unit.is_on_foot() and _map.is_forest(unit.get_cell())
 		view.refresh(weight)
 	for view: BuildingView in _building_views.values():
 		view.refresh()
@@ -116,6 +133,7 @@ func update(weight: float) -> void:
 		view.refresh()
 	for view: LandingCraftView in _craft_views.values():
 		view.refresh(weight)
+	_fade_trees()
 
 
 ## Terugslag en mondingsvuur horen bij de schutter.
@@ -129,6 +147,34 @@ func show_shot(shooter: Entity) -> void:
 func show_selection(selected: Array[Unit]) -> void:
 	for unit: Unit in _unit_views:
 		_unit_views[unit].is_selected = selected.has(unit)
+
+
+## Bomen die voor een unit langs vallen, worden doorzichtig.
+func _fade_trees() -> void:
+	var near: Dictionary[Obstacle, bool] = {}
+	for unit: Unit in _unit_views:
+		if unit.combat.is_hidden:
+			continue
+		var cell: Vector2i = unit.get_cell()
+		for step: int in range(3):
+			for side: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN]:
+				var tree: Obstacle = _map.get_occupant(cell + Vector2i.ONE * step + side) as Obstacle
+				if tree != null and tree.type.is_forest:
+					near[tree] = true
+					_faded[tree] = true
+	var delta: float = get_process_delta_time()
+	for tree: Obstacle in _faded.keys():
+		if not _obstacle_views[tree].fade(near.has(tree), delta):
+			_faded.erase(tree)
+
+
+## Midden in het bos is de grond al donker; daar kost een schaduw alleen tijd.
+func _is_deep_in_forest(obstacle: Obstacle) -> bool:
+	if not obstacle.type.is_forest or _map == null:
+		return false
+	return MapData.cells_in(obstacle.get_area().grow(1)).all(
+		func(cell: Vector2i) -> bool: return not _map.is_in_bounds(cell) or _map.is_forest(cell)
+	)
 
 
 func _add_rotor(type: ObstacleType, view: Node2D) -> Node2D:

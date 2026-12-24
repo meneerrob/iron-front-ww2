@@ -8,6 +8,14 @@ const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
 
 
+func get_later_products() -> Array[String]:
+	return ["medic", "m3_halftrack"]
+
+
+func has_air_support() -> bool:
+	return false
+
+
 static func say(
 	speaker: RadioMessage.Speaker,
 	text: String,

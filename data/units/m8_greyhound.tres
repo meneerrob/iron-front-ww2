@@ -14,6 +14,7 @@ cost = 400
 build_time = 6.0
 icon = ExtResource("9_icon")
 speed = 5.2
+sight = 10.0
 max_health = 150.0
 armor = 1
 weapon = ExtResource("3_weapon")

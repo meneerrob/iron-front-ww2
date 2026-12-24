@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import label
 
 import hills
 from terrain import PIXELS, Canvas, cover, curve, save
@@ -50,6 +51,7 @@ FOOTPRINTS = {
     "long_farm_1_y": (2, 5), "long_farm_2_y": (2, 5),
     "hay_barn_y": (2, 3), "greenhouse_y": (1, 3),
     "ruin_y": (2, 3),
+    **{f"grove_{i}": (2, 2) for i in range(1, 6)}, "tent": (2, 2), "tent_y": (2, 2), "log_pile": (3, 1), "log_pile_y": (1, 3),
     **{f"tree_{i}": (1, 1) for i in range(5)},
     **{f"bush_{i}": (1, 1) for i in range(4)},
     "garden_1": (2, 2), "garden_2": (2, 2), "monument": (2, 2), "cart": (2, 1), "cart_y": (1, 2), "signpost": (1, 1),
@@ -57,7 +59,7 @@ FOOTPRINTS = {
 }
 
 # Voetafdruk van gebouwen in een beginopstelling die groter zijn dan één cel.
-LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2)}
+LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "dumps": (3, 2)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
 
@@ -71,6 +73,8 @@ class Map:
         self.taken = np.zeros((self.h, self.w), bool)
         self.houses = np.zeros((self.h, self.w), bool)
         self.greens = np.zeros((self.h, self.w), bool)
+        # Bosgrond onder de bomen.
+        self.wood = np.zeros((self.h, self.w), bool)
         self.problems, self.shapes = [], []
         self.roads, self.rivers, self.paths, self.bridges, self.cliffs, self.fields = [], [], [], [], [], []
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
@@ -182,7 +186,7 @@ class Map:
         """In cellen van deze kaart."""
         w, h = FOOTPRINTS[kind]
         self.taken[y:y + h, x:x + w] = True
-        green = kind.startswith(("tree", "bush", "hedge"))
+        green = kind.startswith(("tree", "bush", "hedge", "grove"))
         if not kind.startswith(("hedgehog", "barbed", "beached", "signpost", "stooks", "monument")):
             (self.greens if green else self.houses)[y:y + h, x:x + w] = True
         self.data["obstacles"].append([kind, int(x), int(y)])
@@ -285,6 +289,46 @@ class Map:
                 kind = f"bush_{self.rng.randrange(4)}"
             if self.can_put(kind, i, j, ("grass",)):
                 self.put(kind, i, j)
+                self.wood[j, i] = d[j, i] < -0.3
+
+    def deep_forest(self, clearings, edge=0.75):
+        """Vult alles buiten de open plekken en paden met dicht bos."""
+        c = self.cells
+        d = np.full(c.x.shape, -14.0)
+        for x, y, rx, ry in clearings:
+            x, y = self.local([(x, y)])[0]
+            d = np.maximum(d, -(c.ellipse(x, y, rx, ry) + c.noise(self.seed + 11, 3.5) * 0.9))
+        for line, width, _ in self.roads:
+            d = np.maximum(d, width / 2 + edge + c.noise(self.seed + 12, 2.5) * 0.35 - c.line(line))
+        pines = c.noise(self.seed + 13, 9.0)
+        for j in range(self.h):
+            for i in range(self.w):
+                if d[j, i] >= 0:
+                    # Losse struiken aan de zoom, zodat de rand niet recht oogt.
+                    if d[j, i] < 0.9 and self.rng.random() < 0.05 and self.can_put("bush_0", i, j, ("grass",)):
+                        self.put(f"bush_{self.rng.randrange(4)}", i, j)
+                    continue
+                kind = f"grove_{self.rng.choice((2, 2, 5) if pines[j, i] > 0.25 else (1, 3, 4, 3, 5))}"
+                if (d[j:j + 2, i:i + 2] < 0).all() and self.can_put(kind, i, j, ("grass",)):
+                    self.put(kind, i, j)
+                    self.wood[j:j + 2, i:i + 2] = True
+                elif self.can_put("tree_0", i, j, ("grass",)):
+                    self.put(f"tree_{self.rng.choice((2, 4) if pines[j, i] > 0.25 else (0, 1, 3))}", i, j)
+                    self.wood[j, i] = True
+
+    def fill_pockets(self):
+        """Zet bomen op open plekken waar geen voertuig kan komen."""
+        labels, _ = label(~self.blocked())
+        start = self.goals()[0]
+        for j, i in zip(*np.nonzero((labels > 0) & (labels != labels[start[1], start[0]]))):
+            if self.can_put("tree_0", i, j):
+                self.put(f"tree_{self.rng.randrange(5)}", i, j)
+                self.wood[j, i] = True
+
+    def ambush(self, name, x, y, count):
+        """Verborgen groep: de boscellen het dichtst bij een plek, om en om."""
+        spots = sorted((math.hypot(i - x, j - y), i, j) for j, i in zip(*np.nonzero(self.wood)) if (i + j) % 2 == 0)
+        self.data["enemy"][f"ambush_{name}"] = [[int(i), int(j)] for _, i, j in spots[:count]]
 
     def riverside(self, chance=0.16):
         """Bomen en struiken langs het water."""
@@ -357,6 +401,8 @@ class Map:
         goals = [start] + [(x - 1, y) for x, y, _ in self.data["supplies"]]
         for name in ("player", "enemy"):
             for key, cells in self.data[name].items():
+                if key.startswith("ambush"):
+                    continue  # Die staan juist tussen de bomen.
                 goals += [tuple(cells)] if key == "yard" else [tuple(cell) for cell in cells]
         return goals + [tuple(cell) for cell in self.data.get("entries", {}).values()] + [tuple(cell) for cell in self.data.get("landing", [])]
 
@@ -415,10 +461,11 @@ class Map:
         layers["dirt"] = np.minimum(layers["dirt"], c.mask(self.houses) - 0.42 + c.noise(9, 1.7) * 0.3)
         shade = np.clip(1 - c.mask(self.greens) / 1.7, 0, 1) * 0.85
         shade = np.maximum(shade, np.clip(1 - c.mask(self.houses) / 0.9, 0, 1) * 0.6)
+        floor = cover(c.mask(self.wood) - 0.7 + c.noise(21, 2.2) * 0.5, 2.0)
         PAINT.mkdir(parents=True, exist_ok=True)
         save(PAINT / f"{self.name}_a.png", cover(layers["dirt"]), cover(layers["road"]), cover(layers["water"], 1.5), cover(layers["cliff"]))
         save(PAINT / f"{self.name}_b.png", cover(layers["wheat"]), cover(layers["plough"]), cover(layers["sand"], 1.5), cover(layers["cobble"]))
-        save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade)
+        save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade, floor)
 
     def rows(self):
         """Terrein als zo min mogelijk rechthoeken."""
@@ -466,7 +513,7 @@ class Map:
                 draw.rectangle((i * c, j * c, i * c + c - 1, j * c + c - 1), fill=colors[self.ground[j, i]])
         for kind, x, y in self.data["obstacles"]:
             w, h = FOOTPRINTS[kind]
-            color = (30, 60, 25) if kind[:4] in ("tree", "bush", "hedg") else (190, 60, 45) if w * h >= 4 and "garden" not in kind else (150, 60, 120)
+            color = (30, 60, 25) if kind[:4] in ("tree", "bush", "hedg", "grov") else (190, 60, 45) if w * h >= 4 and "garden" not in kind else (150, 60, 120)
             draw.rectangle((x * c, y * c, (x + w) * c - 2, (y + h) * c - 2), fill=color)
         for x, y, _ in self.data["supplies"]:
             draw.rectangle((x * c, y * c, (x + 2) * c, (y + 2) * c), fill=(255, 220, 60), outline=(0, 0, 0))
@@ -775,7 +822,45 @@ def farmland():
     return m
 
 
-BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand)
+def forest():
+    """Missie 5: basis aan de bosrand, drie bospaden en vier houwitsers diep in het bos."""
+    m = Map("forest", (112, 100), 65)
+    m.patch(15, 83, 9, 7)
+    m.patch(91, 19, 12, 9)
+    m.patch(50, 60, 6.5, 5)
+    main = m.road([(20, 81), (28, 76), (37, 77), (45, 69), (51, 61), (61, 58), (70, 48), (80, 43), (87, 32), (91, 21), (101, 25), (116, 23)], 3.0)
+    north = m.road([(17, 77), (14, 64), (21, 52), (18, 40), (27, 29), (42, 24), (53, 15), (67, 18), (79, 13), (90, 18)], 2.6, "dirt")
+    south = m.road([(35, 77), (47, 86), (61, 83), (74, 88), (89, 79), (97, 66), (92, 53), (97, 41), (92, 26)], 2.6, "dirt")
+    m.road([(51, 61), (43, 50), (47, 37), (42, 24)], 2.4, "dirt")
+    m.road([(70, 48), (80, 57), (92, 60)], 2.4, "dirt")
+    m.road([(-4, 37), (8, 41), (18, 40)], 2.4, "dirt")
+    m.patch(66, 31, 5.5, 4, "water", 0.4)
+    m.patch(31, 63, 4, 3, "water", -0.3)
+    for kind, x, y in (("hill_1", 56, 66), ("hill_3", 30, 36), ("hill_4", 101, 47), ("hill_2", 24, 9), ("hill_6", 77, 27), ("hill_5", 60, 5), ("hill_5", 70, 72)):
+        m.hill(kind, x, y)
+    for x, y, amount in ((6, 90, 40000), (27, 92, 30000), (54, 63, 35000), (22, 25, 30000), (95, 81, 35000)):
+        m.supply(x, y, amount)
+    m.entries(east=(110, 23), west=(1, 38))
+    m.side("player", (13, 81), riflemen=[(21, 84), (22, 84), (23, 84), (21, 85), (22, 85), (23, 85)], bazookas=[(21, 86), (22, 86)], medics=[(23, 86)],
+           halftracks=[(25, 82)], greyhounds=[(25, 79)])
+    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], dumps=[(90, 14)], bunkers=[(69, 45), (88, 28), (80, 17)],
+           posts=[(47, 57), (54, 57), (73, 50), (91, 29), (78, 12), (95, 28), (90, 76)], guns=[(74, 45), (84, 28), (94, 25), (76, 16)],
+           panzers=[(89, 25), (95, 20), (72, 48)], scouts=[(93, 77), (50, 63)], mortars=[(91, 25), (84, 18), (96, 21)],
+           soldiers=[(49, 58), (52, 58), (53, 60), (48, 61), (68, 49), (71, 46), (73, 47), (70, 50), (86, 27), (89, 28), (92, 27), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16), (90, 78), (94, 79), (92, 80), (21, 29), (24, 27), (25, 30)],
+           hard=[(87, 25), (93, 23), (89, 21), (72, 45), (51, 57), (80, 14)])
+    m.place(("stone_barn", 46, 55), ("log_pile", 49, 65), ("log_pile_y", 57, 58), ("log_pile", 45, 63), ("stone_house_1", 18, 29), ("well", 21, 32), ("cart", 53, 66),
+            ("tent", 88, 12), ("tent_y", 95, 13), ("tent", 81, 20), ("tent_y", 99, 27), ("log_pile", 86, 80), ("shed", 88, 74), ("hayrick", 27, 87), allowed=("grass", "dirt"))
+    m.field(33, 89, 9, 9, "wheat", 0.15)
+    m.deep_forest([(16, 85, 18, 14), (31, 91, 11, 10), (21, 29, 7.5, 5.5), (50, 61, 9.5, 7.5), (91, 78, 8.5, 6.5), (91, 19, 15, 11.5), (71, 48, 5, 4)])
+    m.lone_trees(12)
+    m.fill_pockets()
+    for name, x, y, count in (("north_1", 18, 60, 5), ("north_2", 25, 45, 5), ("north_3", 47, 17, 6), ("main_1", 42, 74, 5), ("main_2", 60, 54, 6), ("main_3", 82, 38, 6),
+                              ("south_1", 54, 88, 5), ("south_2", 80, 87, 5), ("south_3", 98, 58, 6)):
+        m.ambush(name, x, y, count)
+    return m
+
+
+BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest)
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
