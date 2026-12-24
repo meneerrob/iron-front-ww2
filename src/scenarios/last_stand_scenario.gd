@@ -15,7 +15,7 @@ const PRESENT: Dictionary[String, BuildingType] = {
 	"guns": preload("res://data/buildings/gun_turret.tres"),
 }
 
-const CREDITS: int = 5000
+const CREDITS: int = 4000
 const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
 const SQUARE_CENTER: Vector2i = Vector2i(63, 45)
 ## Zo lang heeft de speler om het plein terug te nemen.
@@ -28,9 +28,9 @@ const RELIEF_WAVE: int = 6
 const NEAR_SQUARE: float = 12.0
 ## Per golf: soldaten, pantserwagens, mortieren, Panzers.
 const STRENGTH: Array[Vector4i] = [
-	Vector4i(6, 0, 0, 0), Vector4i(6, 2, 0, 0), Vector4i(8, 1, 1, 0), Vector4i(8, 2, 0, 1),
-	Vector4i(8, 1, 2, 2), Vector4i(12, 2, 1, 2), Vector4i(8, 3, 2, 3), Vector4i(12, 2, 2, 3),
-	Vector4i(14, 3, 3, 4), Vector4i(18, 4, 4, 6),
+	Vector4i(8, 0, 0, 0), Vector4i(8, 2, 0, 0), Vector4i(10, 2, 1, 0), Vector4i(10, 2, 0, 2),
+	Vector4i(12, 2, 2, 3), Vector4i(16, 3, 2, 4), Vector4i(14, 4, 3, 5), Vector4i(18, 3, 3, 6),
+	Vector4i(20, 5, 4, 8), Vector4i(26, 6, 5, 11),
 ]
 const ENTRIES: Array[Array] = [
 	["north"], ["east"], ["north", "east"], ["southeast"], ["east"], ["north", "southeast"],
@@ -195,9 +195,9 @@ func command_enemy(simulation: Simulation) -> void:
 		simulation.execute(AttackMoveCommand.new(marching, SQUARE_CENTER))
 
 
-## Makkelijk ongeveer twee derde, moeilijk een kwart meer.
+## Makkelijk ongeveer de helft, moeilijk bijna een derde meer.
 func _get_types(strength: Vector4i) -> Array[UnitType]:
-	var factor: float = [0.65, 1.0, 1.25][difficulty]
+	var factor: float = [0.55, 1.0, 1.3][difficulty]
 	var types: Array[UnitType] = []
 	types.assign(
 		_repeat(GERMAN, roundi(strength.x * factor)) + _repeat(SCOUT, roundi(strength.y * factor))

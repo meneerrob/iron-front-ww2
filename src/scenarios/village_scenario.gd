@@ -9,7 +9,7 @@ const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 
-const CREDITS: int = 5000
+const CREDITS: int = 4000
 const VILLAGE: Rect2i = Rect2i(41, 22, 45, 47)
 const WEST_EDGE: Rect2i = Rect2i(41, 38, 10, 16)
 const SOUTH_EDGE: Rect2i = Rect2i(56, 58, 14, 11)
@@ -17,10 +17,13 @@ const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
 const SQUARE_CENTER: Vector2i = Vector2i(63, 45)
 const HOME_AREA: Rect2i = Rect2i(0, 60, 27, 32)
 const HOLD_SECONDS: float = 60.0
-const FIRST_RAID: float = 330.0
-const RAID_INTERVAL: float = 170.0
+const FIRST_RAID: float = 270.0
+const RAID_INTERVAL: float = 150.0
 const RAIDS: int = 7
-const BUNKER_GROUPS: Array[String] = ["west_bunkers", "bunkers"]
+## Zolang de Duitsers het dorp hebben, vullen ze hun verdediging aan.
+const REFILL_INTERVAL: float = 120.0
+const REFILLS: int = 12
+const BUNKER_GROUPS: Array[String] = ["west_bunkers", "south_bunkers", "bunkers"]
 const POST_GROUPS: Array[String] = ["west_posts", "south_posts", "posts", "supply_posts"]
 const GUN_GROUPS: Array[String] = ["west_guns", "south_guns", "guns"]
 
@@ -145,6 +148,10 @@ func create_events() -> Array[MissionEvent]:
 				_is_time.bind(raid.seconds), 0.0, null, raid.spawn.bind(layout, get_home())
 			)
 		)
+	for i: int in range(REFILLS):
+		events.append(
+			MissionEvent.new(_is_time.bind((i + 2) * REFILL_INTERVAL), 0.0, null, _refill.bind(i))
+		)
 	return events
 
 
@@ -194,8 +201,16 @@ func _create_raid(index: int) -> EnemyWave:
 	return EnemyWave.new(FIRST_RAID + index * RAID_INTERVAL, [entry] as Array[String], types)
 
 
+func _refill(simulation: Simulation, index: int) -> void:
+	if _is_clear(simulation, VILLAGE):
+		return
+	var types: Array[UnitType] = []
+	types.assign(_repeat(GERMAN, 2 + int(difficulty)) + _repeat(PANZER, index % 2))
+	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
+
+
 func _launch_counter_attack(simulation: Simulation) -> void:
-	var strength: int = 1 + int(difficulty)
+	var strength: int = 2 + int(difficulty)
 	var types: Array[UnitType] = []
 	types.assign(
 		_repeat(GERMAN, 4 + 3 * strength) + _repeat(SCOUT, strength) + _repeat(PANZER, strength)
