@@ -113,3 +113,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Luchtaanval: gratis, met 150 seconden wachttijd. In vrij gevecht via het munitiedepot, in missies via het verhaal | Sterk middel, maar zelden inzetbaar |
 | 2026-12-24 | Hospik, halftrack en luchtaanval komen pas in missie 5; eerdere missies blijven zonder (`get_later_products`) | Balans van missie 1 tot en met 4 blijft gelijk |
 | 2026-12-24 | Het treinstation wordt missie 6, als strategische plek waar de missie daarna verdergaat | Keuze van Rob |
+| 2026-12-24 | Hinderlagen zijn op Gemiddeld en Moeilijk groter en hebben minstens één Panzerschreck | Wens van Rob; voertuigen vooruit is dan ook een risico |

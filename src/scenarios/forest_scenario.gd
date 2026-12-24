@@ -11,6 +11,7 @@ const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
+const ROCKET: UnitType = preload("res://data/units/german_rocket.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
 const CREDITS: int = 4500
@@ -35,6 +36,7 @@ const REFILL_INTERVAL: float = 140.0
 const REFILLS: int = 10
 
 var _raids: Array[EnemyWave] = []
+var _ambush_cells: Dictionary[Vector2i, bool] = {}
 
 
 func get_key() -> String:
@@ -53,11 +55,9 @@ func get_date_line() -> String:
 	return "17 juni 1944, Bois de Sainte-Anne"
 
 
-## Vroege ochtend: mist tussen de stammen en zon die er schuin doorheen valt.
+## Vroege ochtend, met dichte mist tussen de stammen.
 func get_mood() -> Mood:
-	var mood: Mood = Mood.create(Color(0.93, 0.95, 0.93), 0.3, Color(0.8, 0.86, 0.82), 0.1)
-	mood.rays = 0.3
-	return mood
+	return Mood.create(Color(0.93, 0.95, 0.93), 0.44, Color(0.8, 0.86, 0.82), 0.1)
 
 
 func get_briefing() -> String:
@@ -113,10 +113,9 @@ func create_units() -> Array[Unit]:
 		_thin_out(units)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
-	for group: String in AMBUSHES:
-		var cells: Array[Vector2i] = layout.get_cells("enemy", "ambush_" + group)
-		for unit: Unit in units:
-			unit.combat.is_hidden = unit.combat.is_hidden or cells.has(unit.get_cell())
+	_add_ambush_support(units)
+	for unit: Unit in units:
+		unit.combat.is_hidden = _get_ambush_cells().has(unit.get_cell())
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "scouts", SCOUT)
 	_add_units(units, "enemy", "mortars", MORTAR)
@@ -126,6 +125,29 @@ func create_units() -> Array[Unit]:
 	_add_units(units, "player", "halftracks", HALFTRACK)
 	_add_units(units, "player", "greyhounds", GREYHOUND)
 	return units
+
+
+## Op Gemiddeld en Moeilijk is elke hinderlaag groter, met minstens één bazooka.
+func _add_ambush_support(units: Array[Unit]) -> void:
+	if difficulty == Difficulty.Level.EASY:
+		return
+	var is_hard: bool = difficulty == Difficulty.Level.HARD
+	for group: String in AMBUSHES:
+		var extra: Array[Vector2i] = layout.get_cells("enemy", "ambush_extra_" + group)
+		var rockets: Array[Vector2i] = layout.get_cells("enemy", "ambush_rockets_" + group)
+		for cell: Vector2i in extra.slice(0, 4 if is_hard else 2):
+			units.append(Unit.new(GERMAN, cell, Vector2.LEFT, ENEMY))
+		for cell: Vector2i in rockets.slice(0, 2 if is_hard else 1):
+			units.append(Unit.new(ROCKET, cell, Vector2.LEFT, ENEMY))
+
+
+func _get_ambush_cells() -> Dictionary[Vector2i, bool]:
+	if _ambush_cells.is_empty():
+		for group: String in AMBUSHES:
+			for prefix: String in ["ambush_", "ambush_extra_", "ambush_rockets_"]:
+				for cell: Vector2i in layout.get_cells("enemy", prefix + group):
+					_ambush_cells[cell] = true
+	return _ambush_cells
 
 
 func create_objectives() -> Array[Objective]:

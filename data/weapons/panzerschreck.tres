@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3 uid="uid://o0xbe5jy7e4o"]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" uid="uid://cy26j7uqvgd4" path="res://assets/audio/rocket.wav" id="s0"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Panzerschreck"
+damage = 45.0
+attack_range = 5.5
+reload_time = 2.6
+projectile_speed = 10.0
+splash_radius = 0.7
+is_rocket = true
+against_none = 0.35
+against_light = 1.2
+against_heavy = 1.0
+against_building = 0.8
+against_dug_in = 0.5
+sounds = Array[AudioStream]([ExtResource("s0")])

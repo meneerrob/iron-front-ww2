@@ -326,9 +326,12 @@ class Map:
                 self.wood[j, i] = True
 
     def ambush(self, name, x, y, count):
-        """Verborgen groep: de boscellen het dichtst bij een plek, om en om."""
+        """Verborgen groep: de boscellen het dichtst bij een plek, om en om. De extra
+        soldaten en bazooka's komen er op Gemiddeld en Moeilijk bij."""
         spots = sorted((math.hypot(i - x, j - y), i, j) for j, i in zip(*np.nonzero(self.wood)) if (i + j) % 2 == 0)
         self.data["enemy"][f"ambush_{name}"] = [[int(i), int(j)] for _, i, j in spots[:count]]
+        for kind, start, size in (("extra", count + 2, 4), ("rockets", count, 2)):
+            self.data["enemy"][f"ambush_{kind}_{name}"] = [[int(i), int(j)] for _, i, j in spots[start:start + size]]
 
     def riverside(self, chance=0.16):
         """Bomen en struiken langs het water."""
