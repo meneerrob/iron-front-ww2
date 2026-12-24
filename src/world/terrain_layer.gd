@@ -43,6 +43,8 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 		TerrainCatalog.Id.WHEAT: Color(0, 0, 0, 0),
 		TerrainCatalog.Id.PLOUGHED: Color(0, 0, 0, 0),
 		TerrainCatalog.Id.SAND: Color(0, 0, 0, 0),
+		# De rails zijn sprites, op een strook aarde.
+		TerrainCatalog.Id.RAIL: Color(1, 0, 0, 0),
 	}
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGBA8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):

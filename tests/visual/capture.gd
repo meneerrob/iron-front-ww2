@@ -44,6 +44,8 @@ func _run() -> void:
 	await _last_stand(game)
 	await game.start(ForestScenario.new())
 	await _forest(game)
+	await game.start(StationScenario.new())
+	await _station(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -303,6 +305,32 @@ func _forest(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("46-bos-%s" % place[0])
+
+
+func _station(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	await game.screenshot("50-station-briefing")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	await game.wait(1.0)
+	await game.screenshot("51-station-basis")
+	var camera: Camera2D = game.main.get_node("Camera")
+	var cargo: Array[UnitType] = [TestScenario.GERMAN, TestScenario.GERMAN]
+	_expect(
+		simulation.trains.send(
+			Entity.Team.ENEMY, PackedStringArray(StationScenario.GERMAN_TRAIN),
+			StationScenario.TRAIN_STOP, cargo, StationScenario.SQUARE
+		), "trein vertrekt"
+	)
+	for place: Array in [["seinhuis", 96, 44, 8.5], ["station", 68, 39, 8.0]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(place[3])
+		await game.screenshot("52-%s" % place[0])
+	var train: Train = simulation.trains.trains[0]
+	_expect(train.position < 80.0, "trein is bij het station: %.1f" % train.position)
+	await game.wait(14.0)
+	_expect(simulation.trains.trains.is_empty() or train.is_moving(), "trein vertrekt weer")
+	await game.screenshot("53-station-leeg")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

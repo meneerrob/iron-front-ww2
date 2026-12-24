@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://5ow2i4nr8v55"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://3oxwufvoq86j" path="res://assets/sprites/buffer_stop.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://t45o67gmen46" path="res://assets/sprites/buffer_stop_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Stootjuk"
+footprint = Vector2i(1, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 50)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(88, 62)
+max_health = 120.0

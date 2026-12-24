@@ -14,6 +14,9 @@ const COLLAPSE: Array[AudioStream] = [preload("res://assets/audio/collapse.wav")
 const WHISTLE: Array[AudioStream] = [preload("res://assets/audio/shell_whistle.wav")]
 const PLANE: Array[AudioStream] = [preload("res://assets/audio/plane.wav")]
 const TREE_FALL: Array[AudioStream] = [preload("res://assets/audio/tree_fall.wav")]
+const TRAIN_WHISTLE: Array[AudioStream] = [preload("res://assets/audio/train_whistle.wav")]
+const TRAIN_ARRIVAL: Array[AudioStream] = [preload("res://assets/audio/train_arrival.wav")]
+const TRAIN_STEAM: Array[AudioStream] = [preload("res://assets/audio/train_steam.wav")]
 const ENGINE: AudioStream = preload("res://assets/audio/engine_loop.wav")
 
 const VOICES: int = 24
@@ -57,6 +60,10 @@ func setup(simulation: Simulation) -> void:
 	)
 	simulation.air.strike_added.connect(
 		func(strike: AirStrike) -> void: _play(PLANE, strike.target, 4.0)
+	)
+	simulation.trains.train_added.connect(_on_train_added)
+	simulation.trains.train_halted.connect(
+		func(train: Train) -> void: _play(TRAIN_STEAM, _get_middle(train), 0.0)
 	)
 	simulation.combat.shell_landed.connect(
 		func(at: Vector2, _weapon: WeaponType) -> void: _play(LARGE, at, -2.0)
@@ -103,6 +110,17 @@ func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
 	elif obstacle.type.rubble_texture != null:
 		_play(LARGE, obstacle.position, -3.0)
 		_play(COLLAPSE, obstacle.position, 0.0)
+
+
+## Vlak na de fluit rijdt de trein hoorbaar binnen.
+func _on_train_added(train: Train) -> void:
+	_play(TRAIN_WHISTLE, _get_middle(train), 6.0)
+	await get_tree().create_timer(TrainSystem.WARNING_SECONDS + 1.0, false).timeout
+	_play(TRAIN_ARRIVAL, _get_middle(train), 3.0)
+
+
+func _get_middle(train: Train) -> Vector2:
+	return Vector2(train.goal + train.get_length() * 0.5, train.row)
 
 
 func _on_barrage_added(barrage: Barrage) -> void:

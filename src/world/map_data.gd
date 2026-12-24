@@ -13,7 +13,7 @@ var catalog: TerrainCatalog
 var obstacles: Array[Obstacle] = []
 
 var _terrain: PackedByteArray = PackedByteArray()
-## Obstacle, Building of SupplyPoint per cel.
+## Obstacle, Building, SupplyPoint of Train per cel.
 var _occupant_by_cell: Dictionary[Vector2i, RefCounted] = {}
 
 
@@ -100,7 +100,7 @@ func add_obstacle(obstacle: Obstacle) -> bool:
 	return true
 
 
-## Wat er op een cel staat: Obstacle, Building, SupplyPoint of null.
+## Wat er op een cel staat: Obstacle, Building, SupplyPoint, Train of null.
 func get_occupant(cell: Vector2i) -> RefCounted:
 	return _occupant_by_cell.get(cell)
 

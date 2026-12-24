@@ -18,6 +18,7 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 | `studio.py` | Camera, licht, materialen en bouwstenen voor modellen |
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
+| `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender |

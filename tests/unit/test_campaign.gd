@@ -149,7 +149,7 @@ func test_missions_unlock_one_by_one() -> void:
 	check_equal(Campaign.get_next("beach"), BridgeheadScenario, "volgende missie")
 	check_equal(Campaign.get_next("bridgehead"), VillageScenario, "derde missie")
 	check_equal(Campaign.get_next("last_stand"), ForestScenario, "vijfde missie")
-	check_equal(Campaign.get_next("forest"), null, "de campagne houdt op")
+	check_equal(Campaign.get_next("station"), null, "de campagne houdt op")
 	check_equal(Campaign.get_next("skirmish"), null, "vrij gevecht hoort er niet bij")
 	var file: FileAccess = FileAccess.open(Campaign.path, FileAccess.WRITE)
 	file.store_string("{kapot")

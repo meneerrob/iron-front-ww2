@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://evmq31freski"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://cn3uhsb3etew" path="res://assets/sprites/rails.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Spoor"
+footprint = Vector2i(4, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 20)
+is_flat = true

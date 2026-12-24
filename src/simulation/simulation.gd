@@ -34,6 +34,7 @@ var harvest: HarvestSystem
 var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
 var landing: LandingSystem
+var trains: TrainSystem
 var transport: TransportSystem
 var healing: HealSystem
 var air: AirSupport
@@ -52,6 +53,7 @@ func _init(map_data: MapData) -> void:
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
+	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement)
 	air = AirSupport.new(teams)
@@ -134,6 +136,7 @@ func tick() -> void:
 	repair.tick(teams, TICK_SECONDS)
 	production.tick(TICK_SECONDS)
 	landing.tick(TICK_SECONDS)
+	trains.tick(units, TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	transport.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
@@ -382,6 +385,22 @@ func _unload_unit(type: UnitType, exit: Vector2i, rally: Vector2i) -> bool:
 		return false
 	execute(AttackMoveCommand.new([units[-1]], rally))
 	return true
+
+
+func _unload_from_train(
+	team: Entity.Team, type: UnitType, exit: Vector2i, rally: Vector2i
+) -> bool:
+	var cells: Array[Vector2i] = find_free_cells(exit, 1)
+	if cells.is_empty() or not add_unit(Unit.new(type, cells[0], Vector2.DOWN, team)):
+		return false
+	execute(AttackMoveCommand.new([units[-1]], rally))
+	return true
+
+
+func _step_aside(unit: Unit) -> void:
+	var cells: Array[Vector2i] = find_free_cells(unit.get_cell(), 1, unit.is_on_foot())
+	if not cells.is_empty():
+		_move(MoveCommand.new([unit], cells[0]))
 
 
 ## Nieuwe units verschijnen aan de voorkant van het gebouw.

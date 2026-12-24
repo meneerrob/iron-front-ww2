@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://7jnl5qpbdjpx"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://mu7wy6lqp7q6" path="res://assets/sprites/platform.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Perron"
+footprint = Vector2i(6, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 20)
+is_flat = true
