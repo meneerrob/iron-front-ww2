@@ -27,5 +27,5 @@ turret_texture = ExtResource("6_x")
 turret_anchor = Vector2(78, 88)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(88, 40)
-muzzle = Vector2(0.44, 24)
+muzzle = Vector2(0.5, 27)
 build_radius = 14

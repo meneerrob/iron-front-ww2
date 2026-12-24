@@ -322,7 +322,7 @@ def gun_crew(owner):
     """Geknielde schutter achter een mitrailleur op driepoot; draait als geheel."""
     import soldiers
     k = soldiers.soldier(owner, "mg", 0.0, True)
-    k.root.scale = (0.27, 0.27, 0.27)
+    k.root.scale = (0.31, 0.31, 0.31)
     return k
 
 
