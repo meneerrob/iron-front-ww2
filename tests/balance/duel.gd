@@ -40,13 +40,20 @@ func _play_all() -> void:
 	_play(strong)
 	print("Speler die niets doet")
 	_play(null)
+	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:
+		print("Speler die even sterk speelt, vijand %s" % Difficulty.NAMES[level])
+		_play(_create_player_profile(), level)
 
 
 ## Zonder profiel doet de speler niets.
-func _play(profile: AiProfile) -> void:
+func _play(
+	profile: AiProfile, level: Difficulty.Level = Difficulty.Level.NORMAL
+) -> void:
 	var scenario: Scenario = _script.new()
+	scenario.difficulty = level
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
-	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, scenario.get_enemy_profile())
+	var enemy: AiProfile = scenario.create_enemy_profile()
+	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy)
 	var player: AiPlayer = null
 	if profile != null:
 		player = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)

@@ -6,7 +6,7 @@ const BACKGROUND: Texture2D = preload("res://assets/sprites/menu_background.jpg"
 const COLUMN_WIDTH: float = 460.0
 
 var _column: VBoxContainer
-var _settings: SettingsPanel
+var _sub_panel: SubPanel
 
 
 func _ready() -> void:
@@ -26,8 +26,9 @@ func _ready() -> void:
 	var gap: Control = Control.new()
 	gap.custom_minimum_size.y = 40.0
 	_column.add_child(gap)
-	_add_button("Operation First Strike", GameSession.start.bind(get_tree(), FirstStrikeScenario))
-	_add_button("Vrij gevecht", GameSession.start.bind(get_tree(), SkirmishScenario))
+	_add_button("Operation First Strike", _choose_difficulty.bind(FirstStrikeScenario))
+	_add_button("Vrij gevecht", _choose_difficulty.bind(SkirmishScenario))
+	_add_button("Spel laden", _open_load_panel).disabled = not SaveGames.has_any()
 	_add_button("Instellingen", _open_settings)
 	_add_button("Stoppen", get_tree().quit)
 	var version: String = ProjectSettings.get_setting("application/config/version", "")
@@ -63,7 +64,7 @@ func _create_heading(text: String, font_size: int, color: Color) -> Label:
 	return label
 
 
-func _add_button(text: String, action: Callable) -> void:
+func _add_button(text: String, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -71,18 +72,31 @@ func _add_button(text: String, action: Callable) -> void:
 	button.pressed.connect(UiSound.play.bind(UiSound.CLICK))
 	button.pressed.connect(action)
 	_column.add_child(button)
+	return button
+
+
+func _choose_difficulty(script: GDScript) -> void:
+	_open(DifficultyPanel.new(script))
+
+
+func _open_load_panel() -> void:
+	_open(SavePanel.new())
 
 
 func _open_settings() -> void:
-	if _settings != null:
+	_open(SettingsPanel.new())
+
+
+func _open(panel: SubPanel) -> void:
+	if _sub_panel != null:
 		return
 	_column.hide()
-	_settings = SettingsPanel.new()
-	_settings.closed.connect(_on_settings_closed)
-	add_child(_settings)
+	_sub_panel = panel
+	panel.closed.connect(_on_sub_panel_closed)
+	add_child(panel)
 
 
-func _on_settings_closed() -> void:
-	_settings.queue_free()
-	_settings = null
+func _on_sub_panel_closed() -> void:
+	_sub_panel.queue_free()
+	_sub_panel = null
 	_column.show()

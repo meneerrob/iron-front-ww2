@@ -13,7 +13,7 @@ var cell: Vector2i
 var amount: int
 var initial_amount: int
 
-var _growth: float = 0.0
+var growth: float = 0.0
 
 
 func _init(at_cell: Vector2i, supplies: int) -> void:
@@ -32,12 +32,12 @@ func is_empty() -> bool:
 
 func grow(delta: float) -> void:
 	if amount >= initial_amount:
-		_growth = 0.0
+		growth = 0.0
 		return
-	_growth += GROWTH * delta
-	var whole: int = floori(_growth)
+	growth += GROWTH * delta
+	var whole: int = floori(growth)
 	amount = mini(initial_amount, amount + whole)
-	_growth -= whole
+	growth -= whole
 
 
 func take(wanted: int) -> int:

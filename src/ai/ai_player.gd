@@ -9,10 +9,10 @@ const RALLY_DISTANCE: float = 7.0
 
 var base: BasePlanner
 var army: ArmyCommander
+var ticks: int = 0
 
 var _simulation: Simulation
 var _team: Entity.Team
-var _ticks: int = 0
 
 
 func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
@@ -25,14 +25,14 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 
 ## Na elke simulatietik aanroepen.
 func tick() -> void:
-	_ticks += 1
-	if _ticks % THINK_TICKS != 0:
+	ticks += 1
+	if ticks % THINK_TICKS != 0:
 		return
 	var home: Vector2 = _get_center(true)
 	var direction: Vector2 = home.direction_to(_get_center(false))
 	var rally: Vector2 = home + direction * RALLY_DISTANCE
 	base.think(rally)
-	army.think(_ticks * Simulation.TICK_SECONDS, Vector2i(rally.round()), base.get_reserved_credits())
+	army.think(ticks * Simulation.TICK_SECONDS, Vector2i(rally.round()), base.get_reserved_credits())
 
 
 ## Midden van de eigen basis, of van die van de tegenstander.

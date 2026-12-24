@@ -11,12 +11,13 @@ func _init(scene_tree: SceneTree) -> void:
 	tree = scene_tree
 
 
-func start(scenario: Scenario) -> void:
+func start(scenario: Scenario, saved_game: Dictionary = {}) -> void:
 	if main != null:
 		main.queue_free()
 		await tree.process_frame
 	main = (load(GameSession.GAME_SCENE) as PackedScene).instantiate()
 	main.scenario = scenario
+	main.saved_game = saved_game
 	tree.root.add_child(main)
 	await wait(0.5)
 

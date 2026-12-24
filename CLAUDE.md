@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.7 – Lichte pantserwagens en verdediging
+- **Huidige release:** 0.8 – Opslaan en moeilijkheid
 
 ## Commando's
 
@@ -62,7 +62,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Terrein wordt door een shader gekleurd in plaats van met losse tegels | Vloeiende overgangen en bewegend water zonder grote atlas |
 | 2026-12-23 | Brug is een eigen terreinsoort waarop niet gebouwd mag worden | Een gebouw op de brug zou de kaart afsluiten |
 | 2026-12-23 | De computer geeft dezelfde bevelen als de speler en krijgt geen voordelen | Eerlijk, en AI blijft los van de simulatie |
-| 2026-12-23 | Sterkte van de computer staat in een `AiProfile`; nu alleen gemiddeld | Later makkelijk uit te breiden |
+| 2026-12-23 | Sterkte van de computer staat in een `AiProfile` | Eén plek om te balanceren |
 | 2026-12-23 | Vrachtwagens kiezen niet vanzelf een voorraad die de vijand bewaakt | Anders rijden ze ongemerkt hun einde tegemoet |
 | 2026-12-23 | Testversies worden gebouwd vanaf een branch `release/<versie>` | De tag ontstaat pas bij publiceren door Rob |
 | 2026-12-23 | Geluid wordt voorlopig met een script gemaakt (`tools/audio/`) | Gratis en eigen werk; Rob vervangt het later |
@@ -78,3 +78,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Wie niets tegen een aanvaller kan beginnen, gaat er niet op af | Geweren renden anders kansloos op tanks af |
 | 2026-12-24 | Geschut mag tot 14 cellen van de basis, maar telt zelf niet als basis | Vooruitgeschoven verdediging, zonder dat je ermee over de kaart kruipt |
 | 2026-12-24 | Molenwieken zijn één platte afbeelding die in het isometrische vlak draait | Vloeiend, met één kleine texture |
+| 2026-12-24 | Moeilijkheid past alleen tempo en aanvallen van de computer aan (`Difficulty`) | Zelfde regels en startgeld voor iedereen; één profiel per scenario |
+| 2026-12-24 | Een geladen spel moet tik voor tik gelijk verlopen aan het origineel | Harde test (`test_saving.gd`); nieuwe toestand in de simulatie hoort dus in `SimulationWriter` |
+| 2026-12-24 | Opgeslagen spel hoort bij één kaart en heeft een controlegetal | Beschadigde of verouderde bestanden worden geweigerd in plaats van half geladen |
+| 2026-12-24 | Kraters en wrakken worden niet opgeslagen | Alleen versiering; houdt bestanden klein |

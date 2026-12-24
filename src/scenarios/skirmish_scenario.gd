@@ -5,5 +5,13 @@ extends CountryScenario
 const ENEMY_PROFILE: AiProfile = preload("res://data/ai/medium.tres")
 
 
+func get_key() -> String:
+	return "skirmish"
+
+
+func get_title() -> String:
+	return "VRIJ GEVECHT"
+
+
 func get_enemy_profile() -> AiProfile:
 	return ENEMY_PROFILE

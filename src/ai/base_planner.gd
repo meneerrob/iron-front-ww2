@@ -12,11 +12,12 @@ const MAX_DISTANCE: int = 7
 const REPAIR_BELOW: float = 0.7
 const REPAIR_CREDITS: int = 600
 
+## Gebouwen waar geen plek voor was; die slaan we over.
+var skipped: Array[BuildingType] = []
+
 var _simulation: Simulation
 var _team: Entity.Team
 var _profile: AiProfile
-## Gebouwen waar geen plek voor was; die slaan we over.
-var _skipped: Array[BuildingType] = []
 
 
 func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
@@ -46,7 +47,7 @@ func get_next() -> BuildingType:
 	var needed: Dictionary[BuildingType, int] = {}
 	for type: BuildingType in _profile.build_order:
 		needed[type] = needed.get(type, 0) + 1
-		if state.count(type) < needed[type] and not _skipped.has(type):
+		if state.count(type) < needed[type] and not skipped.has(type):
 			return type
 	return null
 
@@ -87,7 +88,7 @@ func _place(type: BuildingType, front: Vector2) -> void:
 	if cell != Vector2i.MIN:
 		_simulation.execute(PlaceBuildingCommand.new(_team, cell))
 		return
-	_skipped.append(type)
+	skipped.append(type)
 	_simulation.execute(ProductionCommand.new(_team, type, true))
 
 
