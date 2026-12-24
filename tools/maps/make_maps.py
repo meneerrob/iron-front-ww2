@@ -626,7 +626,7 @@ def village_life(m, roads, damage=0.0):
     m.reserve(62, 40, 7, 4)
     m.reserve(64, 46, 5, 5)
     m.place(("norman_church", 56, 36))
-    m.place(("monument", 63, 48), ("signpost", 57, 47), allowed=("grass", "dirt", "road"))
+    m.place(("monument", 63, 44), ("signpost", 57, 47), allowed=("grass", "dirt", "road"))
     for road, a, b, axis in ((west, 44, 58, 0), (east, 69, 87, 0), (north, 20, 40, 1), (south, 50, 70, 1)):
         m.street(road, NORMAN, *m.span(road, a, b, axis), gap=(1, 2), damage=damage)
     m.street(low, NORMAN, *m.span(low, 40, 58), gap=(3, 6), damage=damage / 2)

@@ -18,7 +18,8 @@ const PRESENT: Dictionary[String, BuildingType] = {
 
 const CREDITS: int = 3000
 const SQUARE: Rect2i = Rect2i(38, 30, 11, 11)
-const SQUARE_CENTER: Vector2i = Vector2i(43, 35)
+## Vlak voor het monument, want dat staat in het midden.
+const SQUARE_CENTER: Vector2i = Vector2i(43, 36)
 ## Zo lang heeft de speler om het plein terug te nemen.
 const LOSE_SECONDS: float = 45.0
 const PREPARATION: float = 75.0

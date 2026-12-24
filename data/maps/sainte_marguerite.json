@@ -68,7 +68,7 @@
     ["hill_5", 7, 33]
   ],
   "obstacles": [
-    ["norman_church", 56, 36], ["monument", 62, 48], ["signpost", 57, 47], ["half_timbered_1", 49, 40], ["bush_1", 49, 36], ["tree_0", 49, 37],
+    ["norman_church", 56, 36], ["monument", 63, 44], ["signpost", 57, 47], ["half_timbered_1", 49, 40], ["bush_1", 49, 36], ["tree_0", 49, 37],
     ["tree_1", 48, 36], ["bush_2", 51, 35], ["tree_1", 50, 37], ["stone_house_2", 54, 40], ["bush_1", 54, 38], ["bush_0", 55, 37],
     ["tree_0", 56, 38], ["tree_3", 54, 37], ["stone_barn", 70, 49], ["garden_2", 70, 52], ["bush_0", 71, 54], ["bush_0", 70, 54],
     ["bush_0", 69, 53], ["stone_house_1", 77, 49], ["garden_2", 78, 51], ["bush_0", 76, 53], ["bush_1", 78, 53], ["bush_0", 78, 54],
