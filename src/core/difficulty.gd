@@ -51,17 +51,18 @@ static func _make_easy(profile: AiProfile) -> void:
 	profile.build_order = order
 
 
-## Spaart voor grote golven; losse groepjes zouden zijn leger alleen verspillen.
+## Een groter leger, grotere golven en altijd een wacht bij de basis.
 static func _make_hard(profile: AiProfile) -> void:
 	profile.truck_count += 2
 	profile.max_scouts += 2
 	profile.max_mortars += 2
 	profile.mortar_seconds *= 0.7
-	profile.army_per_minute *= 1.8
-	profile.max_army = roundi(profile.max_army * 1.7)
-	profile.first_attack_seconds -= 30.0
+	profile.starting_army += 4.0
+	profile.army_per_minute *= 2.2
+	profile.max_army = roundi(profile.max_army * 1.9)
+	profile.home_guard = 10
 	profile.first_attack_size += 4
-	profile.attack_growth += 3
+	profile.attack_growth += 4
 	profile.max_attack_size *= 2
 	var order: Array[BuildingType] = profile.build_order.duplicate()
 	order.append(profile.power_plant)

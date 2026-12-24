@@ -93,8 +93,8 @@ func test_difficulty_changes_the_enemy_but_not_the_profile() -> void:
 		for i: int in range(2):
 			check(profiles[i].max_army < profiles[i + 1].max_army, "leger groeit per stap")
 			check(
-				profiles[i].first_attack_seconds > profiles[i + 1].first_attack_seconds,
-				"aanval komt eerder"
+				profiles[i].first_attack_size < profiles[i + 1].first_attack_size,
+				"aanval wordt groter"
 			)
 		check_equal(profiles[1].max_army, army, "gemiddeld blijft gelijk")
 		check_equal(original.max_army, army, "origineel onveranderd")

@@ -41,7 +41,7 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if threat != null:
 		_order(reserve.filter(_is_free), threat.get_cell())
 		return
-	if _is_time_to_attack(elapsed, reserve.size()):
+	if _is_time_to_attack(elapsed, reserve.size() - _profile.home_guard):
 		_launch(elapsed, reserve)
 		return
 	var stragglers: Array[Unit] = reserve.filter(
@@ -118,14 +118,15 @@ func _enqueue(type: UnitType, reserved_credits: int) -> void:
 
 
 func _is_time_to_attack(elapsed: float, available: int) -> bool:
-	if elapsed < next_attack or available == 0:
+	if elapsed < next_attack or available <= 0:
 		return false
 	var is_late: bool = elapsed >= next_attack + PATIENCE_SECONDS
 	return available >= (ceili(attack_size * 0.5) if is_late else attack_size)
 
 
 func _launch(elapsed: float, reserve: Array[Unit]) -> void:
-	var group: Array[Unit] = reserve.slice(0, attack_size)
+	var available: int = reserve.size() - _profile.home_guard
+	var group: Array[Unit] = reserve.slice(0, mini(attack_size, available))
 	attackers.append_array(group)
 	next_attack = elapsed + _profile.attack_interval
 	attack_size = mini(attack_size + _profile.attack_growth, _profile.max_attack_size)
