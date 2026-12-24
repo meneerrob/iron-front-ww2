@@ -1,6 +1,6 @@
 class_name MainMenu
 extends Control
-## Startmenu met de missie, het vrije gevecht en de instellingen.
+## Startmenu met de campagne, de losse missie, het vrije gevecht en de instellingen.
 
 const BACKGROUND: Texture2D = preload("res://assets/sprites/menu_background.jpg")
 const COLUMN_WIDTH: float = 460.0
@@ -26,6 +26,7 @@ func _ready() -> void:
 	var gap: Control = Control.new()
 	gap.custom_minimum_size.y = 40.0
 	_column.add_child(gap)
+	_add_button("Campagne", _open_campaign)
 	_add_button("Operation First Strike", _choose_difficulty.bind(FirstStrikeScenario))
 	_add_button("Vrij gevecht", _choose_difficulty.bind(SkirmishScenario))
 	_add_button("Spel laden", _open_load_panel).disabled = not SaveGames.has_any()
@@ -77,6 +78,17 @@ func _add_button(text: String, action: Callable) -> Button:
 
 func _choose_difficulty(script: GDScript) -> void:
 	_open(DifficultyPanel.new(script))
+
+
+func _open_campaign() -> void:
+	var panel: CampaignPanel = CampaignPanel.new()
+	panel.mission_chosen.connect(_on_mission_chosen)
+	_open(panel)
+
+
+func _on_mission_chosen(script: GDScript) -> void:
+	_on_sub_panel_closed()
+	_choose_difficulty(script)
 
 
 func _open_load_panel() -> void:

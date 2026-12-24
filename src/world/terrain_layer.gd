@@ -35,6 +35,7 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 		# Akkers staan in een eigen kaart; hieronder ligt gras.
 		TerrainCatalog.Id.WHEAT: Color(0, 0, 0, 0),
 		TerrainCatalog.Id.PLOUGHED: Color(0, 0, 0, 0),
+		TerrainCatalog.Id.SAND: Color(0, 0, 0, 0),
 	}
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGBA8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
@@ -42,7 +43,8 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-## Per cel graan in rood en ploegland in groen.
+## Per cel graan in rood, ploegland in groen en strand in blauw. Zand loopt door
+## onder de eerste cellen water, anders komt er gras langs de vloedlijn.
 static func create_field_map(map: MapData) -> ImageTexture:
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGB8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
@@ -51,6 +53,8 @@ static func create_field_map(map: MapData) -> ImageTexture:
 			image.set_pixelv(cell, Color(1, 0, 0))
 		elif id == TerrainCatalog.Id.PLOUGHED:
 			image.set_pixelv(cell, Color(0, 1, 0))
+		elif id == TerrainCatalog.Id.SAND or (id == TerrainCatalog.Id.WATER and _is_by_sand(map, cell)):
+			image.set_pixelv(cell, Color(0, 0, 1))
 	return ImageTexture.create_from_image(image)
 
 
@@ -71,6 +75,13 @@ static func create_road_map(map: MapData) -> ImageTexture:
 			var center: float = (across.x + across.y) / 255.0
 			image.set_pixelv(cell, Color(1.0 if is_x else 0.0, 0.0 if is_x else 1.0, center, 1.0))
 	return ImageTexture.create_from_image(image)
+
+
+static func _is_by_sand(map: MapData, cell: Vector2i) -> bool:
+	return MapData.cells_in(Rect2i(cell - Vector2i.ONE, Vector2i.ONE * 3)).any(
+		func(near: Vector2i) -> bool:
+			return map.is_in_bounds(near) and map.get_terrain_id(near) == TerrainCatalog.Id.SAND
+	)
 
 
 static func _is_road(map: MapData, cell: Vector2i) -> bool:

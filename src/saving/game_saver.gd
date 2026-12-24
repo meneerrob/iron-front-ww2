@@ -13,7 +13,8 @@ var is_blocked: bool = false
 var _scenario: Scenario
 var _simulation: Simulation
 var _enemy: AiPlayer
-var _objectives: Array[Objective] = []
+var _mission: MissionRunner
+var _guide: TutorialGuide
 var _selection: Selection
 var _camera: RtsCamera
 var _last_saved: float = 0.0
@@ -23,14 +24,16 @@ func setup(
 	scenario: Scenario,
 	simulation: Simulation,
 	enemy: AiPlayer,
-	objectives: Array[Objective],
+	mission: MissionRunner,
+	guide: TutorialGuide,
 	selection: Selection,
 	camera: RtsCamera
 ) -> void:
 	_scenario = scenario
 	_simulation = simulation
 	_enemy = enemy
-	_objectives = objectives
+	_mission = mission
+	_guide = guide
 	_selection = selection
 	_camera = camera
 
@@ -70,7 +73,9 @@ func create_state() -> Dictionary:
 		"seconds": play_seconds,
 		"camera": _camera.position,
 		"zoom": _camera.zoom.x,
-		"objectives": _objectives.map(func(goal: Objective) -> bool: return goal.is_done),
+		"objectives": _mission.objectives.map(func(goal: Objective) -> bool: return goal.is_done),
+		"mission": _mission.get_state(),
+		"tutorial": _guide.index,
 		"groups": groups,
 		"enemy": writer.write_ai(_enemy) if _enemy != null else {},
 		"simulation": writer.write(),
@@ -82,8 +87,10 @@ func restore(state: Dictionary, reader: SimulationReader) -> void:
 	play_seconds = state["seconds"]
 	_last_saved = play_seconds
 	_camera.restore(state["camera"], state["zoom"])
-	for i: int in range(_objectives.size()):
-		_objectives[i].is_done = state["objectives"][i]
+	_mission.restore(state["mission"])
+	_guide.index = state["tutorial"]
+	for i: int in range(_mission.objectives.size()):
+		_mission.objectives[i].is_done = state["objectives"][i]
 	for number: int in state["groups"]:
 		_selection.groups[number] = state["groups"][number].map(reader.get_entity)
 	if _enemy != null:

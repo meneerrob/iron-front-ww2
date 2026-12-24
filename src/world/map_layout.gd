@@ -12,6 +12,7 @@ const TERRAIN: Dictionary[String, TerrainCatalog.Id] = {
 	"bridge": TerrainCatalog.Id.BRIDGE,
 	"wheat": TerrainCatalog.Id.WHEAT,
 	"plough": TerrainCatalog.Id.PLOUGHED,
+	"sand": TerrainCatalog.Id.SAND,
 }
 
 var _data: Dictionary = {}
@@ -62,6 +63,19 @@ func get_cells(side: String, group: String) -> Array[Vector2i]:
 	for entry: Array in (_data[side] as Dictionary).get(group, []):
 		cells.append(_to_cell(entry))
 	return cells
+
+
+## Waar de landingsboten bij het begin aanleggen.
+func get_landing_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for entry: Array in _data["landing"]:
+		cells.append(_to_cell(entry))
+	return cells
+
+
+## Waar de versterking aanlegt.
+func get_reinforcement_cell() -> Vector2i:
+	return _to_cell(_data["reinforcement"])
 
 
 func _create_obstacles(key: String) -> Array[Obstacle]:

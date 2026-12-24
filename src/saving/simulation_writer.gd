@@ -13,6 +13,9 @@ const MOVEMENT_FIELDS: Array[String] = [
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
+const LANDING_FIELDS: Array[String] = [
+	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
+]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -65,6 +68,7 @@ func write() -> Dictionary:
 		),
 		"projectiles": projectiles,
 		"path_queue": path_queue,
+		"landing": _simulation.landing.crafts.map(_write_craft),
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
 	}
@@ -136,6 +140,12 @@ func _write_projectile(projectile: Projectile) -> Dictionary:
 	var data: Dictionary = copy_fields(projectile, PROJECTILE_FIELDS)
 	data["shooter"] = get_id(projectile.shooter)
 	data["target"] = get_id(projectile.target)
+	return data
+
+
+func _write_craft(craft: LandingCraft) -> Dictionary:
+	var data: Dictionary = copy_fields(craft, LANDING_FIELDS)
+	data["cargo"] = craft.cargo.map(_get_path)
 	return data
 
 

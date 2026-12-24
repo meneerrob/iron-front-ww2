@@ -100,9 +100,12 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 		_enqueue(_profile.truck, 0)
 	if not has_room:
 		return
-	if scouts < mini(_profile.max_scouts, tanks):
+	var scout_limit: int = _profile.max_scouts
+	if _profile.tank != null:
+		scout_limit = mini(scout_limit, tanks)
+	if scouts < scout_limit:
 		_enqueue(_profile.scout, reserved_credits)
-	if trucks > 0:
+	if trucks > 0 and _profile.tank != null:
 		_enqueue(_profile.tank, reserved_credits)
 	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
 		_enqueue(_profile.mortar, reserved_credits)

@@ -12,12 +12,20 @@ const CAPTURE_MINUTE: int = 4
 var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	SkirmishScenario: Vector2i(48, 22),
 	FirstStrikeScenario: Vector2i(31, 53),
+	BridgeheadScenario: Vector2i(68, 43),
 }
 var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
+	print("== Campagne: Het strand")
+	for level: Difficulty.Level in Difficulty.NAMES:
+		_play_beach(level)
+	print("== Campagne: Het bruggenhoofd")
+	_script = BridgeheadScenario
+	_play_all()
 	print("== Vrij gevecht")
+	_script = SkirmishScenario
 	_play_all()
 	print("== Operation First Strike")
 	_script = FirstStrikeScenario
@@ -45,6 +53,58 @@ func _create_strong_profile() -> AiProfile:
 	strong.attack_growth = 5
 	strong.max_attack_size = 40
 	return strong
+
+
+## Een speler die alles bij elkaar houdt en steeds de dichtstbijzijnde vijand
+## aanvalt. Een echte speler gebruikt zijn mortieren beter.
+func _play_beach(level: Difficulty.Level) -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	scenario.difficulty = level
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var log_line: Callable = func(text: String) -> void:
+		print("    %3d s  %2d units, %2d vijanden: %s" % [
+			simulation.combat.tick_count * Simulation.TICK_SECONDS,
+			simulation.get_team_units(Entity.Team.PLAYER).size(),
+			simulation.get_team_units(Entity.Team.ENEMY).size(), text,
+		])
+	runner.objective_reached.connect(func(goal: Objective) -> void: log_line.call(goal.text))
+	runner.message_sent.connect(
+		func(message: RadioMessage) -> void:
+			if message.text.contains("versterking") or message.text.contains("Tegenaanval"):
+				log_line.call(message.text)
+	)
+	runner.finished.connect(
+		func(has_won: bool) -> void: log_line.call("GEWONNEN" if has_won else "VERLOREN")
+	)
+	print("  Vijand %s" % Difficulty.NAMES[level])
+	for tick: int in range(20 * TICKS_PER_MINUTE):
+		simulation.tick()
+		runner.tick()
+		if runner.is_finished:
+			return
+		if tick % 60 == 0 and not simulation.landing.has_cargo():
+			_push_on(simulation)
+	log_line.call("TIJD OP")
+
+
+func _push_on(simulation: Simulation) -> void:
+	var units: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
+	var idle: Array[Unit] = units.filter(
+		func(unit: Unit) -> bool: return unit.combat.target == null and unit.movement.is_idle()
+	)
+	if idle.size() < units.size() * 0.7 or units.is_empty():
+		return
+	var targets: Array[Entity] = []
+	targets.append_array(simulation.get_team_units(Entity.Team.ENEMY))
+	targets.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	var best: Entity = null
+	for target: Entity in targets:
+		var distance: float = target.distance_from(units[0].position)
+		if best == null or distance < best.distance_from(units[0].position):
+			best = target
+	if best != null:
+		simulation.execute(AttackMoveCommand.new(units, Vector2i(best.position.round())))
 
 
 ## Zonder profiel doet de speler niets.
@@ -118,4 +178,11 @@ func _create_player_profile() -> AiProfile:
 	profile.mortar = load("res://data/units/mortar_infantry.tres")
 	profile.scout = load("res://data/units/m8_greyhound.tres")
 	profile.tank = TestScenario.SHERMAN
+	if _script == BridgeheadScenario:
+		# Wat deze missie niet aanbiedt.
+		profile.tank = null
+		profile.base_infantry = 20
+		profile.build_order = order.filter(
+			func(type: BuildingType) -> bool: return not type.resource_path.contains("gun_turret")
+		)
 	return profile

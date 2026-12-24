@@ -7,6 +7,19 @@ extends Resource
 @export var units: Array[UnitType] = []
 
 
+## Dezelfde partij met alleen deze producten, op bestandsnaam. Leeg betekent alles.
+func limited_to(names: Array[String]) -> Faction:
+	if names.is_empty():
+		return self
+	var is_allowed: Callable = func(product: ProductType) -> bool:
+		return names.has(product.resource_path.get_file().get_basename())
+	var result: Faction = Faction.new()
+	result.display_name = display_name
+	result.buildings = buildings.filter(is_allowed)
+	result.units = units.filter(is_allowed)
+	return result
+
+
 func get_products(category: ProductType.Category) -> Array[ProductType]:
 	var products: Array[ProductType] = []
 	products.append_array(buildings)

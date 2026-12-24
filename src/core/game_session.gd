@@ -21,6 +21,7 @@ static func create_scenario() -> Scenario:
 ## Het scenario met deze naam in een opgeslagen spel, of null.
 static func find_scenario(key: String) -> GDScript:
 	var scripts: Array[GDScript] = [FirstStrikeScenario, SkirmishScenario]
+	scripts.append_array(Campaign.get_missions())
 	for script: GDScript in scripts:
 		if (script.new() as Scenario).get_key() == key:
 			return script

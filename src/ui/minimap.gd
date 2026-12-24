@@ -19,6 +19,7 @@ const TERRAIN_COLORS: Dictionary[TerrainCatalog.Id, Color] = {
 	TerrainCatalog.Id.BRIDGE: Color(0.52, 0.38, 0.24),
 	TerrainCatalog.Id.WHEAT: Color(0.66, 0.54, 0.27),
 	TerrainCatalog.Id.PLOUGHED: Color(0.36, 0.26, 0.17),
+	TerrainCatalog.Id.SAND: Color(0.76, 0.68, 0.5),
 }
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
 
