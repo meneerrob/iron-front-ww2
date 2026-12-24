@@ -111,3 +111,14 @@ Eerste doel: 100 bewegende units op 60 FPS. Eerst meten, daarna optimaliseren.
 `SimulationWriter` zet een simulatie om in gewone gegevens en `SimulationReader` bouwt haar weer op. Units en gebouwen krijgen een nummer, zodat doelen en schutters bewaard blijven. `GameSaver` voegt camera, doelen, groepen en de computerspeler toe en slaat elke drie minuten vanzelf op. `SaveGames` leest en schrijft de bestanden in `user://saves`.
 
 Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook in `SimulationWriter`. `test_saving.gd` vergelijkt een geladen spel met het origineel en faalt anders.
+
+## Campagne
+
+`Campaign` kent de volgorde van de missies en bewaart in `user://campaign.json` welke gehaald zijn. Een missie is een `MissionScenario`. Naast de beginsituatie levert die:
+
+- **doelen** (`Objective`) en **gebeurtenissen** (`MissionEvent`): een voorwaarde, een wachttijd, een radiobericht en eventueel een actie, elk één keer;
+- **`get_outcome()`** voor een eigen einde, zoals een missie zonder basis;
+- **`create_tutorial()`** met de stappen van de uitleg;
+- briefing, kaartje en slottekst.
+
+`MissionRunner` loopt dit na elke simulatietik na. `RadioPanel` toont de berichten, `TutorialPanel` de uitleg. `LandingSystem` laat boten aanleggen en units uitstappen. De kaartjes bij de briefing komen uit `tools/maps/make_briefing.py`; draai dat opnieuw als een kaart verandert.

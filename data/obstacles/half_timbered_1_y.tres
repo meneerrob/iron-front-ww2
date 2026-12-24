@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://nxcmtvbuisck"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://42fn073cwrbi" path="res://assets/sprites/half_timbered_1_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://il0e4uo6ugnx" path="res://assets/sprites/half_timbered_1_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Vakwerkhuis"
+footprint = Vector2i(2, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 165)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 185)

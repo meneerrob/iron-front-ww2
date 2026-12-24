@@ -2,6 +2,8 @@ class_name AlertLabel
 extends Label
 ## Korte waarschuwing bovenin beeld, die vanzelf vervaagt.
 
+## Onder het radiobericht.
+const TOP: int = 176
 const VISIBLE_SECONDS: float = 4.0
 ## Niet vaker melden dan dit, anders knippert het tijdens een gevecht.
 const REPEAT_SECONDS: float = 20.0
@@ -12,7 +14,7 @@ var _since_last: float = REPEAT_SECONDS
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 40)
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, TOP)
 	grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_theme_font_size_override("font_size", 40)
 	add_theme_color_override("font_color", COLOR)

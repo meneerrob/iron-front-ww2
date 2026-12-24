@@ -1,7 +1,9 @@
+# gdlint: disable=max-public-methods
 class_name Scenario
 extends RefCounted
 ## Beginsituatie van een spel. Subklassen vullen in wat ze nodig hebben.
 
+enum Outcome { OPEN, WON, LOST }
 
 var difficulty: Difficulty.Level = Difficulty.Level.NORMAL
 
@@ -25,8 +27,52 @@ func get_briefing() -> String:
 	return ""
 
 
+## Datum en plaats boven de briefing.
+func get_date_line() -> String:
+	return ""
+
+
+## Kaartje bij de briefing, of null.
+func get_briefing_map() -> Texture2D:
+	return null
+
+
+## Tekst op het eindscherm.
+func get_epilogue(has_won: bool) -> String:
+	return "De vijandelijke basis is vernietigd." if has_won else "Je basis is verloren."
+
+
+## Of de speler een bouwmenu heeft.
+func can_build() -> bool:
+	return true
+
+
+## Bestandsnamen van wat de speler mag bouwen. Leeg betekent alles.
+func get_available_products() -> Array[String]:
+	return []
+
+
 func create_objectives() -> Array[Objective]:
 	return []
+
+
+## Wat er tijdens de missie gebeurt, naast de doelen.
+func create_events() -> Array[MissionEvent]:
+	return []
+
+
+func create_tutorial() -> Array[TutorialStep]:
+	return []
+
+
+## Extra afloop van een missie. Wie zijn basis kwijt is, heeft altijd al verloren.
+func get_outcome(_simulation: Simulation) -> Outcome:
+	return Outcome.OPEN
+
+
+## Eénmalig bij een nieuw spel, als alles op de kaart staat.
+func start(_simulation: Simulation) -> void:
+	pass
 
 
 func create_map(catalog: TerrainCatalog) -> MapData:

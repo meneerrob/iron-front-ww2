@@ -13,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 import studio
-import buildings, countryside, sails, scenery, soldiers, vehicles, village
+import buildings, countryside, normandy, portraits, sails, scenery, soldiers, vehicles, village
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -127,18 +127,29 @@ VILLAGE = {
     "ruin": (countryside.ruin, (3, 2), 125),
     "water_tower": (village.water_tower, (2, 2), 235), "shed": (village.shed, (1, 1), 65), "well": (village.well, (1, 1), 65),
 }
+NORMANDY = {
+    **{f"stone_house_{i + 1}": (lambda i=i: normandy.stone_house(i), (2, 2), 175) for i in range(3)},
+    **{f"stone_farm_{i + 1}": (lambda i=i: normandy.stone_farm(i), (4, 2), 150) for i in range(2)},
+    **{f"half_timbered_{i + 1}": (lambda i=i: normandy.half_timbered(i), (3, 2), 165) for i in range(2)},
+    "stone_barn": (normandy.stone_barn, (3, 2), 125), "dovecote": (normandy.dovecote, (2, 2), 170),
+    "norman_church": (normandy.norman_church, (4, 2), 270), "stone_wall": (normandy.stone_wall, (4, 1), 35),
+    "hedgehog": (normandy.hedgehog, (1, 1), 45), "barbed_wire": (normandy.barbed_wire, (4, 1), 40),
+    "beached_boat": (normandy.beached_boat, (3, 1), 100),
+}
 # Deze gebouwen zien er van beide kanten hetzelfde uit of komen maar één keer voor.
-UNTURNED = ("church", "town_hall", "water_tower", "shed", "well", "dairy")
-FARM |= VILLAGE
+UNTURNED = ("church", "town_hall", "water_tower", "shed", "well", "dairy", "norman_church", "dovecote", "hedgehog")
+FARM |= VILLAGE | NORMANDY
 
 
 def farm(name, turned):
     """Gebouwen van het platteland, langs x of (met _y) langs y."""
     build, (w, h), top = FARM[name]
+    # Torens werpen een langere schaduw.
+    shadow = (200, 40) if top >= 260 else (110, 40)
     if turned:
-        structure(f"{name}_y", lambda: countryside.swapped(build()), (h, w), top)
+        structure(f"{name}_y", lambda: countryside.swapped(build()), (h, w), top, shadow)
     else:
-        structure(name, build, (w, h), top)
+        structure(name, build, (w, h), top, shadow)
 
 
 JOBS = {
@@ -156,6 +167,9 @@ JOBS = {
     "barracks": lambda: structure("barracks", buildings.barracks, (2, 2), 60),
     "war_factory": lambda: structure("war_factory", buildings.war_factory, (3, 3), 130),
     "gun_nest": lambda: structure("gun_nest", buildings.gun_nest, (1, 1), 24, (30, 20)),
+    "bunker": lambda: structure("bunker", normandy.bunker, (2, 2), 100),
+    "landing_craft": lambda: decal("landing_craft", [normandy.landing_craft, lambda: normandy.landing_craft(True)], (320, 220), (150, 120)),
+    **{f"portrait_{who}": (lambda who=who: portraits.draw(who, OUTPUT / f"portrait_{who}.png")) for who in ("captain", "sergeant")},
     "gun_post": lambda: structure("gun_post", buildings.gun_post, (1, 1), 30, (30, 20)),
     "mg_us": lambda: (turning("mg_us", lambda: buildings.gun_crew("us"), *TURRET, ground=False), post_icon()),
     "mg_german": lambda: turning("mg_german", lambda: buildings.gun_crew("de"), *TURRET, ground=False),

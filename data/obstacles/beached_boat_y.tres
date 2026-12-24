@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3 uid="uid://omlq8b0th46v"]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" uid="uid://v3eb35fwui1v" path="res://assets/sprites/beached_boat_y.png" id="2_texture"]
+[ext_resource type="Texture2D" uid="uid://bn2yh6xyq442" path="res://assets/sprites/beached_boat_y_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Vissersboot"
+footprint = Vector2i(1, 3)
+texture = ExtResource("2_texture")
+anchor = Vector2(216, 100)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(216, 120)

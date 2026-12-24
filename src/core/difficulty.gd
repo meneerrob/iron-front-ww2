@@ -11,9 +11,9 @@ const NAMES: Dictionary[Level, String] = {
 	Level.HARD: "Moeilijk",
 }
 const DESCRIPTIONS: Dictionary[Level, String] = {
-	Level.EASY: "De vijand valt later aan, met kleine groepen, en heeft weinig geschut.",
+	Level.EASY: "Minder vijanden, kleinere aanvallen en weinig geschut.",
 	Level.NORMAL: "Een gelijkwaardige tegenstander.",
-	Level.HARD: "De vijand spaart voor grote aanvallen en verdedigt zich zwaar.",
+	Level.HARD: "Meer vijanden, grote aanvallen en een zware verdediging.",
 }
 
 

@@ -13,6 +13,7 @@ extends Resource
 
 @export_group("Leger")
 @export var infantry: UnitType
+## Leeg voor een tegenstander zonder tanks.
 @export var tank: UnitType
 @export var mortar: UnitType
 ## Snelle pantserwagen tegen infanterie.

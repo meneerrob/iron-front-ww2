@@ -16,7 +16,8 @@ var simulation: Simulation
 var selection: Selection = Selection.new()
 
 var _enemy: AiPlayer
-var _objectives: Array[Objective] = []
+var _mission: MissionRunner
+var _guide: TutorialGuide
 ## Plek van de laatste waarschuwing; de spatiebalk springt erheen.
 var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
@@ -47,6 +48,8 @@ var _is_over: bool = false
 @onready var _battle_sound: BattleSound = $World/BattleSound
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
+@onready var _radio_panel: RadioPanel = $UI/RadioPanel
+@onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
 @onready var _stress_label: Label = $UI/StressTestLabel
@@ -54,13 +57,13 @@ var _is_over: bool = false
 
 func _ready() -> void:
 	GameSettings.load_from_disk()
-	_objectives = scenario.create_objectives()
 	var reader: SimulationReader = null
 	if saved_game.is_empty():
 		simulation = ScenarioLoader.create_simulation(scenario, terrain_catalog)
 	else:
 		reader = SimulationReader.new(saved_game["simulation"])
 		simulation = reader.create_simulation(scenario, terrain_catalog)
+	_mission = MissionRunner.new(scenario, simulation)
 	_show_world()
 	_connect_simulation()
 	var profile: AiProfile = scenario.create_enemy_profile()
@@ -70,22 +73,25 @@ func _ready() -> void:
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
-	_build_panel.setup(faction)
+	_build_panel.setup(faction.limited_to(scenario.get_available_products()))
+	_build_panel.visible = scenario.can_build()
 	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
+	_guide = TutorialGuide.new(scenario.create_tutorial(), simulation, selection, _camera)
 	add_child(_saver)
-	_saver.setup(scenario, simulation, _enemy, _objectives, selection, _camera)
+	_saver.setup(scenario, simulation, _enemy, _mission, _guide, selection, _camera)
 	if reader != null:
 		_saver.restore(saved_game, reader)
 		saved_game = {}
 	_pause_menu.setup(_saver)
-	_objective_panel.setup(_objectives)
+	_objective_panel.setup(_mission.objectives)
+	_tutorial_panel.setup(_guide)
 	_battle_sound.setup(simulation)
 	_stress_test.setup(simulation, _stress_label)
 	_connect_input()
 	UiSound.play_loop(UiSound.AMBIENCE, GameSettings.MUSIC_BUS)
 	if reader == null and not scenario.get_briefing().is_empty():
-		_briefing_panel.open(scenario, _objectives)
+		_briefing_panel.open(scenario, _mission.objectives)
 
 
 func _process(delta: float) -> void:
@@ -94,12 +100,13 @@ func _process(delta: float) -> void:
 	while _tick_time >= Simulation.TICK_SECONDS:
 		_tick_time -= Simulation.TICK_SECONDS
 		simulation.tick()
+		# De prestatietest geeft zelf bevelen aan beide legers.
+		if not _is_over and not _stress_test.is_running:
+			if _enemy != null:
+				_enemy.tick()
+			_mission.tick()
 		_saver.is_blocked = _is_over or _stress_test.is_running
 		_saver.advance(Simulation.TICK_SECONDS)
-		# De prestatietest geeft zelf bevelen aan beide legers.
-		if _enemy != null and not _is_over and not _stress_test.is_running:
-			_enemy.tick()
-		_update_objectives()
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
 	_effects.update(weight)
@@ -108,6 +115,7 @@ func _process(delta: float) -> void:
 	_selection_panel.refresh()
 	_building_panel.refresh()
 	_minimap.is_choosing_goal = _command_input.is_advancing
+	_guide.update()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -134,6 +142,8 @@ func _show_world() -> void:
 			_object_layer.add_building(building, false)
 	for unit: Unit in simulation.units:
 		_object_layer.add_unit(unit)
+	for craft: LandingCraft in simulation.landing.crafts:
+		_object_layer.add_landing_craft(craft)
 
 
 func _connect_simulation() -> void:
@@ -147,6 +157,11 @@ func _connect_simulation() -> void:
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
+	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
+	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
+	_mission.objective_reached.connect(_on_objective_reached)
+	_mission.message_sent.connect(_radio_panel.say)
+	_mission.finished.connect(_finish)
 
 
 func _connect_input() -> void:
@@ -165,6 +180,7 @@ func _connect_input() -> void:
 	for panel: MenuPanel in [_end_screen, _pause_menu]:
 		panel.connect("restart_requested", GameSession.restart.bind(get_tree()))
 		panel.connect("menu_requested", _on_menu_requested)
+	_end_screen.next_requested.connect(_start_next_mission)
 
 
 ## Wie midden in een gevecht weggaat, kan later verder.
@@ -173,11 +189,13 @@ func _on_menu_requested() -> void:
 	GameSession.open_menu(get_tree())
 
 
-func _update_objectives() -> void:
-	for objective: Objective in _objectives:
-		if objective.update(simulation):
-			_objective_panel.refresh()
-			UiSound.play(UiSound.OBJECTIVE)
+func _start_next_mission() -> void:
+	GameSession.start(get_tree(), Campaign.get_next(scenario.get_key()), scenario.difficulty)
+
+
+func _on_objective_reached(_objective: Objective) -> void:
+	_objective_panel.refresh()
+	UiSound.play(UiSound.OBJECTIVE)
 
 
 func _on_selection_changed() -> void:
@@ -203,6 +221,7 @@ func _on_minimap_order(cell: Vector2i) -> void:
 
 func _on_command_issued(command: Command) -> void:
 	simulation.execute(command)
+	_guide.report_command(command)
 	UiSound.play(UiSound.ORDER)
 	if command is MoveCommand:
 		_order_marker.show_at((command as MoveCommand).goal, OrderMarker.MOVE_COLOR)
@@ -297,12 +316,21 @@ func _on_entity_damaged(victim: Entity) -> void:
 
 
 func _on_team_defeated(team: Entity.Team) -> void:
-	if not _is_over:
-		_is_over = true
-		_saver.is_blocked = true
-		_update_objectives()
-		_end_screen.show_result(team != PLAYER, _saver.play_seconds)
-		UiSound.play(UiSound.DEFEAT if team == PLAYER else UiSound.VICTORY)
+	_mission.update_objectives()
+	_finish(team != PLAYER)
+
+
+func _finish(has_won: bool) -> void:
+	if _is_over:
+		return
+	_is_over = true
+	_saver.is_blocked = true
+	if has_won:
+		Campaign.complete(scenario.get_key())
+	_tutorial_panel.hide()
+	var has_next: bool = has_won and Campaign.get_next(scenario.get_key()) != null
+	_end_screen.show_result(has_won, _saver.play_seconds, scenario.get_epilogue(has_won), has_next)
+	UiSound.play(UiSound.VICTORY if has_won else UiSound.DEFEAT)
 
 
 func _on_hovered_cell_changed(cell: Vector2i) -> void:

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Tekent de kaartjes bij de briefings, op basis van de kaarten in data/maps.
+
+Vereist: pip install pillow fonttools brotli
+"""
+import io
+import json
+import math
+import random
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+ROOT = Path(__file__).resolve().parents[2]
+WIDTH, HEIGHT = 1240, 700
+DRAW = 2  # Op dubbele grootte tekenen geeft gladde randen.
+PAPER = (222, 206, 168)
+INK = (58, 46, 34)
+RED = (168, 42, 30)
+BLUE = (38, 66, 104)
+COLORS = {"grass": (190, 188, 138), "dirt": (204, 184, 140), "road": (236, 224, 190), "water": (138, 164, 164), "cliff": (150, 134, 108),
+          "bridge": (120, 96, 66), "wheat": (214, 190, 118), "plough": (182, 158, 118), "sand": (232, 216, 172)}
+
+
+def font(size):
+    data = TTFont(ROOT / "assets/fonts/barlow_semi_condensed_semibold.woff2")
+    data.flavor = None
+    buffer = io.BytesIO()
+    data.save(buffer)
+    buffer.seek(0)
+    return ImageFont.truetype(buffer, size * DRAW)
+
+
+class Sheet:
+    def __init__(self, name):
+        self.data = json.loads((ROOT / f"data/maps/{name}.json").read_text())
+        self.w, self.h = self.data["size"]
+        self.image = Image.new("RGB", (WIDTH * DRAW, HEIGHT * DRAW), PAPER)
+        self.draw = ImageDraw.Draw(self.image)
+        self.scale = min((WIDTH - 90) / (self.w + self.h), (HEIGHT - 60) * 2 / (self.w + self.h)) * DRAW
+        self.font = font(42)
+
+    def at(self, x, y):
+        """Beeldpunt van een hoekpunt in cellen, met hetzelfde aanzicht als het spel."""
+        top = HEIGHT * DRAW / 2 - (self.w + self.h) * self.scale / 4
+        left = WIDTH * DRAW / 2 + (self.h - self.w) * self.scale / 2
+        return left + (x - y) * self.scale, top + (x + y) * self.scale / 2
+
+    def area(self, x, y, w, h, color):
+        self.draw.polygon([self.at(x, y), self.at(x + w, y), self.at(x + w, y + h), self.at(x, y + h)], fill=color)
+
+    def ground(self):
+        for kind, x, y, w, h in [["grass", 0, 0, self.w, self.h]] + self.data["terrain"]:
+            self.area(x, y, w, h, COLORS[kind])
+        for kind, x, y in self.data["obstacles"]:
+            cx, cy = self.at(x + 0.5, y + 0.5)
+            r = self.scale * 0.55
+            if kind.startswith("tree"):
+                self.draw.ellipse([cx - r, cy - r, cx + r, cy + r * 0.7], fill=(142, 146, 98))
+        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2)}
+        for kind, x, y in self.data["obstacles"]:
+            for start, (w, h) in sizes.items():
+                if kind.startswith(start):
+                    self.area(x, y, *((h, w) if kind.endswith("_y") else (w, h)), (92, 64, 48))
+        corners = [self.at(0, 0), self.at(self.w, 0), self.at(self.w, self.h), self.at(0, self.h)]
+        self.draw.line(corners + corners[:2], fill=INK, width=3 * DRAW, joint="curve")
+
+    def label(self, text, x, y, color=INK):
+        px, py = self.at(x, y)
+        self.draw.text((px, py), text, font=self.font, fill=color, anchor="mm", stroke_width=3 * DRAW, stroke_fill=PAPER)
+
+    def arrow(self, points, color=BLUE):
+        """Pijl met een verlopende dikte, zoals op een stafkaart."""
+        line = [self.at(*p) for p in points]
+        for i, (a, b) in enumerate(zip(line, line[1:])):
+            self.draw.line([a, b], fill=color, width=7 * DRAW)
+            self.draw.ellipse([b[0] - 3.5 * DRAW, b[1] - 3.5 * DRAW, b[0] + 3.5 * DRAW, b[1] + 3.5 * DRAW], fill=color)
+        angle = math.atan2(line[-1][1] - line[-2][1], line[-1][0] - line[-2][0])
+        tip, size = line[-1], 24 * DRAW
+        tip = (tip[0] + math.cos(angle) * size * 0.6, tip[1] + math.sin(angle) * size * 0.6)
+        self.draw.polygon([tip] + [(tip[0] - size * math.cos(angle + d), tip[1] - size * math.sin(angle + d)) for d in (0.5, -0.5)], fill=color)
+
+    def cross(self, x, y, color=RED):
+        px, py = self.at(x, y)
+        r = 11 * DRAW
+        for d in (1, -1):
+            self.draw.line([px - r, py - r * d * 0.8, px + r, py + r * d * 0.8], fill=color, width=5 * DRAW)
+
+    def ring(self, x, y, r, color):
+        px, py = self.at(x, y)
+        r *= self.scale
+        self.draw.ellipse([px - r, py - r / 2, px + r, py + r / 2], outline=color, width=5 * DRAW)
+
+    def save(self, name):
+        image = self.image.resize((WIDTH, HEIGHT), Image.LANCZOS)
+        rng = random.Random(1944)
+        # Vlekken, vouwen en een donkere rand maken er papier van.
+        stains = Image.new("L", (31, 22))
+        stains.putdata([rng.randrange(234, 256) for _ in range(31 * 22)])
+        paper = stains.resize((WIDTH, HEIGHT), Image.BICUBIC)
+        folds = ImageDraw.Draw(paper)
+        for x in (WIDTH // 3, WIDTH * 2 // 3):
+            folds.line([x, 0, x, HEIGHT], fill=196, width=2)
+        folds.line([0, HEIGHT // 2, WIDTH, HEIGHT // 2], fill=196, width=2)
+        edge = Image.new("L", (WIDTH, HEIGHT), 170)
+        ImageDraw.Draw(edge).rectangle([34, 34, WIDTH - 34, HEIGHT - 34], fill=255)
+        paper = ImageChops.multiply(paper.filter(ImageFilter.GaussianBlur(1)), edge.filter(ImageFilter.GaussianBlur(30)))
+        ImageChops.multiply(image, Image.merge("RGB", (paper,) * 3)).save(ROOT / f"assets/sprites/briefing_{name}.png")
+
+
+def beach():
+    sheet = Sheet("beach")
+    sheet.ground()
+    for y in (28, 31, 34):
+        sheet.arrow([(1, y), (11, y)])
+    sheet.arrow([(18, 31), (39, 31)])
+    for x, y in ((27, 27), (26.5, 34.5), (43, 31.5)):
+        sheet.cross(x, y)
+    for x, y in ((50, 31), (40, 12), (60, 64)):
+        sheet.ring(x, y, 7.5, RED)
+    sheet.label("Fox Company", 5, 39, BLUE)
+    sheet.label("Bunker", 29, 20, RED)
+    sheet.label("Saint-Clair", 53, 20)
+    sheet.label("Hoeve", 40, 1)
+    sheet.label("Hoeve", 60, 56)
+    sheet.save("beach")
+
+
+def bridgehead():
+    sheet = Sheet("bridgehead")
+    sheet.ground()
+    sheet.ring(36, 63, 8, BLUE)
+    sheet.arrow([(45, 57), (66, 57), (79, 56)])
+    sheet.arrow([(45, 52), (50, 32), (77, 31)])
+    sheet.ring(98, 14, 9, RED)
+    for x, y in ((82, 29), (81, 55)):
+        sheet.cross(x, y)
+    for x, y in ((29.5, 70), (69, 44), (72, 12), (104, 50)):
+        px, py = sheet.at(x + 0.5, y + 0.5)
+        sheet.draw.rectangle([px - 14, py - 12, px + 14, py + 12], fill=(206, 150, 42), outline=INK, width=4)
+    sheet.label("Jouw basis", 30, 50, BLUE)
+    sheet.label("Vijandelijke basis", 84, 4, RED)
+    sheet.label("Saint-Clair", 46, 21)
+    sheet.label("Het strand", 14, 30)
+    sheet.label("Voorraad", 66, 52)
+    sheet.save("bridgehead")
+
+
+if __name__ == "__main__":
+    beach()
+    bridgehead()
