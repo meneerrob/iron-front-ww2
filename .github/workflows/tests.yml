@@ -21,12 +21,6 @@ jobs:
         run: tools/ci_install_godot.sh
       - name: Tests draaien
         run: tools/run_tests.sh
-      - name: Computer tegen computer
-        if: success() || failure()
-        run: |
-          set -o pipefail
-          "$GODOT" --headless --path . --script res://tests/balance/duel.gd 2>&1 | tee duel.log
-          ! grep -Eq "SCRIPT ERROR|Parse Error" duel.log
 
   beeld:
     # Speelt een kort scenario met echte invoer en bewaart schermafbeeldingen.

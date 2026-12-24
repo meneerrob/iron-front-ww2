@@ -23,6 +23,9 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 - Werk op `feature/<release>-<onderwerp>` en integreer via een Pull Request in `develop`.
 - Claude mag een Pull Request naar `develop` zelf samenvoegen zodra de tests slagen en de speeltest goed is. Samenvoegen met `main` beslist Rob.
 - Zet alleen downloads voor Windows en macOS klaar (`release/<versie>`) als Rob daar voor die build om vraagt.
+- Test naar verhouding: bij alleen beeld een voorbeeldplaatje en de gewone tests; verandert ook de kaart, controleer dan of alles bereikbaar blijft; de gevechtstest (`Balans` in GitHub Actions) alleen bij spelregels, waarden, missies of de vijand.
+- Laat bij een grotere grafische wijziging eerst één voorbeeld zien voordat alles wordt uitgewerkt.
+- Pas de balans niet ongevraagd aan; meld wat opvalt en laat Rob beslissen.
 - Geen force pushes of andere destructieve Git-acties zonder toestemming.
 - Verwijder geen bestaande bestanden zonder de noodzaak te beoordelen.
 - Geen wachtwoorden, tokens of sleutels in de repository. De repository is openbaar.
@@ -102,3 +105,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Infanterie heeft 16 richtingen en 12 loopbeelden | Vloeiender, met beperkte sheets |
 | 2026-12-24 | De kaart ronddraaien en twee missie-ideeën zijn uitgesteld, zie `docs/ideas.md` | Eerst op één kijkrichting goed maken |
 | 2026-12-24 | Rotsheuvels hebben een grillige vorm uit `tools/maps/hills.py`; die bepaalt het beeld, de geblokkeerde cellen en de diepte per strook | Rechthoekige kliffen pasten niet in het landschap |
+| 2026-12-24 | Helemaal uitgezoomd kijkt de speler tussen de wolken door (`clouds.gdshader`); het midden van het beeld blijft vrij van dikke wolken | Sfeer, zonder het spel te hinderen |

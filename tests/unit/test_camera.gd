@@ -52,3 +52,10 @@ func test_keys_are_bound() -> void:
 		event.pressed = true
 		var bound: bool = InputMap.has_action(expected[key]) and event.is_action(expected[key])
 		check(bound, "%s hoort bij %s" % [OS.get_keycode_string(key), expected[key]])
+
+
+func test_clouds_only_show_when_zoomed_out() -> void:
+	check_equal(CameraMath.cloud_height(0.8, 0.35), 0.0, "gewone zoom is helder")
+	check_equal(CameraMath.cloud_height(0.35, 0.35), 1.0, "helemaal uitgezoomd")
+	var halfway: float = CameraMath.cloud_height(0.42, 0.35)
+	check(halfway > 0.0 and halfway < 1.0, "vloeiende overgang")
