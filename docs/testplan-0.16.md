@@ -17,3 +17,7 @@
 - [ ] Missie 3 en 4: vanaf Gemiddeld komen er ook Panzerschrecks en de Luchs.
 - [ ] Missie 5 en 6: vanaf Gemiddeld ook halftracks met soldaten en hospikken.
 - [ ] Op Makkelijk blijven missie 3 tot en met 6 zoals ze waren.
+
+## Camera
+
+- [ ] Je kunt een derde verder inzoomen dan eerst, en het beeld blijft scherp.
