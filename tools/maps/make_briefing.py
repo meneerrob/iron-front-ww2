@@ -224,17 +224,20 @@ def forest():
 def station():
     sheet = village_sheet("station")
     sheet.ring(16, 67, 9, BLUE)
-    sheet.arrow([(30, 62), (48, 65), (75, 59), (91, 51)])
-    sheet.arrow([(38, 58), (52, 50), (57, 43)])
-    sheet.arrow([(118, 40), (106, 40), (82, 40)], RED)
-    sheet.ring(68, 37, 9, RED)
-    sheet.ring(95, 43, 6, RED)
-    for x, y in ((53, 45), (90, 46), (101, 43)):
+    sheet.arrow([(30, 65), (40, 63), (47, 60)])
+    sheet.arrow([(74, 56), (84, 53), (92, 50)])
+    sheet.arrow([(108, 50), (118, 50), (127, 47)])
+    sheet.arrow([(174, 40), (164, 40), (154, 40)], RED)
+    sheet.ring(59, 58, 9, RED)
+    sheet.ring(101, 43, 6, RED)
+    sheet.ring(142, 37, 9, RED)
+    for x, y in ((51, 55), (107, 45), (128, 46)):
         sheet.cross(x, y)
     sheet.label("Jouw basis", 9, 55, BLUE)
-    sheet.label("Station Saint-Vaast", 72, 24, RED)
-    sheet.label("Seinhuis", 101, 53, RED)
-    sheet.label("Treinen", 110, 34, RED)
+    sheet.label("Valcourt", 57, 42, RED)
+    sheet.label("Seinhuis", 104, 54, RED)
+    sheet.label("Station Saint-Vaast", 143, 22, RED)
+    sheet.label("Treinen", 170, 34, RED)
     sheet.save("station")
 
 

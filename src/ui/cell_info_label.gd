@@ -19,6 +19,6 @@ static func describe(map: MapData, cell: Vector2i) -> String:
 	elif occupant is SupplyPoint:
 		content = "Voorraad (%d)" % (occupant as SupplyPoint).amount
 	elif occupant is Train:
-		content = "Spoor, trein op komst"
+		content = "Spoor, afgesloten voor een trein"
 	var access: String = "begaanbaar" if map.is_walkable(cell) else "geblokkeerd"
 	return "Cel %d, %d\n%s, %s" % [cell.x, cell.y, content, access]

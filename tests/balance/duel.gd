@@ -165,13 +165,14 @@ func _advance_to_station(simulation: Simulation, army: Array[Unit]) -> void:
 	)
 	if idle.size() < army.size() * 0.6:
 		return
-	var goal: Vector2i = Vector2i(66, 36)
-	if not simulation.trains.is_line_closed:
-		goal = Vector2i(96, 46)
-	var area: Rect2i = (
-		StationScenario.STATION_SURROUNDINGS if simulation.trains.is_line_closed
-		else StationScenario.SIGNAL_AREA
-	)
+	var goal: Vector2i = Vector2i(140, 41)
+	var area: Rect2i = StationScenario.STATION_SURROUNDINGS
+	if not simulation.zones[1].is_held():
+		goal = StationScenario.VILLAGE_SQUARE
+		area = StationScenario.VILLAGE_SURROUNDINGS
+	elif not simulation.trains.is_line_closed:
+		goal = Vector2i(98, 47)
+		area = StationScenario.SIGNAL_AREA
 	var best: Entity = null
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
@@ -208,7 +209,10 @@ func _call_strike(simulation: Simulation) -> void:
 	if not simulation.air.is_ready(Entity.Team.PLAYER):
 		return
 	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
-		if building.type == ForestScenario.HOWITZER:
+		var is_covered: bool = not simulation.air.get_defenders(
+			Entity.Team.PLAYER, building.position
+		).is_empty()
+		if building.type == ForestScenario.HOWITZER and not is_covered:
 			var goal: Vector2i = Vector2i(building.position.round())
 			simulation.execute(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
 			return

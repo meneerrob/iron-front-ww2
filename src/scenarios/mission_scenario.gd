@@ -17,6 +17,19 @@ func has_air_support() -> bool:
 	return false
 
 
+## Waarschuwing zodra luchtafweer voor het eerst een vliegtuig neerhaalt.
+static func warn_for_flak() -> MissionEvent:
+	return say(
+		SERGEANT,
+		"Ze hebben hem neergehaald! Schakel eerst die luchtafweer uit, voor je er weer een stuurt.",
+		func(simulation: Simulation) -> bool:
+			return simulation.air.strikes.any(
+				func(strike: AirStrike) -> bool: return strike.is_downed()
+			),
+		0.0
+	)
+
+
 static func say(
 	speaker: RadioMessage.Speaker,
 	text: String,

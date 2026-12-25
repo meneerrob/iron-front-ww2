@@ -1,10 +1,12 @@
 class_name StationScenario
 extends MissionScenario
-## Campagne, missie 6: verover station Saint-Vaast. Zolang de vijand het seinhuis
-## heeft, brengen treinen steeds nieuwe troepen. Daarna moet het station standhouden
-## tot de eerste eigen trein binnenrijdt.
+## Campagne, missie 6: verover station Saint-Vaast. Onderweg ligt het bezette
+## Valcourt, waar de speler ook omheen mag. Zolang de vijand het seinhuis heeft,
+## brengen treinen steeds nieuwe troepen. Daarna moet het station standhouden tot
+## de eerste eigen trein binnenrijdt.
 
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
+const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
@@ -13,21 +15,28 @@ const ROCKET: UnitType = preload("res://data/units/german_rocket.tres")
 
 const CREDITS: int = 5000
 const HOME_AREA: Rect2i = Rect2i(0, 54, 34, 32)
-const SIGNAL_AREA: Rect2i = Rect2i(86, 37, 20, 15)
+const VILLAGE: Rect2i = Rect2i(50, 50, 18, 17)
+const VILLAGE_SURROUNDINGS: Rect2i = Rect2i(44, 46, 28, 26)
+const VILLAGE_SQUARE: Vector2i = Vector2i(59, 58)
+const SIGNAL_AREA: Rect2i = Rect2i(90, 34, 21, 18)
 ## Hier moet iemand van de speler staan.
-const STATION: Rect2i = Rect2i(57, 30, 24, 14)
+const STATION: Rect2i = Rect2i(131, 30, 24, 14)
 ## En hier mag geen vijand meer zijn.
-const STATION_SURROUNDINGS: Rect2i = Rect2i(51, 28, 30, 21)
-const SQUARE: Vector2i = Vector2i(68, 33)
+const STATION_SURROUNDINGS: Rect2i = Rect2i(125, 28, 30, 21)
+const SQUARE: Vector2i = Vector2i(142, 34)
 
 const GERMAN_TRAIN: Array[String] = ["locomotive_de", "boxcar", "boxcar", "flatcar"]
 const AMERICAN_TRAIN: Array[String] = ["flatcar", "boxcar", "boxcar", "locomotive_us"]
-const TRAIN_STOP: Vector2i = Vector2i(60, 40)
+const TRAIN_STOP: Vector2i = Vector2i(134, 40)
 const FIRST_TRAIN: float = 150.0
 const TRAINS: int = 12
 ## Per moeilijkheid.
 const TRAIN_INTERVAL: Array[float] = [170.0, 145.0, 120.0]
 const HOLD_SECONDS: Array[float] = [70.0, 90.0, 110.0]
+## Aanvallen uit het dorp, zolang het bezet is.
+const FIRST_RAID: float = 210.0
+const RAID_INTERVAL: Array[float] = [170.0, 140.0, 115.0]
+const RAIDS: int = 8
 ## Tegenaanvallen, op zoveel seconden dat het station in handen is.
 const COUNTER_ATTACKS: Array[float] = [2.0, 30.0, 60.0]
 const COUNTER_ENTRIES: Array[Array] = [["north"], ["east", "southeast"], ["north", "east"]]
@@ -59,11 +68,11 @@ func get_mood() -> Mood:
 func get_briefing() -> String:
 	return (
 		"Kapitein Walker: 'Station Saint-Vaast. Alles wat de Duitsers hier hebben, komt over dit "
-		+ "spoor: granaten, tanks en elke paar minuten een trein vol verse troepen. Ten oosten van "
-		+ "het station staat het seinhuis. Wie dat heeft, bepaalt welke treinen rijden. Neem het "
-		+ "in, dan houdt het op. Daarna wil ik het station, heel en in onze handen. Want als hun "
-		+ "treinen er kunnen komen, dan kunnen de onze dat ook. En blijf van het spoor af als je "
-		+ "een fluit hoort.'"
+		+ "spoor, met elke paar minuten een trein vol verse troepen. Eerst kom je bij Valcourt. "
+		+ "Dat dorp is bezet. Je mag eromheen, maar dan houd je ze in je rug. Daarachter staat het "
+		+ "seinhuis. Neem dat in, dan rijden er geen treinen meer. Daarna wil ik het station, heel "
+		+ "en in onze handen. Er staat luchtafweer, dus daar kunnen onze vliegtuigen niet helpen. "
+		+ "En blijf van het spoor af als je een fluit hoort.'"
 	)
 
 
@@ -94,6 +103,7 @@ func create_buildings() -> Array[Building]:
 	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
 	_add_buildings(buildings, "bunkers", BUNKER)
 	_add_buildings(buildings, "posts", GERMAN_POST)
+	_add_buildings(buildings, "flaks", FLAK)
 	if difficulty != Difficulty.Level.EASY:
 		_add_buildings(buildings, "guns", GERMAN_GUN)
 	return buildings
@@ -122,6 +132,7 @@ func start(simulation: Simulation) -> void:
 	simulation.zones.append(
 		ZoneHold.create(PLAYER, STATION, STATION_SURROUNDINGS, HOLD_SECONDS[difficulty])
 	)
+	simulation.zones.append(ZoneHold.create(PLAYER, VILLAGE, VILLAGE_SURROUNDINGS, 1.0))
 	simulation.teams[PLAYER].has_air_support = true
 
 
@@ -130,6 +141,7 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Verover het seinhuis, dan komen er geen treinen meer", _is_line_closed),
 		Objective.new("Verover het station en houd het vast", _is_station_held),
 		Objective.new("Wacht op onze eigen trein", _has_relief_arrived),
+		Objective.new("Extra: bevrijd Valcourt", _is_village_free),
 	]
 
 
@@ -137,10 +149,21 @@ func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
 			CAPTAIN,
-			"Bouw hier je basis. Het seinhuis ligt aan de zuidelijke weg, het station aan de "
-			+ "noordelijke. Luchtsteun staat klaar: druk op F.",
+			"Bouw hier je basis. De grote weg loopt door Valcourt. In het noorden en zuiden kun je "
+			+ "er langs. Luchtsteun staat klaar: druk op F.",
 			always, 1.5
 		),
+		say(
+			SERGEANT, "Ze komen uit Valcourt! Zolang dat dorp van hen is, houdt dit niet op.",
+			_is_village_raiding, 4.0
+		),
+		say(
+			CAPTAIN,
+			"Valcourt is vrij! Er ligt een grote voorraad, en een peloton van ons dat vastzat, "
+			+ "sluit zich bij je aan. Ze komen uit het zuiden.",
+			_is_village_free, 0.5, _send_platoon
+		),
+		warn_for_flak(),
 		say(
 			SERGEANT, "Hoor je dat? Een trein! Als je op het spoor staat: wegwezen!",
 			_is_time.bind(FIRST_TRAIN), 1.0
@@ -171,6 +194,9 @@ func create_events() -> Array[MissionEvent]:
 		events.append(
 			MissionEvent.new(_is_time.bind(_get_train_time(i)), 0.0, null, _send_train.bind(i))
 		)
+	for i: int in range(RAIDS):
+		var at: float = FIRST_RAID + i * RAID_INTERVAL[difficulty]
+		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _send_raid.bind(i)))
 	for wave: EnemyWave in _get_counter_attacks():
 		events.append(
 			MissionEvent.new(
@@ -253,6 +279,24 @@ func _get_cargo(index: int) -> Array[UnitType]:
 	return types
 
 
+## Uit het dorp, dus alleen zolang dat bezet is.
+func _send_raid(simulation: Simulation, index: int) -> void:
+	if _is_village_free(simulation):
+		return
+	var types: Array[UnitType] = []
+	types.assign(
+		_repeat(GERMAN, [2, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
+		+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
+	)
+	simulation.spawn_group(ENEMY, types, VILLAGE_SQUARE, get_home())
+
+
+func _send_platoon(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(_repeat(RIFLEMAN, 6) + _repeat(BAZOOKA, 2) + _repeat(SHERMAN, 1))
+	simulation.spawn_group(PLAYER, types, layout.get_entry("south"), VILLAGE_SQUARE)
+
+
 func _send_train(simulation: Simulation, index: int) -> void:
 	if simulation.trains.is_line_closed:
 		return
@@ -272,6 +316,14 @@ func _send_relief(simulation: Simulation) -> void:
 
 func _get_train_time(index: int) -> float:
 	return FIRST_TRAIN + index * TRAIN_INTERVAL[difficulty]
+
+
+static func _is_village_free(simulation: Simulation) -> bool:
+	return simulation.zones.size() > 1 and simulation.zones[1].is_held()
+
+
+static func _is_village_raiding(simulation: Simulation) -> bool:
+	return _is_time(simulation, FIRST_RAID) and not _is_village_free(simulation)
 
 
 static func _close_line(simulation: Simulation) -> void:

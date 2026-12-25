@@ -19,13 +19,13 @@ const LANDING_FIELDS: Array[String] = [
 ]
 const TRAIN_FIELDS: Array[String] = [
 	"step", "team", "cars", "row", "start", "goal", "position", "previous_position", "speed",
-	"is_staying", "rally", "time_left", "closed_area",
+	"is_staying", "exit", "rally", "time_left", "closed_area",
 ]
 const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
 ]
-const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped"]
+const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped", "downed_at"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]

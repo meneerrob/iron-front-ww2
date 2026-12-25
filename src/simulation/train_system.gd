@@ -6,6 +6,8 @@ extends RefCounted
 signal train_added(train: Train)
 signal train_removed(train: Train)
 signal train_halted(train: Train)
+## De trein vertrekt zo; het spoor vóór hem gaat dicht.
+signal train_departing(train: Train)
 
 ## Cellen per seconde.
 const MAX_SPEED: float = 6.5
@@ -14,7 +16,6 @@ const ACCELERATION: float = 1.4
 const BRAKING: float = 1.5
 const WARNING_SECONDS: float = 6.0
 const UNLOAD_SECONDS: float = 0.35
-const WAIT_SECONDS: float = 4.0
 ## Zoveel cellen buiten de kaart begint een trein.
 const RUN_UP: float = 4.0
 
@@ -47,6 +48,7 @@ func send(
 	train.row = goal.y
 	train.goal = goal.x
 	train.start = -train.get_length() - RUN_UP if from_west else _map.size.x + RUN_UP
+	train.exit = _map.size.x + RUN_UP if from_west else -train.get_length() - RUN_UP
 	train.position = train.start
 	train.previous_position = train.start
 	train.cargo = cargo.duplicate()
@@ -84,7 +86,12 @@ func tick(units: Array[Unit], delta: float) -> void:
 				_approach(train, delta)
 			Train.Step.HALTED:
 				_unload_next(train)
+			Train.Step.DEPARTING:
+				_clear_track(train, units)
+				if train.time_left <= 0.0:
+					train.step = Train.Step.LEAVING
 			Train.Step.LEAVING:
+				_clear_track(train, units)
 				_leave(train, delta)
 		if train.is_moving():
 			_run_over(train, units)
@@ -102,11 +109,9 @@ func _approach(train: Train, delta: float) -> void:
 
 
 func _leave(train: Train, delta: float) -> void:
-	if train.time_left > 0.0:
-		return
 	train.speed = minf(MAX_SPEED, train.speed + ACCELERATION * delta)
-	train.position = move_toward(train.position, train.start, train.speed * delta)
-	if train.position == train.start:
+	train.position = move_toward(train.position, train.exit, train.speed * delta)
+	if train.position == train.exit:
 		trains.erase(train)
 		_map.vacate(train.closed_area)
 		train_removed.emit(train)
@@ -117,12 +122,24 @@ func _unload_next(train: Train) -> void:
 		return
 	if train.cargo.is_empty():
 		if not train.is_staying:
-			train.step = Train.Step.LEAVING
-			train.time_left = WAIT_SECONDS
+			_depart(train)
 		return
 	train.time_left = UNLOAD_SECONDS
 	if _unload.call(train.team, train.cargo[0], train.get_exit(), train.rally):
 		train.cargo.remove_at(0)
+
+
+## De trein rijdt vooruit de kaart uit, dus nu gaat ook de rest van het spoor dicht.
+func _depart(train: Train) -> void:
+	var line: Rect2i = Rect2i(0, train.row, _map.size.x, 1)
+	_map.vacate(train.closed_area)
+	if not _map.occupy(line, train):
+		_map.occupy(train.closed_area, train)
+		return
+	train.closed_area = line
+	train.step = Train.Step.DEPARTING
+	train.time_left = WARNING_SECONDS
+	train_departing.emit(train)
 
 
 ## Wie op het spoor stilstaat, gaat opzij. Wie loopt, komt er zelf vanaf.

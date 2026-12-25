@@ -148,3 +148,49 @@ def howitzer(tilt=34):
     kit.tube(along(-0.2, 0.1), along(0.5, 0.1), 0.04, 0.036, paint, 12)
     kit.box(-0.56, -0.38, -0.09, 0.09, 0.1, 0.32, dark, bevel=0.02)
     return kit
+
+
+def flak_pit():
+    """Ronde stelling voor luchtafweer, met munitiekisten (2x2)."""
+    rng, kit = random.Random(21), Kit("flakpit")
+    earth = material("pit_earth", (112, 88, 60), (84, 64, 44), scale=5, dirt=0.3, bump=0.9, bump_scale=14)
+    sand = material("sandbag", (164, 146, 106), (140, 122, 86), scale=8, dirt=0.7, bump=0.4)
+    wood = material("crate_wood", (132, 100, 62), (104, 78, 48), scale=9, dirt=0.5)
+    kit.ball((1.0, 1.0, -0.02), (0.86, 0.86), earth, 0.03, 4)
+    for ring, (radius, z) in enumerate(((0.86, 0.06), (0.84, 0.15), (0.87, 0.24))):
+        n = 24
+        for i in range(n):
+            t = 2 * math.pi * (i + ring * 0.5) / n
+            if 0.5 < t < 1.05:
+                continue
+            bag = kit.ball((0, 0, 0), 0.1, sand, 0.55, 2)
+            bag.location, bag.rotation_euler.z = P(1 + radius * math.cos(t), 1 + radius * math.sin(t), z), -t + math.pi / 2 + rng.uniform(-0.1, 0.1)
+            bag.scale = (1.2, 0.72, 1.0)
+    kit.box(0.42, 0.62, 1.38, 1.56, 0.02, 0.16, wood, bevel=0.01)
+    kit.box(1.4, 1.58, 0.42, 0.62, 0.02, 0.14, wood, bevel=0.01)
+    return kit
+
+
+def flak(tilt=52):
+    """Vierlingsgeschut op een driepoot, schuin omhoog. Voorkant richting +x."""
+    kit = Kit("flak", 1.35)
+    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, wear=0.35, dirt=0.6)
+    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.4, roughness=0.5)
+    for i in range(3):
+        t = i * 2 * math.pi / 3 + math.pi
+        kit.tube((0, 0, 0.12), (0.36 * math.cos(t), 0.36 * math.sin(t), 0.03), 0.04, 0.03, paint, 10)
+        kit.tube((0.36 * math.cos(t), 0.36 * math.sin(t), 0.0), (0.36 * math.cos(t), 0.36 * math.sin(t), 0.05), 0.06, 0.06, dark, 12)
+    kit.tube((0, 0, 0.08), (0, 0, 0.24), 0.13, 0.1, paint, 18, bevel=0.01)
+    kit.box(-0.3, -0.16, -0.07, 0.07, 0.2, 0.25, dark, bevel=0.01)  # zitje
+    a = math.radians(tilt)
+    along = lambda d, y, up: (d * math.cos(a) - up * math.sin(a), y, 0.36 + d * math.sin(a) + up * math.cos(a))
+    for s in (-1, 1):
+        kit.box(-0.1, 0.1, s * 0.13 - 0.02, s * 0.13 + 0.02, 0.2, 0.44, paint, bevel=0.008)
+        kit.loft([[(x, s * 0.05, 0.24), (x, s * 0.34, 0.24), (x - 0.05, s * 0.34, 0.54), (x - 0.05, s * 0.05, 0.5)] for x in (0.1, 0.115)], paint, bevel=0.004)
+        for up in (-0.055, 0.055):
+            y = s * 0.19
+            kit.tube(along(-0.2, y, up), along(0.12, y, up), 0.036, 0.034, dark, 12, bevel=0.006)
+            kit.tube(along(0.12, y, up), along(0.62, y, up), 0.017, 0.013, dark, 10)
+            kit.tube(along(0.6, y, up), along(0.68, y, up), 0.022, 0.026, dark, 10)
+        kit.box(-0.04, 0.05, s * 0.24, s * 0.31, 0.33, 0.45, dark, bevel=0.008)
+    return kit

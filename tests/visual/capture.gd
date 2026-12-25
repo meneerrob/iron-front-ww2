@@ -308,6 +308,22 @@ func _forest(game: VisualScenario) -> void:
 		await game.wait(0.4)
 		await game.screenshot("46-bos-%s" % place[0])
 
+	simulation.teams[player].air_wait = 0.0
+	camera.position = IsoMath.cell_to_screen(Vector2(84, 17))
+	await game.wait(0.3)
+	await game.key(KEY_F)
+	await game.wait(0.2)
+	await game.screenshot("47-luchtafweer-bereik")
+	await game.click(game.view_of(Vector2(84, 13)))
+	await game.wait(2.3)
+	await game.screenshot("48-luchtafweer-schiet")
+	await game.wait(0.8)
+	_expect(
+		simulation.air.strikes.is_empty() or simulation.air.strikes[-1].is_downed(),
+		"vliegtuig is neergehaald"
+	)
+	await game.screenshot("49-vliegtuig-valt")
+
 
 func _station(game: VisualScenario) -> void:
 	var ui: Node = game.main.get_node("UI")
@@ -324,15 +340,18 @@ func _station(game: VisualScenario) -> void:
 			StationScenario.TRAIN_STOP, cargo, StationScenario.SQUARE
 		), "trein vertrekt"
 	)
-	for place: Array in [["seinhuis", 96, 44, 8.5], ["station", 68, 39, 8.0]]:
+	for place: Array in [["seinhuis", 101, 44, 8.5], ["station", 142, 39, 8.0]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(place[3])
 		await game.screenshot("52-%s" % place[0])
 	var train: Train = simulation.trains.trains[0]
-	_expect(train.position < 80.0, "trein is bij het station: %.1f" % train.position)
+	_expect(train.position < 154.0, "trein is bij het station: %.1f" % train.position)
 	await game.wait(14.0)
 	_expect(simulation.trains.trains.is_empty() or train.is_moving(), "trein vertrekt weer")
 	await game.screenshot("53-station-leeg")
+	camera.position = IsoMath.cell_to_screen(Vector2(StationScenario.VILLAGE_SQUARE))
+	await game.wait(0.4)
+	await game.screenshot("54-dorp")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

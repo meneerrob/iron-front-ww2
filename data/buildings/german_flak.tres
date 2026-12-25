@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://fmv77vq2fv1o"]
+
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
+[ext_resource type="Texture2D" uid="uid://hd7xbo3yk6fs" path="res://assets/sprites/flak_pit.png" id="2_x"]
+[ext_resource type="Texture2D" uid="uid://iofskuxkk33n" path="res://assets/sprites/flak_gun.png" id="4_x"]
+[ext_resource type="Texture2D" uid="uid://cjweu1iyivfn" path="res://assets/sprites/flak_pit_shadow.png" id="8_shadow"]
+
+[resource]
+script = ExtResource("1_x")
+display_name = "Luchtafweer"
+category = 1
+cost = 800
+build_time = 12.0
+icon = ExtResource("2_x")
+footprint = Vector2i(2, 2)
+max_health = 450.0
+air_defense_range = 11.0
+texture = ExtResource("2_x")
+anchor = Vector2(152, 44)
+turret_texture = ExtResource("4_x")
+turret_anchor = Vector2(75, 134)
+shadow_texture = ExtResource("8_shadow")
+shadow_anchor = Vector2(152, 57)
+muzzle = Vector2(0.4, 62)

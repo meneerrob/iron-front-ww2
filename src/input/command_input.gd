@@ -8,6 +8,7 @@ extends Node2D
 signal command_issued(command: Command)
 
 const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
+const FLAK_COLOR: Color = Color(1.0, 0.16, 0.12)
 
 var is_advancing: bool = false
 ## De speler kiest een plek voor een luchtaanval.
@@ -34,12 +35,27 @@ func _draw() -> void:
 	var preview: AirStrike = AirStrike.create(
 		Entity.Team.PLAYER, _cell_at(get_viewport().get_mouse_position())
 	)
+	_draw_flak(preview.target)
 	for i: int in range(AirStrike.BOMBS):
 		draw_set_transform(
 			IsoMath.cell_to_screen(preview.get_impact(i)), 0.0, Vector2(1.0, 0.5)
 		)
 		draw_circle(Vector2.ZERO, 74.0, Color(STRIKE_COLOR, 0.14))
 		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 36, Color(STRIKE_COLOR, 0.75), 3.0, true)
+
+
+## Bereik van de luchtafweer; vol gekleurd als het doel erin ligt.
+func _draw_flak(target: Vector2) -> void:
+	for gun: Building in _simulation.air.get_flak(Entity.Team.PLAYER):
+		var radius: float = gun.type.air_defense_range
+		var is_inside: bool = gun.position.distance_to(target) <= radius
+		var ring: PackedVector2Array = PackedVector2Array()
+		for i: int in range(65):
+			ring.append(
+				IsoMath.cell_to_screen(gun.position + Vector2.from_angle(TAU * i / 64.0) * radius)
+			)
+		draw_colored_polygon(ring.slice(0, 64), Color(FLAK_COLOR, 0.2 if is_inside else 0.07))
+		draw_polyline(ring, Color(FLAK_COLOR, 0.85), 4.0, true)
 
 
 func start_strike() -> void:

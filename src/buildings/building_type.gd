@@ -15,6 +15,8 @@ extends ProductType
 @export var weapon: WeaponType
 ## Met dit gebouw kan een partij vliegtuigen oproepen.
 @export var gives_air_support: bool = false
+## Haalt vijandelijke vliegtuigen neer waarvan het doel binnen zoveel cellen ligt.
+@export var air_defense_range: float = 0.0
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
 
