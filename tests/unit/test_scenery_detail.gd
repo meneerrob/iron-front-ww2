@@ -57,6 +57,16 @@ func test_look_depends_only_on_the_cell() -> void:
 	check_equal(seen.size(), TREE.variants.size() + 1, "alle varianten komen voor")
 
 
+# Met een simpele som stond er om de cel dezelfde boom, in rechte rijen.
+func test_looks_do_not_form_rows() -> void:
+	for step: Vector2i in [Vector2i(2, 0), Vector2i(0, 2), Vector2i(2, 2)]:
+		var same: int = 0
+		var cells: Array[Vector2i] = MapData.cells_in(Rect2i(0, 0, 20, 20))
+		for cell: Vector2i in cells:
+			same += int(TREE.get_look(cell) == TREE.get_look(cell + step))
+		check(same < cells.size() / 2, "te veel herhaling met stap %s" % step)
+
+
 func test_building_breaks_below_half_health() -> void:
 	check(not DamageView.is_broken_at(0.5), "op de helft staat het dak er nog")
 	check(DamageView.is_broken_at(0.49), "daaronder is het ingestort")

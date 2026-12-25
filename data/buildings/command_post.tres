@@ -30,3 +30,5 @@ shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 210)
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
+dressing = PackedInt32Array(8, 15)
+has_boards = true

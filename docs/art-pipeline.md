@@ -30,6 +30,9 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `hay.py` | Losse halmen voor hooi, rieten daken, balen en korenschoven |
 | `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
 | `shore.py` | Duingras, vloedlijn en wrakstukken op het strand, in dezelfde sheet als `ground.py` |
+| `wildwood.py` | Extra bomen en struiken, als variant in `data/obstacles/` |
+| `ruins.py` | Extra ruïnes, als variant in `data/obstacles/` |
+| `base_camp.py` | Tenten, kisten, hekken en sporen rond gebouwen (`BaseDressing`) |
 | `crops.py` | Pollen graan, rechtop en plat (`CropField`) |
 | `hero_tank.py` | De fijn uitgewerkte tank en zijn commandant in het startmenu |
 | `briefing_desk.py`, `recon_photos.gd` | Tafel, papier en verkenningsfoto's van de briefing; de foto's komen uit het spel zelf |

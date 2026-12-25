@@ -7,16 +7,17 @@ import math
 import random
 
 from buildings import crate, drum, sandbags, tarp_over, tyre, us_mats
+from countryside import swapped
 from studio import Kit, material
 from support import stretcher
 
-SIZE, ANCHOR = (152, 128), (76, 84)
+SIZE, ANCHOR = (192, 128), (80, 84)
 
 
 def mats():
     return us_mats() | {
-        "mud": material("camp_mud", (88, 68, 46), (64, 48, 34), scale=7, contrast=0.9, dirt=0.3, bump=1.0, bump_scale=16),
-        "wet": material("camp_wet", (58, 46, 34), (46, 38, 30), scale=8, roughness=0.22, dirt=0, bump=0.3, bump_scale=12),
+        "mud": material("camp_mud", (100, 70, 40), (76, 52, 29), scale=7, contrast=0.9, dirt=0.3, bump=1.0, bump_scale=16),
+        "wet": material("camp_wet", (70, 49, 29), (56, 40, 25), scale=8, roughness=0.5, dirt=0, bump=0.3, bump_scale=12),
         "tent": material("camp_tent", (134, 128, 88), (106, 102, 68), scale=5, dirt=0.7, bump=0.5, bump_scale=12),
         "inside": material("camp_inside", (36, 34, 28), dirt=0),
         "plank": material("camp_plank", (158, 128, 88), (112, 86, 58), scale=9, contrast=0.9, dirt=0.7, bump=0.7, bump_scale=20),
@@ -339,8 +340,8 @@ def ruts(along="x", seed=1, only=2):
         for i in range(n):
             a = -0.5 + i / n
             put(a, a + 1 / n + 0.002, edge[i] - 0.062, edge[i] + 0.062, 0.004, m["wet"] if rng.random() < 0.2 else m["mud"])
-            put(a + 0.004, a + 0.02, edge[i] - 0.052, edge[i] - 0.008, 0.012, m["mud"])
-            put(a + 0.02, a + 0.036, edge[i] + 0.008, edge[i] + 0.052, 0.012, m["mud"])
+            put(a + 0.004, a + 0.02, edge[i] - 0.052, edge[i] - 0.008, 0.008, m["mud"])
+            put(a + 0.02, a + 0.036, edge[i] + 0.008, edge[i] + 0.052, 0.008, m["mud"])
             for s in (-1, 1):  # opgeworpen randen
                 if rng.random() < 0.75:
                     spot = (a, edge[i] + s * rng.uniform(0.066, 0.09), 0.0)
@@ -367,7 +368,7 @@ def duckboards(along="x"):
 def puddle():
     k, m, rng = Kit("puddle"), mats(), random.Random(17)
     patch(k, m["mud"], rng, 0.4, 0.33, 0.003)
-    water = material("camp_water", (96, 108, 112), (70, 78, 78), scale=4, roughness=0.06, dirt=0, bump=0)
+    water = material("camp_water", (84, 82, 70), (62, 60, 50), scale=4, roughness=0.06, dirt=0, bump=0)
     patch(k, water, rng, 0.25, 0.17, 0.006, 0.03, 0.02, 0.35)
     patch(k, water, rng, 0.09, 0.07, 0.006, -0.24, -0.12, 0.35)
     for _ in range(46):
@@ -399,6 +400,6 @@ def litter():
 
 FRAMES = [
     tent, crates, fuel, tyres, cables, timber, washing, campfire,
-    map_table, stretchers, shells, sand_heap, fence, lambda: fence("y"), bags, crates,
+    map_table, stretchers, shells, sand_heap, fence, lambda: fence("y"), bags, lambda: swapped(tent()),
     ruts, lambda: ruts("y", 2), duckboards, lambda: duckboards("y"), puddle, litter, lambda: ruts("x", 5), lambda: ruts("y", 7),
 ]

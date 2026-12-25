@@ -38,3 +38,5 @@ motion_anchor = Vector2(52, 14)
 motion_position = Vector2(51.2, -11.5)
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
+dressing = PackedInt32Array(0, 6, 7)
+has_boards = true

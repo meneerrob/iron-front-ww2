@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.17.0 – Slagveld in beeld
+- **Huidige release:** 0.18.0 – Meer afwisseling
 
 ## Commando's
 
@@ -150,3 +150,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | De briefing is een kaartentafel over het hele scherm; de foto's zijn opnames uit het spel zelf (`tools/art/recon_photos.gd`) | Rustiger, en alles blijft eigen werk |
 | 2026-12-25 | Wat nog niet gebouwd kan worden, staat klein in het bouwmenu, met de reden in de tooltip | Minder druk; wat je kunt bouwen valt op |
 | 2026-12-25 | De tank in het startmenu is een eigen, fijn model (`tools/art/hero_tank.py`) | De spelmodellen zijn van dichtbij te grof |
+| 2026-12-25 | Nieuwe bomen, struiken en ruïnes zijn varianten van bestaande obstakels (`ObstacleType.variants`), gekozen met een hash van de cel | Kaarten, balans en opgeslagen spellen blijven gelijk, en er ontstaan geen rijen van dezelfde boom |
+| 2026-12-25 | Rond gebouwen verschijnt vanzelf aankleding (`BaseDressing`, `dressing` in `BuildingType`): alleen beeld, het gaat opzij voor units en verdwijnt waar gebouwd wordt | Wens van Rob: een basis die leeft, maar nooit iets in de weg |
+| 2026-12-25 | Troepen krijgen geen lichtrandje en geen andere kleuren | Keuze van Rob na een voor-en-nabeeld |

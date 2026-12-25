@@ -2,7 +2,7 @@ class_name ObstacleType
 extends Resource
 ## Eigenschappen van een obstakel of landschapselement.
 
-const LOOK_SPREAD: int = 64
+const LOOK_SPREAD: int = 61
 
 @export var display_name: String = ""
 @export var footprint: Vector2i = Vector2i.ONE
