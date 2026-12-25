@@ -337,7 +337,7 @@ func _harvest(command: HarvestCommand) -> void:
 		elif command.source != null:
 			harvest.start(unit, command.source)
 		else:
-			harvest.return_to_depot(unit)
+			harvest.return_to_depot(unit, command.depot)
 	if not others.is_empty() and command.source != null:
 		_move(MoveCommand.new(others, command.source.cell))
 

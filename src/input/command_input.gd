@@ -207,23 +207,32 @@ func _create_command(view_position: Vector2) -> Command:
 	var transport: Unit = _transport_at(view_position)
 	if transport != null:
 		return BoardCommand.new(units, transport)
-	var cell: Vector2i = _cell_at(view_position)
-	var occupant: RefCounted = _simulation.map.get_occupant(cell)
-	if occupant is SupplyPoint:
-		return HarvestCommand.new(units, occupant as SupplyPoint)
-	var building: Building = occupant as Building
-	var has_truck: bool = units.any(func(unit: Unit) -> bool: return unit.harvest != null)
-	if building != null and building.type.accepts_supplies and has_truck:
-		return HarvestCommand.new(units, null)
-	return MoveCommand.new(units, cell)
+	var supply: RefCounted = _supply_at(view_position)
+	if supply is SupplyPoint:
+		return HarvestCommand.new(units, supply as SupplyPoint)
+	if supply is Building:
+		return HarvestCommand.new(units, null, supply as Building)
+	return MoveCommand.new(units, _cell_at(view_position))
 
 
-## Een kruis laat zien dat rechtsklikken aanvalt.
+## De voorraad of het depot onder de muis, als er een vrachtwagen is gekozen.
+func _supply_at(view_position: Vector2) -> RefCounted:
+	var has_truck: bool = _selection.get_units().any(
+		func(unit: Unit) -> bool: return unit.harvest != null
+	)
+	return SupplyPicker.pick(_simulation.map, _to_world(view_position)) if has_truck else null
+
+
+## Een kruis laat zien dat rechtsklikken aanvalt, een hand dat units instappen of een
+## vrachtwagen aan het werk gaat.
 func _update_cursor(view_position: Vector2) -> void:
 	var can_attack: bool = not _selection.is_empty() and (
 		_attackable_at(view_position) if _is_forced() else _enemy_at(view_position)
 	) != null
-	if not can_attack and not is_advancing and _transport_at(view_position) != null:
+	var can_use: bool = (
+		_transport_at(view_position) != null or _supply_at(view_position) != null
+	)
+	if can_use and not can_attack and not is_advancing and not is_targeting():
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
 		return
 	_show_cursor(can_attack or is_advancing or is_targeting())

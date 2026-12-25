@@ -24,3 +24,8 @@
 
 - [ ] Gemiddeld voelt iets zwaarder dan missie 6.
 - [ ] Het spel blijft vloeiend op deze grotere kaart.
+
+## 0.19.1
+
+- [ ] De aankondiging van de radar staat naast het bouwmenu.
+- [ ] Een vrachtwagen die je hebt weggestuurd, gaat weer aan het werk met een rechtsklik op een voorraad of op een Supply Depot. De muis wordt daar een hand.

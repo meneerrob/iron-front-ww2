@@ -37,13 +37,18 @@ func start(unit: Unit, source: SupplyPoint) -> void:
 	if unit.harvest == null:
 		return
 	unit.harvest.source = source
+	unit.harvest.time_left = 0.0 # Een afgebroken laadbeurt telt niet meer.
 	var is_full: bool = unit.harvest.cargo >= unit.type.cargo_capacity
 	_go(unit, HarvestState.Step.TO_DEPOT if is_full else HarvestState.Step.TO_SOURCE)
 
 
-func return_to_depot(unit: Unit) -> void:
-	if unit.harvest != null:
-		_go(unit, HarvestState.Step.TO_DEPOT)
+func return_to_depot(unit: Unit, depot: Building = null) -> void:
+	if unit.harvest == null:
+		return
+	unit.harvest.time_left = 0.0
+	_go(unit, HarvestState.Step.TO_DEPOT)
+	if depot != null:
+		unit.harvest.depot = depot
 
 
 ## Bij een gewoon bewegingsbevel stopt het ophalen.

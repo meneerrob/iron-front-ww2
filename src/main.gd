@@ -324,8 +324,10 @@ func _on_command_issued(command: Command) -> void:
 	elif command is AttackCommand:
 		var target: Entity = (command as AttackCommand).target
 		_order_marker.show_at(Vector2i(target.position.round()), OrderMarker.ATTACK_COLOR)
-	elif command is HarvestCommand and (command as HarvestCommand).source != null:
-		_order_marker.show_at((command as HarvestCommand).source.cell, OrderMarker.MOVE_COLOR)
+	elif command is HarvestCommand:
+		var order: HarvestCommand = command as HarvestCommand
+		var place: Vector2i = order.source.cell if order.source != null else order.depot.cell
+		_order_marker.show_at(place, OrderMarker.MOVE_COLOR)
 
 
 ## Een gebouw dat klaar is, wordt geplaatst in plaats van opnieuw gebouwd.
