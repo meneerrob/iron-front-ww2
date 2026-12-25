@@ -5,6 +5,7 @@ Style kiest steeds een andere combinatie van muren, dak en verf.
 import math
 
 from countryside import chimney, door, paints, stepped_gable, thatched, tiled, walls
+from homestead import firewood_side, ivy, life
 from scenery import window
 from studio import Kit, material
 
@@ -55,6 +56,9 @@ def cottage(style=0):
     chimney(k, 0.5, 0.98, 0.85, 1.32, m, 0.08)
     k.tube((1.24, y1 + 0.1, 0), (1.24, y1 + 0.1, 0.17), 0.06, 0.06, m["timber"], 14, bevel=0.004)
     k.box(0.8, 1.1, y1 + 0.01, y1 + 0.13, 0, 0.03, m["stone"])
+    life(k, y1, [("bench", 0.3), ("tools", 1.54)] if style % 2 else [("wood", 0.3), ("pots", 1.42)], style + 7)
+    if style != 1:
+        ivy(k, x1, y0 + 0.16, 0.5, 0.26, style, "x")
     return k
 
 
@@ -82,6 +86,8 @@ def villa(style=0):
     row_of_windows(k, m, (0.44, 0.88, 1.3), x1, 0.64, 0.17, 0.25, "x", paint)
     for x, y in ((0.55, 0.6), (1.35, 0.75)):
         chimney(k, x, y, 1.15, 1.72, m, 0.075)
+    life(k, y1, [("pots", 0.24), ("bench", 1.24)], style + 4)
+    ivy(k, x0 + 0.1, y1, 0.92, 0.34, style + 11)
     return k
 
 
@@ -114,6 +120,8 @@ def rowhouses(style=0):
     row_of_windows(k, m, (0.56, 1.16), x1, 0.56, 0.17, 0.23, "x")
     row_of_windows(k, m, (0.86,), x1, 0.17, 0.2, 0.26, "x")
     k.box(0.1, 3.9, y1 + 0.02, y1 + 0.24, 0, 0.018, m["yard"], bevel=0)
+    life(k, y1, [("pots", 0.6), ("bench", 1.5), ("bicycle", 2.4), ("crates", 3.42)] if style == 0 else [("bicycle", 0.5), ("pots", 1.72), ("wood", 2.42), ("bench", 3.42)], style + 9)
+    ivy(k, x1, y0 + 0.2, 0.78, 0.34, style + 2, "x")
     return k
 
 
@@ -147,6 +155,8 @@ def inn(style=0):
             k.box(x + dx - 0.035, x + dx + 0.035, 1.725, 1.795, 0, 0.085, m["timber"], bevel=0.004)
     for x, y in ((2.62, 1.64), (2.74, 1.78)):
         k.tube((x, y, 0), (x, y, 0.17), 0.06, 0.06, m["timber"], 14, bevel=0.006)
+    life(k, y1, [("crates", 0.98), ("bicycle", 2.24)], style + 13)
+    ivy(k, x0 + 0.08, y1, 0.9, 0.26, style + 6)
     return k
 
 
@@ -183,6 +193,7 @@ def smithy():
         k.tube((at, 1.63, 0.18), (at, 1.7, 0.18), 0.032, 0.032, m["timber"], 10)
     k.box(1.42, 1.66, 1.72, 1.82, 0, 0.1, m["timber"])
     k.box(1.4, 1.7, 1.73, 1.81, 0.1, 0.17, iron, bevel=0.015)
+    life(k, y1, [("tools", 0.22)], 3)
     return k
 
 
@@ -210,6 +221,8 @@ def school():
     k.box(2.17, 2.19, 0.84, 1.04, 1.42, 1.58, m["char"], bevel=0.002)
     k.loft([[(1.82, 0.74, 1.62), (2.22, 0.74, 1.62), (2.22, 1.14, 1.62), (1.82, 1.14, 1.62)],
             [(2.01, 0.93, 1.98), (2.03, 0.93, 1.98), (2.03, 0.95, 1.98), (2.01, 0.95, 1.98)]], m["slate"])
+    life(k, y1, [("bicycle", 0.8), ("bench", 2.62), ("pots", 3.36)], 8)
+    ivy(k, x0 + 0.08, y1, 0.8, 0.3, 9)
     return k
 
 
@@ -246,6 +259,7 @@ def town_hall():
         rings.append([(c + r * math.cos(math.pi / 8 + i * math.pi / 4), d + r * math.sin(math.pi / 8 + i * math.pi / 4), z) for i in range(8)])
     k.loft(rings, m["slate"])
     k.tube((c, d, 2.64), (c, d, 2.82), 0.01, 0.008, m["char"], 6)
+    life(k, y1, [("bench", 0.5), ("pots", 1.0), ("bicycle", 2.16)], 6)
     return k
 
 
@@ -286,6 +300,8 @@ def dairy():
     for z in (0.44, 2.3, 2.46):
         r = 0.17 if z < 1 else 0.125
         k.tube((cx, cy, z), (cx, cy, z + 0.05), r, r, m["stone"], 20)
+    life(k, y1, [("churns", 0.3), ("crates", 2.56)], 7)
+    ivy(k, 3.8, 0.5, 0.6, 0.3, 5, "x")
     return k
 
 
@@ -316,6 +332,13 @@ def water_tower():
         t = 2 * math.pi * i / 12
         x, y = c + 0.625 * math.cos(t), c + 0.625 * math.sin(t)
         k.box(x - 0.04, x + 0.04, y - 0.04, y + 0.04, 1.78, 1.96, m["glass"], bevel=0.002)
+    from_z, to_z = 0.0, 1.5
+    for s in (-0.04, 0.04):
+        k.tube((c + s, c + 0.6, from_z), (c + s, c + 0.49, to_z), 0.008, 0.008, m["char"], 5)
+    for i in range(22):
+        z = from_z + (i + 0.5) * (to_z - from_z) / 22
+        k.tube((c - 0.04, c + 0.6 - 0.11 * z / to_z, z), (c + 0.04, c + 0.6 - 0.11 * z / to_z, z), 0.006, 0.006, m["char"], 4)
+    life(k, 1.6, [("barrel", 0.72), ("wood", 1.2)], 3)
     return k
 
 
@@ -342,6 +365,8 @@ def square_farm(style=0):
     row_of_windows(k, m, (1.5, 1.94, 2.38), x1, 0.17, 0.17, 0.2, "x")
     chimney(k, 1.5, 1.5, 1.7, 2.16, m, 0.11)
     k.box(0.1, 2.9, 2.9, 2.98, 0, 0.018, m["yard"], bevel=0)
+    life(k, y1, [("churns", 0.64), ("wood", 2.0)], style + 3)
+    firewood_side(k, x1, 1.6, 3, 0.5)
     return k
 
 
@@ -370,6 +395,9 @@ def long_farm(style=0):
     chimney(k, 3.86, 0.95, 1.2, 1.66, m, 0.08)
     chimney(k, 4.6, 0.95, 1.2, 1.66, m, 0.08)
     k.box(0.4, 3.0, 1.82, 1.97, 0, 0.018, m["yard"], bevel=0)
+    life(k, 1.8, [("hay", 1.2), ("trough", 1.86), ("tools", 2.76)], style + 5)
+    life(k, 1.6, [("bench", 4.02), ("pots", 4.56)], style + 8)
+    ivy(k, 4.8, 0.36, 0.8, 0.22, style, "x")
     return k
 
 
@@ -384,7 +412,7 @@ def hay_barn():
     for y in (y0, y1):
         k.box(x0 - 0.03, x1 + 0.03, y - 0.03, y + 0.03, wall - 0.05, wall + 0.01, m["timber"])
     k.loft([[(x, y0, wall), (x, y1, wall), (x, (y0 + y1) / 2, ridge - 0.02)] for x in (x1 - 0.02, x1)], m["tar"])
-    tiled(k, x0, x1, y0, y1, wall, ridge, m["red"], m, 0.1)
+    tiled(k, x0, x1, y0, y1, wall, ridge, m["red"], m, 0.1, False)
     k.box(0.3, 1.8, 0.34, 1.35, 0, 0.5, m["hay"], bevel=0.12)
     k.ball((1.0, 0.85, 0.42), (0.75, 0.5), m["hay"], 0.55, 4)
     k.ball((1.2, 1.5, 0.0), (0.5, 0.24), m["hay"], 0.8, 3)
@@ -395,6 +423,7 @@ def hay_barn():
         k.tube((2.35, y - 0.03, 0.17), (2.35, y + 0.06, 0.17), 0.17, 0.17, m["timber"], 18)
         k.tube((2.35, y - 0.04, 0.17), (2.35, y + 0.07, 0.17), 0.13, 0.13, m["char"], 18)
     k.tube((2.05, 0.97, 0.2), (1.9, 0.97, 0.02), 0.015, 0.012, m["timber"], 6)
+    life(k, y1, [("tools", 1.98), ("hay", 0.32)], 4)
     return k
 
 
@@ -418,6 +447,7 @@ def greenhouse():
         k.box(x1 - 0.01, x1 + 0.006, y - 0.008, y + 0.008, 0.1, wall + 0.06, m["white"], bevel=0)
     for i in range(9):
         k.ball((0.35 + i * 0.28, 0.94, 0.02), (0.07, 0.04), plants, 1.4, 2)
+    life(k, y1 - 0.02, [("barrel", 2.66)], 2)
     return k
 
 
@@ -430,6 +460,7 @@ def shed():
     tiled(k, x0, x1, y0, y1, 0.4, 0.62, m["red"], m, 0.05)
     door(k, 0.36, 0.6, 0.34, "y", y1, m["green"], m)
     window(k, x1, 0.4, 0.2, 0.14, 0.12, "x", m["white"], m["glass"])
+    life(k, y1, [("tools", 0.18)], 6)
     return k
 
 
@@ -440,7 +471,7 @@ def well():
     k.tube((0.5, 0.5, 0.2), (0.5, 0.5, 0.204), 0.17, 0.17, m["char"], 20)
     for x in (0.27, 0.73):
         k.box(x - 0.022, x + 0.022, 0.478, 0.522, 0, 0.56, m["timber"], bevel=0.004)
-    tiled(k, 0.24, 0.76, 0.36, 0.64, 0.52, 0.68, m["red"], m, 0.05)
+    tiled(k, 0.24, 0.76, 0.36, 0.64, 0.52, 0.68, m["red"], m, 0.05, False)
     k.tube((0.27, 0.5, 0.42), (0.73, 0.5, 0.42), 0.022, 0.022, m["timber"], 8)
     k.tube((0.5, 0.5, 0.24), (0.5, 0.5, 0.42), 0.005, 0.005, m["char"], 5)
     k.tube((0.8, 0.72, 0), (0.8, 0.72, 0.1), 0.045, 0.055, m["timber"], 12)

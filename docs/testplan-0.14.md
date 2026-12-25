@@ -23,6 +23,11 @@ Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verko
 - [ ] Amerikaans en Duits blijft uit elkaar te houden, ook uitgezoomd.
 - [ ] Het spel blijft vloeiend.
 
+## Dorp en platteland (0.14.1)
+
+- [ ] Huizen, boerderijen, kerken, molen en station passen bij de nieuwe eenheden en basisgebouwen.
+- [ ] Spullen voor de gevels zitten het klikken en lopen niet in de weg.
+
 ## Vragen
 
 - Is iets te druk of juist nog te kaal?

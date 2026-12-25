@@ -3,6 +3,7 @@ import math
 import random
 
 from countryside import chimney, door, paints, thatched, tiled
+from homestead import firewood_side, ivy, life, weathered_wall
 from scenery import leaf_mats, window
 from studio import Kit, material
 from village import hipped, row_of_windows
@@ -32,6 +33,7 @@ def stone_walls(k, x0, x1, y0, y1, wall, ridge, m, mat="lime"):
     if ridge:
         mid = (y0 + y1) / 2
         k.loft([[(x, y0, wall - 0.01), (x, y1, wall - 0.01), (x, mid, ridge - 0.02)] for x in (x0, x1)], m[mat])
+    weathered_wall(k, x0, x1, y0, y1, wall, "lime" if mat == "lime" else "plaster", int(x0 * 41 + x1 * 17 + wall * 29))
     if mat != "lime":
         return
     for x, y in ((x0, y1), (x1, y1), (x1, y0)):
@@ -72,6 +74,8 @@ def stone_house(style=0):
     row_of_windows(k, m, (0.82,), x1, 0.14, 0.2, 0.28, "x", paint)
     for x in (x0 + 0.1, x1 - 0.1):
         chimney(k, x, 0.95, ridge - 0.18, ridge + 0.26, m, 0.09)
+    life(k, y1, ([("bench", 0.38), ("pots", 1.3)], [("bicycle", 0.34), ("wood", 1.26)], [("crates", 0.4), ("pots", 1.34)])[style], style + 5)
+    ivy(k, x0 + 0.1 if style else x1 - 0.1, y1, 0.88, 0.32, style + 21)
     return k
 
 
@@ -96,6 +100,9 @@ def stone_farm(style=0):
     k.box(0.3, 3.7, y1 + 0.02, y1 + 0.2, 0, 0.016, m["yard"], bevel=0)
     for x in (2.2, 3.05):
         k.tube((x, y1 + 0.1, 0), (x, y1 + 0.1, 0.17), 0.06, 0.06, m["timber"], 14, bevel=0.004)
+    life(k, y1, [("trough", 0.32), ("bench", 1.0), ("churns", 1.76), ("wheel", 3.3)], style + 4)
+    firewood_side(k, x1, 0.4, 6, 0.46)
+    ivy(k, 2.36, y1, 0.66, 0.24, style + 14)
     return k
 
 
@@ -138,6 +145,8 @@ def half_timbered(style=0):
     row_of_windows(k, m, (0.82,), x1 + 0.02, 0.22, 0.18, 0.25, "x", paint)
     for x in (0.6, 2.3):
         chimney(k, x, mid - 0.1, ridge - 0.3, ridge + 0.22, m, 0.09)
+    life(k, y1, [("bench", 0.92), ("bicycle", 1.72), ("pots", 2.42)], style + 6)
+    firewood_side(k, x1, 0.36, 5, 0.42)
     return k
 
 
@@ -153,6 +162,8 @@ def stone_barn():
     row_of_windows(k, m, (0.5, 2.24), y1, 0.3, 0.14, 0.14, "y")
     door(k, 0.76, 1.08, 0.46, "x", x1, m["timber"], m)
     k.ball((0.75, y1 + 0.16, 0.0), (0.3, 0.16), m["hay"], 0.8, 3)
+    life(k, y1, [("sacks", 1.9), ("tools", 2.44)], 7)
+    ivy(k, x1, y0 + 0.2, 0.62, 0.32, 17, "x")
     return k
 
 
@@ -177,6 +188,8 @@ def dovecote():
         for dz in (0, 0.13):
             k.tube((x, y, 0.8 + dz), (c + 0.6 * math.cos(t), c + 0.6 * math.sin(t), 0.8 + dz), 0.035, 0.035, m["char"], 8)
     door(k, c - 0.11, c + 0.11, 0.42, "y", c + 0.57, m["green"], m)
+    ivy(k, c - 0.36, c + 0.44, 0.9, 0.3, 12)
+    life(k, c + 0.56, [("wood", 1.16)], 2)
     return k
 
 
@@ -216,6 +229,9 @@ def norman_church():
     k.tube((b, mid - 0.07, top + 0.82), (b, mid + 0.07, top + 0.82), 0.012, 0.012, m["char"], 6)
     door(k, mid - 0.14, mid + 0.14, 0.56, "x", b, m["beam"], m)
     k.tube((b, mid, 1.24), (b + 0.02, mid, 1.24), 0.13, 0.13, m["white"], 20)
+    life(k, y1, [("bench", 1.16), ("pots", 0.5)], 5)
+    ivy(k, x0 + 0.08, y1, 0.8, 0.26, 19)
+    ivy(k, b, c + 0.1, 1.3, 0.32, 23, "x")
     return k
 
 
@@ -290,6 +306,14 @@ def beached_boat():
     k.tube((1.5, 0.5, 0.5), (0.95, 0.5, 0.82), 0.016, 0.014, m["timber"], 6)
     for x in (0.9, 1.9):
         k.box(x, x + 0.08, 0.1, 0.9, 0, 0.06, m["beam"])
+    net = material("fishing_net", (96, 112, 92), (74, 88, 72), scale=30, bump=1.0, bump_scale=60, dirt=0.3)
+    k.ball((2.05, 0.5, 0.36), (0.3, 0.2), net, 0.4, 3)
+    for i in range(7):
+        k.ball((1.8 + i * 0.09, 0.6 + 0.05 * math.sin(i * 2), 0.42), 0.026, m["faded"] if i % 2 else m["white"], 1, 2)
+    tyre = material("fender", (40, 38, 36), dirt=0.6)
+    for x in (1.1, 1.6):
+        k.tube((x, 0.86, 0.22), (x, 0.9, 0.22), 0.07, 0.07, tyre, 14, bevel=0.01)
+    life(k, 0.78, [("crates", 0.2)], 3)
     return k
 
 
