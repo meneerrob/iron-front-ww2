@@ -15,18 +15,22 @@ def limb(k, a, b, r0, r1, mat):
 def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     """Step loopt van 0 tot 1 over één volledige looppas; aim heft het wapen."""
     k = Kit("soldier", METERS)
+    # Jas en broek verschillen duidelijk van kleur; plooien komen van grof reliëf.
+    folds = dict(roughness=0.95, dirt=0.85, bump=0.9, bump_scale=8, contrast=0.8)
     if side == "us":
-        cloth = material("us_cloth", (150, 138, 96), (126, 116, 80), scale=7, roughness=0.95, dirt=0.7)
-        legs = material("us_legs", (132, 124, 86), (110, 103, 72), scale=7, roughness=0.95, dirt=0.8)
-        helmet = material("us_helmet", (104, 108, 66), (84, 88, 54), scale=8, dirt=0.4)
-        pack = material("us_pack", (176, 160, 116), (146, 132, 94), scale=7, dirt=0.7)
+        cloth = material("us_cloth", (146, 134, 88), (112, 104, 66), scale=6, dust=0.25, **folds)
+        legs = material("us_legs", (112, 100, 70), (86, 78, 54), scale=6, mud=(0.3, 0.8), **folds)
+        helmet = material("us_helmet", (98, 104, 58), (66, 72, 40), scale=9, contrast=0.9, dirt=0.4, dust=0.35)
+        pack = material("us_pack", (186, 170, 124), (142, 126, 86), scale=7, dirt=0.9, bump=0.7, bump_scale=10)
     else:
-        cloth = material("de_cloth", (118, 130, 128), (96, 108, 108), scale=7, roughness=0.95, dirt=0.7)
-        legs = material("de_legs", (98, 106, 110), (80, 88, 92), scale=7, roughness=0.95, dirt=0.8)
-        helmet = material("de_helmet", (84, 92, 94), (66, 74, 76), scale=8, dirt=0.4)
-        pack = material("de_pack", (96, 82, 58), (74, 62, 44), scale=7, dirt=0.7)
+        cloth = material("de_cloth", (116, 128, 122), (84, 96, 92), scale=6, dust=0.25, **folds)
+        legs = material("de_legs", (92, 98, 106), (68, 74, 82), scale=6, mud=(0.3, 0.8), **folds)
+        helmet = material("de_helmet", (88, 98, 100), (58, 66, 68), scale=9, contrast=0.9, dirt=0.4, dust=0.35)
+        pack = material("de_pack", (112, 94, 64), (78, 64, 44), scale=7, dirt=0.9, bump=0.7, bump_scale=10)
+    lining = material(f"{side}_lining", (62, 58, 42) if side == "us" else (48, 58, 52), scale=8, dirt=0.4)
+    buckle = material("buckle", (206, 190, 140), metallic=0.4, roughness=0.4, dirt=0.2)
     web = material(f"{side}_web", *(((196, 182, 138), (166, 150, 110)) if side == "us" else ((58, 48, 38), (42, 36, 30))), scale=9, dirt=0.4)
-    skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
+    skin = material("skin", (212, 160, 124), (176, 122, 92), scale=9, dirt=0.5, bump=0)
     boot = material("boot", (58, 44, 34), dirt=0.6)
     wood = material("stock", (118, 78, 46), (90, 58, 34), scale=9)
     steel = material("steel", (62, 62, 62), metallic=0.7, roughness=0.42, dirt=0.3, wear=0.5)
@@ -53,6 +57,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         else:
             shin = tuple(foot[i] + (knee[i] - foot[i]) * 0.75 for i in range(3))
             k.tube(foot, shin, 0.076, 0.092, boot, 12)
+        k.ball((knee[0] + 0.02, knee[1], knee[2]), 0.092, legs, 1.1, 2)
         k.box(foot[0] - 0.09, foot[0] + 0.17, foot[1] - 0.055, foot[1] + 0.055, foot[2] - 0.09, foot[2] + 0.03, boot, bevel=0.03)
     chest = (lean + 0.02, 0, hip + 0.48)
     rings = []
@@ -60,6 +65,17 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         x = lean * (z + 0.04) * 1.8
         rings.append([(x + rx * math.cos(2 * math.pi * i / 16), ry * math.sin(2 * math.pi * i / 16), hip + z) for i in range(16)])
     k.loft(rings, cloth, smooth=True)
+    # Jaspand onder de koppel, knopenrij, borstzakken en kraag.
+    skirt = [(0.05, 0.158, 0.192), (-0.06, 0.168, 0.205), (-0.17 if side == "de" else -0.12, 0.178, 0.215)]
+    k.loft([[(rx * math.cos(2 * math.pi * i / 16), ry * math.sin(2 * math.pi * i / 16), hip + z) for i in range(16)]
+            for z, rx, ry in skirt], cloth, smooth=True)
+    k.tube((lean * 0.3 + 0.145, 0, hip + 0.12), (lean + 0.13, 0, hip + 0.5), 0.014, 0.014, lining, 6)
+    for s in (-1, 1):
+        k.box(lean + 0.11, lean + 0.17, s * 0.1 - 0.045, s * 0.1 + 0.045, hip + 0.29, hip + 0.4, cloth, bevel=0.012)
+        k.box(lean + 0.12, lean + 0.18, s * 0.1 - 0.048, s * 0.1 + 0.048, hip + 0.385, hip + 0.41, lining, bevel=0.006)
+        k.ball((lean - 0.01, s * 0.2, hip + 0.49), (0.075, 0.05), lining if side == "de" else cloth, 0.5, 2)
+    k.tube((lean + 0.0, 0, hip + 0.52), (lean + 0.02, 0, hip + 0.585), 0.1, 0.085, lining, 14)
+    k.box(lean * 0.2 + 0.175, lean * 0.2 + 0.2, -0.03, 0.03, hip + 0.06, hip + 0.11, buckle, bevel=0.004)
     # Draagriemen, veldfles en schep.
     for s in (-1, 1):
         k.tube((lean + 0.12, s * 0.09, hip + 0.12), (lean + 0.13, s * 0.115, hip + 0.5), 0.02, 0.02, web, 7)
@@ -72,6 +88,14 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     k.box(-0.3 + lean, -0.12 + lean, -0.16, 0.16, hip + 0.16, hip + 0.5, pack, bevel=0.04)
     k.tube((-0.21 + lean, -0.2, hip + 0.54), (-0.21 + lean, 0.2, hip + 0.54), 0.07, 0.07, cloth, 14, bevel=0.02)
     k.ball((-0.12, -0.19, hip + 0.02), 0.075, pack, 1.2, 2)
+    # Riemen en gesp van de ransel, en een bajonet op de heup.
+    for s in (-1, 1):
+        k.box(-0.312 + lean, -0.298 + lean, s * 0.09 - 0.018, s * 0.09 + 0.018, hip + 0.16, hip + 0.5, lining, bevel=0)
+        k.tube((-0.21 + lean, s * 0.1, hip + 0.54), (-0.21 + lean, s * 0.12, hip + 0.54), 0.076, 0.076, lining, 14)
+    k.box(-0.325 + lean, -0.31 + lean, -0.07, 0.07, hip + 0.18, hip + 0.32, web, bevel=0.01)
+    k.tube((0.02, 0.215, hip + 0.06), (-0.03, 0.225, hip - 0.24), 0.022, 0.016, steel, 8)
+    if side == "de":
+        k.tube((-0.17, 0.1, hip - 0.0), (-0.17, -0.12, hip - 0.0), 0.065, 0.065, steel, 12, bevel=0.01)
     head = (lean + 0.06, 0, hip + 0.72)
     k.tube((lean + 0.03, 0, hip + 0.52), head, 0.06, 0.06, skin, 10)
     k.ball(head, 0.115, skin, 1.15, 3)
@@ -81,10 +105,16 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     else:
         k.ball((head[0] - 0.01, 0, head[2] + 0.055), (0.16, 0.148), helmet, 0.92, 3)
         k.tube((head[0] - 0.025, 0, head[2] - 0.03), (head[0] - 0.015, 0, head[2] + 0.05), 0.185, 0.158, helmet, 20)
+    # Gezicht en oren, zodat de kijkrichting te zien is.
+    k.ball((head[0] + 0.115, 0, head[2] - 0.005), 0.022, skin, 1.3, 1)
+    k.box(head[0] + 0.085, head[0] + 0.108, -0.055, 0.055, head[2] + 0.012, head[2] + 0.028, lining, bevel=0.004)
     # Kinband en een net of band om de helm.
     k.tube((head[0] + 0.02, -0.118, head[2] + 0.03), (head[0] + 0.05, 0.0, head[2] - 0.115), 0.011, 0.011, web, 6)
     k.tube((head[0] + 0.02, 0.118, head[2] + 0.03), (head[0] + 0.05, 0.0, head[2] - 0.115), 0.011, 0.011, web, 6)
     k.tube((head[0] - 0.008, 0, head[2] + 0.075), (head[0] - 0.008, 0, head[2] + 0.092), 0.163, 0.158, pack, 20)
+    for i in range(5):
+        t = i * 2.5 + 0.6
+        k.ball((head[0] + 0.12 * math.cos(t), 0.11 * math.sin(t), head[2] + 0.13), 0.028, lining, 0.5, 1)
     shoulder = hip + 0.45
     recoil = 0.05 if fire else 0.0
     if weapon == "bazooka":
@@ -151,12 +181,16 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)
         k.tube((0.3, -0.12, z), (0.78, -0.1, z + 0.015), 0.03, 0.02, wood, 10)
         k.tube((0.6, -0.105, z + 0.02), (1.02, -0.09, z + 0.03), 0.014, 0.012, steel, 8)
+        k.box(0.2, 0.42, -0.135, -0.1, z + 0.005, z + 0.05, steel, bevel=0.006)
+        k.tube((0.05, -0.13, z - 0.06), (0.62, -0.1, z - 0.08), 0.012, 0.012, web, 5)
         hands = ((0.16, -0.14, z - 0.05), (0.52, -0.1, z - 0.02))
     else:
         a, b = (0.12, -0.26, hip + 0.1), (0.34, 0.3, hip + 0.56)
         c = tuple(a[i] + (b[i] - a[i]) * 0.72 for i in range(3))
         k.tube(a, c, 0.042, 0.028, wood, 10)
-        k.tube(c, b, 0.016, 0.013, steel, 8)
+        k.tube(c, b, 0.018, 0.015, steel, 8)
+        k.tube(tuple(a[i] + (b[i] - a[i]) * 0.3 + (0.02, 0, 0.02)[i] for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.52 + (0.02, 0, 0.02)[i] for i in range(3)), 0.03, 0.026, steel, 8)
+        k.tube(tuple(p + o for p, o in zip(a, (0.03, 0, -0.03))), tuple(p + o for p, o in zip(c, (0.03, 0, -0.04))), 0.012, 0.012, web, 5)
         hands = (tuple(a[i] + (b[i] - a[i]) * 0.25 for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.6 for i in range(3)))
     if fire:
         k.root.rotation_euler.y = 0.0
@@ -166,5 +200,8 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         elbow = ((start[0] + hand[0]) / 2 - 0.03, (start[1] + hand[1]) / 2 + s * 0.09, (start[2] + hand[2]) / 2 - 0.1)
         limb(k, start, elbow, 0.075, 0.06, cloth)
         limb(k, elbow, hand, 0.06, 0.045, cloth)
-        k.ball(hand, 0.048, skin, 1, 2)
+        k.ball(elbow, 0.074, cloth, 1, 2)
+        cuff = tuple(hand[i] + (elbow[i] - hand[i]) * 0.22 for i in range(3))
+        k.tube(cuff, tuple(hand[i] + (elbow[i] - hand[i]) * 0.36 for i in range(3)), 0.058, 0.064, lining if side == "de" else cloth, 10)
+        k.ball(hand, 0.05, skin, 1, 2)
     return k

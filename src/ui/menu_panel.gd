@@ -33,6 +33,7 @@ func add_title(text: String, color: Color = UiStyle.GOLD, font_size: int = 46) -
 	var title: Label = UiStyle.create_title(text, font_size, color)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
+	column.add_child(UiStyle.create_divider())
 
 
 func add_text(text: String, font_size: int = 24) -> Label:

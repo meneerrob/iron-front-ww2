@@ -137,6 +137,23 @@ def ammunition_depot():
             k.tube((2.4, y, 0.08 + layer * 0.07), (2.52, y, 0.08 + layer * 0.07), 0.038, 0.008, m["steel"], 12)
     buildings.sandbags(k, m, [(2.86, 0.24 + i * 0.14, math.pi / 2) for i in range(5)], 3)
     buildings.sandbags(k, m, [(2.86, 1.2 + i * 0.14, math.pi / 2) for i in range(5)], 3)
+    buildings.worn_pad(k, m, 3, 2, 13, slabs=False)
+    buildings.camo_net(k, m, ((1.9, 0.12), (2.95, 0.95)), 0.74, 0.07, 9)
+    for y in (0.5, 1.42):
+        # Zandzakken op het front, een lamp en een brandblusser naast de deur.
+        buildings.sandbags(k, m, [(1.63, y - 0.36 + i * 0.13, math.pi / 2) for i in range(2)], 1)
+        for i in range(6):
+            k.ball((1.63, y - 0.18 + i * 0.075, 0.64), (0.045, 0.05), m["sand"], 0.7, 2)
+        buildings.wall_lamp(k, m, 1.69, y, 0.5, "x")
+        k.box(1.68, 1.7, y - 0.4, y - 0.24, 0.24, 0.36, m["yellow"], bevel=0)
+        for s in (-1, 1):
+            for z in (0.12, 0.33):
+                k.box(1.704, 1.712, y + s * 0.15 - 0.03, y + s * 0.15 + 0.03, z, z + 0.012, m["steel"], bevel=0)
+        k.tube((1.75, y + 0.3, 0.05), (1.75, y + 0.3, 0.18), 0.022, 0.018, material("extinguisher", (160, 40, 30), dirt=0.3), 10)
+    for i in range(7):  # plankenpad naar de deuren
+        k.box(1.74 + i * 0.04, 1.77 + i * 0.04, 0.32, 0.68, 0.045, 0.054, m["wood"], bevel=0.002)
+        k.box(1.74 + i * 0.04, 1.77 + i * 0.04, 1.24, 1.6, 0.045, 0.054, m["wood"], bevel=0.002)
+    buildings.tarp_over(k, m, 2.42, 2.76, 1.62, 1.9, 0.045, 0.14, "tarp", 7)
     return k
 
 

@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Rendert het achtergrondbeeld van het startmenu. Vereist: pip install bpy pillow numpy
 
-Gebruik: menu_art.py [breedte] [samples]
+Gebruik: menu_art.py [breedte] [samples] [bestand]
 """
 import math
 import random
 import sys
+import tempfile
 from pathlib import Path
 
 import bpy
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 from mathutils import Vector, noise
+from scipy import ndimage
 
-import scenery, soldiers, studio, vehicles
+import battle, buildings, scenery, soldiers, studio, vehicles
 from studio import P
 
-OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites/menu_background.jpg"
-WIDTH = int(sys.argv[1]) if len(sys.argv) > 1 else 1920
+OUTPUT = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parents[2] / "assets/sprites/menu_background.jpg"
+WIDTH = int(sys.argv[1]) if len(sys.argv) > 1 else 2560
 SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 96
 
 
@@ -85,7 +88,18 @@ def main():
     for i in range(15):
         x, y = -rng.uniform(8, 17), rng.uniform(-10, 11)
         place(scenery.pine(20 + i) if i % 3 else scenery.tree(20 + i), x, y)
-    place(scenery.house(), -9.5, 3.6, 8)
+    place(battle.stone_ruin(3, 2, 3), -10.5, -6.2, 20)
+    place(battle.stone_ruin(2, 2, 8), -9.0, 4.4, -12)
+    place(battle.stone_ruin(3, 2, 5), -12.5, 0.6, 35)
+    # Wat er langs de weg achterbleef: kisten, vaten, zandzakken en een put.
+    mats = buildings.mats()
+    camp = studio.Kit("camp")
+    for x, y, z, s in ((0.0, 0.0, 0.0, 0.26), (0.3, 0.05, 0.0, 0.24), (0.12, 0.02, 0.22, 0.22)):
+        buildings.crate(camp, mats, x, y, z, s)
+    for x, y in ((0.7, 0.1), (0.72, 0.32), (0.5, 0.36)):
+        buildings.drum(camp, mats, x, y, 0.0)
+    buildings.sandbags(camp, mats, [(-0.5 + i * 0.14, 0.55, 0.0) for i in range(12)], 3)
+    place(camp, -1.15, -1.75, -28)
     for i in range(70):
         x, y = rng.uniform(-5, 1.6), rng.uniform(-3.5, 3.5)
         place(scenery.tuft(i, rng.random() < 0.5) if i % 5 else scenery.pebbles(i), x, y)
@@ -108,9 +122,80 @@ def main():
     lamp.rotation_euler = P(1, 0.3, 0.8).to_track_quat("Z", "Y").to_euler()
     scene.collection.objects.link(lamp)
 
-    raw = Path("/tmp/menu_background.png")
-    studio.render(raw)
-    Image.open(raw).convert("RGB").save(OUTPUT, quality=90)
+    # Het landschap en de lucht apart, zodat rook en vliegtuigen ertussen passen.
+    folder = Path(tempfile.mkdtemp())
+    scene.render.film_transparent = True
+    studio.render(folder / "land.png")
+    land = Image.open(folder / "land.png").convert("RGBA")
+    for obj in scene.objects:
+        obj.hide_render = obj.type in ("MESH", "EMPTY")
+    scene.render.film_transparent = False
+    scene.cycles.samples = 4
+    studio.render(folder / "sky.png")
+    picture = Image.open(folder / "sky.png").convert("RGB")
+    picture = airplanes(smoke(picture)).convert("RGBA")
+    picture.alpha_composite(land)
+    finish(picture.convert("RGB")).save(OUTPUT, quality=90)
+
+
+def smoke(picture):
+    """Rookpluimen van branden achter de heuvels, van onderen oranje verlicht."""
+    w, h = picture.size
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32) / h
+    result = np.asarray(picture, np.float32) / 255
+    rng = np.random.default_rng(12)
+    small = h // 4
+    for foot, base, lean, width, density in ((0.62, 0.42, -0.42, 0.05, 0.8), (1.02, 0.41, -0.36, 0.035, 0.65), (1.63, 0.5, -0.5, 0.06, 0.85)):
+        field = sum(ndimage.gaussian_filter(rng.standard_normal((small, small * 16 // 9 + 1)), small * r) * small * r * k for r, k in ((0.05, 1.0), (0.022, 0.6), (0.009, 0.35)))
+        field = np.asarray(Image.fromarray((field / field.std()).astype(np.float32)).resize((w, h), Image.Resampling.BICUBIC))
+        rise = np.clip(base + 0.06 - y, 0, None)
+        center = foot + lean * rise ** 1.35 + 0.02 * np.sin(rise * 22 + foot * 9) * rise
+        spread = width * (0.45 + 3.6 * rise)
+        body = 1 - np.abs(x - center) / spread + 0.42 * field
+        cover = np.clip(body * 1.3, 0, 1) * density * np.clip(1.25 - rise * 2.4, 0, 1) * (rise > 0)
+        light = np.clip(0.5 + 0.22 * field - (x - center) / spread * 0.35, 0, 1)[..., None]
+        glow = np.exp(-rise * 11)[..., None]
+        color = np.array((0.13, 0.1, 0.11)) + light * np.array((0.3, 0.2, 0.17)) + glow * np.array((0.75, 0.3, 0.06))
+        result = result * (1 - cover[..., None]) + color * cover[..., None]
+        fire = np.exp(-(((x - foot) / (width * 2.2)) ** 2 + ((y - base) / 0.05) ** 2))[..., None]
+        result += fire * np.array((0.55, 0.22, 0.05))
+    # Lange avondwolken.
+    streaks = ndimage.gaussian_filter(rng.standard_normal((small, small * 16 // 9)), (5, 40))
+    streaks = np.asarray(Image.fromarray((streaks / streaks.std()).astype(np.float32)).resize((w, h), Image.Resampling.BICUBIC))
+    veil = np.clip(streaks * 0.3 - 0.05, 0, 0.36) * np.clip(1.3 - y * 2.2, 0, 1)
+    result = result * (1 - veil[..., None]) + np.array((0.84, 0.52, 0.42)) * veil[..., None]
+    return Image.fromarray((np.clip(result, 0, 1) * 255).astype(np.uint8))
+
+
+def airplanes(picture):
+    """Drie jagers in formatie, als silhouet in de verte."""
+    w, h = picture.size
+    layer = Image.new("RGBA", (w * 2, h * 2), (46, 32, 36, 0))
+    pen = ImageDraw.Draw(layer)
+    outline = [(0, -1.0), (0.1, -0.75), (0.12, -0.2), (1.25, 0.02), (1.25, 0.2), (0.12, 0.22), (0.07, 0.8), (0.42, 0.95), (0.42, 1.06), (0, 1.02)]
+    outline += [(-px, py) for px, py in reversed(outline)]
+    for cx, cy, size in ((1.02, 0.13, 0.03), (1.125, 0.105, 0.024), (1.1, 0.185, 0.026)):
+        c, s = math.cos(math.radians(-62)), math.sin(math.radians(-62))
+        points = [((cx + (px * c - py * s) * size) * h * 2, (cy + (px * s + py * c) * size * 0.45) * h * 2) for px, py in outline]
+        pen.polygon(points, fill=(46, 32, 36, 235))
+    layer = layer.resize((w, h), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(h / 1400))
+    result = picture.convert("RGBA")
+    result.alpha_composite(layer)
+    return result
+
+
+def finish(picture):
+    """Gloed rond lichte delen, iets meer contrast en donkere hoeken."""
+    w, h = picture.size
+    color = np.asarray(picture, np.float32) / 255
+    quarter = np.asarray(picture.resize((w // 4, h // 4), Image.Resampling.BOX), np.float32) / 255
+    bright = ndimage.gaussian_filter(np.clip(quarter - 0.62, 0, 1), (h / 90, h / 90, 0))
+    bloom = np.asarray(Image.fromarray((np.clip(bright, 0, 1) * 255).astype(np.uint8)).resize((w, h), Image.Resampling.BICUBIC), np.float32) / 255
+    color = color + bloom * 0.8
+    color = color * (1.06 + 0.1 * (color - 0.4))
+    y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j].astype(np.float32)
+    color *= (1 - 0.3 * np.clip(x * x * 0.6 + y * y * 0.7 - 0.35, 0, 1))[..., None]
+    return Image.fromarray((np.clip(color, 0, 1) * 255).astype(np.uint8))
 
 
 if __name__ == "__main__":

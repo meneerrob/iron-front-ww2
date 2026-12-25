@@ -4,6 +4,7 @@ extends PanelContainer
 
 signal strike_requested
 
+const ICON: Texture2D = preload("res://assets/ui/icon_air.png")
 const WIDTH: float = 214.0
 const HEIGHT: float = 76.0
 const MARGIN: float = 14.0
@@ -20,15 +21,12 @@ func _ready() -> void:
 	add_child(column)
 	_button = Button.new()
 	_button.tooltip_text = "Klik daarna op de kaart: een vliegtuig bombardeert die plek"
-	UiStyle.apply_to_button(_button, 21)
+	UiStyle.apply_to_button(_button, 20)
+	UiStyle.set_icon(_button, ICON, 24)
 	_button.pressed.connect(strike_requested.emit)
 	column.add_child(_button)
-	_bar = ProgressBar.new()
-	_bar.show_percentage = false
+	_bar = UiStyle.create_bar(UiStyle.GOLD, 8.0)
 	_bar.max_value = 1.0
-	_bar.custom_minimum_size.y = 8.0
-	_bar.add_theme_stylebox_override("background", _create_bar(UiStyle.PANEL_DARK))
-	_bar.add_theme_stylebox_override("fill", _create_bar(UiStyle.GOLD))
 	column.add_child(_bar)
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -51,8 +49,3 @@ func refresh(air: AirSupport, state: TeamState, team: Entity.Team) -> bool:
 	_was_ready = is_ready
 	return has_become_ready
 
-
-func _create_bar(color: Color) -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = color
-	return style

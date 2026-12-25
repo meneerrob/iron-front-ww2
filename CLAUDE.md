@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.13 – Het station
+- **Huidige release:** 0.14 – Oppoetsbeurt
 
 ## Commando's
 
@@ -122,3 +122,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Luchtafweer (`air_defense_range`) haalt een vliegtuig neer waarvan het doel binnen bereik ligt; het bereik is te zien bij het kiezen van een doel | Kanonnen in het bos zijn niet meer met alleen wachten uit te schakelen |
 | 2026-12-25 | Een trein rijdt na het uitladen vooruit door naar de andere kant van de kaart; daarvoor gaat het hele spoor dicht | Een trein hoort niet achteruit weg te rijden |
 | 2026-12-25 | Missie 6 ligt van west naar oost: basis, bezet dorp Valcourt, seinhuis, station; om het dorp heen mag | Langere missie, en het station ligt achter het seinhuis |
+| 2026-12-25 | Panelen, knoppen, iconen en de titel zijn getekende platen uit `tools/art/interface.py`; `UiStyle` is de enige plek die ze gebruikt | Vlakke knoppen pasten niet bij het landschap; zo blijft alles één stijl |
+| 2026-12-25 | Geselecteerde units staan per soort op een kaart met plaatje, aantal en levensbalk (`UnitCard`) | In één oogopslag zien wat er is geselecteerd en hoe het ervoor staat |

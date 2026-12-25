@@ -3,7 +3,7 @@ import math
 import random
 
 from countryside import chimney, door, paints, thatched, tiled
-from scenery import window
+from scenery import leaf_mats, window
 from studio import Kit, material
 from village import hipped, row_of_windows
 
@@ -311,6 +311,21 @@ def bunker():
     k.tube((1.74, 1.0, 0.44), (2.02, 1.0, 0.44), 0.028, 0.022, m["iron"], 10)
     k.tube((1.0, 1.74, 0.44), (1.0, 2.02, 0.44), 0.028, 0.022, m["iron"], 10)
     k.tube((0.6, 0.6, 0.95), (0.6, 0.6, 1.2), 0.04, 0.04, m["iron"], 10)
+    # Bekistingsnaden, inslagen, zandzakken en begroeiing over de rand.
+    rng = random.Random(8)
+    seam = material("concrete_seam", (112, 110, 102), (92, 92, 86), scale=8)
+    for z in (0.69, 0.77):
+        k.box(0.2, 1.84, 1.878, 1.882, z, z + 0.005, seam, bevel=0)
+        k.box(1.878, 1.882, 0.2, 1.84, z, z + 0.005, seam, bevel=0)
+    for _ in range(9):
+        a, z, r = rng.uniform(0.3, 1.7), rng.uniform(0.66, 0.8), rng.uniform(0.015, 0.035)
+        k.ball((a, 1.88, z) if rng.random() < 0.5 else (1.88, a, z), r, m["char"], 0.6, 2)
+    sack = material("sandbag", (170, 150, 108), (140, 122, 86), scale=8, bump=0.6, bump_scale=30, dirt=0.8)
+    for i in range(10):
+        for s in range(2):
+            k.ball((0.42 + i * 0.13 + s * 0.06, 1.92, 0.3 + s * 0.06), (0.078, 0.05), sack, 0.75, 2)
+            k.ball((1.92, 0.42 + i * 0.13 + s * 0.06, 0.3 + s * 0.06), (0.05, 0.078), sack, 0.75, 2)
+    k.leaves([(rng.uniform(0.2, 1.8), rng.choice((0.3, 1.82)), 0.86, 0.09) for _ in range(12)], 500, 0.024, leaf_mats("hedge")[:3], 3)
     return k
 
 

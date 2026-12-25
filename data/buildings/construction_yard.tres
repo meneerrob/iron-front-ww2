@@ -14,6 +14,7 @@ script = ExtResource("1_x")
 display_name = "Construction Yard"
 category = 1
 cost = 3000
+can_be_sold = false
 build_time = 40.0
 icon = SubResource("AtlasTexture_icon")
 footprint = Vector2i(3, 3)

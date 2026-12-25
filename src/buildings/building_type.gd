@@ -19,6 +19,8 @@ extends ProductType
 @export var air_defense_range: float = 0.0
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
+## Uit bij de Construction Yard, zodat je nooit per ongeluk je basis kwijtraakt.
+@export var can_be_sold: bool = true
 
 @export_group("Weergave")
 @export var texture: Texture2D

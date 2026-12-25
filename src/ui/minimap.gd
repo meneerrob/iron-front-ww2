@@ -31,6 +31,7 @@ var _camera: RtsCamera
 var _terrain: ImageTexture
 var _scale: float = 1.0
 var _origin: Vector2 = Vector2.ZERO
+var _frame: StyleBox = UiStyle.create_panel()
 var _pings: Dictionary[Vector2, float] = {}
 
 
@@ -99,7 +100,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_style_box(UiStyle.create_panel(), Rect2(Vector2.ZERO, size))
+	draw_style_box(_frame, Rect2(Vector2.ZERO, size))
 	if _simulation == null:
 		return
 	var corner: Vector2 = Vector2(-0.5, -0.5)
