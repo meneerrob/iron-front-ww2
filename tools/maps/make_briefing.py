@@ -138,15 +138,18 @@ def beach():
     for y in (28, 31, 34):
         sheet.arrow([(1, y), (11, y)])
     sheet.arrow([(18, 31), (39, 31)])
-    for x, y in ((27, 27), (26.5, 34.5), (43, 31.5)):
+    sheet.arrow([(60, 31), (80, 32.5)])
+    for x, y in ((27, 27), (26.5, 34.5), (43, 31.5), (88.5, 29.5)):
         sheet.cross(x, y)
-    for x, y in ((50, 31), (40, 12), (60, 64)):
-        sheet.ring(x, y, 7.5, RED)
-    sheet.label("Fox Company", 5, 39, BLUE)
-    sheet.label("Bunker", 29, 20, RED)
-    sheet.label("Saint-Clair", 53, 20)
-    sheet.label("Hoeve", 40, 1)
-    sheet.label("Hoeve", 60, 56)
+    for x, y in ((50, 31), (73, 10), (90, 31)):
+        sheet.ring(x, y, 9, RED)
+    sheet.ring(83, 73, 9, BLUE)
+    sheet.label("Fox Company", 6, 43, BLUE)
+    sheet.label("Bunker", 29, 18, RED)
+    sheet.label("Saint-Clair", 53, 45)
+    sheet.label("Mortieren", 71, 0, RED)
+    sheet.label("Commandopost", 88, 17, RED)
+    sheet.label("Parachutisten", 80, 87, BLUE)
     sheet.save("beach")
 
 

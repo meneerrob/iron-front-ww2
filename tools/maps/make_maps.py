@@ -651,13 +651,13 @@ def coast_x(y):
     return 11 + 2 * np.sin(y * 0.13) + 0.7 * np.sin(y * 0.41 + 1)
 
 
-def coast_region(m):
-    """Het gebied van missie 1: strand, twee doorgangen in de kliffen en Saint-Clair."""
+def coast_region(m, bluffs=(("bluff_1", 0), ("bluff_2", 36), ("bluff_3", 57))):
+    """Het gebied van missie 1: strand, doorgangen in de kliffen en Saint-Clair."""
     m.shape("sand", lambda c: np.maximum(coast_x(c.y) - 3 - c.x, c.x - 23.4 + c.noise(4, 4.0) * 0.8))
     m.patch(24, 30, 5.5, 6.5, "sand")
     m.patch(23.5, 54.5, 4.5, 3.6, "sand")
     m.shape("water", lambda c: c.x - coast_x(c.y) + 0.5, over=("grass", "sand"))
-    for name, y in (("bluff_1", 0), ("bluff_2", 36), ("bluff_3", 57)):
+    for name, y in bluffs:
         m.hill(name, 20, y)
     m.patch(29, 30, 3.4)
     m.patch(50, 31, 7.5, 6)
@@ -686,15 +686,25 @@ def beach_props(m):
 
 
 def beach():
-    """Missie 1: landing en opmars naar Saint-Clair."""
-    m = Map("beach", (68, 74), 61)
-    coast_region(m)
-    main = m.road([(24, 30.5), (32, 29.5), (41, 31.5), (50, 31), (58, 29.5), (64, 32), (72, 31)])
-    cross = m.road([(53, -4), (49, 9), (52, 20), (50.5, 31), (53, 42), (50, 54), (52, 65), (49, 78)])
-    m.road([(51, 15), (46, 14), (42, 12)], 1.6, "dirt")
-    m.road([(52, 62), (57, 63), (61, 65)], 1.6, "dirt")
+    """Missie 1: landing, opmars naar Saint-Clair en de commandopost verder naar het oosten."""
+    m = Map("beach", (104, 91), 61)
+    # Bluff_3 loopt door tot de zuidrand van de kaart.
+    coast_region(m, (("bluff_1", 0), ("bluff_2", 36), ("bluff_2", 57), ("bluff_3", 74)))
+    main = m.road([(24, 30.5), (32, 29.5), (41, 31.5), (50, 31), (58, 29.5), (66, 32), (75, 31), (84, 33), (92, 32), (108, 34)])
+    cross = m.road([(53, -4), (49, 9), (52, 20), (50.5, 31), (53, 42), (50, 54), (52, 65), (49, 78), (51, 94)])
+    # Noordelijke weg: om Saint-Clair heen, langs de mortieren naar de commandopost.
+    m.road([(49.5, 12), (58, 13), (66, 11), (75, 14), (83, 18), (87, 25), (88, 32.5)], 1.8, "dirt")
+    south = m.road([(52, 66), (61, 69), (71, 67), (80, 70), (88, 64), (91, 53), (89, 42), (90, 32.5)], 1.8, "dirt")
+    m.road([(32, 29.5), (34, 23), (38, 16), (43, 13), (49.5, 12)], 1.6, "dirt")
+    m.road([(25, 55), (33, 56), (41, 53), (50, 54)], 1.6, "dirt")
+    m.patch(73, 9, 6, 4)
+    m.patch(92, 31, 7.5, 6)
+    m.hill("hill_2", 84, 6)
+    m.hill("hill_1", 70, 45)
+    m.hill("hill_5", 34, 78)
     m.data["landing"] = [shore(m, y) for y in (28, 31, 34)]
     m.data["reinforcement"] = shore(m, 37)
+    m.entries(east=(102, 33), paratroopers=(83, 74))
     m.side("player", None, start=[(shore(m, 31)[0] + 2, 31)])
     m.side("enemy", None, beach=[(16, 12), (18, 14), (17, 17), (17, 46), (18, 49), (16, 51), (18, 54)],
            exit_bunkers=[(26, 26)], exit_posts=[(26, 34)], exit_soldiers=[(28, 28), (29, 33), (30, 30), (28, 35)],
@@ -703,19 +713,33 @@ def beach():
            village_soldiers=[(46, 30), (47, 31), (49, 32), (52, 32), (55, 31), (50, 25), (46, 36), (57, 33)], village_scouts=[(54, 32)],
            farm_soldiers=[(38, 13), (41, 11), (43, 14), (59, 65), (61, 63), (58, 67)],
            counter=[(60, 30), (61, 31), (60, 32), (61, 29), (62, 30)], counter_scouts=[(63, 31)],
-           hard=[(20, 31), (31, 32), (47, 29), (50, 34), (57, 31), (40, 14), (62, 65)])
+           mortars=[(72, 8), (74, 8), (76, 9)], mortar_posts=[(68, 13)], mortar_soldiers=[(70, 10), (73, 12), (77, 12), (71, 13)],
+           siege_posts=[(78, 67)], siege_soldiers=[(76, 70), (77, 72), (78, 76), (88, 69), (89, 72), (82, 80)],
+           east_bunkers=[(88, 29)], east_posts=[(87, 36), (90, 25)], east_guns=[(94, 28)],
+           east_soldiers=[(85, 31), (85, 34), (89, 34), (91, 29), (93, 33), (87, 27)], east_scouts=[(94, 35)],
+           hard=[(20, 31), (31, 32), (47, 29), (50, 34), (57, 31), (40, 14), (62, 65), (74, 11), (80, 66), (86, 32), (92, 35)])
     m.reserve(26, 24, 7, 14)
+    m.reserve(80, 72, 7, 5)
     beach_props(m)
     m.farm(40, 11, NORMAN_FARM[1])
     m.farm(60, 64, NORMAN_FARM[2])
+    # Hier zitten de parachutisten.
+    m.farm(83, 73, (("stone_farm_1", -2, -4), ("stone_barn_y", 5, -1), ("dovecote", -6, -2), ("well", 4, 3)), 6.0)
+    m.farm(44, 84, NORMAN_FARM[1])
     saint_clair(m, main, cross)
-    for x, y, w, h, kind, a in ((36, 21.5, 11, 6, "wheat", 0.15), (59, 8, 12, 9, "plough", -0.2), (60, 19, 11, 8, "wheat", 0.1), (38, 41, 13, 8, "wheat", -0.18),
-                                (60, 42, 11, 9, "plough", 0.25), (59, 53, 12, 7, "wheat", -0.1), (39, 52, 12, 8, "plough", 0.2), (62, 71, 10, 5, "wheat", 0)):
+    m.street(main, NORMAN, *m.span(main, 72, 84), gap=(2, 4))
+    m.street(south, NORMAN, *m.span(south, 40, 56, axis=1), gap=(3, 6))
+    m.place(("tent", 95, 25), ("tent", 97, 28), ("tent_y", 97, 36), ("signpost", 86, 30))
+    for x, y, w, h, kind, a in ((36, 21.5, 11, 6, "wheat", 0.15), (59, 7, 12, 8, "plough", -0.2), (60, 20, 11, 9, "wheat", 0.1), (38, 41, 13, 8, "wheat", -0.18),
+                                (61, 41, 11, 9, "plough", 0.25), (60, 55, 14, 8, "wheat", -0.1), (39, 62, 13, 9, "plough", 0.2), (62, 77, 14, 9, "wheat", 0.08),
+                                (76, 23, 11, 9, "wheat", -0.12), (80, 42, 11, 10, "wheat", 0.15), (99, 44, 10, 12, "plough", 0.1), (78, 57, 14, 9, "plough", -0.12),
+                                (98, 62, 11, 13, "wheat", 0.1), (97, 14, 12, 9, "wheat", -0.15), (73, 85, 13, 8, "plough", 0.1), (97, 82, 11, 11, "plough", -0.1)):
         m.field(x, y, w, h, kind, a)
-    for x, y, rx, ry in ((30, 5, 5, 4), (29, 19, 3, 4), (47, 4, 3, 4), (30, 45, 4, 4), (33, 67, 7, 6), (44, 70, 4, 4), (66, 26, 3, 3), (65, 36, 3, 3)):
+    for x, y, rx, ry in ((30, 5, 5, 4), (29, 19, 3, 4), (47, 3, 3, 3), (30, 46, 4, 5), (33, 68, 5, 5), (31, 87, 4, 4), (66, 26, 3, 3), (67, 37, 3, 3), (74, 3, 8, 3), (90, 3, 8, 3),
+                         (101, 25, 4, 5), (100, 53, 4, 4), (57, 86, 5, 4), (86, 86, 5, 4), (100, 72, 4, 3), (69, 61, 4, 3), (43, 75, 4, 3)):
         m.forest(x, y, rx, ry)
     m.roadside()
-    m.lone_trees(22)
+    m.lone_trees(40)
     return m
 
 

@@ -103,9 +103,9 @@ static func _is_everyone_gone(simulation: Simulation) -> bool:
 	return count_all(simulation, ENEMY) == 0
 
 
-## Op makkelijk blijft elke derde soldaat thuis.
-static func _thin_out(units: Array[Unit]) -> void:
-	for i: int in range(units.size() - 1, -1, -3):
+## Op makkelijk blijft een deel van de soldaten thuis, normaal elke derde.
+static func _thin_out(units: Array[Unit], leaves_out: int = 3) -> void:
+	for i: int in range(units.size() - 1, -1, -leaves_out):
 		units.remove_at(i)
 
 

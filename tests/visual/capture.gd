@@ -162,6 +162,7 @@ func _beach(game: VisualScenario) -> void:
 	var camera: Camera2D = game.main.get_node("Camera")
 	for place: Array in [
 		["bunker", 28, 30], ["saint-clair", 50, 31], ["hoeve", 40, 13], ["strand-zuid", 18, 60],
+		["mortieren", 73, 11], ["commandopost", 90, 31], ["parachutisten", 83, 73],
 	]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)

@@ -94,6 +94,41 @@ func test_the_counter_attack_leaves_after_the_exit_is_taken() -> void:
 	check(advancing >= 4, "tegenaanval onderweg: %d" % advancing)
 
 
+func test_the_first_mission_can_be_won_without_the_extras() -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_advance(simulation, runner, 20 * 15)
+	_clear_except(simulation, [BeachScenario.MORTAR_AREA, BeachScenario.SIEGE_FARM])
+	_advance(simulation, runner, 10)
+	check(results.is_empty(), "er moet iemand bij de commandopost staan")
+	simulation.add_unit(Unit.new(TestScenario.SHERMAN, Vector2i(86, 33), Vector2.RIGHT))
+	_advance(simulation, runner, 40)
+	check_equal(results, [true] as Array[bool], "gewonnen zonder extra doelen")
+	check(not runner.objectives[-1].is_done, "extra doel staat nog open")
+
+
+func test_the_mortars_stop_and_the_paratroopers_join() -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	_advance(simulation, runner, 20 * 15)
+	_clear_except(simulation, [BeachScenario.EAST_POST, BeachScenario.VILLAGE])
+	for cell: Vector2i in [Vector2i(74, 11), Vector2i(82, 78)]:
+		simulation.add_unit(Unit.new(TestScenario.SHERMAN, cell, Vector2.RIGHT))
+	var before: int = simulation.get_team_units(PLAYER).size()
+	_advance(simulation, runner, 60)
+	var joined: int = simulation.get_team_units(PLAYER).size() - before
+	check(joined >= 8, "parachutisten vechten mee: %d" % joined)
+	check(simulation.zones[1].is_held(), "mortierstelling is veroverd")
+	var shells: Array[Barrage] = []
+	simulation.barrage_added.connect(shells.append)
+	_advance(simulation, runner, 20 * roundi(BeachScenario.FIRST_SALVO))
+	check(shells.is_empty(), "geen granaten meer")
+
+
 ## Ook met boten op zee en gebeurtenissen die nog moeten komen.
 func test_a_loaded_mission_continues_exactly_the_same() -> void:
 	var scenario: BeachScenario = BeachScenario.new()
@@ -386,3 +421,11 @@ func _get_entities(simulation: Simulation, team: Entity.Team) -> Array[Entity]:
 
 func _snapshot(simulation: Simulation, runner: MissionRunner) -> Dictionary:
 	return {"mission": runner.get_state(), "simulation": SimulationWriter.new(simulation).write()}
+
+
+## Haalt elke vijand weg, behalve in deze gebieden.
+func _clear_except(simulation: Simulation, areas: Array[Rect2i]) -> void:
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		var cell: Vector2i = Vector2i(entity.position)
+		if not areas.any(func(area: Rect2i) -> bool: return area.has_point(cell)):
+			entity.combat.health = 0.0

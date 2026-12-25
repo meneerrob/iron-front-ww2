@@ -18,13 +18,19 @@ var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 7, eventueel op één niveau: -- airfield 1
+	# Alleen missie 1 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.has("airfield"):
 		_script = AirfieldScenario
 		for level: Difficulty.Level in Difficulty.NAMES:
 			if arguments.size() < 2 or arguments[1] == str(int(level)):
 				_play_village(level)
+		quit()
+		return
+	if arguments.has("beach"):
+		for level: Difficulty.Level in Difficulty.NAMES:
+			if arguments.size() < 2 or arguments[1] == str(int(level)):
+				_play_beach(level)
 		quit()
 		return
 	print("== Campagne: Het strand")
@@ -90,6 +96,7 @@ func _play_beach(level: Difficulty.Level) -> void:
 	runner.finished.connect(
 		func(has_won: bool) -> void: log_line.call("GEWONNEN" if has_won else "VERLOREN")
 	)
+	simulation.barrage_added.connect(_dodge.bind(simulation))
 	print("  Vijand %s" % Difficulty.NAMES[level])
 	for tick: int in range(20 * TICKS_PER_MINUTE):
 		simulation.tick()
@@ -336,9 +343,24 @@ func _push_on(simulation: Simulation) -> void:
 	)
 	if idle.size() < units.size() * 0.7 or units.is_empty():
 		return
+	# Eerst wachten tot de groep bij elkaar is, zoals een speler ook doet.
+	var near: Array[Unit] = units.filter(
+		func(unit: Unit) -> bool: return unit.position.distance_to(units[0].position) < 12.0
+	)
+	if near.size() < units.size() * 0.8:
+		simulation.execute(AttackMoveCommand.new(units, units[0].get_cell()))
+		return
 	var targets: Array[Entity] = []
-	targets.append_array(simulation.get_team_units(Entity.Team.ENEMY))
-	targets.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	# Gebied voor gebied, zoals de radio het vraagt; de extra doelen voor de commandopost.
+	for area: Rect2i in [
+		BeachScenario.EXIT, BeachScenario.BEACH, BeachScenario.VILLAGE.grow(3), BeachScenario.MORTAR_AREA,
+		BeachScenario.SIEGE_FARM, BeachScenario.EAST_POST, Rect2i(0, 0, 200, 200),
+	]:
+		if not targets.is_empty():
+			break
+		for enemy: Entity in simulation.get_team_units(Entity.Team.ENEMY) + simulation.teams[Entity.Team.ENEMY].buildings:
+			if area.has_point(Vector2i(enemy.position)):
+				targets.append(enemy)
 	var best: Entity = null
 	for target: Entity in targets:
 		var distance: float = target.distance_from(units[0].position)
