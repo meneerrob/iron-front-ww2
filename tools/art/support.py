@@ -5,15 +5,15 @@ import buildings
 from studio import Kit, material
 
 
-def emblem(k, at, across, up, size, green, white):
-    """Wit kruis op groen, in het vlak van de richtingen across en up; at is het midden."""
+def emblem(k, at, across, up, size, white, red):
+    """Rood kruis op wit, in het vlak van de richtingen across en up; at is het midden."""
     def corner(a, b, lift):
         normal = (across[1] * up[2] - across[2] * up[1], across[2] * up[0] - across[0] * up[2], across[0] * up[1] - across[1] * up[0])
         return tuple(at[i] + across[i] * a * size + up[i] * b * size + normal[i] * lift for i in range(3))
-    k.poly([corner(-1, -1, 0), corner(1, -1, 0), corner(1, 1, 0), corner(-1, 1, 0)], [(0, 1, 2, 3)], green)
+    k.poly([corner(-1, -1, 0), corner(1, -1, 0), corner(1, 1, 0), corner(-1, 1, 0)], [(0, 1, 2, 3)], white)
     arm, reach = 0.24, 0.72
     outline = [(-arm, -reach), (arm, -reach), (arm, -arm), (reach, -arm), (reach, arm), (arm, arm), (arm, reach), (-arm, reach), (-arm, arm), (-reach, arm), (-reach, -arm), (-arm, -arm)]
-    k.poly([corner(a, b, 0.006) for a, b in outline], [tuple(range(12))], white)
+    k.poly([corner(a, b, 0.006) for a, b in outline], [tuple(range(12))], red)
 
 
 def stretcher(k, m, x, y, z, length=0.44):
@@ -26,13 +26,13 @@ def stretcher(k, m, x, y, z, length=0.44):
 
 
 def first_aid_post():
-    """Grote hospitaaltent met luifel, brancards en een bord met een wit kruis (2x2)."""
+    """Grote hospitaaltent met luifel, brancards en een bord met een rood kruis (2x2)."""
     m, k = buildings.mats(), Kit("aid")
     buildings.pad(k, m, 2, 2, "earth")
     buildings.worn_pad(k, m, 2, 2, 7, slabs=False)
     cloth = ((132, 136, 126), (98, 104, 98)) if buildings.side == "de" else ((150, 142, 100), (112, 106, 72))
     canvas = material(f"aid_tent_{buildings.side}", *cloth, scale=5, contrast=0.8, roughness=0.95, dirt=0.7, bump=0.8, bump_scale=9)
-    green = material("aid_green", (38, 104, 62), (30, 86, 52), scale=5, dirt=0.4)
+    red = material("aid_red", (178, 34, 30), (150, 28, 26), scale=5, dirt=0.3)
     white = material("aid_white", (236, 234, 222), dirt=0.2)
     dark, wood = m["dark"], m["wood"]
     x0, x1, y0, y1, ridge, wall = 0.16, 1.42, 0.2, 1.32, 0.86, 0.34
@@ -66,19 +66,19 @@ def first_aid_post():
     # Het kruis ligt groot op het dakvlak, zodat het van boven meteen opvalt.
     slope = math.hypot(y1 + 0.05 - mid, ridge - wall)
     down = ((y1 + 0.05 - mid) / slope, -(ridge - wall) / slope)
-    emblem(k, (0.78, mid + 0.3, ridge - 0.3 * (ridge - wall) / (y1 + 0.05 - mid) + 0.022), (-1, 0, 0), (0, -down[0], -down[1]), 0.2, green, white)
+    emblem(k, (0.78, mid + 0.3, ridge - 0.3 * (ridge - wall) / (y1 + 0.05 - mid) + 0.022), (-1, 0, 0), (0, -down[0], -down[1]), 0.2, white, red)
     # Bord bij de ingang.
     for y in (1.42, 1.72):
         k.tube((1.82, y, 0.03), (1.82, y, 0.62), 0.012, 0.012, wood, 6)
     k.box(1.8, 1.83, 1.4, 1.74, 0.3, 0.62, wood, bevel=0.004)
-    emblem(k, (1.836, 1.57, 0.46), (0, 1, 0), (0, 0, 1), 0.145, green, white)
+    emblem(k, (1.836, 1.57, 0.46), (0, 1, 0), (0, 0, 1), 0.145, white, red)
     # Brancards, kisten met verband, watervat en een wastafel.
     stretcher(k, m, 0.5, 1.6, 0.03)
     stretcher(k, m, 1.08, 1.66, 0.03)
     for x, y, z, s in ((0.14, 1.62, 0.03, 0.2), (0.16, 1.63, 0.2, 0.15), (1.6, 0.12, 0.03, 0.2), (1.6, 0.36, 0.03, 0.16)):
         buildings.crate(k, m, x, y, z, s)
     buildings.drum(k, m, 1.84, 0.3, 0.03)
-    k.box(0.15, 0.31, 1.632, 1.636, 0.24, 0.32, green, bevel=0)
+    k.box(0.15, 0.31, 1.632, 1.636, 0.24, 0.32, red, bevel=0)
     buildings.sandbags(k, m, [(1.9, 0.62 + i * 0.14, math.pi / 2) for i in range(2)], 2, 5)
     k.tube((0.42, 0.56, 0.6), (0.42, 0.56, 0.98), 0.026, 0.026, m["steel"], 10)
     k.tube((0.42, 0.56, 0.97), (0.42, 0.56, 1.01), 0.042, 0.03, m["steel"], 10)

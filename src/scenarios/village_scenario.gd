@@ -22,7 +22,8 @@ const FIRST_RAID: float = 270.0
 const RAID_INTERVAL: float = 150.0
 const RAIDS: int = 7
 ## Zolang de Duitsers het dorp hebben, vullen ze hun verdediging aan.
-const REFILL_INTERVAL: float = 120.0
+## Per moeilijkheid.
+const REFILL_INTERVAL: Array[float] = [120.0, 110.0, 95.0]
 const REFILLS: int = 12
 const BUNKER_GROUPS: Array[String] = ["west_bunkers", "south_bunkers", "bunkers"]
 const POST_GROUPS: Array[String] = ["west_posts", "south_posts", "posts", "supply_posts"]
@@ -156,7 +157,7 @@ func create_events() -> Array[MissionEvent]:
 		)
 	for i: int in range(REFILLS):
 		events.append(
-			MissionEvent.new(_is_time.bind((i + 2) * REFILL_INTERVAL), 0.0, null, _refill.bind(i))
+			MissionEvent.new(_is_time.bind((i + 2) * REFILL_INTERVAL[difficulty]), 0.0, null, _refill.bind(i))
 		)
 	return events
 
@@ -193,7 +194,7 @@ func get_home() -> Vector2i:
 ## Kleine groepen, om de speler bezig te houden. Later komen er pantserwagens
 ## en tanks bij.
 func _create_raid(index: int) -> EnemyWave:
-	var soldiers: int = 3 + index
+	var soldiers: int = 4 + index
 	if difficulty == Difficulty.Level.EASY:
 		soldiers = 2 + index / 2
 	elif difficulty == Difficulty.Level.HARD:
@@ -219,7 +220,7 @@ func _launch_counter_attack(simulation: Simulation) -> void:
 	var strength: int = 2 + int(difficulty)
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, 4 + 3 * strength) + _repeat(SCOUT, strength) + _repeat(PANZER, strength)
+		_repeat(GERMAN, 4 + 3 * strength + 2 * int(difficulty)) + _repeat(SCOUT, strength) + _repeat(PANZER, strength)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 

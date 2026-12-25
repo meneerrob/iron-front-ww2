@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.15.2 – Steun
+- **Huidige release:** 0.15.3 – Steun
 
 ## Commando's
 
@@ -133,7 +133,9 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Houwitsersteun (`ArtillerySupport`, H) komt van een Command Post, die een Ammunition Depot vereist; in missie 6 en in vrij gevecht | Vervangt de luchtsteun, keuze van Rob |
 | 2026-12-25 | Luchtsteun en luchtafweer zitten in geen enkel gevecht meer, maar code, data en beelden blijven | Rob wil ze in latere missies gebruiken |
 | 2026-12-25 | Infanterie herstelt langzaam (0,5 per seconde) zolang haar partij een First Aid Post heeft; hospikken vereisen die post ook | Geldt voor beide partijen; een hospik in de buurt gaat veel sneller |
-| 2026-12-25 | De hulppost heeft een wit kruis op groen | Een rood kruis is wettelijk beschermd |
+| 2026-12-25 | De hulppost en de hospik hebben een rood kruis op wit | Keuze van Rob: het spel is alleen voor eigen gebruik. Bij openbaar uitgeven opnieuw bekijken, want het teken is wettelijk beschermd |
 | 2026-12-25 | Op kaarten met alleen meertjes golft het water nauwelijks (`calm_water` in de kaart) | De grote golven pasten alleen bij zee en rivieren |
 | 2026-12-25 | Elke voordeur krijgt een paadje dat zelf de kortste vrije route naar weg, plein of erf zoekt (`tools/maps/paths.py`); het is alleen grondverf (`paint_d`) | Gebouwen horen zo bij de kaart, terwijl cellen, balans en opgeslagen spellen gelijk blijven |
 | 2026-12-25 | Gebouwen worden gerenderd boven een onzichtbare bodem met minder hemellicht, en hun schaduwbestand is donkerder tegen de muur (`ground_light`, `CONTACT`) | Meer diepte zonder extra rekenwerk tijdens het spelen |
+| 2026-12-25 | Hooi, riet en korenschoven bestaan uit duizenden losse halmen (`tools/art/hay.py`) | Gladde vormen oogden flets; één plek voor alle stro en riet |
+| 2026-12-25 | Missie 3, 4 en 5 zijn iets zwaarder op Gemiddeld en Moeilijk; Makkelijk blijft gelijk | Wens van Rob |

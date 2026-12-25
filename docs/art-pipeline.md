@@ -27,6 +27,7 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |
 | `damage.py` | Zwaarbeschadigde versie van elk gebouw: gat in het dak, granaatgat, kapotte ramen |
 | `trees.py` | Boomsoorten, struiken en heggen |
+| `hay.py` | Losse halmen voor hooi, rieten daken, balen en korenschoven |
 | `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |

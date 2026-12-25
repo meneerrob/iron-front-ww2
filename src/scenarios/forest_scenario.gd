@@ -29,7 +29,7 @@ const AMBUSHES: Array[String] = [
 	"north_1", "north_2", "north_3", "main_1", "main_2", "main_3", "south_1", "south_2", "south_3",
 ]
 ## Hoe vaak de houwitsers schieten, per moeilijkheid.
-const SALVO_SECONDS: Array[float] = [100.0, 75.0, 58.0]
+const SALVO_SECONDS: Array[float] = [100.0, 68.0, 54.0]
 const FIRST_SALVO: float = 150.0
 const SALVOS: int = 40
 const SHELLS_PER_GUN: int = 3
@@ -266,11 +266,11 @@ func get_home() -> Vector2i:
 
 
 func _create_raid(index: int) -> EnemyWave:
-	var soldiers: int = 3 + index
+	var soldiers: int = 4 + index
 	if difficulty == Difficulty.Level.EASY:
 		soldiers = 2 + index / 2
 	elif difficulty == Difficulty.Level.HARD:
-		soldiers += 3
+		soldiers += 2
 	var types: Array[UnitType] = []
 	types.assign(
 		_repeat(GERMAN, soldiers) + _repeat(SCOUT, mini(2, (index + 1) / 2))

@@ -3,45 +3,12 @@ de boer met een windas laat zakken. Hooi en riet bestaan uit losse halmen."""
 import math
 import random
 
-import bpy
-
 from countryside import paints
-from studio import Kit, P, material
+from hay import halms, heap, straws
+from studio import Kit, material
 
 C = 1.0
 POLE = 0.62
-
-
-def straws():
-    """Kleuren van losse halmen, van vers en licht tot oud en donker."""
-    return {
-        "hay": [material(f"hay_{i}", color, roughness=1, dirt=0.25, bump=0) for i, color in enumerate(
-            ((214, 184, 108), (190, 158, 84), (166, 134, 68), (150, 142, 76)))],
-        "reed": [material(f"reed_{i}", color, roughness=1, dirt=0.3, bump=0) for i, color in enumerate(
-            ((176, 152, 104), (160, 136, 92), (142, 120, 80), (124, 112, 72)))],
-    }
-
-
-def halms(k, spots, mats, rng, length, width=0.0028, stray=0.28):
-    """Platte halmen. Spots zijn (punt, richting, normaal), in cellen met z omhoog."""
-    parts = [([], []) for _ in mats]
-    for point, along, normal in spots:
-        size = length * rng.uniform(0.5, 1.3)
-        along = [a + rng.gauss(0, stray) for a in along]
-        side = (along[1] * normal[2] - along[2] * normal[1], along[2] * normal[0] - along[0] * normal[2], along[0] * normal[1] - along[1] * normal[0])
-        scale = width * rng.uniform(0.7, 1.4) / max(math.hypot(*side), 1e-6)
-        side = [s * scale for s in side]
-        lift = rng.uniform(0.004, 0.03)
-        end = [p + a * size + n * lift for p, a, n in zip(point, along, normal)]
-        points, faces = parts[min(rng.randrange(len(mats) + 1), len(mats) - 1)]
-        n = len(points)
-        points += [P(*(p - s for p, s in zip(point, side))), P(*(p + s for p, s in zip(point, side))),
-                   P(*(e + s for e, s in zip(end, side))), P(*(e - s for e, s in zip(end, side)))]
-        faces.append((n, n + 1, n + 2, n + 3))
-    for (points, faces), mat in zip(parts, mats):
-        mesh = bpy.data.meshes.new("halms")
-        mesh.from_pydata(points, [], faces)
-        k.add(mesh, mat)
 
 
 def bulge(t, z):
@@ -76,17 +43,6 @@ def cut(k, m, colors, rng):
         spots = [((rng.uniform(x0, x1), rng.uniform(1.5, y1), z), (rng.gauss(0, 1), rng.gauss(0, 1), 0), (0, 0, 1)) for _ in range(1300)]
         spots += [((rng.uniform(x0, x1), y1, rng.uniform(0.02, z)), (rng.gauss(0, 0.7), 0, -0.6), (0, 1, 0)) for _ in range(1300)]
         halms(k, spots, colors["hay"], rng, 0.05)
-
-
-def heap(k, m, colors, rng, x, y, rx, ry, height, count=2200):
-    """Losse hoop hooi op de grond."""
-    k.ball((x, y, 0), (rx, ry), m["hay"], height / min(rx, ry), 4)
-    spots = []
-    for _ in range(count):
-        t, f = rng.uniform(0, 6.3), math.sqrt(rng.random()) * 1.12
-        z = height * math.sqrt(max(0, 1 - f * f)) + 0.004
-        spots.append(((x + rx * f * math.cos(t), y + ry * f * math.sin(t), z), (math.cos(t) + rng.gauss(0, 0.7), math.sin(t) + rng.gauss(0, 0.7), -0.25 * f), (0, 0, 1)))
-    halms(k, spots, colors["hay"], rng, 0.055)
 
 
 def cap(k, m, colors, rng, low=1.0, top=1.62, half=0.86):
@@ -203,7 +159,7 @@ def hayrick():
     poles(k, m)
     ladder(k, m, (1.88, 1.18, 0), (1.62, 1.18, 0.98))
     fork(k, m, (0.52, 1.86, 0), (0.5, 1.68, 0.6))
-    heap(k, m, colors, rng, 1.36, 1.8, 0.2, 0.13, 0.12)
+    heap(k, m["hay"], colors, rng, 1.36, 1.8, 0.2, 0.13, 0.12)
     barrow(k, m, colors, rng, 1.5, 1.93)
     for x, y, turn, color in ((0.86, 1.92, 0.4, (150, 84, 44)), (1.03, 1.97, 2.6, (206, 196, 176)), (1.93, 0.72, 1.9, (150, 84, 44))):
         hen(k, x, y, turn, color)

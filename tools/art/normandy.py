@@ -3,6 +3,7 @@ import math
 import random
 
 from countryside import chimney, door, paints, thatched, tiled
+from hay import heap, straws
 from homestead import firewood_side, ivy, life, weathered_wall
 from scenery import leaf_mats, window
 from studio import Kit, material
@@ -162,7 +163,7 @@ def stone_barn():
     k.box(1.45, 1.47, y1 + 0.03, y1 + 0.05, 0.02, 0.64, m["char"], bevel=0.001)
     row_of_windows(k, m, (0.5, 2.24), y1, 0.3, 0.14, 0.14, "y")
     door(k, 0.76, 1.08, 0.46, "x", x1, m["timber"], m)
-    k.ball((0.75, y1 + 0.16, 0.0), (0.3, 0.16), m["hay"], 0.8, 3)
+    heap(k, m["hay"], straws(), random.Random(5), 0.75, y1 + 0.17, 0.32, 0.17, 0.15, 2400)
     life(k, y1, [("sacks", 1.9), ("tools", 2.44)], 7)
     ivy(k, x1, y0 + 0.2, 0.62, 0.32, 17, "x")
     return k
