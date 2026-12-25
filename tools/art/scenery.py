@@ -245,6 +245,25 @@ def tiled_roof(k, x0, x1, ridge_y, edge_y, ridge_z, edge_z, mat, step=0.055):
             a, b = c * 3, c * 3 + 3
             faces += [(a, a + 1, b + 1, b), (a + 1, a + 2, b + 2, b + 1)]
         k.poly(points, faces, mat)
+    # Vervangen en verkleurde pannen, en mos dat vooral onderaan groeit.
+    rng = random.Random(int(x1 * 97 + ridge_z * 53 + edge_y * 31))
+    fresh = material(f"{mat.name}_new", (168, 90, 62) if mat.name.startswith("tiles") else (102, 108, 116), scale=8, dirt=0.4)
+    old = material(f"{mat.name}_old", (116, 60, 46) if mat.name.startswith("tiles") else (68, 73, 80), scale=8, dirt=0.4)
+    moss = material("roof_moss", (112, 106, 62), (88, 90, 50), scale=18, dirt=0.2, bump=1.0, bump_scale=60)
+    area = (x1 - x0) * length
+
+    def spot(x, row, width, rows_high, paint, up):
+        ya, za = ridge_y + dy * row, ridge_z + dz * row
+        yb, zb = ya + dy * rows_high, za + dz * rows_high
+        k.poly([(x, ya + ny * up, za + nz * up), (x + width, ya + ny * up, za + nz * up),
+                (x + width, yb + ny * (up + 0.02), zb + nz * (up + 0.02)), (x, yb + ny * (up + 0.02), zb + nz * (up + 0.02))], [(0, 1, 2, 3)], paint)
+    for _ in range(int(area * 16)):
+        column = rng.randrange(max(1, int((x1 - x0) / step) - 1))
+        spot(x0 + column * step, rng.randrange(rows), step * rng.choice((1, 1, 2)), 1.0, rng.choice((fresh, old, old)), 0.019)
+    for _ in range(int(area * 9)):
+        row = rows * max(rng.random(), rng.random())
+        x = rng.uniform(x0 + 0.05, x1 - 0.05)
+        k.ball((x, ridge_y + dy * row + ny * 0.014, ridge_z + dz * row + nz * 0.014), rng.uniform(0.018, 0.045), moss, 0.42, 2)
 
 
 def window(k, x, y, z, w, h, face, frame, glass, shutter=None):
@@ -263,6 +282,27 @@ def window(k, x, y, z, w, h, face, frame, glass, shutter=None):
     if shutter:
         box(a - 0.018 - w * 0.5, a - 0.022, 0, 0.02, z - 0.01, z + h + 0.01, shutter)
         box(a + w + 0.022, a + w * 1.5 + 0.018, 0, 0.02, z - 0.01, z + h + 0.01, shutter)
+        # Lamellen en scharnieren.
+        iron = material("hinge", (52, 50, 48), metallic=0.4, roughness=0.5)
+        for b0, b1 in ((a - 0.018 - w * 0.5, a - 0.022), (a + w + 0.022, a + w * 1.5 + 0.018)):
+            for i in range(max(3, int(h / 0.03))):
+                s = z + 0.01 + i * (h - 0.02) / max(3, int(h / 0.03))
+                box(b0 + 0.01, b1 - 0.01, 0.015, 0.027, s, s + 0.012, shutter)
+            for s in (z + h * 0.12, z + h * 0.84):
+                box(b0, b1, 0.018, 0.029, s, s + 0.008, iron)
+    # Gordijnen, en onder sommige ramen een bloembak. Steeds dezelfde keuze per plek.
+    pick = random.Random(round(x * 131 + y * 57 + z * 211 + (7 if face == "y" else 0)))
+    if w >= 0.15 and h >= 0.18:
+        linen = material("curtain", (206, 200, 182), (184, 176, 156), scale=9, dirt=0.2)
+        for b0, b1 in ((a + 0.004, a + w * 0.2), (a + w * 0.8, a + w - 0.004)):
+            box(b0, b1, 0.0, 0.0225, z + h * 0.1, z + h, linen)
+        if shutter and pick.random() < 0.45:
+            box(a - 0.01, a + w + 0.01, 0.02, 0.075, z - 0.075, z - 0.03, shutter)
+            petal = material(f"petal{pick.randrange(3)}", pick.choice(((196, 52, 44), (226, 184, 70), (226, 220, 206))), dirt=0, bump=0)
+            place = lambda f, out, up: (a + w * f, y + out, z + up) if face == "y" else (x + out, a + w * f, z + up)
+            k.leaves([(*place(f / 5 + 0.1, 0.048, -0.015), 0.03) for f in range(5)], 120, 0.012, leaf_mats("hedge")[:3], pick.randrange(99))
+            for _ in range(11):
+                k.ball(place(pick.random(), pick.uniform(0.03, 0.08), pick.uniform(-0.01, 0.025)), 0.0125, petal, 0.8, 1)
 
 
 def house():
@@ -298,6 +338,11 @@ def house():
         k.tube((x, 0.74, 1.54), (x, 0.74, 1.64), 0.035, 0.03, tiles, 10)
     k.leaves([(0.28, y1 + 0.02, 0.2 + 0.09 * i, 0.09) for i in range(6)], 700, 0.022, leaf_mats("hedge"), 4)
     k.tube((2.72, y1 + 0.1, 0), (2.72, y1 + 0.1, 0.22), 0.075, 0.075, timber, 16, bevel=0.005)
+    from homestead import firewood_side, gutter, life, weathered_wall  # die gebruikt zelf leaf_mats van hier
+    weathered_wall(k, x0, x1, y0, y1, wall, "plaster", 5)
+    gutter(k, x0 - 0.08, x1 + 0.08, y1 + 0.112, wall - 0.06, y1)
+    life(k, y1, [("bench", 0.6), ("pots", 1.2), ("bicycle", 2.0)], 4)
+    firewood_side(k, x1, 0.76, 3, 0.44)
     return k
 
 

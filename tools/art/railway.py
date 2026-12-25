@@ -7,6 +7,7 @@ import math
 import random
 
 from countryside import chimney, door, tiled
+from homestead import firewood_side, ivy, life
 from normandy import dormer, mats, row_of_windows, stone_walls
 from studio import Kit, P, material
 from vehicles import star
@@ -263,6 +264,16 @@ def station():
     k.box(3.2, 4.8, 2.965, 2.985, 0.72, 0.93, white, bevel=0.005)
     for i in range(9):
         k.box(3.42 + i * 0.13, 3.5 + i * 0.13, 2.985, 2.99, 0.78, 0.87, black, bevel=0)
+    life(k, front - 0.12, [("bench", 0.62), ("crates", 1.44), ("bicycle", 5.44), ("bench", 6.3), ("sacks", 7.1)], 4)
+    life(k, front, [("bench", 3.32)], 9)
+    ivy(k, 0.3, front - 0.12, 0.8, 0.26, 7)
+    ivy(k, 7.8, 0.62, 0.78, 0.3, 11, "x")
+    # Lampen onder de luifel.
+    lamp = material("lamp_glow", (255, 226, 160), dirt=0, bump=0, emission=1.2)
+    for x in (1.6, 3.2, 4.8, 6.4):
+        k.tube((x, 2.8, 0.72), (x, 2.8, 0.85), 0.006, 0.006, iron, 5)
+        k.tube((x, 2.8, 0.7), (x, 2.8, 0.735), 0.045, 0.012, iron, 12)
+        k.ball((x, 2.8, 0.7), 0.02, lamp, 1, 2)
     return k
 
 
@@ -294,6 +305,9 @@ def signal_box():
         for i in (0, 4, 8):
             k.tube((0.44 + i * 0.13, y, i * 0.092), (0.44 + i * 0.13, y, i * 0.092 + 0.33), 0.012, 0.012, wood, 6)
         k.poly([(0.42, y, 0), (0.55, y, 0), (1.62, y, 0.74), (1.62, y, 0.83)], [(0, 1, 2, 3)], wood)
+    life(k, 1.55, [("barrel", 0.36)], 3)
+    firewood_side(k, 1.65, 0.6, 4, 0.5)
+    k.tube((1.4, 0.7, 1.6), (1.4, 0.7, 2.1), 0.01, 0.007, m["char"], 6)
     return k
 
 
@@ -311,6 +325,10 @@ def goods_shed():
     crate = material("crate_wood", (132, 100, 62), (104, 78, 48), scale=9, dirt=0.5)
     for x, y, s in ((0.45, 2.58, 0.24), (0.72, 2.6, 0.18), (1.85, 2.56, 0.26), (3.2, 2.58, 0.22), (4.45, 2.55, 0.26)):
         k.box(x, x + s, y - s / 2, y + s / 2, 0.2, 0.2 + s, crate, bevel=0.008)
+    for x in (1.5, 2.85, 4.2):
+        k.tube((x, 2.4, 0.95), (x, 2.5, 0.97), 0.007, 0.007, m["char"], 5)
+        k.tube((x, 2.5, 0.93), (x, 2.5, 0.98), 0.04, 0.012, m["char"], 10)
+    ivy(k, 4.7, 0.62, 0.9, 0.34, 8, "x")
     return k
 
 

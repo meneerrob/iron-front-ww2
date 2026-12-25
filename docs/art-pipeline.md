@@ -20,6 +20,8 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 |---|---|
 | `studio.py` | Camera, licht, materialen en bouwstenen voor modellen |
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
+| `countryside.py`, `village.py`, `normandy.py` | Huizen, boerderijen, kerken en bedrijven |
+| `homestead.py` | Spullen en slijtage rond huizen: bankjes, fietsen, brandhout, klimop, goten, losse stenen |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
 | `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |

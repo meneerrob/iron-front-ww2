@@ -4,26 +4,27 @@ import random
 
 from mathutils import Matrix
 
+from homestead import anchors, firewood_side, gutter, ivy, life, weathered_wall
 from scenery import leaf_mats, tiled_roof, window
 from studio import Kit, material
 
 
 def paints():
     return {
-        "brick": material("brick", (156, 90, 66), (140, 78, 58), scale=16, contrast=0.3, dirt=0.8, bump=0.6, bump_scale=34),
-        "brick2": material("brick2", (134, 95, 75), (120, 84, 67), scale=16, contrast=0.3, dirt=0.8, bump=0.6, bump_scale=34),
-        "plaster": material("plaster", (208, 200, 178), (182, 170, 142), scale=2.2, contrast=0.6, dirt=0.85, bump=0.4, bump_scale=14),
+        "brick": material("brick", (156, 90, 66), (140, 78, 58), scale=16, contrast=0.3, dirt=0.8, bump=0.6, bump_scale=34, streaks=0.3, streak_scale=9),
+        "brick2": material("brick2", (134, 95, 75), (120, 84, 67), scale=16, contrast=0.3, dirt=0.8, bump=0.6, bump_scale=34, streaks=0.3, streak_scale=9),
+        "plaster": material("plaster", (208, 200, 178), (182, 170, 142), scale=2.2, contrast=0.6, dirt=0.85, bump=0.4, bump_scale=14, streaks=0.4, streak_scale=8),
         "plinth": material("plinth", (74, 70, 64), (56, 52, 48), scale=6, dirt=0.6),
         "stone": material("stone", (150, 142, 126), (118, 110, 96), scale=9, bump=0.8, bump_scale=14),
-        "tar": material("tar", (66, 58, 50), (46, 42, 38), scale=5, contrast=0.8, dirt=0.4, bump=0.5, bump_scale=30, wear=0.3),
+        "tar": material("tar", (66, 58, 50), (46, 42, 38), scale=5, contrast=0.8, dirt=0.4, bump=0.5, bump_scale=30, wear=0.3, streaks=0.4, streak_scale=14, dust=0.2),
         "timber": material("timber", (104, 78, 52), (76, 56, 38), scale=9),
         "char": material("char", (44, 38, 34), (26, 24, 22), scale=9, dirt=0.2),
         "white": material("frame", (214, 208, 192), scale=7),
-        "green": material("farm_green", (58, 92, 62), (44, 72, 48), scale=6, wear=0.4),
-        "blue": material("farm_blue", (74, 98, 116), (56, 76, 92), scale=6, wear=0.4),
+        "green": material("farm_green", (58, 92, 62), (44, 72, 48), scale=6, wear=0.4, streaks=0.3, streak_scale=16, chips=0.5, chip_size=0.004),
+        "blue": material("farm_blue", (74, 98, 116), (56, 76, 92), scale=6, wear=0.4, streaks=0.3, streak_scale=16, chips=0.5, chip_size=0.004),
         "red": material("tiles", (152, 77, 52), (128, 63, 45), scale=6, contrast=0.4, dirt=0.5, bump=0.2),
         "slate": material("slate", (88, 94, 102), (64, 70, 78), scale=5, contrast=0.7, dirt=0.4),
-        "thatch": material("thatch", (146, 125, 87), (126, 106, 73), scale=9, contrast=0.1, roughness=1, dirt=0.4, bump=1.0, bump_scale=52),
+        "thatch": material("thatch", (152, 130, 90), (116, 104, 66), scale=3.2, contrast=0.35, roughness=1, dirt=0.4, bump=1.0, bump_scale=52),
         "ridge": material("ridge", (112, 94, 64), (82, 68, 46), scale=9, roughness=1, bump=1.0, bump_scale=40),
         "hay": material("hay", (190, 158, 86), (168, 136, 72), scale=12, contrast=0.1, roughness=1, dirt=0.3, bump=1.0, bump_scale=60),
         "glass": material("glass_dark", (44, 54, 62), roughness=0.1, dirt=0.1, bump=0),
@@ -43,9 +44,14 @@ def walls(k, x0, x1, y0, y1, wall, ridge, mat, m):
     if ridge:
         mid = (y0 + y1) / 2
         k.loft([[(x, y0, wall - 0.01), (x, y1, wall - 0.01), (x, mid, ridge - 0.02)] for x in (x0, x1)], mat)
+    kind = {"brick": "brick", "brick2": "brick", "plaster": "plaster"}.get(mat.name)
+    if kind:
+        weathered_wall(k, x0, x1, y0, y1, wall, kind, int(x0 * 41 + x1 * 17 + wall * 29))
+    if kind == "brick" and wall > 0.75:
+        anchors(k, x1, y0, y1, wall - 0.05)
 
 
-def tiled(k, x0, x1, y0, y1, wall, ridge, mat, m, over=0.08):
+def tiled(k, x0, x1, y0, y1, wall, ridge, mat, m, over=0.08, has_gutter=True):
     mid = (y0 + y1) / 2
     for side in (y0 - over, y1 + over):
         drop = (ridge - wall) * over / (mid - y0)
@@ -53,6 +59,16 @@ def tiled(k, x0, x1, y0, y1, wall, ridge, mat, m, over=0.08):
         k.poly([(x0 - over, mid, ridge), (x1 + over, mid, ridge), (x1 + over, side, wall - drop), (x0 - over, side, wall - drop)],
                [(0, 1, 2, 3)], m["timber"])
     k.tube((x0 - over, mid, ridge + 0.03), (x1 + over, mid, ridge + 0.03), 0.032, 0.032, mat, 10)
+    # Naden tussen de nokvorsten en een windveer langs de kopgevel.
+    count = int((x1 - x0 + 2 * over) / 0.12)
+    for i in range(1, count):
+        x = x0 - over + i * (x1 - x0 + 2 * over) / count
+        k.tube((x - 0.006, mid, ridge + 0.03), (x + 0.006, mid, ridge + 0.03), 0.037, 0.037, mat, 10)
+    drop = (ridge - wall) * over / (mid - y0)
+    for side in (y0 - over, y1 + over):
+        k.tube((x1 + over, mid, ridge), (x1 + over, side, wall - drop), 0.016, 0.016, m["timber"], 4)
+    if has_gutter:
+        gutter(k, x0 - over, x1 + over, y1 + over + 0.012, wall - drop - 0.004, y1)
 
 
 def thatched(k, x0, x1, y0, y1, wall, ridge, m, hip=0.35, over=0.12):
@@ -68,12 +84,40 @@ def thatched(k, x0, x1, y0, y1, wall, ridge, m, hip=0.35, over=0.12):
                       (b - hip * f + bulge, d + (mid - d) * f + bulge, z), (a + hip * f - bulge, d + (mid - d) * f + bulge, z)])
     k.loft(rings, m["thatch"], bevel=0.02)
     k.tube((a + hip - 0.02, mid, ridge), (b - hip + 0.02, mid, ridge), 0.05, 0.05, m["ridge"], 10)
+    # Nok met houten spelden.
+    run = d - mid
+    base = low + 0.09
+    slope = math.hypot(run, ridge - base)
+    ny, nz = (ridge - base) / slope, run / slope
+    at = lambda x, f, up=0.0: (x, d - run * f + 0.03 * math.sin(math.pi * f) + ny * up, base + (ridge - base) * f + nz * up)
+    left, right = a + hip + 0.03, b - hip - 0.03
+    k.poly([at(left - 0.06, 0.8, 0.012), at(right + 0.06, 0.8, 0.012), at(right, 0.99, 0.03), at(left, 0.99, 0.03)], [(0, 1, 2, 3)], m["ridge"])
+    for f in (0.82, 0.9):
+        k.tube(at(left - 0.04, f, 0.02), at(right + 0.04, f, 0.02), 0.007, 0.007, m["timber"], 5)
+    count = max(3, int((right - left) / 0.13))
+    for i in range(count):
+        x, w = left + (right - left) * i / count, (right - left) / count
+        k.tube(at(x, 0.82, 0.021), at(x + w, 0.9, 0.021), 0.006, 0.006, m["timber"], 5)
+        k.tube(at(x + w, 0.82, 0.021), at(x, 0.9, 0.021), 0.006, 0.006, m["timber"], 5)
 
 
 def chimney(k, x, y, z0, z1, m, size=0.1):
     k.box(x - size, x + size, y - size, y + size, z0, z1, m["brick2"], bevel=0.008)
     k.box(x - size - 0.02, x + size + 0.02, y - size - 0.02, y + size + 0.02, z1, z1 + 0.04, m["stone"])
-    k.tube((x, y, z1 + 0.04), (x, y, z1 + 0.13), 0.035, 0.03, m["red"], 10)
+    soot = material("soot", (58, 48, 44), (42, 36, 34), scale=10, dirt=0.2)
+    k.box(x - size - 0.006, x + size + 0.006, y - size - 0.006, y + size + 0.006, z1 - 0.1, z1 - 0.075, m["brick"], bevel=0.003)
+    k.box(x - size - 0.002, x + size + 0.002, y - size - 0.002, y + size + 0.002, z1 - 0.045, z1, soot, bevel=0.003)
+    rng = random.Random(int(x * 71 + z1 * 43))
+    loose = material("brick_loose0", (182, 112, 84), (150, 90, 68), scale=12, dirt=0.4)
+    for _ in range(int((z1 - z0) * 26)):
+        a, z = rng.uniform(-size + 0.01, size - 0.06), z0 + round(rng.uniform(0, z1 - z0 - 0.14) / 0.026) * 0.026
+        if rng.random() < 0.5:
+            k.box(x + a, x + a + 0.05, y + size - 0.01, y + size + 0.004, z, z + 0.019, loose, bevel=0)
+        else:
+            k.box(x + size - 0.01, x + size + 0.004, y + a, y + a + 0.05, z, z + 0.019, loose, bevel=0)
+    for d in ((-size * 0.45, size * 0.45) if size >= 0.09 else (0,)):
+        k.tube((x + d, y, z1 + 0.04), (x + d, y, z1 + 0.13), 0.034, 0.028, m["red"], 10)
+        k.tube((x + d, y, z1 + 0.125), (x + d, y, z1 + 0.135), 0.034, 0.034, soot, 10)
 
 
 def door(k, a0, a1, height, face, at, mat, m, arch=False):
@@ -88,8 +132,13 @@ def door(k, a0, a1, height, face, at, mat, m, arch=False):
     for i in range(planks):
         w = (a1 - a0) / planks
         box(a0 + w * i + 0.003, a0 + w * (i + 1) - 0.003, 0, 0.022, 0.03, height, mat)
+    iron = material("hinge", (52, 50, 48), metallic=0.4, roughness=0.5)
     for z in (height * 0.25, height * 0.75):
         box(a0, a1, 0.015, 0.03, z - 0.012, z + 0.012, mat)
+        box(a0 + 0.005, a0 + (a1 - a0) * 0.6, 0.028, 0.034, z - 0.005, z + 0.005, iron)
+    box(a1 - 0.035, a1 - 0.02, 0.02, 0.042, height * 0.46, height * 0.52, iron)
+    # Uitgesleten stoep.
+    box(a0 - 0.05, a1 + 0.05, 0.0, 0.09, 0, 0.026, m["stone"])
 
 
 def farmhouse():
@@ -112,6 +161,8 @@ def farmhouse():
     k.tube((2.2, y1 + 0.1, 0), (2.2, y1 + 0.1, 0.18), 0.06, 0.06, m["timber"], 14, bevel=0.004)
     k.box(0.3, 0.62, y1 + 0.05, y1 + 0.17, 0, 0.13, m["timber"])
     k.leaves([(3.55 + 0.05 * i, y1 + 0.05, 0.12 + 0.08 * i, 0.08) for i in range(4)], 500, 0.02, leaf_mats("hedge"), 4)
+    life(k, y1, [("bench", 2.76), ("churns", 1.44), ("tools", 0.68), ("wheel", 2.42), ("pots", 3.36)], 3)
+    firewood_side(k, x1, 0.6, 2, 0.5)
     return k
 
 
@@ -138,6 +189,8 @@ def barn():
     for x, y, r in ((1.36, 1.92, 0.07), (1.56, 1.9, 0.055)):
         k.tube((x, y, 0), (x, y, r * 2.6), r, r, m["timber"], 14, bevel=0.004)
     k.ball((2.5, 1.92, 0.02), (0.18, 0.09), m["hay"], 1.1, 3)
+    life(k, y1, [("wheel", 0.24), ("tools", 1.12), ("sacks", 1.72)], 5)
+    ivy(k, x1, y0 + 0.18, 0.62, 0.3, 4, "x")
     return k
 
 
@@ -201,6 +254,9 @@ def townhouse(style=0):
         k.poly([(0.76, y1, 0.62), (1.4, y1, 0.62), (1.4, y1 + 0.22, 0.52), (0.76, y1 + 0.22, 0.52)], [(0, 1, 2, 3)], m["blue"])
     chimney(k, 0.56, mid - 0.2, 1.3, 1.86, m, 0.09)
     k.box(x0, x1 + 0.12, y1, y1 + 0.16, 0, 0.018, m["yard"], bevel=0)
+    life(k, y1, ([("pots", 0.24), ("bicycle", 1.34)], [("crates", 0.3), ("sacks", 1.36)], [("bench", 0.86), ("pots", 1.5)])[style], style + 2)
+    if style != 1:
+        ivy(k, x0 + 0.12, y1, 0.95, 0.34, style + 3)
     return k
 
 
@@ -242,6 +298,9 @@ def church():
            m["slate"])
     k.tube((cx, cy, top + 1.02), (cx, cy, top + 1.24), 0.012, 0.01, m["char"], 6)
     k.box(cx - 0.05, cx + 0.05, cy - 0.008, cy + 0.008, top + 1.14, top + 1.16, m["char"], bevel=0)
+    life(k, y1, [("bench", 1.36), ("pots", 0.42)], 6)
+    ivy(k, 2.62, y1, 0.8, 0.3, 5)
+    ivy(k, tx1, ty0 + 0.12, 1.1, 0.3, 8, "x")
     return k
 
 
@@ -262,6 +321,10 @@ def windmill():
         window(k, c + 0.665, y, 0.18, 0.12, 0.16, "x", m["white"], m["glass"])
     # De wieken draaien in de game en staan los in sails.py; hub op (c + 0.65, c, 1.96).
     k.tube((c + 0.2, c, 1.96), (c + 0.68, c, 1.96), 0.05, 0.045, m["timber"], 12)
+    life(k, 1.62, [("sacks", 0.86), ("wheel", 0.52)], 4)
+    # Rieten kraag en balken van de stelling.
+    for r, z in ((0.625, 0.86), (0.545, 1.16), (0.47, 1.47)):
+        k.loft([ring(r + 0.012, z), ring(r + 0.008, z + 0.018)], m["timber"])
     return k
 
 
