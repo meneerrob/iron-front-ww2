@@ -221,6 +221,33 @@ func test_the_forest_is_won_without_howitzers() -> void:
 	check_equal(results, [true] as Array[bool], "missie gewonnen")
 
 
+func test_flak_protects_the_howitzers() -> void:
+	var scenario: ForestScenario = ForestScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	simulation.teams[PLAYER].has_air_support = true
+	var guns: Array[Building] = simulation.teams[ENEMY].buildings.filter(
+		func(building: Building) -> bool: return building.type == ForestScenario.HOWITZER
+	)
+	for gun: Building in guns:
+		check(not simulation.air.get_defenders(PLAYER, gun.position).is_empty(), "gedekt")
+	var crashes: Array[AirStrike] = []
+	simulation.air.strike_crashed.connect(crashes.append)
+	var target: Building = guns[0]
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(target.position)))
+	_advance(simulation, 20 * 7)
+	check_equal(crashes.size(), 1, "vliegtuig neergehaald")
+	check(simulation.air.strikes.is_empty(), "en weg")
+	check_equal(target.combat.health, target.type.max_health, "kanon is heel")
+	for flak: Building in simulation.air.get_defenders(PLAYER, target.position):
+		flak.combat.health = 0.0
+	_advance(simulation, 2)
+	simulation.teams[PLAYER].air_wait = 0.0
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(target.position)))
+	_advance(simulation, 20 * 7)
+	check(target.combat.health < target.type.max_health, "zonder luchtafweer wel geraakt")
+	check(not simulation.air.get_defenders(PLAYER, guns[2].position).is_empty(), "rest gedekt")
+
+
 func test_everything_new_survives_saving() -> void:
 	var scenario: ForestScenario = ForestScenario.new()
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))

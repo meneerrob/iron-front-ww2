@@ -43,6 +43,9 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.barrage_added.connect(_on_barrage_added)
 	simulation.gun_fired.connect(_on_gun_fired)
 	simulation.air.strike_added.connect(_on_strike_added)
+	simulation.air.flak_fired.connect(_on_flak_fired)
+	simulation.air.strike_downed.connect(_on_strike_downed)
+	simulation.air.strike_crashed.connect(_on_strike_crashed)
 	simulation.healing.unit_treated.connect(_on_unit_treated)
 	for strike: AirStrike in simulation.air.strikes:
 		_on_strike_added(strike)
@@ -169,6 +172,67 @@ func _on_strike_added(strike: AirStrike) -> void:
 	view.setup(strike, _ground)
 	_layer.add_child(view)
 	_planes.append(view)
+
+
+## Lichtspoor omhoog en een zwart wolkje vlak bij het vliegtuig.
+func _on_flak_fired(gun: Building, strike: AirStrike) -> void:
+	var plane: AirStrikeView = _find_plane(strike)
+	if plane == null:
+		return
+	var direction: Vector2 = Vector2.from_angle(gun.combat.turret_angle)
+	var from: Vector2 = IsoMath.cell_to_screen(gun.position + direction * gun.type.muzzle.x)
+	from.y -= gun.type.muzzle.y
+	var at: Vector2 = plane.get_plane_position() + _get_scatter(85.0)
+	var tracer: Tracer = Tracer.new()
+	tracer.setup(from, at, 7.0)
+	tracer.z_index = 3
+	_layer.add_child(tracer)
+	_add_flash(from, 60.0, 0.1, 0.6)
+	_add_flak_burst(at)
+
+
+func _add_flak_burst(at: Vector2) -> void:
+	var burst: SheetEffect = SheetEffect.new()
+	burst.setup(SMOKE, SMOKE_FRAMES, 1.1)
+	burst.position = at
+	burst.scale = Vector2.ONE * 0.6
+	burst.modulate = Color(0.3, 0.29, 0.28)
+	burst.z_index = 4
+	_layer.add_child(burst)
+
+
+func _on_strike_downed(strike: AirStrike) -> void:
+	var plane: AirStrikeView = _find_plane(strike)
+	if plane == null:
+		return
+	var hit: SheetEffect = SheetEffect.new()
+	hit.setup(EXPLOSION, EXPLOSION_FRAMES, 0.7)
+	hit.position = plane.get_plane_position()
+	hit.scale = Vector2.ONE * 0.7
+	hit.z_index = 4
+	_layer.add_child(hit)
+	for i: int in range(9):
+		_after(i * 0.11, _leave_smoke_trail.bind(plane))
+
+
+func _leave_smoke_trail(plane: AirStrikeView) -> void:
+	if is_instance_valid(plane) and _planes.has(plane):
+		_add_flak_burst(plane.get_plane_position())
+
+
+func _on_strike_crashed(strike: AirStrike) -> void:
+	var at: Vector2 = IsoMath.cell_to_screen(strike.get_position())
+	_add_blast(at, 0.7)
+	_add_debris(at, 10, 260.0)
+	_add_crater(at, 1.1)
+	ground_shaken.emit(at, 0.5)
+
+
+func _find_plane(strike: AirStrike) -> AirStrikeView:
+	for plane: AirStrikeView in _planes:
+		if plane.strike == strike:
+			return plane
+	return null
 
 
 func _on_unit_treated(patient: Unit) -> void:

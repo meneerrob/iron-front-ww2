@@ -14,12 +14,17 @@ Start: Campagne, missie 6 (komt vrij na missie 5). Opgeslagen spellen van oudere
 - [ ] De mist beweegt langzaam en het spel blijft vloeiend, ook helemaal uitgezoomd.
 - [ ] Explosies en zware schoten kleuren de mist kort oranje.
 - [ ] Eigen troepen blijven goed te zien.
+- [ ] Bij het kiezen van een luchtdoel (F) is het bereik van de luchtafweer te zien.
+- [ ] Luchtafweer haalt het vliegtuig neer; zonder luchtafweer raken de bommen de kanonnen.
 
 ## Verloop
 
 - [ ] Na ongeveer 2,5 minuut klinkt een fluit en komt de eerste trein.
 - [ ] Wie op het spoor staat, stapt opzij.
-- [ ] Er stappen troepen uit; de trein rijdt daarna terug.
+- [ ] Er stappen troepen uit; de trein fluit en rijdt daarna vooruit door naar het westen.
+- [ ] Uit het bezette Valcourt komen aanvallen op de basis, tot het dorp vrij is.
+- [ ] Na de bevrijding van Valcourt sluit een peloton met een Sherman aan.
+- [ ] Om het dorp heen gaan kan ook, noordelijk en zuidelijk.
 - [ ] Met het seinhuis in handen komen er geen treinen meer.
 - [ ] Met het station in handen loopt de klok; vijanden in de buurt zetten hem stil.
 - [ ] Er komen drie tegenaanvallen.

@@ -29,9 +29,12 @@ func test_units_step_off_the_track_in_time() -> void:
 	var tank: Unit = _add(simulation, TestScenario.SHERMAN, Vector2(20, ROW))
 	var walker: Unit = _add(simulation, TestScenario.RIFLEMAN, Vector2(35, ROW))
 	simulation.execute(MoveCommand.new([walker], Vector2i(14, ROW)))
+	# Deze staat achter het eindpunt; de trein rijdt later vooruit door.
+	var west: Unit = _add(simulation, TestScenario.RIFLEMAN, Vector2(5, ROW))
 	_send(simulation, 0)
-	_advance(simulation, 20 * 18)
-	for unit: Unit in [idle, tank, walker]:
+	_advance(simulation, 20 * 32)
+	check(simulation.trains.trains.is_empty(), "trein is aan de westkant verdwenen")
+	for unit: Unit in [idle, tank, walker, west]:
 		check(not unit.combat.is_dead(), "%s leeft nog" % unit.type.display_name)
 		check(unit.get_cell().y != ROW, "en staat naast het spoor: %s" % unit.get_cell())
 
@@ -77,13 +80,14 @@ func test_the_station_map_is_complete() -> void:
 		var start: Vector2i = scenario.get_home()
 		var finder: PathFinder = PathFinder.new(simulation.map)
 		for goal: Vector2i in [
-			StationScenario.SQUARE, Vector2i(97, 44), Vector2i(66, 41), Vector2i(66, 39),
+			StationScenario.SQUARE, Vector2i(98, 47), Vector2i(140, 41), Vector2i(140, 39),
+			StationScenario.VILLAGE_SQUARE, scenario.layout.get_entry("south"),
 			scenario.layout.get_entry("north"), scenario.layout.get_entry("east"),
 			scenario.layout.get_entry("southeast"),
 		]:
 			var path: Array[Vector2i] = finder.find_path(start, goal)
 			check(not path.is_empty() and path[-1] == goal, "%s is bereikbaar" % goal)
-	for x: int in range(120):
+	for x: int in range(176):
 		var cell: Vector2i = Vector2i(x, StationScenario.TRAIN_STOP.y)
 		var map: MapData = StationScenario.new().create_map(load(CATALOG_PATH))
 		if x % 10 == 0:
@@ -100,7 +104,7 @@ func test_trains_stop_when_the_signal_box_is_taken() -> void:
 	_play(simulation, runner, StationScenario.FIRST_TRAIN + 25.0)
 	check_equal(halts.size(), 1, "eerste trein is er")
 	_clear(simulation, StationScenario.SIGNAL_AREA)
-	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45), Vector2.DOWN, PLAYER)
+	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(97, 47), Vector2.DOWN, PLAYER)
 	check(simulation.add_unit(guard), "man bij het seinhuis")
 	_play(simulation, runner, StationScenario.TRAIN_INTERVAL[1] + 30.0)
 	check(simulation.trains.is_line_closed, "seinen op rood")
@@ -116,8 +120,8 @@ func test_the_mission_is_won_when_our_train_arrives() -> void:
 	var results: Array[bool] = []
 	runner.finished.connect(results.append)
 	_clear(simulation, Rect2i(0, 0, 200, 200))
-	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(97, 45), Vector2.DOWN, PLAYER))
-	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(66, 41), Vector2.DOWN, PLAYER))
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(97, 47), Vector2.DOWN, PLAYER))
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2(140, 41), Vector2.DOWN, PLAYER))
 	var waves: Array[int] = [0]
 	simulation.unit_added.connect(
 		func(unit: Unit) -> void:
@@ -129,8 +133,28 @@ func test_the_mission_is_won_when_our_train_arrives() -> void:
 	_play(simulation, runner, StationScenario.HOLD_SECONDS[0] + 6.0)
 	check(waves[0] > 10, "er waren tegenaanvallen: %d" % waves[0])
 	check(results.is_empty(), "nog niet klaar")
-	_play(simulation, runner, 40.0)
+	_play(simulation, runner, 55.0)
 	check_equal(results, [true] as Array[bool], "gewonnen")
+
+
+func test_the_village_raids_until_it_is_free() -> void:
+	var scenario: StationScenario = StationScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var before: int = simulation.units.size()
+	scenario._send_raid(simulation, 0)
+	check(simulation.units.size() > before, "aanval uit het dorp")
+	_clear(simulation, StationScenario.VILLAGE_SURROUNDINGS)
+	_advance(simulation, 2)
+	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(59, 58), Vector2.DOWN, PLAYER)
+	check(simulation.add_unit(guard), "man op het plein")
+	var friends: int = simulation.get_team_units(PLAYER).size()
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	_play(simulation, runner, 3.0)
+	check(runner.objectives[3].is_done, "Valcourt is vrij")
+	check_equal(simulation.get_team_units(PLAYER).size(), friends + 9, "peloton sluit aan")
+	before = simulation.units.size()
+	scenario._send_raid(simulation, 1)
+	check_equal(simulation.units.size(), before, "geen aanvallen meer")
 
 
 func _create() -> Simulation:

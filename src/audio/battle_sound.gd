@@ -17,6 +17,10 @@ const TREE_FALL: Array[AudioStream] = [preload("res://assets/audio/tree_fall.wav
 const TRAIN_WHISTLE: Array[AudioStream] = [preload("res://assets/audio/train_whistle.wav")]
 const TRAIN_ARRIVAL: Array[AudioStream] = [preload("res://assets/audio/train_arrival.wav")]
 const TRAIN_STEAM: Array[AudioStream] = [preload("res://assets/audio/train_steam.wav")]
+const FLAK: Array[AudioStream] = [
+	preload("res://assets/audio/machine_gun_1.wav"),
+	preload("res://assets/audio/machine_gun_2.wav"),
+]
 const ENGINE: AudioStream = preload("res://assets/audio/engine_loop.wav")
 
 const VOICES: int = 24
@@ -60,6 +64,15 @@ func setup(simulation: Simulation) -> void:
 	)
 	simulation.air.strike_added.connect(
 		func(strike: AirStrike) -> void: _play(PLANE, strike.target, 4.0)
+	)
+	simulation.air.flak_fired.connect(
+		func(gun: Building, _strike: AirStrike) -> void: _play(FLAK, gun.position, 0.0)
+	)
+	simulation.air.strike_crashed.connect(
+		func(strike: AirStrike) -> void: _play(LARGE, strike.get_position(), 2.0)
+	)
+	simulation.trains.train_departing.connect(
+		func(train: Train) -> void: _play(TRAIN_WHISTLE, _get_middle(train), 4.0)
 	)
 	simulation.trains.train_added.connect(_on_train_added)
 	simulation.trains.train_halted.connect(

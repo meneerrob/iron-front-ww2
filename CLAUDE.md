@@ -119,3 +119,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Station en seinhuis zijn onverwoestbaar | Strategische plek; de volgende missie begint daar |
 | 2026-12-24 | Op spoor mag niet gebouwd worden; rijdende treinen zijn geen doelwit | Eenvoudig en duidelijk |
 | 2026-12-25 | Lage mist (`GroundMist`) bestaat uit één strook per rij cellen die meesorteert op diepte; lichtflitsen kleuren haar kort | Boomtoppen steken erbovenuit. Volumetrische mist van Godot werkt alleen in 3D met Forward+ |
+| 2026-12-25 | Luchtafweer (`air_defense_range`) haalt een vliegtuig neer waarvan het doel binnen bereik ligt; het bereik is te zien bij het kiezen van een doel | Kanonnen in het bos zijn niet meer met alleen wachten uit te schakelen |
+| 2026-12-25 | Een trein rijdt na het uitladen vooruit door naar de andere kant van de kaart; daarvoor gaat het hele spoor dicht | Een trein hoort niet achteruit weg te rijden |
+| 2026-12-25 | Missie 6 ligt van west naar oost: basis, bezet dorp Valcourt, seinhuis, station; om het dorp heen mag | Langere missie, en het station ligt achter het seinhuis |

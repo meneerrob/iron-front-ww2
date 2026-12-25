@@ -3,7 +3,7 @@ extends RefCounted
 ## Een trein op een recht spoor langs x. Plekken zijn de x van de westelijke kant
 ## van de hele trein, in cellen.
 
-enum Step { ANNOUNCED, APPROACHING, HALTED, LEAVING }
+enum Step { ANNOUNCED, APPROACHING, HALTED, DEPARTING, LEAVING }
 
 const LOCOMOTIVE: String = "locomotive"
 const LOCOMOTIVE_LENGTH: int = 5
@@ -16,6 +16,8 @@ var cars: PackedStringArray = PackedStringArray()
 var row: int
 var start: float
 var goal: float
+## Hier verdwijnt de trein weer: aan de andere kant van de kaart.
+var exit: float
 var position: float
 var previous_position: float
 var speed: float = 0.0

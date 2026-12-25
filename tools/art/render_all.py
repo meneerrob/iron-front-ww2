@@ -215,6 +215,8 @@ JOBS = {
     "tent": lambda: structure("tent", forest.tent, (2, 2), 70, (70, 40)),
     "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
     "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
+    "flak_pit": lambda: structure("flak_pit", forest.flak_pit, (2, 2), 44, (44, 26)),
+    "flak_gun": lambda: turning("flak_gun", forest.flak, (150, 176), (75, 134), 32, ground=False),
     "howitzer_gun": lambda: turning("howitzer_gun", forest.howitzer, (240, 200), (120, 130), 32, ground=False),
     **{f"locomotive_{side}": (lambda side=side, turn=turn: structure(f"locomotive_{side}", lambda: railway.turned(railway.locomotive(side), 5) if turn else railway.locomotive(side), (5, 1), 80, (70, 40)))
        for side, turn in (("de", True), ("us", False))},

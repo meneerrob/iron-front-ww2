@@ -38,8 +38,16 @@ func refresh(extra: float) -> void:
 	position = IsoMath.cell_to_screen(strike.get_position(extra))
 	_shadow.position = position
 	_elapsed = strike.elapsed + extra
+	var fall: float = strike.get_fall(extra)
+	_plane.position.y = -ALTITUDE * (1.0 - fall * fall)
+	_plane.rotation = fall * 0.7
 	_plane.frame = floori(_elapsed * SPIN) % FRAMES
 	queue_redraw()
+
+
+## Plek van het vliegtuig zelf, dus niet op de grond.
+func get_plane_position() -> Vector2:
+	return position + _plane.position
 
 
 func remove() -> void:
@@ -48,6 +56,8 @@ func remove() -> void:
 
 
 func _draw() -> void:
+	if strike.is_downed():
+		return
 	for i: int in range(AirStrike.BOMBS):
 		var left: float = strike.get_impact_time(i) - _elapsed
 		if left <= 0.0 or left > FALL_SECONDS:
