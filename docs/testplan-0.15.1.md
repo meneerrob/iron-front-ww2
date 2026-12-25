@@ -7,3 +7,4 @@ Alleen het beeld is veranderd; missies, balans en opgeslagen spellen blijven gel
 - [ ] Gebouwen zijn donkerder bij de grond en onder de dakrand, ook in je eigen basis.
 - [ ] Beschadigde gebouwen hebben hetzelfde licht als hele.
 - [ ] Het spel loopt nog net zo vloeiend als eerst.
+- [ ] De hooiberg op boerderijen heeft los hooi, een rieten kap, een ladder, een kruiwagen en kippen (0.15.2).

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, ground, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
+import aircraft, battle, buildings, countryside, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -350,7 +350,7 @@ JOBS = {
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
     "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
     "bridge_y": lambda: structure("bridge_y", lambda: countryside.swapped(scenery.bridge()), (2, 6), 20, (20, 20)),
-    "hayrick": lambda: structure("hayrick", countryside.hayrick, (2, 2), 135),
+    "hayrick": lambda: structure("hayrick", hayrick.hayrick, (2, 2), 135),
     "windmill": lambda: structure("windmill", countryside.windmill, (2, 2), 250),
     "windmill_sails": lambda: sails.draw(OUTPUT / "windmill_sails.png"),
     "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),
