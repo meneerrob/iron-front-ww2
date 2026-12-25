@@ -5,10 +5,18 @@ extends Resource
 @export var display_name: String = ""
 @export var footprint: Vector2i = Vector2i.ONE
 @export var texture: Texture2D
+## Dezelfde afbeelding met ingestort dak, uit tools/art/damage.py. Mag leeg zijn.
+@export var damaged_texture: Texture2D
 ## Plek in de texture die op de achterste hoek van de voetafdruk ligt.
 @export var anchor: Vector2 = Vector2.ZERO
 @export var shadow_texture: Texture2D
 @export var shadow_anchor: Vector2 = Vector2.ZERO
+## Andere afbeeldingen voor afwisseling, met elk een schaduw op dezelfde plek in
+## variant_shadows. De cel bepaalt welke het wordt, dus een kaart ziet er altijd gelijk uit.
+@export var variants: Array[Texture2D] = []
+@export var variant_shadows: Array[Texture2D] = []
+## Uitslag van de top in de wind, in pixels van de afbeelding.
+@export var sway: float = 0.0
 ## Ligt plat op de grond, zoals een brug: units lopen er altijd overheen.
 @export var is_flat: bool = false
 ## Bomen: infanterie loopt ertussendoor en heeft er dekking, voertuigen niet.
@@ -31,3 +39,18 @@ extends Resource
 @export var rotor_hub: Vector3 = Vector3.ZERO
 ## Halve breedte van de afbeelding in cellen.
 @export var rotor_reach: float = 1.0
+
+
+## Nummer van de afbeelding op een cel; 0 is de gewone.
+func get_look(cell: Vector2i) -> int:
+	return posmod(cell.x * 7 + cell.y * 13 + cell.x * cell.y, variants.size() + 1)
+
+
+func get_texture_at(cell: Vector2i) -> Texture2D:
+	var look: int = get_look(cell)
+	return texture if look == 0 else variants[look - 1]
+
+
+func get_shadow_at(cell: Vector2i) -> Texture2D:
+	var look: int = get_look(cell)
+	return shadow_texture if look == 0 else variant_shadows[look - 1]

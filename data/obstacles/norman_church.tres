@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://5iucgm051ume" path="res://assets/sprites/norman_church.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://1suu5de6i3dl" path="res://assets/sprites/norman_church_shadow.png" id="3_shadow"]
 [ext_resource type="Texture2D" uid="uid://xiiugks1n2hy" path="res://assets/sprites/rubble_4x2_stone.png" id="9_rubble"]
+[ext_resource type="Texture2D" path="res://assets/sprites/norman_church_damaged.png" id="31_damaged"]
 
 [resource]
 script = ExtResource("1_type")
@@ -16,3 +17,4 @@ shadow_anchor = Vector2(152, 290)
 max_health = 1340.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(152, 30)
+damaged_texture = ExtResource("31_damaged")

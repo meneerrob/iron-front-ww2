@@ -11,6 +11,8 @@ const FIRE_SPEED: float = 20.0
 const SMOKE_BELOW: float = 0.62
 const FIRE_BELOW: float = 0.38
 const FIRE_SCALE: float = 0.9
+## Onder deze conditie is het dak ingestort.
+const BROKEN_BELOW: float = 0.5
 
 var _owner: Node2D
 var _material: ShaderMaterial
@@ -18,11 +20,19 @@ var _smokes: Array[SmokeSource] = []
 var _fires: Array[LoopedSheet] = []
 var _spots: Array[Vector2] = []
 var _shown: float = 1.0
+## Hetzelfde gebouw heel en zwaar beschadigd. De laatste mag leeg zijn.
+var _intact: Texture2D
+var _broken: Texture2D
+var _is_broken: bool = false
 
 
 ## Height is hoe hoog het gebouw is, in pixels.
-func setup(target: Node2D, footprint: Vector2i, height: float) -> void:
+func setup(
+	target: Node2D, footprint: Vector2i, height: float, intact: Texture2D, broken: Texture2D
+) -> void:
 	_owner = target
+	_intact = intact
+	_broken = broken
 	var front: float = (footprint.x + footprint.y) * IsoMath.HALF_TILE.y
 	# Vóór het gebouw sorteren.
 	position.y = front - 1.0
@@ -40,6 +50,23 @@ func show_health(health: float) -> void:
 		_create_material()
 	_material.set_shader_parameter("damage", clampf(1.0 - health, 0.0, 1.0))
 	_show_smoke(health < SMOKE_BELOW, health < FIRE_BELOW)
+	if _broken != null and is_broken_at(health) != _is_broken:
+		_is_broken = is_broken_at(health)
+		_swap_texture()
+
+
+static func is_broken_at(health: float) -> bool:
+	return health < BROKEN_BELOW
+
+
+# Beide afbeeldingen zijn even groot, dus de stroken blijven kloppen.
+func _swap_texture() -> void:
+	# De getekende gaten vervangen die van de shader.
+	_material.set_shader_parameter("has_holes", not _is_broken)
+	for child: Node in _owner.get_children():
+		var sprite: Sprite2D = child as Sprite2D
+		if sprite != null and sprite.texture == (_intact if _is_broken else _broken):
+			sprite.texture = _broken if _is_broken else _intact
 
 
 func _create_material() -> void:
@@ -48,8 +75,10 @@ func _create_material() -> void:
 	_material.set_shader_parameter("noise", NOISE)
 	_material.set_shader_parameter("shift", randf())
 	for child: Node in _owner.get_children():
-		if child is Sprite2D and not child is LoopedSheet:
-			(child as Sprite2D).material = _material
+		var sprite: Sprite2D = child as Sprite2D
+		# Vlaggen, de wachtpost en het licht achter de ramen worden niet vuil.
+		if sprite != null and sprite.material == null and not (sprite is LoopedSheet or sprite is Sentry):
+			sprite.material = _material
 
 
 func _show_smoke(has_smoke: bool, has_fire: bool) -> void:

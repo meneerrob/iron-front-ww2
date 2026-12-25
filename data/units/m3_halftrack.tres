@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://erdr8dkh4v3g" path="res://data/weapons/m2_browning.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://hsumbtiolvsb" path="res://assets/sprites/m3_halftrack_turret.png" id="4_turret"]
 [ext_resource type="Texture2D" uid="uid://r1sqp8eqnv1v" path="res://assets/sprites/m3_halftrack_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/m3_halftrack_wreck.png" id="30_wreck"]
 
 [resource]
 script = ExtResource("1_type")
@@ -32,3 +33,4 @@ direction_count = 32
 turret_direction_count = 32
 turret_anchor = Vector2(78, 84)
 track_width = 0.36
+wreck_texture = ExtResource("30_wreck")

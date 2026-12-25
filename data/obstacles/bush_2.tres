@@ -12,3 +12,4 @@ texture = ExtResource("2_texture")
 anchor = Vector2(88, 50)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(88, 62)
+sway = 2.0

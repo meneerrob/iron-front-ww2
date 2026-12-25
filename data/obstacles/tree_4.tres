@@ -17,3 +17,4 @@ is_forest = true
 max_health = 60.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(88, 30)
+sway = 5.0
