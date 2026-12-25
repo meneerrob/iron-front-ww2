@@ -41,6 +41,7 @@
 [ext_resource type="Script" uid="uid://hsrrho3cshb3" path="res://src/ui/support_panel.gd" id="38_air"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon_air.png" id="61_air"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon_artillery.png" id="62_artillery"]
+[ext_resource type="Script" path="res://src/world/outskirts.gd" id="63_outskirts"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -54,6 +55,9 @@ faction = ExtResource("18_faction")
 
 [node name="World" type="Node2D" parent="."]
 texture_filter = 4
+
+[node name="Outskirts" type="Node2D" parent="World"]
+script = ExtResource("63_outskirts")
 
 [node name="TerrainLayer" type="TileMapLayer" parent="World"]
 material = SubResource("ShaderMaterial_terrain")
