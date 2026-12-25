@@ -53,7 +53,8 @@ var _had_warning: bool = false
 @onready var _alert_label: AlertLabel = $UI/AlertLabel
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
-@onready var _air_panel: AirSupportPanel = $UI/AirSupportPanel
+@onready var _air_panel: SupportPanel = $UI/AirSupportPanel
+@onready var _artillery_panel: SupportPanel = $UI/ArtilleryPanel
 @onready var _status_panel: StatusPanel = $UI/StatusPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
 @onready var _stress_test: StressTest = $StressTest
@@ -124,11 +125,20 @@ func _process(delta: float) -> void:
 	_build_panel.refresh(simulation, PLAYER)
 	_selection_panel.refresh()
 	_building_panel.refresh()
-	if _air_panel.refresh(simulation.air, simulation.teams[PLAYER], PLAYER):
-		_alert_label.alert("Luchtaanval gereed")
+	_refresh_support()
 	_minimap.is_choosing_goal = _command_input.is_advancing
 	_guide.update()
 	_update_status()
+
+
+func _refresh_support() -> void:
+	var state: TeamState = simulation.teams[PLAYER]
+	var has_air: bool = simulation.air.is_available(PLAYER)
+	if _air_panel.refresh(has_air, state.air_wait, AirSupport.COOLDOWN):
+		_alert_label.alert("Luchtaanval gereed")
+	var has_guns: bool = simulation.artillery.is_available(PLAYER)
+	if _artillery_panel.refresh(has_guns, state.artillery_wait, ArtillerySupport.COOLDOWN):
+		_alert_label.alert("Houwitsers gereed")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -158,7 +168,7 @@ func _show_base_life() -> void:
 
 func _show_world() -> void:
 	_object_layer.setup(simulation.map)
-	_terrain_layer.show_map(simulation.map, scenario.get_paint())
+	_terrain_layer.show_map(simulation.map, scenario.get_paint(), scenario.has_calm_water())
 	_ground_details.setup(simulation.map)
 	_ground_props.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
@@ -228,7 +238,8 @@ func _connect_input() -> void:
 	_selection_panel.type_chosen.connect(_on_type_chosen)
 	_selection_panel.advance_requested.connect(_command_input.start_advance)
 	_selection_panel.unload_requested.connect(_command_input.unload)
-	_air_panel.strike_requested.connect(_command_input.start_strike)
+	_air_panel.support_requested.connect(_command_input.start_strike)
+	_artillery_panel.support_requested.connect(_command_input.start_artillery)
 	_building_panel.repair_requested.connect(_on_repair_requested)
 	_building_panel.sell_requested.connect(_on_sell_requested)
 	for panel: MenuPanel in [_end_screen, _pause_menu]:
@@ -293,6 +304,8 @@ func _on_command_issued(command: Command) -> void:
 		_order_marker.show_at((command as AttackMoveCommand).goal, OrderMarker.ATTACK_COLOR)
 	elif command is AirStrikeCommand:
 		_order_marker.show_at((command as AirStrikeCommand).goal, OrderMarker.ATTACK_COLOR)
+	elif command is ArtilleryCommand:
+		_order_marker.show_at((command as ArtilleryCommand).goal, OrderMarker.ATTACK_COLOR)
 	elif command is BoardCommand:
 		var transport: Unit = (command as BoardCommand).transport
 		_order_marker.show_at(transport.get_cell(), OrderMarker.MOVE_COLOR)

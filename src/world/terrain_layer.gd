@@ -4,13 +4,17 @@ extends TileMapLayer
 ## terrain.gdshader kleurt ze en laat terreinsoorten in elkaar overlopen.
 
 const ATLAS_SOURCE_ID: int = 0
+## Zo sterk golft water op een kaart met alleen meertjes.
+const CALM_WAVES: float = 0.25
 const SAND_NEIGHBOURS: Array[TerrainCatalog.Id] = [
 	TerrainCatalog.Id.WATER, TerrainCatalog.Id.ROAD, TerrainCatalog.Id.DIRT, TerrainCatalog.Id.CLIFF,
 ]
 
 
 ## Paint bevat de drie lagen grondverf van de kaart, of niets.
-func show_map(map: MapData, paint: Array[Texture2D] = []) -> void:
+func show_map(
+	map: MapData, paint: Array[Texture2D] = [], has_calm_water: bool = false
+) -> void:
 	# Godot legt de hoek van cel (0, 0) op de oorsprong; wij het midden.
 	position = -IsoMath.HALF_TILE
 	clear()
@@ -23,6 +27,7 @@ func show_map(map: MapData, paint: Array[Texture2D] = []) -> void:
 	if layers.is_empty():
 		layers = [create_terrain_map(map), create_field_map(map), create_lane_map(map)]
 	shader_material.set_shader_parameter("map_size", Vector2(map.size))
+	shader_material.set_shader_parameter("waves", CALM_WAVES if has_calm_water else 1.0)
 	shader_material.set_shader_parameter("is_painted", not paint.is_empty())
 	shader_material.set_shader_parameter("paint_a", layers[0])
 	shader_material.set_shader_parameter("paint_b", layers[1])

@@ -38,7 +38,9 @@
 [ext_resource type="Script" uid="uid://kwiem2l14q1t" path="res://src/ui/tutorial_panel.gd" id="35_tutorial"]
 [ext_resource type="Script" uid="uid://3v3by27vibbm" path="res://src/ui/status_panel.gd" id="36_status"]
 [ext_resource type="Script" uid="uid://jfumhsn8qn2m" path="res://src/world/atmosphere.gd" id="37_atmosphere"]
-[ext_resource type="Script" uid="uid://hsrrho3cshb3" path="res://src/ui/air_support_panel.gd" id="38_air"]
+[ext_resource type="Script" uid="uid://hsrrho3cshb3" path="res://src/ui/support_panel.gd" id="38_air"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon_air.png" id="61_air"]
+[ext_resource type="Texture2D" path="res://assets/ui/icon_artillery.png" id="62_artillery"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -166,6 +168,16 @@ script = ExtResource("36_status")
 
 [node name="AirSupportPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("38_air")
+title = "Luchtaanval (F)"
+icon = ExtResource("61_air")
+hint = "Klik daarna op de kaart: een vliegtuig bombardeert die plek"
+row = 1
+
+[node name="ArtilleryPanel" type="PanelContainer" parent="UI"]
+script = ExtResource("38_air")
+title = "Houwitsers (H)"
+icon = ExtResource("62_artillery")
+hint = "Klik daarna op de kaart: vier houwitsers beschieten die plek"
 
 [node name="AlertLabel" type="Label" parent="UI"]
 script = ExtResource("24_alert")

@@ -1,9 +1,10 @@
 class_name ForestScenario
 extends MissionScenario
-## Campagne, missie 5: zoek in het bos de houwitsers die op het dorp schoten.
-## Zolang ze er staan, schieten ze ook op de speler.
+## Campagne, missie 5: verover de basis met de houwitsers die op het dorp schoten.
+## Tot die tijd schieten ze ook op de speler. De houwitsers zelf blijven heel: in
+## missie 6 zijn ze van de speler.
 
-const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
+const AID_POST: BuildingType = preload("res://data/buildings/german_first_aid_post.tres")
 const HOWITZER: BuildingType = preload("res://data/buildings/german_howitzer.tres")
 const DUMP: BuildingType = preload("res://data/buildings/german_ammunition_depot.tres")
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
@@ -19,6 +20,10 @@ const CREDITS: int = 4500
 const HOWITZERS: int = 4
 const SAWMILL: Rect2i = Rect2i(44, 54, 15, 14)
 const GUN_AREA: Rect2i = Rect2i(76, 8, 32, 24)
+## Van hieruit komen de Duitsers hun basis verdedigen, met de post op het kruispunt.
+const DEFENCE_AREA: Rect2i = Rect2i(64, 2, 48, 52)
+## Zo ver van de aanvaller doet iemand nog mee, per moeilijkheid.
+const DEFENCE_REACH: Array[float] = [12.0, 14.0, 16.0]
 const HOME_AREA: Rect2i = Rect2i(0, 66, 40, 34)
 const AMBUSHES: Array[String] = [
 	"north_1", "north_2", "north_3", "main_1", "main_2", "main_3", "south_1", "south_2", "south_3",
@@ -69,8 +74,8 @@ func get_briefing() -> String:
 		+ "zware houwitsers. Zolang ze er zijn, schieten ze op alles wat wij neerzetten. Tanks "
 		+ "kunnen alleen over de paden, en daar wachten ze ons op. Infanterie kan wel tussen de "
 		+ "bomen door en zit daar veilig. Stuur een Greyhound vooruit: die ziet een hinderlaag "
-		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Vind die kanonnen en "
-		+ "maak er schroot van.'"
+		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Verover hun basis, "
+		+ "maar laat de kanonnen heel. Ik weet wel iemand die ze kan gebruiken.'"
 	)
 
 
@@ -81,15 +86,16 @@ func get_briefing_map() -> Texture2D:
 func get_epilogue(has_won: bool) -> String:
 	if has_won:
 		return (
-			"Het is stil in het bos. Tussen de lege hulzen vindt Riley een vrachtbrief. Alle granaten "
-			+ "kwamen per spoor, van station Saint-Vaast. Walker vouwt het papier dubbel. 'Dan weten "
-			+ "we waar we heen moeten.'"
+			"Het is stil in het bos. Vier houwitsers, zonder een kras. Riley klopt op een loop. 'Die "
+			+ "schieten vanaf nu de andere kant op.' Tussen de hulzen ligt een vrachtbrief: alle "
+			+ "granaten kwamen per spoor, van station Saint-Vaast. Walker vouwt het papier dubbel. "
+			+ "'Dan weten we waar we heen moeten.'"
 		)
 	return "Granaten vallen tussen de bomen, tot er niemand meer is die terugschiet."
 
 
 func get_later_products() -> Array[String]:
-	return []
+	return ["command_post"]
 
 
 func get_start_credits() -> int:
@@ -99,7 +105,7 @@ func get_start_credits() -> int:
 func create_buildings() -> Array[Building]:
 	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
 	_add_buildings(buildings, "howitzers", HOWITZER)
-	_add_buildings(buildings, "flaks", FLAK)
+	_add_buildings(buildings, "aid_posts", AID_POST)
 	_add_buildings(buildings, "dumps", DUMP)
 	_add_buildings(buildings, "bunkers", BUNKER)
 	_add_buildings(buildings, "posts", GERMAN_POST)
@@ -158,7 +164,7 @@ func create_objectives() -> Array[Objective]:
 	return [
 		Objective.new("Bouw Barracks en een War Factory", _has_base),
 		Objective.new("Verover de houtzagerij in het midden van het bos", _is_clear.bind(SAWMILL)),
-		Objective.new("Vernietig de %d houwitsers" % HOWITZERS, _are_guns_gone),
+		Objective.new("Verover de basis bij de %d houwitsers" % HOWITZERS, _is_base_taken),
 	]
 
 
@@ -183,16 +189,15 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			CAPTAIN,
-			"Mooi, de houtzagerij is van ons. Je krijgt luchtsteun: druk op F en wijs een plek aan. "
-			+ "Maar bij de kanonnen staat luchtafweer. Die moet eerst weg, over de grond.",
-			_is_clear.bind(SAWMILL), 1.0, _grant_air_support
+			"Mooi, de houtzagerij is van ons. Nu die basis. Alles moet eruit, behalve de kanonnen. "
+			+ "Als je aanvalt, komt iedereen daar in beweging, dus neem genoeg tanks mee.",
+			_is_clear.bind(SAWMILL), 1.0
 		),
-		warn_for_flak(),
-		say(SERGEANT, "Eén kanon minder! Hoor je dat? Precies, niks.", _is_gun_lost, 0.5),
 		say(
-			SERGEANT, "Hier is het. Vier kanonnen, bunkers, en ze weten dat we er zijn.",
-			_is_at_the_guns, 0.5
+			SERGEANT, "Lap een paar man op? Bouw een First Aid Post, dan krijg je er hospikken bij.",
+			_has_wounded, 20.0
 		),
+		say(SERGEANT, "Ze hebben ons door! Alles wat ze hebben, komt deze kant op.", _is_alarmed, 0.5),
 	]
 	for i: int in range(SALVOS):
 		var at: float = FIRST_SALVO + i * SALVO_SECONDS[difficulty]
@@ -211,18 +216,42 @@ func create_events() -> Array[MissionEvent]:
 
 
 func get_status(simulation: Simulation) -> MissionStatus:
-	var left: int = simulation.teams[ENEMY].count(HOWITZER)
-	return MissionStatus.new("HOUWITSERS", "Nog %d van %d" % [left, HOWITZERS])
+	var soldiers: int = _count_defenders(simulation)
+	var buildings: int = _count_buildings(simulation)
+	return MissionStatus.new("DUITSE BASIS", "%d gebouwen, %d units" % [buildings, soldiers])
 
 
 func get_outcome(simulation: Simulation) -> Outcome:
-	return Outcome.WON if _are_guns_gone(simulation) else Outcome.OPEN
+	return Outcome.WON if _is_base_taken(simulation) else Outcome.OPEN
 
 
 func command_enemy(simulation: Simulation) -> void:
 	for unit: Unit in simulation.get_team_units(ENEMY):
-		if _is_waiting(unit) and HOME_AREA.has_point(unit.get_cell()):
+		if unit.combat.is_hidden or not _is_waiting(unit):
+			continue
+		if HOME_AREA.has_point(unit.get_cell()):
 			_attack_nearest(simulation, unit)
+	_defend_base(simulation)
+
+
+## Wie de basis binnenkomt of beschiet, krijgt alle tanks en infanterie uit de
+## omgeving op zich af.
+func _defend_base(simulation: Simulation) -> void:
+	var intruders: Array[Unit] = _find_intruders(simulation)
+	if intruders.is_empty():
+		return
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if unit.combat.is_hidden or unit.type.weapon == null or not _is_waiting(unit):
+			continue
+		if not DEFENCE_AREA.has_point(unit.get_cell()):
+			continue
+		var nearest: Unit = intruders[0]
+		for intruder: Unit in intruders:
+			if unit.position.distance_to(intruder.position) < unit.position.distance_to(nearest.position):
+				nearest = intruder
+		if unit.position.distance_to(nearest.position) <= DEFENCE_REACH[difficulty]:
+			var group: Array[Unit] = [unit]
+			simulation.execute(AttackMoveCommand.new(group, nearest.get_cell()))
 
 
 func get_raids() -> Array[EnemyWave]:
@@ -265,15 +294,11 @@ func _fire_salvo(simulation: Simulation) -> void:
 
 
 func _refill(simulation: Simulation, index: int) -> void:
-	if _are_guns_gone(simulation):
+	if _count_buildings(simulation) == 0:
 		return
 	var types: Array[UnitType] = []
 	types.assign(_repeat(GERMAN, 3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), Vector2i(91, 21))
-
-
-static func _grant_air_support(simulation: Simulation) -> void:
-	simulation.teams[PLAYER].has_air_support = true
 
 
 static func _has_base(simulation: Simulation) -> bool:
@@ -281,16 +306,51 @@ static func _has_base(simulation: Simulation) -> bool:
 	return state.owns(BARRACKS) and state.owns(FACTORY)
 
 
-static func _are_guns_gone(simulation: Simulation) -> bool:
-	return not simulation.teams[ENEMY].owns(HOWITZER)
+## Alles in de basis is weg, op de houwitsers na, en er staat iemand van de speler.
+static func _is_base_taken(simulation: Simulation) -> bool:
+	return (
+		_count_buildings(simulation) == 0 and _count_defenders(simulation) == 0
+		and count_in(simulation, PLAYER, GUN_AREA) > 0
+	)
 
 
-static func _is_gun_lost(simulation: Simulation) -> bool:
-	return simulation.teams[ENEMY].count(HOWITZER) < HOWITZERS
+## Gebouwen in de basis die nog moeten vallen.
+static func _count_buildings(simulation: Simulation) -> int:
+	var count: int = 0
+	for building: Building in simulation.teams[ENEMY].buildings:
+		count += int(not building.is_protected() and GUN_AREA.has_point(building.cell))
+	return count
 
 
-static func _is_at_the_guns(simulation: Simulation) -> bool:
-	return count_in(simulation, PLAYER, GUN_AREA) >= 3
+static func _count_defenders(simulation: Simulation) -> int:
+	var count: int = 0
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		count += int(GUN_AREA.has_point(unit.get_cell()))
+	return count
+
+
+## Units van de speler die in de basis staan of er iets beschieten.
+static func _find_intruders(simulation: Simulation) -> Array[Unit]:
+	return simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool:
+			if GUN_AREA.has_point(unit.get_cell()):
+				return true
+			var target: Entity = unit.combat.target
+			if target == null or target.team != ENEMY or unit.type.weapon == null:
+				return false
+			return (
+				GUN_AREA.has_point(Vector2i(target.position))
+				and target.distance_from(unit.position) <= unit.type.weapon.attack_range + 1.0
+			)
+	)
+
+
+static func _is_alarmed(simulation: Simulation) -> bool:
+	return not _find_intruders(simulation).is_empty()
+
+
+static func _has_wounded(simulation: Simulation) -> bool:
+	return simulation.get_team_units(PLAYER).filter(HealSystem.is_wounded).size() >= 3
 
 
 ## Er ligt iemand in een hinderlaagvak die niet meer verborgen is.

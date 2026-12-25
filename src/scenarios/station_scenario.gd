@@ -6,7 +6,6 @@ extends MissionScenario
 ## de eerste eigen trein binnenrijdt.
 
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
-const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
@@ -71,8 +70,8 @@ func get_briefing() -> String:
 		+ "spoor, met elke paar minuten een trein vol verse troepen. Eerst kom je bij Valcourt. "
 		+ "Dat dorp is bezet. Je mag eromheen, maar dan houd je ze in je rug. Daarachter staat het "
 		+ "seinhuis. Neem dat in, dan rijden er geen treinen meer. Daarna wil ik het station, heel "
-		+ "en in onze handen. Er staat luchtafweer, dus daar kunnen onze vliegtuigen niet helpen. "
-		+ "En blijf van het spoor af als je een fluit hoort.'"
+		+ "en in onze handen. De vier houwitsers uit het bos schieten nu voor ons. Bouw een Command "
+		+ "Post, dan geef jij de doelen door. En blijf van het spoor af als je een fluit hoort.'"
 	)
 
 
@@ -95,6 +94,11 @@ func get_later_products() -> Array[String]:
 	return []
 
 
+## Met een Command Post schieten de houwitsers uit missie 5 mee.
+func has_artillery_support() -> bool:
+	return true
+
+
 func get_start_credits() -> int:
 	return CREDITS
 
@@ -103,7 +107,6 @@ func create_buildings() -> Array[Building]:
 	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
 	_add_buildings(buildings, "bunkers", BUNKER)
 	_add_buildings(buildings, "posts", GERMAN_POST)
-	_add_buildings(buildings, "flaks", FLAK)
 	if difficulty != Difficulty.Level.EASY:
 		_add_buildings(buildings, "guns", GERMAN_GUN)
 	return buildings
@@ -133,7 +136,6 @@ func start(simulation: Simulation) -> void:
 		ZoneHold.create(PLAYER, STATION, STATION_SURROUNDINGS, HOLD_SECONDS[difficulty])
 	)
 	simulation.zones.append(ZoneHold.create(PLAYER, VILLAGE, VILLAGE_SURROUNDINGS, 1.0))
-	simulation.teams[PLAYER].has_air_support = true
 
 
 func create_objectives() -> Array[Objective]:
@@ -150,7 +152,7 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			CAPTAIN,
 			"Bouw hier je basis. De grote weg loopt door Valcourt. In het noorden en zuiden kun je "
-			+ "er langs. Luchtsteun staat klaar: druk op F.",
+			+ "er langs. Na een Ammunition Depot kun je een Command Post bouwen, voor de houwitsers.",
 			always, 1.5
 		),
 		say(
@@ -163,7 +165,11 @@ func create_events() -> Array[MissionEvent]:
 			+ "sluit zich bij je aan. Ze komen uit het zuiden.",
 			_is_village_free, 0.5, _send_platoon
 		),
-		warn_for_flak(),
+		say(
+			CAPTAIN,
+			"De lijn met de batterij werkt. Druk op H en wijs een plek aan, dan schieten de houwitsers.",
+			_has_command_post, 1.0
+		),
 		say(
 			SERGEANT, "Hoor je dat? Een trein! Als je op het spoor staat: wegwezen!",
 			_is_time.bind(FIRST_TRAIN), 1.0
@@ -316,6 +322,10 @@ func _send_relief(simulation: Simulation) -> void:
 
 func _get_train_time(index: int) -> float:
 	return FIRST_TRAIN + index * TRAIN_INTERVAL[difficulty]
+
+
+static func _has_command_post(simulation: Simulation) -> bool:
+	return simulation.artillery.is_available(PLAYER)
 
 
 static func _is_village_free(simulation: Simulation) -> bool:

@@ -69,8 +69,10 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
-- **Hospik en transport:** `HealSystem` en `TransportSystem`. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
-- **Luchtaanval:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
+- **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
+- **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. `SupportPanel` is de knop voor beide soorten steun.
+- **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
+- **Luchtaanval** (nu nergens in gebruik, bewaard voor latere missies)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
 
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 

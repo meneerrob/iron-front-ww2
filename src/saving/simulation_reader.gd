@@ -140,6 +140,7 @@ func _restore_team(simulation: Simulation, team: Entity.Team) -> void:
 	state.credits = entry["credits"]
 	state.air_wait = entry["air_wait"]
 	state.has_air_support = entry["has_air_support"]
+	state.artillery_wait = entry.get("artillery_wait", 0.0)
 	for category: int in entry["rally"]:
 		state.rally_points[category as ProductType.Category] = entry["rally"][category]
 	for category: ProductType.Category in SimulationWriter.CATEGORIES:

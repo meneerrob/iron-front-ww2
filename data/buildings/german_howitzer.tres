@@ -14,6 +14,7 @@ build_time = 20.0
 icon = ExtResource("2_x")
 footprint = Vector2i(3, 3)
 max_health = 800.0
+can_be_destroyed = false
 texture = ExtResource("2_x")
 anchor = Vector2(216, 50)
 turret_texture = ExtResource("4_x")

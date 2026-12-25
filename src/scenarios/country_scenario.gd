@@ -35,6 +35,10 @@ func get_paint() -> Array[Texture2D]:
 	return layout.get_paint()
 
 
+func has_calm_water() -> bool:
+	return layout.has_calm_water()
+
+
 func create_scenery() -> Array[Obstacle]:
 	return layout.create_scenery()
 

@@ -49,6 +49,11 @@ func get_paint() -> Array[Texture2D]:
 	return paint
 
 
+## Of er alleen meertjes zijn: die golven minder dan rivieren en zee.
+func has_calm_water() -> bool:
+	return _data.get("calm_water", false)
+
+
 func create_scenery() -> Array[Obstacle]:
 	return _create_obstacles("scenery")
 

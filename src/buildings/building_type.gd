@@ -15,12 +15,18 @@ extends ProductType
 @export var weapon: WeaponType
 ## Met dit gebouw kan een partij vliegtuigen oproepen.
 @export var gives_air_support: bool = false
+## Met dit gebouw kan een partij houwitsers laten schieten.
+@export var gives_artillery_support: bool = false
+## Met dit gebouw herstelt alle infanterie van een partij langzaam.
+@export var heals_infantry: bool = false
 ## Haalt vijandelijke vliegtuigen neer waarvan het doel binnen zoveel cellen ligt.
 @export var air_defense_range: float = 0.0
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
 ## Uit bij de Construction Yard, zodat je nooit per ongeluk je basis kwijtraakt.
 @export var can_be_sold: bool = true
+## Uit voor wat heel moet blijven: niemand mikt erop en schade doet niets.
+@export var can_be_destroyed: bool = true
 
 @export_group("Weergave")
 @export var texture: Texture2D

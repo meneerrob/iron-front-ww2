@@ -1,13 +1,19 @@
-class_name AirSupportPanel
+class_name SupportPanel
 extends PanelContainer
-## Knop voor de luchtaanval, links van de minimap. Loopt vol tijdens het wachten.
+## Knop voor steun van buiten de kaart, links van de minimap: vliegtuigen of
+## houwitsers. Loopt vol tijdens het wachten.
 
-signal strike_requested
+signal support_requested
 
-const ICON: Texture2D = preload("res://assets/ui/icon_air.png")
 const WIDTH: float = 214.0
 const HEIGHT: float = 76.0
 const MARGIN: float = 14.0
+
+@export var title: String = ""
+@export var icon: Texture2D
+@export var hint: String = ""
+## Plek van onderen, zodat twee knoppen boven elkaar passen.
+@export var row: int = 0
 
 var _button: Button
 var _bar: ProgressBar
@@ -20,10 +26,10 @@ func _ready() -> void:
 	column.custom_minimum_size.x = WIDTH - 20.0
 	add_child(column)
 	_button = Button.new()
-	_button.tooltip_text = "Klik daarna op de kaart: een vliegtuig bombardeert die plek"
+	_button.tooltip_text = hint
 	UiStyle.apply_to_button(_button, 20)
-	UiStyle.set_icon(_button, ICON, 24)
-	_button.pressed.connect(strike_requested.emit)
+	UiStyle.set_icon(_button, icon, 24)
+	_button.pressed.connect(support_requested.emit)
 	column.add_child(_button)
 	_bar = UiStyle.create_bar(UiStyle.GOLD, 8.0)
 	_bar.max_value = 1.0
@@ -33,19 +39,19 @@ func _ready() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_right = -BuildPanel.WIDTH - MARGIN
 	offset_left = offset_right - WIDTH
-	offset_bottom = -MARGIN
+	offset_bottom = -MARGIN - row * (HEIGHT + MARGIN)
 	offset_top = offset_bottom - HEIGHT
 	hide()
 
 
-## Geeft true op het moment dat een aanval weer kan.
-func refresh(air: AirSupport, state: TeamState, team: Entity.Team) -> bool:
-	visible = air.is_available(team)
-	var is_ready: bool = air.is_ready(team)
+## Geeft true op het moment dat de steun weer klaarstaat. Wait is de resterende
+## wachttijd in seconden, cooldown de hele.
+func refresh(is_available: bool, wait: float, cooldown: float) -> bool:
+	visible = is_available
+	var is_ready: bool = is_available and wait <= 0.0
 	_button.disabled = not is_ready
-	_button.text = "Luchtaanval (F)" if is_ready else "Nog %d s" % ceili(state.air_wait)
-	_bar.value = 1.0 - state.air_wait / AirSupport.COOLDOWN
-	var has_become_ready: bool = visible and is_ready and not _was_ready
+	_button.text = title if is_ready else "Nog %d s" % ceili(wait)
+	_bar.value = 1.0 - wait / cooldown
+	var has_become_ready: bool = is_ready and not _was_ready
 	_was_ready = is_ready
 	return has_become_ready
-
