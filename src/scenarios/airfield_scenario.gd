@@ -50,6 +50,8 @@ const HEADING: Vector2 = Vector2(-1.0, 0.0)
 const FIRST_RAID: float = 240.0
 const RAID_INTERVAL: Array[float] = [180.0, 145.0, 120.0]
 const RAIDS: int = 8
+## Op Makkelijk blijft hier maar één op de vijf soldaten weg.
+const EASY_LEAVES_OUT: int = 5
 
 const HOLD_SECONDS: Array[float] = [100.0, 120.0, 140.0]
 ## Tegenaanvallen, op zoveel seconden dat het vliegveld in handen is.
@@ -145,7 +147,7 @@ func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
 	_add_units(units, "enemy", "soldiers", GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		_thin_out(units)
+		_thin_out(units, EASY_LEAVES_OUT)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", ROCKET)
 	_add_units(units, "enemy", "panzers", PANZER)
@@ -314,9 +316,9 @@ func _get_counter_attacks() -> Array[EnemyWave]:
 			entries.assign(COUNTER_ENTRIES[i])
 			var types: Array[UnitType] = []
 			types.assign(
-				_repeat(GERMAN, [4, 7, 9][difficulty] + 2 * i) + _scouts(1)
+				_repeat(GERMAN, [6, 7, 9][difficulty] + 2 * i) + _scouts(1)
 				+ _repeat(GERMAN_HALFTRACK, i % 2 * mini(1, int(difficulty)))
-				+ _repeat(PANZER, [0, 1, 2][difficulty] + i / 2)
+				+ _repeat(PANZER, [1, 1, 2][difficulty] + i / 2)
 				+ _repeat(ROCKET, int(difficulty)) + _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
 			)
 			_counter_attacks.append(EnemyWave.new(COUNTER_ATTACKS[i], entries, types))
@@ -368,7 +370,7 @@ func _send_raid(simulation: Simulation, index: int) -> void:
 		return
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad([2, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
+		_squad([3, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
 		+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
 	)
 	simulation.spawn_group(ENEMY, types, VILLAGE_SQUARE, get_home())
