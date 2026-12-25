@@ -6,6 +6,9 @@ const GROVE: ObstacleType = preload("res://data/obstacles/grove_1.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
+const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
+const AID_POST: BuildingType = preload("res://data/buildings/first_aid_post.tres")
+const COMMAND_POST: BuildingType = preload("res://data/buildings/command_post.tres")
 const DEPOT: BuildingType = preload("res://data/buildings/ammunition_depot.tres")
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
@@ -169,7 +172,7 @@ func test_older_missions_keep_their_own_rules() -> void:
 	for scenario: MissionScenario in [VillageScenario.new(), LastStandScenario.new()]:
 		check(not scenario.has_air_support(), "geen luchtsteun in %s" % scenario.get_key())
 		check(scenario.get_later_products().has("medic"), "nog geen hospik")
-	check(ForestScenario.new().get_later_products().is_empty(), "in het bos wel")
+	check(not ForestScenario.new().get_later_products().has("medic"), "in het bos wel")
 
 
 func test_the_forest_fits_and_can_be_reached() -> void:
@@ -199,7 +202,7 @@ func test_the_forest_fits_and_can_be_reached() -> void:
 			check(not path.is_empty() and path[-1] == goal, "tank komt bij %s" % goal)
 
 
-func test_the_forest_is_won_without_howitzers() -> void:
+func test_the_forest_is_won_by_taking_the_base() -> void:
 	var scenario: ForestScenario = ForestScenario.new()
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
@@ -207,45 +210,146 @@ func test_the_forest_is_won_without_howitzers() -> void:
 	runner.finished.connect(results.append)
 	var salvos: Array[Barrage] = []
 	simulation.barrage_added.connect(salvos.append)
-	for i: int in range(20 * 152):
-		simulation.tick()
-		runner.tick()
+	_play(simulation, runner, 152.0)
 	check_equal(salvos.size(), 1, "de houwitsers schieten")
 	check_equal(salvos[0].places.size(), 12, "drie granaten per kanon")
+	var soldier: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(91, 19), Vector2.RIGHT, PLAYER)
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		unit.combat.health = 0.0
+	_play(simulation, runner, 1.0)
+	check(simulation.add_unit(soldier), "soldaat staat in de basis")
+	soldier.combat.health = 100000.0
+	_play(simulation, runner, 1.0)
+	check(results.is_empty(), "eerst moeten de gebouwen weg")
 	for building: Building in simulation.teams[ENEMY].buildings:
-		if building.type == ForestScenario.HOWITZER:
+		if building.type != ForestScenario.HOWITZER:
 			building.combat.health = 0.0
-	for i: int in range(10):
-		simulation.tick()
-		runner.tick()
+	_play(simulation, runner, 1.0)
 	check_equal(results, [true] as Array[bool], "missie gewonnen")
+	check_equal(simulation.teams[ENEMY].count(ForestScenario.HOWITZER), 4, "houwitsers heel")
 
 
-func test_flak_protects_the_howitzers() -> void:
+func test_howitzers_cannot_be_damaged() -> void:
+	var simulation: Simulation = _create()
+	var gun: Building = Building.new(ForestScenario.HOWITZER, Vector2i(12, 8), ENEMY)
+	check(simulation.add_building(gun), "houwitser past")
+	var tank: Unit = _add(simulation, TestScenario.SHERMAN, Vector2(8, 9))
+	check(not gun.can_be_attacked_by(tank), "geen doel")
+	simulation.execute(AttackCommand.new([tank], gun))
+	simulation.bombard(PLAYER, gun.position, 1.0, 6, 1.0)
+	_advance(simulation, 200)
+	check(tank.combat.target == null, "tank mikt er niet op")
+	check_equal(gun.combat.health, gun.type.max_health, "nog heel")
+
+
+func test_the_garrison_defends_the_howitzers() -> void:
 	var scenario: ForestScenario = ForestScenario.new()
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
-	simulation.teams[PLAYER].has_air_support = true
-	var guns: Array[Building] = simulation.teams[ENEMY].buildings.filter(
-		func(building: Building) -> bool: return building.type == ForestScenario.HOWITZER
+	scenario.command_enemy(simulation)
+	check(_count_assaulting(simulation).is_empty(), "zonder aanval blijft iedereen staan")
+	var tank: Unit = Unit.new(TestScenario.SHERMAN, Vector2(90, 9), Vector2.RIGHT, PLAYER)
+	check(simulation.add_unit(tank), "tank staat in de basis")
+	tank.combat.health = 100000.0
+	scenario.command_enemy(simulation)
+	var defenders: Array[Unit] = _count_assaulting(simulation)
+	check(defenders.size() > 8, "verdedigers komen: %d" % defenders.size())
+	check(
+		defenders.any(func(unit: Unit) -> bool: return unit.type == TestScenario.PANZER), "ook tanks"
 	)
-	for gun: Building in guns:
-		check(not simulation.air.get_defenders(PLAYER, gun.position).is_empty(), "gedekt")
+	_advance(simulation, 20 * 25)
+	var near: Array[Unit] = simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.position.distance_to(tank.position) < 9.0
+	)
+	check(near.size() > 6, "en ze zijn er: %d" % near.size())
+
+
+func test_an_aid_post_slowly_heals_infantry() -> void:
+	var simulation: Simulation = _create()
+	var soldier: Unit = _add(simulation, TestScenario.RIFLEMAN, Vector2(5, 5))
+	var tank: Unit = _add(simulation, TestScenario.SHERMAN, Vector2(5, 8))
+	var german: Unit = _add(simulation, TestScenario.GERMAN, Vector2(27, 27), ENEMY)
+	for unit: Unit in [soldier, tank, german] as Array[Unit]:
+		unit.combat.health = 10.0
+	_advance(simulation, 100)
+	check_equal(soldier.combat.health, 10.0, "zonder hulppost geen herstel")
+	check(simulation.add_building(Building.new(AID_POST, Vector2i(10, 5))), "hulppost past")
+	_advance(simulation, 200)
+	check(is_equal_approx(soldier.combat.health, 15.0), "langzaam: %s" % soldier.combat.health)
+	check_equal(tank.combat.health, 10.0, "voertuigen niet")
+	check_equal(german.combat.health, 10.0, "de vijand heeft er zelf een nodig")
+	check(
+		simulation.add_building(Building.new(ForestScenario.AID_POST, Vector2i(22, 22), ENEMY)),
+		"Duitse hulppost past"
+	)
+	_advance(simulation, 200)
+	check(is_equal_approx(german.combat.health, 15.0), "vijand herstelt ook")
+	_add(simulation, MEDIC, Vector2(6, 5))
+	_advance(simulation, 40)
+	check(soldier.combat.health > 30.0, "met een hospik sneller: %s" % soldier.combat.health)
+
+
+func test_medics_need_an_aid_post() -> void:
+	var simulation: Simulation = _create()
+	var barracks: BuildingType = load("res://data/buildings/barracks.tres")
+	check(simulation.add_building(Building.new(barracks, Vector2i(5, 5))), "barracks past")
+	check(not simulation.production.is_unlocked(PLAYER, MEDIC), "nog op slot")
+	check(simulation.add_building(Building.new(AID_POST, Vector2i(10, 5))), "hulppost past")
+	check(simulation.production.is_unlocked(PLAYER, MEDIC), "nu wel")
+
+
+func test_a_command_post_calls_the_howitzers() -> void:
+	var simulation: Simulation = _create()
+	check(not simulation.artillery.is_available(PLAYER), "niet zonder Command Post")
+	check(not simulation.production.is_unlocked(PLAYER, COMMAND_POST), "op slot")
+	var yard: BuildingType = load("res://data/buildings/construction_yard.tres")
+	check(simulation.add_building(Building.new(yard, Vector2i(24, 2))), "yard past")
+	check(simulation.add_building(Building.new(DEPOT, Vector2i(2, 2))), "depot past")
+	check(simulation.production.is_unlocked(PLAYER, COMMAND_POST), "vrij na het munitiedepot")
+	check(simulation.add_building(Building.new(COMMAND_POST, Vector2i(2, 8))), "post past")
+	var victim: Unit = _add(simulation, TestScenario.GERMAN, Vector2(20, 20), ENEMY)
+	victim.combat.health = 1000.0
+	var salvos: Array[Barrage] = []
+	simulation.barrage_added.connect(salvos.append)
+	simulation.execute(ArtilleryCommand.new(PLAYER, Vector2i(20, 20)))
+	simulation.execute(ArtilleryCommand.new(PLAYER, Vector2i(20, 20)))
+	check_equal(salvos.size(), 1, "daarna eerst wachten")
+	_advance(simulation, 200)
+	check(victim.combat.health < 1000.0, "granaten raken")
+	check(not simulation.artillery.is_ready(PLAYER), "nog bezig met laden")
+	_advance(simulation, roundi(ArtillerySupport.COOLDOWN * 20.0) - 190)
+	check(simulation.artillery.is_ready(PLAYER), "weer klaar")
+
+
+func test_support_per_mission() -> void:
+	for scenario: Scenario in [SkirmishScenario.new(), StationScenario.new()] as Array[Scenario]:
+		check(scenario.has_artillery_support(), "houwitsers in %s" % scenario.get_key())
+		check(not scenario.has_air_support(), "geen vliegtuigen in %s" % scenario.get_key())
+		check(not scenario.get_later_products().has("command_post"), "post te bouwen")
+	var forest: ForestScenario = ForestScenario.new()
+	check(not forest.has_artillery_support(), "in het bos nog niet")
+	check(forest.get_later_products().has("command_post"), "ook geen Command Post")
+	check(not forest.get_later_products().has("first_aid_post"), "wel een hulppost")
+
+
+## Vliegtuigen en luchtafweer zijn bewaard voor latere missies.
+func test_flak_shoots_planes_down() -> void:
+	var simulation: Simulation = _create()
+	simulation.teams[PLAYER].has_air_support = true
+	var target: Building = Building.new(DEPOT, Vector2i(14, 14), ENEMY)
+	var flak: Building = Building.new(FLAK, Vector2i(19, 14), ENEMY)
+	check(simulation.add_building(target) and simulation.add_building(flak), "alles past")
 	var crashes: Array[AirStrike] = []
 	simulation.air.strike_crashed.connect(crashes.append)
-	var target: Building = guns[0]
 	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(target.position)))
 	_advance(simulation, 20 * 7)
 	check_equal(crashes.size(), 1, "vliegtuig neergehaald")
-	check(simulation.air.strikes.is_empty(), "en weg")
-	check_equal(target.combat.health, target.type.max_health, "kanon is heel")
-	for flak: Building in simulation.air.get_defenders(PLAYER, target.position):
-		flak.combat.health = 0.0
+	check_equal(target.combat.health, target.type.max_health, "doel is heel")
+	flak.combat.health = 0.0
 	_advance(simulation, 2)
 	simulation.teams[PLAYER].air_wait = 0.0
 	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(target.position)))
 	_advance(simulation, 20 * 7)
 	check(target.combat.health < target.type.max_health, "zonder luchtafweer wel geraakt")
-	check(not simulation.air.get_defenders(PLAYER, guns[2].position).is_empty(), "rest gedekt")
 
 
 func test_everything_new_survives_saving() -> void:
@@ -256,6 +360,7 @@ func test_everything_new_survives_saving() -> void:
 		func(unit: Unit) -> bool: return unit.is_on_foot()
 	)
 	simulation.teams[PLAYER].has_air_support = true
+	simulation.teams[PLAYER].artillery_wait = 42.0
 	simulation.execute(BoardCommand.new(squad, transport))
 	_advance(simulation, 50)
 	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(40, 74)))
@@ -276,6 +381,18 @@ func test_everything_new_survives_saving() -> void:
 		SimulationWriter.new(copy).write() == SimulationWriter.new(simulation).write(),
 		"en verloopt daarna hetzelfde"
 	)
+
+
+func _count_assaulting(simulation: Simulation) -> Array[Unit]:
+	return simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.combat.is_assaulting()
+	)
+
+
+func _play(simulation: Simulation, runner: MissionRunner, seconds: float) -> void:
+	for i: int in range(roundi(seconds * 20.0)):
+		simulation.tick()
+		runner.tick()
 
 
 func _find(simulation: Simulation, type: UnitType) -> Unit:

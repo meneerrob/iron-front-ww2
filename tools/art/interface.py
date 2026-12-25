@@ -262,6 +262,16 @@ def glyphs():
     def air(p):  # vliegtuig van boven
         p.shape([(45, 12), (50, 4), (55, 12), (57, 34), (96, 46), (96, 58), (57, 58), (54, 80), (68, 88), (68, 95), (32, 95), (32, 88), (46, 80), (43, 58), (4, 58), (4, 46), (43, 34)])
 
+    def artillery(p):  # houwitser van opzij, met een granaat in de lucht
+        p.shape([(30, 58), (84, 20), (91, 30), (38, 70)])
+        p.shape([(80, 15), (90, 9), (99, 22), (90, 30)])
+        p.shape([(4, 88), (30, 60), (42, 66), (12, 95), (4, 95)])
+        p.shape([(34, 44), (48, 36), (56, 62), (42, 70)])
+        p.disc(47, 74, 20)
+        p.disc(47, 74, 13, 0)
+        p.disc(47, 74, 6)
+        p.shape([(22, 8), (32, 14), (36, 32), (26, 36), (16, 24)])
+
     def star(p):
         p.shape(star_points(50, 54, 48))
 
@@ -290,7 +300,7 @@ def glyphs():
             p.disc(x, 67, 4)
     for name, draw in {
         "campaign": campaign, "strike": strike, "skirmish": skirmish, "load": load, "settings": settings, "quit": leave,
-        "advance": advance, "unload": unload, "repair": repair, "sell": credits, "credits": credits, "power": power, "air": air,
+        "advance": advance, "unload": unload, "repair": repair, "sell": credits, "credits": credits, "power": power, "air": air, "artillery": artillery,
         "star": star, "lock": lock, "building": building, "infantry": infantry, "vehicle": vehicle,
     }.items():
         glyph(name, draw)

@@ -13,6 +13,8 @@ uniform bool is_painted = false;
 uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
 uniform vec2 map_size = vec2(64.0);
+// 1 voor zee en rivieren, lager voor vijvers en meertjes.
+uniform float waves = 1.0;
 
 varying vec2 world;
 
@@ -161,9 +163,9 @@ void fragment() {
 	color = mix(color, sand * (1.0 + grain * 0.05), shore * (1.0 - is_beach));
 	// Nat zand langs de vloedlijn
 	color = mix(color, rgb(150, 128, 92) * (1.0 + grain * 0.04), smoothstep(0.08, 0.45, neat.b) * is_beach);
-	float ripple = air.g + 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;
-	float swell = air.r;
-	float chop = fine_noise(world / vec2(620.0, 210.0) + drift * vec2(-1.5, 0.8));
+	float ripple = (air.g + 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g) * waves;
+	float swell = air.r * waves;
+	float chop = fine_noise(world / vec2(620.0, 210.0) + drift * vec2(-1.5, 0.8)) * waves;
 	float deep = clamp((neat.b - 0.5) / 0.45, 0.0, 1.0);
 	vec3 water = mix(rgb(104, 108, 78), rgb(52, 84, 82), smoothstep(0.0, 0.42, deep));
 	water = mix(water, rgb(30, 60, 72), smoothstep(0.35, 1.0, deep));
@@ -172,11 +174,11 @@ void fragment() {
 	water = mix(water, rgb(126, 148, 154), smoothstep(-0.6, 2.4, swell + ripple * 0.5) * 0.26 * smoothstep(0.05, 0.4, deep));
 	water = mix(water, rgb(226, 234, 226), smoothstep(2.1, 3.3, ripple + chop * 0.75) * 0.6);
 	// Schuim: een rand op de oever en een losse golf die naar de kant loopt
-	float edge = neat.b - 0.535 + ripple * 0.008 + sin(TIME * 0.9 + medium * 3.0) * 0.006;
+	float edge = neat.b - 0.535 + ripple * 0.008 + sin(TIME * 0.9 + medium * 3.0) * 0.006 * waves;
 	float foam = exp(-pow(edge / 0.015, 2.0)) * clamp(0.65 + ripple * 0.4, 0.0, 1.0) * 0.6;
 	float roll = fract(TIME * 0.11 + medium * 0.22 + large * 0.15);
 	float wave = edge - 0.11 * (1.0 - roll);
-	foam += exp(-pow(wave / 0.011, 2.0)) * smoothstep(-0.3, 1.4, chop + ripple * 0.5) * 4.0 * roll * (1.0 - roll) * 0.45;
+	foam += exp(-pow(wave / 0.011, 2.0)) * smoothstep(-0.3, 1.4, chop + ripple * 0.5) * 4.0 * roll * (1.0 - roll) * 0.45 * smoothstep(0.4, 1.0, waves);
 	water = mix(water, rgb(208, 212, 196), clamp(foam, 0.0, 0.85));
 	color = mix(color, water, clamp((neat.b - 0.5) / 0.12 + 0.5, 0.0, 1.0));
 

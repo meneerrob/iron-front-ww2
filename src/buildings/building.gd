@@ -28,6 +28,10 @@ func get_display_name() -> String:
 	return type.display_name
 
 
+func is_protected() -> bool:
+	return not type.can_be_destroyed
+
+
 func get_max_health() -> float:
 	return type.max_health
 

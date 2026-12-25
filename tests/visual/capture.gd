@@ -278,7 +278,7 @@ func _forest(game: VisualScenario) -> void:
 	await game.key(KEY_U)
 	await game.wait(3.0)
 	_expect(transport.passengers.is_empty(), "U laat iedereen uitstappen")
-	var air: AirSupportPanel = ui.get_node("AirSupportPanel")
+	var air: SupportPanel = ui.get_node("AirSupportPanel")
 	_expect(not air.visible, "nog geen luchtsteun")
 	simulation.teams[player].has_air_support = true
 	await game.wait(0.3)
@@ -303,26 +303,33 @@ func _forest(game: VisualScenario) -> void:
 		func(tree: Obstacle) -> bool: return tree.combat.is_dead()
 	).size()
 	_expect(felled > 2, "bomen zijn om: %d" % felled)
+	simulation.teams[player].has_air_support = false
+	var guns: SupportPanel = ui.get_node("ArtilleryPanel")
+	_expect(not guns.visible, "nog geen houwitsers")
 	for place: Array in [["zagerij", 50, 61], ["kanonnen", 91, 18], ["vijver", 64, 30]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("46-bos-%s" % place[0])
 
-	simulation.teams[player].air_wait = 0.0
-	camera.position = IsoMath.cell_to_screen(Vector2(84, 17))
-	await game.wait(0.3)
-	await game.key(KEY_F)
-	await game.wait(0.2)
-	await game.screenshot("47-luchtafweer-bereik")
-	await game.click(game.view_of(Vector2(84, 13)))
-	await game.wait(2.3)
-	await game.screenshot("48-luchtafweer-schiet")
-	await game.wait(0.8)
-	_expect(
-		simulation.air.strikes.is_empty() or simulation.air.strikes[-1].is_downed(),
-		"vliegtuig is neergehaald"
+	await _attack_the_base(game)
+
+
+## Eén tank in de basis: iedereen komt eropaf.
+func _attack_the_base(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var tank: Unit = Unit.new(
+		TestScenario.SHERMAN, Vector2(90, 9), Vector2.RIGHT, Entity.Team.PLAYER
 	)
-	await game.screenshot("49-vliegtuig-valt")
+	_expect(simulation.add_unit(tank), "tank staat bij de houwitsers")
+	tank.combat.health = 100000.0
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(90, 12))
+	await game.wait(9.0)
+	await game.screenshot("47-basis-verdedigt")
+	var defenders: int = simulation.get_team_units(Entity.Team.ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.position.distance_to(tank.position) < 14.0
+	).size()
+	_expect(defenders > 8, "verdedigers in beweging: %d" % defenders)
 
 
 func _station(game: VisualScenario) -> void:
@@ -352,6 +359,35 @@ func _station(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(StationScenario.VILLAGE_SQUARE))
 	await game.wait(0.4)
 	await game.screenshot("54-dorp")
+	await _call_howitzers(game)
+
+
+## Bouwt een hulppost en een Command Post en laat de houwitsers schieten.
+func _call_howitzers(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var ui: Node = game.main.get_node("UI")
+	var player: Entity.Team = Entity.Team.PLAYER
+	var panel: SupportPanel = ui.get_node("ArtilleryPanel")
+	_expect(not panel.visible, "nog geen houwitsers")
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	for place: Array in [["first_aid_post", 0], ["command_post", 3]]:
+		var type: BuildingType = load("res://data/buildings/%s.tres" % place[0])
+		var cell: Vector2i = near + Vector2i(place[1], 5)
+		_expect(simulation.add_building(Building.new(type, cell, player)), "%s past" % place[0])
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 4))
+	await game.wait(0.5)
+	_expect(panel.visible and _is_on_screen(panel), "knop: %s" % panel.get_global_rect())
+	await game.screenshot("55-command-post")
+	camera.position = IsoMath.cell_to_screen(Vector2(59, 58))
+	await game.wait(0.4)
+	await game.key(KEY_H)
+	await game.wait(0.2)
+	await game.screenshot("56-houwitsers-kiezen")
+	await game.click(game.view_of(Vector2(59, 58)))
+	_expect(simulation.barrages.size() == 1, "houwitsers schieten")
+	await game.wait(3.6)
+	await game.screenshot("57-houwitsers")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:

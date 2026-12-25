@@ -57,8 +57,13 @@ func get_later_products() -> Array[String]:
 	return []
 
 
-## Of een munitiedepot in dit gevecht luchtsteun geeft.
+## Of een munitiedepot in dit gevecht luchtsteun geeft. Bewaard voor latere missies.
 func has_air_support() -> bool:
+	return false
+
+
+## Of een Command Post in dit gevecht houwitsers kan laten schieten.
+func has_artillery_support() -> bool:
 	return true
 
 
@@ -107,6 +112,11 @@ func get_mood() -> Mood:
 ## Grondverf van de kaart, of niets.
 func get_paint() -> Array[Texture2D]:
 	return []
+
+
+## Of het water op deze kaart nauwelijks golft.
+func has_calm_water() -> bool:
+	return false
 
 
 ## Kliffen en bruggen: alleen beeld, het terrein bepaalt al waar units komen.

@@ -249,7 +249,7 @@ func is_in_cover(entity: Entity) -> bool:
 
 
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:
-	if victim.combat.is_dead() or victim.combat.is_aboard:
+	if victim.combat.is_dead() or victim.combat.is_aboard or victim.is_protected():
 		return
 	var protection: float = weapon.against_dug_in if victim.combat.is_dug_in() else 1.0
 	if attacker != null and not weapon.is_indirect and is_in_cover(victim):

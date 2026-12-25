@@ -38,6 +38,7 @@ var trains: TrainSystem
 var transport: TransportSystem
 var healing: HealSystem
 var air: AirSupport
+var artillery: ArtillerySupport
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -55,8 +56,9 @@ func _init(map_data: MapData) -> void:
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
-	healing = HealSystem.new(movement)
+	healing = HealSystem.new(movement, teams)
 	air = AirSupport.new(teams)
+	artillery = ArtillerySupport.new(teams, bombard)
 
 
 ## Geeft false als de cel niet vrij is.
@@ -116,6 +118,9 @@ func execute(command: Command) -> void:
 	elif command is AirStrikeCommand:
 		var strike: AirStrikeCommand = command as AirStrikeCommand
 		air.call_strike(strike.team, strike.goal)
+	elif command is ArtilleryCommand:
+		var fire: ArtilleryCommand = command as ArtilleryCommand
+		artillery.call_fire(fire.team, fire.goal)
 	elif command is HarvestCommand:
 		_harvest(command as HarvestCommand)
 	elif command is ProductionCommand:
@@ -148,6 +153,7 @@ func tick() -> void:
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
 	air.tick(combat, TICK_SECONDS)
+	artillery.tick(TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
 	_remove_dead_buildings()

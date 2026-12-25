@@ -127,8 +127,8 @@ func _play_village(level: Difficulty.Level) -> void:
 			# Een mens bouwt geen honderden soldaten.
 			var minutes: float = simulation.get_seconds() / 60.0
 			profile.max_army = limit if army.size() < mini(40, 14 + roundi(3.0 * minutes)) else 0
-			if _script in [ForestScenario, StationScenario]:
-				_call_strike(simulation)
+			if _script == StationScenario:
+				_call_howitzers(simulation, army)
 			if _script != LastStandScenario:
 				is_attacking = army.size() >= (12 if is_attacking else 30)
 			else:
@@ -197,24 +197,31 @@ func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
 	var center: Vector2 = Vector2.ZERO
 	for unit: Unit in army:
 		center += unit.position / army.size()
-	var best: Building = null
-	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+	var best: Entity = null
+	var enemies: Array[Entity] = []
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	enemies.append_array(
+		simulation.get_team_units(Entity.Team.ENEMY).filter(
+			func(unit: Unit) -> bool: return ForestScenario.GUN_AREA.has_point(unit.get_cell())
+		)
+	)
+	for building: Entity in enemies:
+		if building.is_protected():
+			continue
 		if best == null or building.distance_from(center) < best.distance_from(center):
 			best = building
 	if best != null:
 		simulation.execute(AttackMoveCommand.new(army, Vector2i(best.position.round())))
 
 
-func _call_strike(simulation: Simulation) -> void:
-	if not simulation.air.is_ready(Entity.Team.PLAYER):
+## Laat de houwitsers op de dichtstbijzijnde vijand bij het leger schieten.
+func _call_howitzers(simulation: Simulation, army: Array[Unit]) -> void:
+	if army.is_empty() or not simulation.artillery.is_ready(Entity.Team.PLAYER):
 		return
-	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
-		var is_covered: bool = not simulation.air.get_defenders(
-			Entity.Team.PLAYER, building.position
-		).is_empty()
-		if building.type == ForestScenario.HOWITZER and not is_covered:
-			var goal: Vector2i = Vector2i(building.position.round())
-			simulation.execute(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
+	for unit: Unit in army:
+		if unit.combat.target != null and unit.combat.target.position.distance_to(unit.position) > 4.0:
+			var goal: Vector2i = Vector2i(unit.combat.target.position.round())
+			simulation.execute(ArtilleryCommand.new(Entity.Team.PLAYER, goal))
 			return
 
 
@@ -340,6 +347,10 @@ func _create_player_profile() -> AiProfile:
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
+	if _script in [ForestScenario, StationScenario]:
+		order.append(load("res://data/buildings/first_aid_post.tres"))
+	if _script == StationScenario:
+		order.append(load("res://data/buildings/command_post.tres"))
 	profile.build_order = order
 	profile.power_plant = order[0]
 	profile.truck = load("res://data/units/supply_truck.tres")
