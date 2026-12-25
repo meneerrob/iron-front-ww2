@@ -1,16 +1,18 @@
 class_name BuildingLife
 extends Node2D
-## Leven in en om een gebouw: licht achter de ramen, laswerk tijdens de productie en
-## een wachtpost die heen en weer loopt. Puur beeld; de simulatie weet er niets van.
+## Leven in een gebouw: licht achter de ramen en laswerk tijdens de productie.
+## Puur beeld; de simulatie weet er niets van.
 
 const FADE_SPEED: float = 2.5
 ## Zo sterk telt het licht mee, met een lichte flakkering.
 const LIGHT: float = 0.9
 const FLICKER: float = 0.08
+## Zo ver valt het laslicht buiten de poort op de grond, en zoveel breder wordt het daar.
+const SPILL_DEPTH: float = 0.6
+const SPILL_WIDTH: float = 0.25
 
 var _lights: Sprite2D
 var _torch: WeldingTorch
-var _sentry: Sentry
 var _glow: float = 0.0
 var _time: float = randf() * 10.0
 
@@ -24,12 +26,12 @@ func setup(target: Node2D, type: BuildingType) -> void:
 	if type.weld_point != Vector3.ZERO:
 		_torch = WeldingTorch.new()
 		_torch.position = Vector2(0.0, front)
-		_torch.setup(_to_screen(type.weld_point) - _torch.position)
+		_torch.setup(
+			to_screen(type.weld_point) - _torch.position,
+			get_door(type) * Transform2D(0.0, _torch.position),
+			get_door(type, SPILL_DEPTH, SPILL_WIDTH) * Transform2D(0.0, _torch.position)
+		)
 		target.add_child(_torch)
-	if type.sentry_texture != null:
-		_sentry = Sentry.new()
-		_sentry.setup(type.sentry_texture, type.sentry_from, type.sentry_to, front)
-		target.add_child(_sentry)
 
 
 func show_state(has_power: bool, is_busy: bool, is_broken: bool) -> void:
@@ -42,11 +44,20 @@ func show_state(has_power: bool, is_busy: bool, is_broken: bool) -> void:
 		_lights.modulate = Color(strength, strength, strength)
 	if _torch != null:
 		_torch.is_active = is_busy and not is_broken
-	if _sentry != null:
-		_sentry.visible = not is_broken
 
 
-static func _to_screen(point: Vector3) -> Vector2:
+## Vlak van de poort. Met depth het stuk grond ervoor, dat naar buiten toe breder wordt.
+static func get_door(type: BuildingType, depth: float = 0.0, wider: float = 0.0) -> PackedVector2Array:
+	var from: Vector3 = type.weld_door_from
+	var to: Vector3 = type.weld_door_to
+	var far: Vector3 = Vector3(from.x + depth, from.y - wider, from.z if depth > 0.0 else to.z)
+	var near: Vector3 = Vector3(to.x + depth, to.y + wider, far.z)
+	return PackedVector2Array([
+		to_screen(from), to_screen(Vector3(to.x, to.y, from.z)), to_screen(near), to_screen(far)
+	])
+
+
+static func to_screen(point: Vector3) -> Vector2:
 	return IsoMath.cell_to_screen(Vector2(point.x, point.y)) - Vector2(0.0, point.z)
 
 

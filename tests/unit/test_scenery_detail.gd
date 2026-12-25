@@ -77,11 +77,17 @@ func test_ground_props_follow_the_terrain() -> void:
 	check(GroundProps.choose(map, Vector2i(4, 14), 0.0).is_empty(), "niets op de weg")
 
 
-func test_sentry_stands_still_while_resting() -> void:
-	check_equal(Sentry.get_pose(3.7, true), 0, "rust")
-	for i: int in range(20):
-		var pose: int = Sentry.get_pose(i * 0.13, false)
-		check(pose >= 1 and pose <= Sentry.WALK_FRAMES, "looppas %d" % pose)
+func test_welding_is_seen_through_the_door() -> void:
+	var count: int = 0
+	for type: BuildingType in _load_all("res://data/buildings/"):
+		if type.weld_point == Vector3.ZERO:
+			continue
+		count += 1
+		check(type.weld_point.x < type.weld_door_from.x, "%s: lassen gebeurt binnen" % type.display_name)
+		var door: PackedVector2Array = BuildingLife.get_door(type)
+		var point: Vector2 = BuildingLife.to_screen(type.weld_point)
+		check(Geometry2D.is_point_in_polygon(point, door), "%s: zichtbaar door de poort" % type.display_name)
+	check_equal(count, 2, "fabrieken met laswerk")
 
 
 func test_wind_leaves_the_foot_in_place() -> void:

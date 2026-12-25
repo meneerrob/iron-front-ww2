@@ -33,4 +33,6 @@ smoke_points = PackedVector2Array(0, -108)
 smoke_size = 0.8
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
-weld_point = Vector3(2.66, 0.36, 24)
+weld_point = Vector3(1.95, 1.42, 15)
+weld_door_from = Vector3(2.236, 0.78, 3)
+weld_door_to = Vector3(2.236, 2.22, 43)

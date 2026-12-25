@@ -49,10 +49,9 @@ extends ProductType
 @export var lights_texture: Texture2D
 ## Waar tijdens de productie gelast wordt: cel vanaf de achterste hoek en hoogte in pixels.
 @export var weld_point: Vector3 = Vector3.ZERO
-## Wachtpost die tussen twee cellen vanaf de achterste hoek loopt. Mag leeg zijn.
-@export var sentry_texture: Texture2D
-@export var sentry_from: Vector2 = Vector2.ZERO
-@export var sentry_to: Vector2 = Vector2.ZERO
+## Poort waardoor het laswerk te zien is: twee overstaande hoeken, in dezelfde maten.
+@export var weld_door_from: Vector3 = Vector3.ZERO
+@export var weld_door_to: Vector3 = Vector3.ZERO
 
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
