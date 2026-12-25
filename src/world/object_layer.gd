@@ -177,7 +177,7 @@ func update(weight: float) -> void:
 	for view: TrainView in _train_views.values():
 		view.refresh(weight)
 	_fade_trees()
-	_dressing.update(_unit_views.keys())
+	_dressing.update()
 
 
 ## Terugslag en mondingsvuur horen bij de schutter.

@@ -6,6 +6,8 @@ const TURRET_SPEED: float = 160.0
 
 var type: BuildingType
 var cell: Vector2i
+## Uit bij gebouwen uit een opgeslagen spel van vóór 0.18.1: daar kan de grond bezet zijn.
+var has_yard: bool
 var is_repairing: bool = false
 ## Reparatiekosten die nog geen hele dollar zijn.
 var repair_debt: float = 0.0
@@ -14,14 +16,16 @@ var repair_debt: float = 0.0
 func _init(building_type: BuildingType, at_cell: Vector2i, of_team: Team = Team.PLAYER) -> void:
 	type = building_type
 	cell = at_cell
+	has_yard = type.has_yard()
 	team = of_team
 	position = Vector2(cell) + Vector2(type.footprint - Vector2i.ONE) * 0.5
 	previous_position = position
 	combat = CombatState.new(type.max_health, 0.0)
 
 
+## Alle grond die bezet is, dus met het erf. Schoten mikken op het gebouw zelf.
 func get_area() -> Rect2i:
-	return Rect2i(cell, type.footprint)
+	return Rect2i(cell, type.get_size() if has_yard else type.footprint)
 
 
 func get_display_name() -> String:

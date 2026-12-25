@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks
+import aircraft, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -432,6 +432,7 @@ JOBS = {
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "crops": lambda: decal("crops", crops.FRAMES, crops.SIZE, crops.ANCHOR, False),
     "base_camp": lambda: decal("base_camp", base_camp.FRAMES, base_camp.SIZE, base_camp.ANCHOR),
+    "yard": lambda: decal("yard", yard.FRAMES, yard.SIZE, yard.ANCHOR),
     "ground_props": lambda: decal("ground_props", ground.FRAMES + shore.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),

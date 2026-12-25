@@ -1,43 +1,41 @@
 class_name BaseDressing
 extends Node2D
-## Tenten, kisten, hekken en sporen rond gebouwen. Verschijnt vanzelf en is alleen beeld:
-## de kaart weet er niets van, units lopen erdoorheen en er kan overheen gebouwd worden.
+## Het erf van een gebouw met zijn hek en spullen, en de bandensporen voor de poort.
+## Het erf zelf hoort bij de simulatie (`Building.get_area`); dit tekent alleen wat erop staat.
 
 const TEXTURE: Texture2D = preload("res://assets/sprites/base_camp.png")
 const FRAME_COUNT: int = 24
 const ANCHOR: Vector2 = Vector2(80, 84)
+const FLOOR: Texture2D = preload("res://assets/sprites/yard.png")
+const FLOOR_ANCHOR: Vector2 = Vector2(86, 50)
+## Breedtes waarvoor er grond is, in de volgorde van FRAMES in tools/art/yard.py.
+const FLOOR_WIDTHS: Array[int] = [2, 3]
 ## Frames in de volgorde van tools/art/base_camp.py. Vanaf FIRST_FLAT ligt alles plat.
 const FENCE_X: int = 12
 const FENCE_Y: int = 13
 const FIRST_FLAT: int = 16
 const RUTS: Array[int] = [16, 22]
-const BOARDS_X: int = 18
-const LOOSE: Array[int] = [20, 21]
 const RUT_CELLS: int = 3
-const LOOSE_CHANCE: float = 0.45
-const FENCE_CHANCE: float = 0.75
-const FLAT_ALPHA: float = 0.85
+const RUT_ALPHA: float = 0.85
+## Afstand van het midden van een cel tot het hek.
+const FENCE_OFFSET: float = 0.44
 ## Bij een nieuw gebouw komt alles één voor één tevoorschijn.
-const FIRST_DELAY: float = 0.8
-const NEXT_DELAY: float = 0.3
-const FADE_SPEED: float = 5.0
-## Zo lang blijft een plek leeg nadat er een unit overheen kwam.
-const CLEAR_SECONDS: float = 4.0
+const FIRST_DELAY: float = 0.5
+const NEXT_DELAY: float = 0.2
+const FADE_SECONDS: float = 0.4
 const TERRAIN: Array[TerrainCatalog.Id] = [
 	TerrainCatalog.Id.GRASS, TerrainCatalog.Id.DIRT, TerrainCatalog.Id.SAND
 ]
 
 var _map: MapData
 var _ground: Node2D
-var _items: Dictionary[Vector2i, Item] = {}
+var _yards: Dictionary[Building, Array] = {}
+var _ruts: Dictionary[Vector2i, Rut] = {}
 
 
-class Item:
+class Rut:
 	var sprite: Sprite2D
 	var owner: Building
-	var is_flat: bool
-	## Zolang dit boven nul is, blijft het voorwerp weg.
-	var wait: float
 
 
 func _init() -> void:
@@ -51,109 +49,54 @@ func setup(map: MapData, ground: Node2D) -> void:
 
 
 func add(building: Building, is_animated: bool) -> void:
-	var delay: float = FIRST_DELAY
-	var planned: Dictionary[Vector2i, int] = plan(_map, building.type, building.cell)
-	for cell: Vector2i in planned:
-		if _items.has(cell):
-			continue
-		var item: Item = Item.new()
-		item.owner = building
-		item.is_flat = planned[cell] >= FIRST_FLAT
-		item.sprite = Art.create_sheet_sprite(TEXTURE, FRAME_COUNT, ANCHOR)
-		item.sprite.frame = planned[cell]
-		item.sprite.position = IsoMath.cell_to_screen(Vector2(cell))
-		if is_animated:
-			item.wait = delay
-			item.sprite.modulate.a = 0.0
-			delay += NEXT_DELAY
-		(_ground if item.is_flat else self).add_child(item.sprite)
-		_items[cell] = item
+	var sprites: Array[Sprite2D] = []
+	if building.has_yard:
+		sprites = _create_yard(building)
+	_yards[building] = sprites
+	if is_animated:
+		for i: int in range(sprites.size()):
+			_fade_in(sprites[i], FIRST_DELAY + NEXT_DELAY * i)
+	for cell: Vector2i in plan_ruts(_map, building.type, building.cell):
+		if not _ruts.has(cell):
+			_add_rut(cell, building)
 
 
 func remove(building: Building) -> void:
-	for cell: Vector2i in _items.keys():
-		if _items[cell].owner == building:
-			_drop(cell)
+	for sprite: Sprite2D in _yards.get(building, []):
+		_fade_out(sprite)
+	_yards.erase(building)
+	for cell: Vector2i in _ruts.keys():
+		if _ruts[cell].owner == building:
+			_drop_rut(cell)
 
 
-## Ruimt de plek waar een unit komt of waar gebouwd is.
-func update(units: Array[Unit]) -> void:
-	if _items.is_empty():
-		return
-	for unit: Unit in units:
-		var item: Item = _items.get(unit.get_cell())
-		if item != null and not item.is_flat and not unit.combat.is_hidden:
-			item.wait = CLEAR_SECONDS
-	var delta: float = get_process_delta_time()
-	for cell: Vector2i in _items.keys():
-		var item: Item = _items[cell]
+## Sporen verdwijnen waar gebouwd is.
+func update() -> void:
+	for cell: Vector2i in _ruts.keys():
 		if _map.get_occupant(cell) != null:
-			_drop(cell)
-			continue
-		item.wait = maxf(0.0, item.wait - delta)
-		var goal: float = FLAT_ALPHA if item.is_flat else 1.0
-		item.sprite.modulate.a = move_toward(
-			item.sprite.modulate.a, 0.0 if item.wait > 0.0 else goal, delta * FADE_SPEED
-		)
+			_drop_rut(cell)
 
 
-func has_item(cell: Vector2i) -> bool:
-	return _items.has(cell)
+func has_rut(cell: Vector2i) -> bool:
+	return _ruts.has(cell)
 
 
-## Of het voorwerp op deze cel nu even weg is.
-func is_cleared(cell: Vector2i) -> bool:
-	return _items[cell].wait > 0.0
+## Aantal sprites op het erf van dit gebouw.
+func count_yard(building: Building) -> int:
+	return _yards.get(building, []).size()
 
 
-## Welk frame op welke cel komt. Hangt alleen af van de kaart en de plek, dus een
-## geladen spel ziet er hetzelfde uit.
-static func plan(map: MapData, type: BuildingType, at: Vector2i) -> Dictionary[Vector2i, int]:
-	var planned: Dictionary[Vector2i, int] = {}
-	if type.dressing.is_empty():
-		return planned
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = hash(at)
-	var end: Vector2i = at + type.footprint
-	if type.has_ruts:
-		# De poort zit aan de kant van x; het spoor loopt daar recht vandaan.
-		for step: int in range(RUT_CELLS):
-			var cell: Vector2i = Vector2i(end.x + step, at.y + type.footprint.y / 2)
-			if not _is_free(map, cell):
-				break
-			planned[cell] = RUTS[step % RUTS.size()]
-	if type.has_boards:
-		for x: int in range(at.x, end.x):
-			_put(map, planned, Vector2i(x, end.y), BOARDS_X)
-	# Rechtop alleen op hoeken en langs de achterkant, dus niet voor de deur.
-	var spots: Array[Vector2i] = [
-		Vector2i(at.x - 1, end.y), Vector2i(end.x, at.y - 1), Vector2i(at.x - 1, end.y - 1),
-		Vector2i(end.x - 1, at.y - 1), Vector2i(end.x, end.y),
-	]
-	var next: int = 0
-	for spot: Vector2i in spots:
-		if next < type.dressing.size() and _put(map, planned, spot, type.dressing[next]):
-			next += 1
-	if type.has_fence:
-		for x: int in range(at.x - 1, end.x + 2):
-			if random.randf() < FENCE_CHANCE:
-				_put(map, planned, Vector2i(x, at.y - 2), FENCE_X)
-		for y: int in range(at.y - 1, end.y + 2):
-			if random.randf() < FENCE_CHANCE:
-				_put(map, planned, Vector2i(at.x - 2, y), FENCE_Y)
-	for side: Vector2i in [Vector2i(at.x, end.y), Vector2i(end.x, end.y - 1), Vector2i(end.x + 1, end.y)]:
-		if random.randf() < LOOSE_CHANCE:
-			_put(map, planned, side, LOOSE[random.randi() % LOOSE.size()])
-	return planned
-
-
-static func _put(
-	map: MapData, planned: Dictionary[Vector2i, int], cell: Vector2i, frame: int
-) -> bool:
-	if planned.has(cell) or not _is_free(map, cell):
-		return false
-	planned[cell] = frame
-	return true
+## Vrije cellen recht voor de poort, die aan de kant van x zit.
+static func plan_ruts(map: MapData, type: BuildingType, at: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if not type.has_ruts:
+		return cells
+	for step: int in range(RUT_CELLS):
+		var cell: Vector2i = at + Vector2i(type.footprint.x + step, type.footprint.y / 2)
+		if not _is_free(map, cell):
+			break
+		cells.append(cell)
+	return cells
 
 
 static func _is_free(map: MapData, cell: Vector2i) -> bool:
@@ -163,9 +106,53 @@ static func _is_free(map: MapData, cell: Vector2i) -> bool:
 	)
 
 
-func _drop(cell: Vector2i) -> void:
-	var sprite: Sprite2D = _items[cell].sprite
-	_items.erase(cell)
+func _create_yard(building: Building) -> Array[Sprite2D]:
+	var type: BuildingType = building.type
+	var first: Vector2 = Vector2(building.cell) + Vector2(0.0, type.footprint.y)
+	var floor_sprite: Sprite2D = Art.create_sheet_sprite(FLOOR, FLOOR_WIDTHS.size(), FLOOR_ANCHOR)
+	floor_sprite.frame = maxi(0, FLOOR_WIDTHS.find(type.footprint.x))
+	floor_sprite.position = IsoMath.cell_to_screen(first)
+	_ground.add_child(floor_sprite)
+	var sprites: Array[Sprite2D] = [floor_sprite]
+	for x: int in range(type.yard.size()):
+		var at: Vector2 = first + Vector2(x, 0.0)
+		sprites.append(_create(type.yard[x], at))
+		sprites.append(_create(FENCE_X, at + Vector2(0.0, FENCE_OFFSET)))
+	sprites.append(_create(FENCE_Y, first - Vector2(FENCE_OFFSET, 0.0)))
+	var last: Vector2 = first + Vector2(type.footprint.x - 1, 0.0)
+	sprites.append(_create(FENCE_Y, last + Vector2(FENCE_OFFSET, 0.0)))
+	return sprites
+
+
+func _create(frame: int, at: Vector2) -> Sprite2D:
+	var sprite: Sprite2D = Art.create_sheet_sprite(TEXTURE, FRAME_COUNT, ANCHOR)
+	sprite.frame = frame
+	sprite.position = IsoMath.cell_to_screen(at)
+	(_ground if frame >= FIRST_FLAT else self).add_child(sprite)
+	return sprite
+
+
+func _add_rut(cell: Vector2i, building: Building) -> void:
+	var rut: Rut = Rut.new()
+	rut.owner = building
+	rut.sprite = _create(RUTS[(cell.x - building.cell.x) % RUTS.size()], Vector2(cell))
+	rut.sprite.modulate.a = RUT_ALPHA
+	_ruts[cell] = rut
+
+
+func _drop_rut(cell: Vector2i) -> void:
+	_fade_out(_ruts[cell].sprite)
+	_ruts.erase(cell)
+
+
+func _fade_in(sprite: Sprite2D, delay: float) -> void:
+	sprite.modulate.a = 0.0
 	var tween: Tween = sprite.create_tween()
-	tween.tween_property(sprite, "modulate:a", 0.0, 0.5)
+	tween.tween_interval(delay)
+	tween.tween_property(sprite, "modulate:a", 1.0, FADE_SECONDS)
+
+
+func _fade_out(sprite: Sprite2D) -> void:
+	var tween: Tween = sprite.create_tween()
+	tween.tween_property(sprite, "modulate:a", 0.0, FADE_SECONDS)
 	tween.tween_callback(sprite.queue_free)
