@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.14.3 – Oppoetsbeurt
+- **Huidige release:** 0.14.4 – Oppoetsbeurt
 
 ## Commando's
 
@@ -127,3 +127,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Onder de helft van zijn conditie krijgt een gebouw een eigen beschadigd beeld (`<naam>_damaged`), met dezelfde maat als het hele | Schade is in één oogopslag te zien, en diepte en selectie blijven kloppen |
 | 2026-12-25 | Wind, boomsoorten, grondversiering en leven in de basis (`Wind`, `GroundProps`, `BuildingLife`) zijn alleen beeld | De simulatie en het opgeslagen spel veranderen er niet door |
 | 2026-12-25 | Explosies, vuur, rook en stof komen uit een kleine gassimulatie (`tools/art/fluid.py`) en blijven gewone sprite sheets | Echte kolken en vlammen, zonder extra rekenwerk tijdens het spelen |
+| 2026-12-25 | De hoofden van Walker en Riley komen uit het basismodel van MakeHuman (CC0), vervormd in `tools/art/faces.py`; kleding, haar en hoofddeksels zijn eigen werk | Rob wilde echte mensen; zelf gevormde hoofden bleven poppen |

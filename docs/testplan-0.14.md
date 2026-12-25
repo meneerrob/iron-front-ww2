@@ -43,7 +43,7 @@ Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verko
 - [ ] Kraters zijn herkenbaar als inslag.
 - [ ] Bunkers liggen in de grond in plaats van erop.
 - [ ] Water beweegt rustig; missies met veel water blijven vloeiend.
-- [ ] Walker en Riley zijn in het radiopaneel goed te herkennen.
+- [ ] Walker en Riley zien eruit als echte mensen en zijn in het radiopaneel goed te herkennen (0.14.4).
 
 ## Vragen
 
