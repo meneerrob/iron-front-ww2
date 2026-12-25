@@ -23,6 +23,12 @@ const LOOK_SPREAD: int = 61
 @export var is_flat: bool = false
 ## Bomen: infanterie loopt ertussendoor en heeft er dekking, voertuigen niet.
 @export var is_forest: bool = false
+## Voertuigen rijden erdoorheen en maken het daarbij kapot, zoals een hek.
+@export var is_crushable: bool = false
+## Er staat een lichtbundel op die langs de lucht zwaait.
+@export var has_searchlight: bool = false
+## Licht van ramen en lampen op zwart, even groot als texture op enkele grootte.
+@export var lights_texture: Texture2D
 ## Voor grillige vormen, zoals een heuvel: per strook de hoogte op het scherm
 ## waarop hij sorteert. Leeg betekent dat de hele voetafdruk meetelt.
 @export var strip_depths: PackedFloat32Array = PackedFloat32Array()

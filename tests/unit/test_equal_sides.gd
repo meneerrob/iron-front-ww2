@@ -31,7 +31,10 @@ const BUILDINGS: Dictionary[String, String] = {
 	"command_post": "german_command_post",
 	"mg_post": "german_mg_post",
 	"gun_turret": "german_gun",
+	"anti_air_gun": "german_flak",
 }
+## In een vrij gevecht vliegt er niets, dus daar bouwt niemand luchtafweer.
+const ONLY_IN_MISSIONS: Array[String] = ["german_flak"]
 
 
 func test_every_american_product_has_a_german_counterpart() -> void:
@@ -55,7 +58,8 @@ func test_free_battles_offer_everything_to_the_enemy() -> void:
 		]
 		types.append_array(profile.build_order)
 		for file_name: String in UNITS.values() + BUILDINGS.values():
-			check(types.map(_get_name).has(file_name), "%s ontbreekt" % file_name)
+			if not ONLY_IN_MISSIONS.has(file_name):
+				check(types.map(_get_name).has(file_name), "%s ontbreekt" % file_name)
 
 
 func test_the_computer_trains_its_new_units() -> void:

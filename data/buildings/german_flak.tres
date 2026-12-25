@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://hd7xbo3yk6fs" path="res://assets/sprites/flak_pit.png" id="2_x"]
 [ext_resource type="Texture2D" uid="uid://iofskuxkk33n" path="res://assets/sprites/flak_gun.png" id="4_x"]
 [ext_resource type="Texture2D" uid="uid://cjweu1iyivfn" path="res://assets/sprites/flak_pit_shadow.png" id="8_shadow"]
+[ext_resource type="Script" path="res://src/economy/product_type.gd" id="9_p"]
+[ext_resource type="Resource" path="res://data/buildings/german_barracks.tres" id="9_b"]
 
 [resource]
 script = ExtResource("1_x")
@@ -11,10 +13,12 @@ display_name = "Luchtafweer"
 category = 1
 cost = 800
 build_time = 12.0
+prerequisites = Array[ExtResource("9_p")]([ExtResource("9_b")])
 icon = ExtResource("2_x")
 footprint = Vector2i(2, 2)
 max_health = 450.0
 air_defense_range = 11.0
+build_radius = 14
 texture = ExtResource("2_x")
 anchor = Vector2(152, 44)
 turret_texture = ExtResource("4_x")

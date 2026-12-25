@@ -7,7 +7,8 @@ shader_type canvas_item;
 // paint_a: aarde, weg, water, klif. paint_b: graan, ploegland, strand, kasseien.
 // paint_c: afstand tot het midden van de weg, richting van de voren, schaduw, bosgrond.
 // paint_d: paadjes naar de voordeur, van grind en van stenen platen, en afstand tot de
-// vloedlijn: van zes cellen op het droge (0) tot zes cellen in zee (1).
+// vloedlijn: van zes cellen op het droge (0) tot zes cellen in zee (1). Alfa is omgekeerd
+// beton van een vliegveld; daar staat rood voor witte verf.
 uniform sampler2D paint_a : filter_linear, repeat_disable;
 uniform sampler2D paint_b : filter_linear, repeat_disable;
 uniform sampler2D paint_c : filter_linear, repeat_disable;
@@ -87,6 +88,25 @@ vec3 path_stones(vec2 cell, vec3 gravel, float grain, float laid) {
 	float slab = 1.0 - smoothstep(0.34, 0.45, length(max(stone - 0.18, 0.0)) + 0.18 + jitter.x * 0.05);
 	vec3 color = mix(rgb(150, 144, 128), rgb(182, 174, 152), jitter.y) * (1.0 + grain * 0.05);
 	return mix(gravel, color, slab * laid);
+}
+
+// Betonplaten van een startbaan, met voegen, oliesporen, rubber en vlekken gras.
+vec3 slabs(vec2 cell, float marks, float grain, float medium, float small, float large) {
+	vec2 size = vec2(1.75, 1.4);
+	vec2 at = (cell + 0.5) / size;
+	vec2 id = floor(at);
+	float tint = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 color = mix(rgb(122, 117, 101), rgb(150, 143, 124), clamp(tint * 0.55 + 0.25 + medium * 0.2, 0.0, 1.0));
+	color = mix(color, rgb(96, 92, 76), clamp(large * 0.35 + small * 0.25 + 0.05, 0.0, 0.62));
+	float streak = fine_noise(vec2(cell.x / 34.0, cell.y / 2.6));
+	color *= 1.0 - 0.3 * clamp(streak * 0.7 - 0.2, 0.0, 1.0);
+	color *= 1.0 - 0.32 * smoothstep(1.2, 1.9, small + medium * 0.45);
+	vec2 edge = (0.5 - abs(fract(at) - 0.5)) * size;
+	float joint = smoothstep(0.04, 0.012, min(edge.x, edge.y) + grain * 0.006);
+	color = mix(color, mix(rgb(78, 76, 64), rgb(88, 100, 50), clamp(small * 0.6 + 0.2, 0.0, 1.0)), joint * clamp(0.45 + small * 0.25, 0.15, 0.8));
+	float paint = smoothstep(0.4, 0.6, marks) * clamp(0.82 + small * 0.14 + grain * 0.1, 0.0, 1.0);
+	color = mix(color, rgb(208, 203, 184), paint * 0.9);
+	return color * (1.0 + grain * 0.045);
 }
 
 void fragment() {
@@ -187,15 +207,22 @@ void fragment() {
 	color = mix(color, cobbles(cell, grain, medium), is_paved * clamp(0.94 + small * 0.12, 0.0, 1.0));
 
 	// Paadjes naar de voordeur: lichter dan de aarde, met een donkere rand in het gras
+	vec4 last_paint = texture(paint_d, to_uv(cell));
+	float is_concrete = smoothstep(0.4, 0.56, (1.0 - last_paint.a) / 0.9 + small * 0.03);
 	vec3 paths = texture(paint_d, to_uv(cell + wobble * 0.05)).rgb;
+	paths.r *= 1.0 - smoothstep(0.1, 0.4, 1.0 - last_paint.a);
 	float is_path = smoothstep(0.42, 0.62, paths.r + small * 0.04) * (1.0 - is_paved);
 	color *= 1.0 - 0.3 * smoothstep(0.1, 0.42, paths.r) * (1.0 - is_path) * (1.0 - is_paved);
 	vec3 trodden = mix(rgb(168, 148, 110), rgb(142, 122, 88), clamp(medium * 0.3 + small * 0.3 + 0.4, 0.0, 1.0));
 	trodden = path_stones(cell, trodden * (1.0 + grain * 0.09), grain, smoothstep(0.3, 0.6, paths.g));
 	color = mix(color, trodden, is_path * 0.9);
 
+	if (is_concrete > 0.0) {
+		color = mix(color, slabs(cell, last_paint.r, grain, medium, small, large), is_concrete);
+	}
+
 	// Plassen in de laagste plekken van aarde en karrensporen, met een natte rand
-	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved) * (1.0 - is_path);
+	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved) * (1.0 - is_path) * (1.0 - is_concrete);
 	float low = middle.b + 0.28 * near.r + 0.5 * rut * road;
 	low -= (1.0 - bare) * 4.0;
 	color *= 1.0 - 0.3 * smoothstep(0.95, 1.5, low);

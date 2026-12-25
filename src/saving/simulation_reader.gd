@@ -47,6 +47,11 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		var strike: AirStrike = AirStrike.new()
 		_apply(strike, entry, SimulationWriter.STRIKE_FIELDS)
 		simulation.air.strikes.append(strike)
+	for entry: Dictionary in _data.get("plane_landings", []):
+		var plane: PlaneLanding = PlaneLanding.new()
+		_apply(plane, entry, SimulationWriter.LANDING_PLANE_FIELDS)
+		simulation.air.landings.append(plane)
+	simulation.air.runway = _data.get("runway", Rect2i())
 	for entry: Dictionary in _data["zones"]:
 		var zone: ZoneHold = ZoneHold.new()
 		_apply(zone, entry, SimulationWriter.ZONE_FIELDS)

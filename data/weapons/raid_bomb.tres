@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" uid="uid://d2qd6mb8202p" path="res://assets/audio/mortar.wav" id="s0"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Vliegtuigbom"
+damage = 120.0
+attack_range = 11.0
+min_range = 0.0
+reload_time = 4.0
+projectile_speed = 7.0
+splash_radius = 2.0
+is_indirect = true
+against_none = 1.0
+against_light = 0.9
+against_heavy = 0.75
+against_building = 0.5
+against_gun = 1.0
+sounds = Array[AudioStream]([ExtResource("s0")])
+against_dug_in = 0.5

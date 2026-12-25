@@ -25,7 +25,10 @@ const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "e
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
 ]
-const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped", "downed_at"]
+const STRIKE_FIELDS: Array[String] = [
+	"team", "target", "elapsed", "dropped", "downed_at", "plane", "heading", "exit_seconds",
+]
+const LANDING_PLANE_FIELDS: Array[String] = ["touchdown", "stop", "elapsed"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -84,6 +87,10 @@ func write() -> Dictionary:
 		"strikes": _simulation.air.strikes.map(
 			func(strike: AirStrike) -> Dictionary: return copy_fields(strike, STRIKE_FIELDS)
 		),
+		"plane_landings": _simulation.air.landings.map(
+			func(plane: PlaneLanding) -> Dictionary: return copy_fields(plane, LANDING_PLANE_FIELDS)
+		),
+		"runway": _simulation.air.runway,
 		"obstacles": _write_obstacles(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)

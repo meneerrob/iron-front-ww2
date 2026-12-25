@@ -16,7 +16,7 @@ def ellipse(x, ry, rz, z=0.0, n=20):
     return [(x, ry * math.cos(2 * math.pi * i / n), z + rz * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def thunderbolt(spin=0.0):
+def thunderbolt(spin=0.0, is_turning=True):
     kit = Kit("p47", METERS)
     olive = material("p47_olive", (98, 100, 66), (80, 82, 54), scale=1.2, wear=0.4, dirt=0.4)
     grey = material("p47_grey", (150, 152, 146), (132, 134, 130), scale=1.5, dirt=0.3)
@@ -31,7 +31,7 @@ def thunderbolt(spin=0.0):
     kit.tube((4.6, 0, 0), (5.1, 0, 0), 0.2, 0.05, steel, 14)
     for i in range(4):
         t = spin + i * math.pi / 2
-        for d in range(5):  # een vegende schroef
+        for d in range(5 if is_turning else 1):  # een vegende schroef
             a, dim = t - d * 0.11, 1.95 - d * 0.02
             kit.tube((4.92, 0.12 * math.cos(a), 0.12 * math.sin(a)), (4.92, dim * math.cos(a), dim * math.sin(a)), 0.055, 0.03, dark, 5)
     # Elliptische vleugels met invasiestrepen.
@@ -71,3 +71,20 @@ def draw(sheet, shot):
         kit.root.rotation_euler.z = -HEADING
         frames.append(shot(SIZE, ANCHOR))
     sheet("p47", frames)
+
+
+def draw_landing(sheet, shot):
+    """Hetzelfde toestel met de poten uit en de neus naar rechtsonder, voor een landing."""
+    frames = []
+    for i in range(FRAMES + 1):
+        studio.reset(24)
+        # Het laatste beeld heeft een stilstaande schroef.
+        kit = thunderbolt(i * math.pi / 2 / FRAMES, i < FRAMES)
+        steel, dark = material("steel", (62, 62, 62)), material("p47_dark", (44, 44, 42), roughness=0.5)
+        for side in (-1, 1):
+            kit.tube((0.9, side * 2.3, -0.2), (1.0, side * 2.3, -1.9), 0.07, 0.06, steel, 8)
+            kit.tube((1.0, side * 2.3 - 0.13, -1.95), (1.0, side * 2.3 + 0.13, -1.95), 0.42, 0.42, dark, 20, bevel=0.04)
+        kit.tube((-4.3, 0, 0.0), (-4.4, 0, -0.5), 0.05, 0.05, steel, 6)
+        kit.tube((-4.4, -0.07, -0.55), (-4.4, 0.07, -0.55), 0.18, 0.18, dark, 14)
+        frames.append(shot(SIZE, ANCHOR))
+    sheet("p47_landing", frames)

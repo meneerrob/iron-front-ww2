@@ -6,6 +6,9 @@ extends RefCounted
 ## achtereenvolgens: wachten, van doel wisselen met een groepsgenoot die er al
 ## is, een route om de blokkade heen, en als laatste van plaats wisselen.
 
+## Een voertuig rijdt dit obstakel plat.
+signal obstacle_crushed(obstacle: Obstacle)
+
 const PATHS_PER_TICK: int = 20
 const MEET_TICKS: int = 4
 const DETOUR_TICKS: int = 8
@@ -125,6 +128,12 @@ func _begin_step(unit: Unit) -> bool:
 		return false
 
 	var next: Vector2i = movement.path[0]
+	if not unit.is_on_foot() and _map.is_crushable(next):
+		# Aan het eind van deze tik is het hek weg en rijdt hij door.
+		var fence: Obstacle = _map.get_occupant(next) as Obstacle
+		if not fence.combat.is_dead():
+			obstacle_crushed.emit(fence)
+		return false
 	if not _map.is_walkable(next, unit.is_on_foot()):
 		# Er is intussen iets gebouwd: nieuwe route.
 		movement.path.clear()

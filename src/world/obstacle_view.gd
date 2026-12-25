@@ -7,6 +7,8 @@ const GROWTH: Texture2D = preload("res://assets/sprites/growth.png")
 const GROWTH_ANCHOR: Vector2 = Vector2(52, 40)
 const GROWTH_VARIANTS: int = 4
 const GROWTH_CHANCE: float = 0.7
+## Midden van de lens van een zoeklicht, vanaf de achterste hoek van zijn cel.
+const LENS: Vector2 = Vector2(0.0, -10.0)
 const FADED: float = 0.34
 const FADE_SPEED: float = 5.0
 const FALL_SECONDS: float = 0.85
@@ -37,8 +39,14 @@ func setup(obstacle: Obstacle) -> void:
 		self, type.get_texture_at(obstacle.cell), type.anchor, type.footprint, type.strip_depths
 	)
 	_catch_wind(type)
-	if type.rubble_texture != null:
+	if type.rubble_texture != null and not type.is_crushable:
 		_add_growth(type.footprint)
+	if type.lights_texture != null:
+		_add_lights(type)
+	if type.has_searchlight:
+		var beam: SearchlightBeam = SearchlightBeam.new()
+		beam.setup(LENS, float(posmod(hash(obstacle.cell), 100)) / 16.0)
+		add_child(beam)
 	if obstacle.combat.health < obstacle.get_max_health():
 		show_damage()
 
@@ -82,6 +90,19 @@ func remove() -> void:
 	if rotor_shadow != null:
 		rotor_shadow.queue_free()
 	queue_free()
+
+
+## Ramen en lampen die in de schemering oplichten.
+func _add_lights(type: ObstacleType) -> void:
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = type.lights_texture
+	sprite.centered = false
+	sprite.position.y = (type.footprint.x + type.footprint.y) * IsoMath.HALF_TILE.y - 1.5
+	sprite.offset = -type.anchor - sprite.position
+	var glow: CanvasItemMaterial = CanvasItemMaterial.new()
+	glow.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	sprite.material = glow
+	add_child(sprite)
 
 
 func _catch_wind(type: ObstacleType) -> void:

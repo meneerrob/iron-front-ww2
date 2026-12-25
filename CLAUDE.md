@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.18.1 – Eigen erf
+- **Huidige release:** 0.19.0 – Het vliegveld
 
 ## Commando's
 
@@ -155,3 +155,9 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | `footprint` blijft het gebouw zelf, `get_size` en `get_area` zijn met erf; schoten mikken op het gebouw en units verschijnen op dezelfde plek als voorheen | Beeld, bereik en balans verschuiven zo niet mee |
 | 2026-12-25 | Gebouwen uit een opgeslagen spel van vóór 0.18.1 houden geen erf (`Building.has_yard`) | De grond ervoor kan bezet zijn; zo blijft het spel te laden |
 | 2026-12-25 | Troepen krijgen geen lichtrandje en geen andere kleuren | Keuze van Rob na een voor-en-nabeeld |
+| 2026-12-25 | Missie 7: het vliegveld bij Varencourt. Bombardementen worden met sirene en rode cirkels aangekondigd en raken om en om troepen en basis | Wens van Rob; met opletten zijn ze te ontwijken |
+| 2026-12-25 | De radarpost veroveren schrapt de helft van de luchtaanvallen en waarschuwt eerder; minder heel gebleven toestellen op de grond betekent kleinere aanvallen | Wens van Rob: verkennen en omrijden wordt beloond |
+| 2026-12-25 | 40mm AA Gun en Duitse flak zijn gelijkwaardig en komen alleen in missie 7 voor; de Duitse flak schiet daar niet, want de speler heeft geen vliegtuigen | Eerdere missies en vrij gevecht houden hun balans |
+| 2026-12-25 | Voertuigen rijden hekken plat (`is_crushable`), infanterie moet door een poort of een gat | Een hek dat tanks tegenhoudt voelt verkeerd |
+| 2026-12-25 | Hangars, toren, radar en landingsbaan zijn onverwoestbaar; geparkeerde vliegtuigen tellen niet als basis (`is_bystander`) | Missie 8 begint op dit vliegveld |
+| 2026-12-25 | De eigen Radar Post is klaar, maar staat nog in geen bouwmenu | Wens van Rob: pas in latere missies te bouwen |

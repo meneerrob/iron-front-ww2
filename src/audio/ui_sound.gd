@@ -12,6 +12,7 @@ const BUILDING_READY: AudioStream = preload("res://assets/audio/ui_building_read
 const UNIT_READY: AudioStream = preload("res://assets/audio/ui_unit_ready.wav")
 const SELL: AudioStream = preload("res://assets/audio/ui_sell.wav")
 const ALERT: AudioStream = preload("res://assets/audio/ui_alert.wav")
+const SIREN: AudioStream = preload("res://assets/audio/air_raid_siren.wav")
 const RADIO: AudioStream = preload("res://assets/audio/ui_radio.wav")
 const OBJECTIVE: AudioStream = preload("res://assets/audio/ui_objective.wav")
 const VICTORY: AudioStream = preload("res://assets/audio/victory.wav")

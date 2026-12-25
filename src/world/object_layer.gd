@@ -102,6 +102,8 @@ func add_building(building: Building, is_animated: bool) -> void:
 	var view: BuildingView = BuildingView.new()
 	view.setup(building)
 	view.apron = _add_apron(building.get_area())
+	# Geparkeerde toestellen staan op beton, niet op kale grond.
+	view.apron.visible = not building.type.is_bystander
 	view.shadow = _add_shadow(building.type.shadow_texture, building.type.shadow_anchor, building.cell)
 	add_child(view)
 	_building_views[building] = view
@@ -116,6 +118,12 @@ func remove_building(building: Building) -> void:
 	_building_views[building].queue_free()
 	_building_views.erase(building)
 	_dressing.remove(building)
+
+
+## Een uitgebrand toestel blijft liggen; units kunnen erlangs.
+func add_building_wreck(building: Building) -> void:
+	if building.type.wreck_texture != null:
+		_add_remains(building.type.wreck_texture, building.type.wreck_anchor, building.cell)
 
 
 func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
@@ -243,9 +251,13 @@ func _add_rubble(obstacle: Obstacle) -> void:
 	var type: ObstacleType = obstacle.type
 	if type.rubble_texture == null:
 		return
-	var sprite: Sprite2D = Art.create_sheet_sprite(type.rubble_texture, 1, type.rubble_anchor)
+	_add_remains(type.rubble_texture, type.rubble_anchor, obstacle.cell)
+
+
+func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
+	var sprite: Sprite2D = Art.create_sheet_sprite(texture, 1, anchor)
 	sprite.hframes = 1
-	sprite.position = StripSprites.get_corner(obstacle.cell)
+	sprite.position = StripSprites.get_corner(cell)
 	ground.add_child(sprite)
 
 
