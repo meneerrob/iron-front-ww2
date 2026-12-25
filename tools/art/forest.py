@@ -5,6 +5,7 @@ import random
 
 from scenery import boulder, leaf_mats, pine, tree
 from studio import Kit, P, material
+from wildwood import SPECIES as WILD
 
 # Plek van elke boom in een groepje van twee bij twee cellen.
 SPOTS = {
@@ -13,6 +14,10 @@ SPOTS = {
     3: [(0.6, 0.55, "tree"), (1.55, 0.9, "tree"), (0.7, 1.55, "tree")],
     4: [(0.4, 0.4, "birch"), (1.2, 0.5, "tree"), (0.5, 1.35, "pine"), (1.55, 1.5, "birch")],
     5: [(0.45, 0.6, "pine"), (1.4, 0.4, "tree"), (1.0, 1.05, "pine"), (0.5, 1.6, "tree"), (1.6, 1.55, "pine")],
+    # Alleen varianten, zie ObstacleType.variants.
+    6: [(0.45, 0.45, "chestnut"), (1.5, 0.45, "rowan"), (0.5, 1.5, "larch"), (1.45, 1.45, "tree")],
+    7: [(0.4, 0.5, "larch"), (1.4, 0.45, "pine"), (1.0, 1.1, "larch"), (0.4, 1.55, "pine"), (1.6, 1.5, "larch")],
+    8: [(0.5, 0.5, "chestnut"), (1.5, 0.7, "birch"), (0.6, 1.5, "rowan"), (1.5, 1.55, "tree")],
 }
 
 
@@ -24,7 +29,8 @@ def grove(number):
     """Dicht groepje bomen met varens en struiken eronder (2x2)."""
     rng, kit = random.Random(number * 7), Kit("grove")
     for i, (x, y, kind) in enumerate(SPOTS[number]):
-        plant = pine(number * 11 + i) if kind == "pine" else tree(number * 11 + i, kind)
+        seed = number * 11 + i
+        plant = WILD[kind](seed) if kind in WILD else pine(seed) if kind == "pine" else tree(seed, kind)
         plant.root.location = P(x, y)
         plant.root.rotation_euler.z = rng.uniform(0, 6.3)
         plant.root.scale *= rng.uniform(0.94, 1.12)

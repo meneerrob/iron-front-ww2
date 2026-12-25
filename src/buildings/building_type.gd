@@ -59,6 +59,14 @@ extends ProductType
 @export var weld_door_from: Vector3 = Vector3.ZERO
 @export var weld_door_to: Vector3 = Vector3.ZERO
 
+@export_group("Aankleding")
+## Wat er rechtop naast het gebouw komt te staan: frames van BaseDressing, het belangrijkste eerst.
+@export var dressing: PackedInt32Array = PackedInt32Array()
+## Bandensporen voor de poort, loopplanken voor de deur en een hek erachter.
+@export var has_ruts: bool = false
+@export var has_boards: bool = false
+@export var has_fence: bool = false
+
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)

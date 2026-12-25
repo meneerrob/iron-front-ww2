@@ -20,10 +20,13 @@ var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
 var _map: MapData
+var _dressing: BaseDressing = BaseDressing.new()
 
 
 func setup(map: MapData) -> void:
 	_map = map
+	add_child(_dressing)
+	_dressing.setup(map, ground)
 
 
 func _init() -> void:
@@ -102,6 +105,7 @@ func add_building(building: Building, is_animated: bool) -> void:
 	view.shadow = _add_shadow(building.type.shadow_texture, building.type.shadow_anchor, building.cell)
 	add_child(view)
 	_building_views[building] = view
+	_dressing.add(building, is_animated)
 	if is_animated:
 		view.play_construction()
 
@@ -111,6 +115,7 @@ func remove_building(building: Building) -> void:
 	_building_views[building].fade_apron()
 	_building_views[building].queue_free()
 	_building_views.erase(building)
+	_dressing.remove(building)
 
 
 func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
@@ -172,6 +177,7 @@ func update(weight: float) -> void:
 	for view: TrainView in _train_views.values():
 		view.refresh(weight)
 	_fade_trees()
+	_dressing.update(_unit_views.keys())
 
 
 ## Terugslag en mondingsvuur horen bij de schutter.

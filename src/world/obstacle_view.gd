@@ -71,7 +71,7 @@ func show_damage() -> void:
 	if _damage == null:
 		_damage = DamageView.new()
 		var type: ObstacleType = _obstacle.type
-		_damage.setup(self, type.footprint, type.anchor.y, type.texture, type.damaged_texture)
+		_damage.setup(self, type.footprint, type.anchor.y, type.get_texture_at(_obstacle.cell), type.damaged_texture)
 		add_child(_damage)
 	_damage.show_health(_obstacle.combat.health / _obstacle.get_max_health())
 

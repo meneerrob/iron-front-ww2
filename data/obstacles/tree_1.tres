@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" uid="uid://hsmnsel1sul5" path="res://assets/sprites/fallen_small.png" id="9_rubble"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tree_6.png" id="40_look"]
 [ext_resource type="Texture2D" path="res://assets/sprites/tree_6_shadow.png" id="50_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_8.png" id="41_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_8_shadow.png" id="51_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_9.png" id="42_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tree_9_shadow.png" id="52_look"]
 
 [resource]
 script = ExtResource("1_type")
@@ -20,5 +24,5 @@ max_health = 60.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(88, 30)
 sway = 5.0
-variants = Array[Texture2D]([ExtResource("40_look")])
-variant_shadows = Array[Texture2D]([ExtResource("50_look")])
+variants = Array[Texture2D]([ExtResource("40_look"), ExtResource("41_look"), ExtResource("42_look")])
+variant_shadows = Array[Texture2D]([ExtResource("50_look"), ExtResource("51_look"), ExtResource("52_look")])

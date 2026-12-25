@@ -2,6 +2,8 @@ class_name ObstacleType
 extends Resource
 ## Eigenschappen van een obstakel of landschapselement.
 
+const LOOK_SPREAD: int = 61
+
 @export var display_name: String = ""
 @export var footprint: Vector2i = Vector2i.ONE
 @export var texture: Texture2D
@@ -43,7 +45,8 @@ extends Resource
 
 ## Nummer van de afbeelding op een cel; 0 is de gewone.
 func get_look(cell: Vector2i) -> int:
-	return posmod(cell.x * 7 + cell.y * 13 + cell.x * cell.y, variants.size() + 1)
+	# Een echte hash: met een simpele som ontstaan er rijen van dezelfde boom.
+	return posmod(hash(cell) / LOOK_SPREAD, variants.size() + 1)
 
 
 func get_texture_at(cell: Vector2i) -> Texture2D:

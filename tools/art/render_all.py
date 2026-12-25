@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wrecks
+import aircraft, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -288,7 +288,34 @@ def german_job(job):
 
 
 # De eerste vijf staan in de kaarten; de rest zijn varianten, zie ObstacleType.variants.
-TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple")
+TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple", *wildwood.SPECIES)
+
+# Varianten van ruïnes: bouwfunctie, maat zonder draaien, startgetal, stijl, gedraaid en hoogte.
+RUINS = {
+    "stone_ruin_1_stairs": (ruins.staircase, (3, 2), 3, "stone", False, 140),
+    "stone_ruin_1_roof": (ruins.open_roof, (3, 2), 5, "stone", False, 140),
+    "stone_ruin_1_barn": (ruins.burnt_barn, (3, 2), 4, "stone", False, 140),
+    "stone_ruin_1_y_stairs": (ruins.staircase, (3, 2), 8, "stone", True, 140),
+    "stone_ruin_1_y_roof": (ruins.open_roof, (3, 2), 6, "stone", True, 140),
+    "stone_ruin_1_y_barn": (ruins.burnt_barn, (3, 2), 9, "stone", True, 140),
+    "stone_ruin_2_chapel": (ruins.chapel, (2, 2), 3, "stone", False, 140),
+    "stone_ruin_2_hearth": (ruins.hearth, (2, 2), 4, "stone", False, 140),
+    "stone_ruin_2_y_roof": (ruins.open_roof, (2, 2), 7, "stone", True, 140),
+    "stone_ruin_2_y_hearth": (ruins.hearth, (2, 2), 12, "stone", True, 140),
+    "ruin_stairs": (ruins.staircase, (3, 2), 11, "brick", False, 125),
+    "ruin_roof": (ruins.open_roof, (3, 2), 12, "brick", False, 125),
+    "ruin_y_stairs": (ruins.staircase, (3, 2), 13, "brick", True, 125),
+    "ruin_y_roof": (ruins.open_roof, (3, 2), 14, "brick", True, 125),
+}
+
+
+def ruin(name, build, size, seed, style, is_turned, top):
+    w, h = size
+    if is_turned:
+        structure(name, lambda: countryside.swapped(build(w, h, seed, style)), (h, w), top)
+    else:
+        structure(name, lambda: build(w, h, seed, style), size, top)
+
 
 JOBS = {
     **damaged_jobs(),
@@ -299,6 +326,7 @@ JOBS = {
     **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
+    **{name: (lambda name=name, a=a: ruin(name, *a)) for name, a in RUINS.items()},
     "stone_ruin_1": lambda: structure("stone_ruin_1", lambda: battle.stone_ruin(3, 2, 3), (3, 2), 140),
     "stone_ruin_1_y": lambda: structure("stone_ruin_1_y", lambda: countryside.swapped(battle.stone_ruin(3, 2, 3)), (2, 3), 140),
     "stone_ruin_2": lambda: structure("stone_ruin_2", lambda: battle.stone_ruin(2, 2, 8), (2, 2), 140),
@@ -311,6 +339,9 @@ JOBS = {
     "flag_german": lambda: flag_sheet("flag_german", "de"),
     **{f"bush_{i}": (lambda i=i, a=a: structure(f"bush_{i}", lambda: trees.bush(i, *a), (1, 1), 50, (40, 24)))
        for i, a in enumerate((("beech",), ("oak", (226, 220, 204)), ("lime",), ("beech", (150, 40, 44))))},
+    # Alleen varianten, zie ObstacleType.variants.
+    **{f"bush_{n}": (lambda i=i, n=n: structure(f"bush_{n}", lambda: wildwood.BUSHES[n](i + 21), (1, 1), 50, (40, 24)))
+       for i, n in enumerate(wildwood.BUSHES)},
     "garden_1": lambda: structure("garden_1", lambda: battle.garden(1), (2, 2), 24, (30, 20)),
     "garden_2": lambda: structure("garden_2", lambda: battle.garden(7), (2, 2), 24, (30, 20)),
     "monument": lambda: structure("monument", battle.monument, (2, 2), 140),
@@ -375,7 +406,7 @@ JOBS = {
     **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
-    **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted(trees.SPECIES[n](i + 3)), (1, 1), 150, (110, 40)))
+    **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted((trees.SPECIES | wildwood.SPECIES)[n](i + 3)), (1, 1), 150, (110, 40)))
        for i, n in enumerate(TREES)},
     "m4_sherman": lambda: tank("m4_sherman", vehicles.sherman_hull, vehicles.sherman_turret),
     "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
@@ -400,6 +431,7 @@ JOBS = {
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "crops": lambda: decal("crops", crops.FRAMES, crops.SIZE, crops.ANCHOR, False),
+    "base_camp": lambda: decal("base_camp", base_camp.FRAMES, base_camp.SIZE, base_camp.ANCHOR),
     "ground_props": lambda: decal("ground_props", ground.FRAMES + shore.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),

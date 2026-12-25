@@ -4,6 +4,10 @@
 [ext_resource type="Texture2D" uid="uid://cmvbtvmi3jtg" path="res://assets/sprites/stone_ruin_2_y.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://2btxemhrgbcg" path="res://assets/sprites/stone_ruin_2_y_shadow.png" id="3_shadow"]
 [ext_resource type="Texture2D" uid="uid://iulg5xe7jrqe" path="res://assets/sprites/rubble_2x2_stone.png" id="9_rubble"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_ruin_2_y_roof.png" id="40_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_ruin_2_y_roof_shadow.png" id="50_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_ruin_2_y_hearth.png" id="41_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stone_ruin_2_y_hearth_shadow.png" id="51_look"]
 
 [resource]
 script = ExtResource("1_type")
@@ -16,3 +20,5 @@ shadow_anchor = Vector2(152, 160)
 max_health = 520.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(152, 30)
+variants = Array[Texture2D]([ExtResource("40_look"), ExtResource("41_look")])
+variant_shadows = Array[Texture2D]([ExtResource("50_look"), ExtResource("51_look")])
