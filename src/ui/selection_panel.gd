@@ -78,6 +78,8 @@ static func describe(unit: Unit) -> String:
 	]
 	if unit.harvest != null:
 		lines.append("Lading %d / %d" % [unit.harvest.cargo, unit.type.cargo_capacity])
+		if unit.harvest.step == HarvestState.Step.PAUSED:
+			lines.append("Wacht: rechtsklik op voorraad of depot")
 	elif unit.type.weapon != null:
 		lines.append("%s, bereik %.1f" % [
 			unit.type.weapon.display_name, unit.type.weapon.attack_range

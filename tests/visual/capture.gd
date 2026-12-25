@@ -395,6 +395,7 @@ func _airfield(game: VisualScenario) -> void:
 	await game.screenshot("63-aanval")
 	await game.wait(1.5)
 	await game.screenshot("64-na-de-aanval")
+	await _truck_orders(game)
 	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
 		unit.combat.health = 0.0
 	AirfieldScenario._send_planes(simulation)
@@ -412,6 +413,36 @@ func _airfield(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(175, 58))
 	await game.wait(0.5)
 	await game.screenshot("66-geland")
+
+
+## Stuurt een vrachtwagen weg en zet hem met de muis weer aan het werk. Toont ook of
+## de aankondiging van de radar naast het bouwmenu blijft.
+func _truck_orders(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var near: Vector2i = simulation.teams[Entity.Team.PLAYER].buildings[0].cell
+	var depot: Building = Building.new(load("res://data/buildings/supply_depot.tres"), near + Vector2i(5, 0))
+	_expect(simulation.add_building(depot), "depot past")
+	var truck: Unit = Unit.new(
+		load("res://data/units/supply_truck.tres"), Vector2(near) + Vector2(4, 5), Vector2.RIGHT
+	)
+	_expect(simulation.add_unit(truck), "vrachtwagen past")
+	simulation.execute(MoveCommand.new([truck], near + Vector2i(6, 6)))
+	game.main.get_node("Camera").position = IsoMath.cell_to_screen(depot.position)
+	game.main.selection.replace([truck] as Array[Unit])
+	await game.wait(1.0)
+	_expect(truck.harvest.step == HarvestState.Step.PAUSED, "vrachtwagen wacht")
+	var status: StatusPanel = game.main.get_node("UI/StatusPanel")
+	simulation.zones[1].elapsed = simulation.zones[1].required
+	await game.wait(0.3)
+	var menu: Control = game.main.get_node("UI/BuildPanel")
+	_expect(
+		status.visible and not status.get_global_rect().intersects(menu.get_global_rect()),
+		"radar naast het bouwmenu: %s" % status.get_global_rect()
+	)
+	await game.screenshot("61-vrachtwagen-wacht")
+	await game.click(game.view_of(Vector2(depot.cell)) + Vector2(0, -20), MOUSE_BUTTON_RIGHT)
+	_expect(truck.harvest.step == HarvestState.Step.TO_DEPOT, "klik op het dak zet hem aan het werk")
+	simulation.zones[1].elapsed = 0.0
 
 
 ## Bouwt een hulppost en een Command Post en laat de houwitsers schieten.

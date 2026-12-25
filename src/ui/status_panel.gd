@@ -19,6 +19,8 @@ func _ready() -> void:
 	offset_left = -RIGHT - WIDTH
 	offset_right = -RIGHT
 	offset_top = TOP
+	# Een langere tekst groeit van het bouwmenu af.
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)

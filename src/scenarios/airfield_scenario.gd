@@ -282,7 +282,7 @@ func _get_forecast(simulation: Simulation) -> MissionStatus:
 	for i: int in range(AIR_RAIDS):
 		var left: float = _get_air_raid_time(i) - simulation.get_seconds()
 		if left > 0.0 and i % 4 not in SKIPPED_WITH_RADAR:
-			return MissionStatus.new("RADAR: LUCHTAANVAL", "Over %s" % _format(left))
+			return MissionStatus.new("LUCHTAANVAL", "Over %s" % _format(left))
 	return MissionStatus.new("RADAR", "Lucht is schoon")
 
 

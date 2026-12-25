@@ -154,6 +154,53 @@ func test_orders_interrupt_and_resume_harvesting() -> void:
 	check(simulation.teams[PLAYER].credits > 0, "haalt weer op")
 
 
+func test_paused_truck_resumes_through_the_chosen_depot() -> void:
+	var simulation: Simulation = _create(0)
+	simulation.add_supply_point(SupplyPoint.new(Vector2i(25, 10), 5000))
+	simulation.add_building(Building.new(DEPOT, Vector2i(14, 10)))
+	var chosen: Building = Building.new(DEPOT, Vector2i(14, 20))
+	simulation.add_building(chosen)
+	var truck: Unit = Unit.new(TRUCK, Vector2(18, 12), Vector2.RIGHT)
+	simulation.add_unit(truck)
+	simulation.execute(MoveCommand.new([truck], Vector2i(18, 14)))
+	_run(simulation, 200)
+	simulation.execute(HarvestCommand.new([truck], null, chosen))
+	check_equal(truck.harvest.depot, chosen, "het aangewezen depot")
+	_run(simulation, 1200)
+	check(simulation.teams[PLAYER].credits > 0, "gaat daarna vanzelf ophalen")
+
+
+func test_interrupted_loading_does_not_delay_the_next_order() -> void:
+	var simulation: Simulation = _create(0)
+	var point: SupplyPoint = SupplyPoint.new(Vector2i(25, 10), 5000)
+	simulation.add_supply_point(point)
+	simulation.add_building(Building.new(DEPOT, Vector2i(14, 10)))
+	var truck: Unit = Unit.new(TRUCK, Vector2(24, 12), Vector2.RIGHT)
+	simulation.add_unit(truck)
+	for i: int in range(400):
+		if truck.harvest.step == HarvestState.Step.LOADING:
+			break
+		simulation.tick()
+	simulation.execute(MoveCommand.new([truck], Vector2i(24, 18)))
+	simulation.execute(HarvestCommand.new([truck], point))
+	check_equal(truck.harvest.time_left, 0.0, "vertrekt meteen")
+
+
+func test_supplies_and_depot_can_be_pointed_at_above_the_ground() -> void:
+	var simulation: Simulation = _create(0)
+	var point: SupplyPoint = SupplyPoint.new(Vector2i(25, 10), 5000)
+	simulation.add_supply_point(point)
+	var depot: Building = Building.new(DEPOT, Vector2i(14, 10))
+	simulation.add_building(depot)
+	var map: MapData = simulation.map
+	var roof: Vector2 = IsoMath.cell_to_screen(Vector2(14, 10)) + Vector2(0, -45)
+	check_equal(SupplyPicker.pick(map, roof), depot, "dak van het depot")
+	var crates: Vector2 = IsoMath.cell_to_screen(Vector2(25, 10)) + Vector2(0, -45)
+	check_equal(SupplyPicker.pick(map, crates), point, "bovenste kisten")
+	check_equal(SupplyPicker.pick(map, IsoMath.cell_to_screen(Vector2(11, 11))), null, "de yard niet")
+	check_equal(SupplyPicker.pick(map, IsoMath.cell_to_screen(Vector2(20, 20))), null, "lege grond")
+
+
 func test_truck_waits_when_the_depot_is_gone() -> void:
 	var simulation: Simulation = _create(0)
 	simulation.add_supply_point(SupplyPoint.new(Vector2i(25, 10), 5000))

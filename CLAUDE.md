@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.19.0 – Het vliegveld
+- **Huidige release:** 0.19.1 – Het vliegveld
 
 ## Commando's
 
@@ -161,3 +161,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Voertuigen rijden hekken plat (`is_crushable`), infanterie moet door een poort of een gat | Een hek dat tanks tegenhoudt voelt verkeerd |
 | 2026-12-25 | Hangars, toren, radar en landingsbaan zijn onverwoestbaar; geparkeerde vliegtuigen tellen niet als basis (`is_bystander`) | Missie 8 begint op dit vliegveld |
 | 2026-12-25 | De eigen Radar Post is klaar, maar staat nog in geen bouwmenu | Wens van Rob: pas in latere missies te bouwen |
+| 2026-12-25 | Een weggestuurde vrachtwagen gaat weer aan het werk met een rechtsklik op een voorraad of eigen Supply Depot, ook op het dak (`SupplyPicker`); de muis wordt dan een hand | Wens van Rob: alleen de grond eronder telde, dus klikken op het gebouw stuurde de wagen ernaast |
