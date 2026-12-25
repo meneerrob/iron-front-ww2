@@ -5,10 +5,13 @@ Alle beelden zijn eigen werk en worden door scripts gemaakt. Wijzig dus het scri
 ## Opnieuw maken
 
 ```
-pip install bpy pillow numpy
+pip install bpy pillow numpy scipy
 python3 tools/art/render_all.py                 # alles
 python3 tools/art/render_all.py m4_sherman house   # alleen deze
 python3 tools/art/effects.py                    # explosies, rook, stof, kraters en ruis
+python3 tools/art/interface.py                  # panelen, knoppen en iconen
+python3 tools/art/interface.py title            # ook de titel (met Blender)
+python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 ```
 
 `bpy` is Blender als Python-pakket; Blender zelf hoeft niet geïnstalleerd te zijn.
@@ -22,6 +25,18 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender |
+
+## Slijtage en detail
+
+`studio.material()` maakt verf ouder: `chips` (afgebladderde randen), `streaks` (druipsporen), `dust` (stof op vlakke delen) en `mud` (modder onderaan). Houd de waarden laag; op spelgrootte telt vooral het verschil tussen lichte en donkere vlakken.
+
+Soldaten hebben een eigen icoon (`<naam>_icon.png`), van dichterbij dan in het spel.
+
+## Interface
+
+`tools/art/interface.py` maakt `assets/ui/`. Platen zijn negendelig: hoeken blijven even groot en het midden rekt mee. `UiStyle` legt ze op panelen en knoppen. `CardArt` tekent plaatjes met een achtergrond per soort, voor de bouwknoppen, het gebouwpaneel en de kaarten van geselecteerde units.
+
+Iconen zijn wit en krijgen hun kleur in het spel.
 
 ## Afspraken
 

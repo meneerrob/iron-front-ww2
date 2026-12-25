@@ -107,8 +107,14 @@ def srgb(color):
 def material(
     name, color, second=None, roughness=0.8, metallic=0.0, scale=6.0, contrast=0.5,
     dirt=0.6, dirt_color=(74, 60, 42), wear=0.0, bump=0.15, bump_scale=30.0, emission=0.0,
+    chips=0.0, chip_color=None, chip_size=0.006, streaks=0.0, streak_scale=5.0, dust=0.0, mud=None,
 ):
-    """Verf met vlekken, vuil in hoeken, afgesleten randen en fijn reliëf."""
+    """Verf met vlekken, vuil in hoeken, afgesleten randen en fijn reliëf.
+
+    Voor militair materieel komt daar slijtage bij: chips zijn kale randen (chip_size
+    in cellen), streaks verticale vuil- en roestsporen, dust stof op vlakke delen en
+    mud (hoogte, sterkte) opgespatte modder tot die hoogte in het model.
+    """
     if name in bpy.data.materials:
         return bpy.data.materials[name]
     mat = bpy.data.materials.new(name)
@@ -150,6 +156,13 @@ def material(
                 links.new(value, socket)
         return node.outputs["Result"]
 
+    def times(a, b):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = "MULTIPLY"
+        links.new(a, node.inputs[0])
+        links.new(b, node.inputs[1])
+        return node.outputs[0]
+
     base = srgb(color)
     other = srgb(second) if second else tuple(c * 0.62 for c in base[:3]) + (1,)
     half = 0.5 - 0.45 * contrast
@@ -158,6 +171,43 @@ def material(
     if wear > 0:
         edge = nodes.new("ShaderNodeNewGeometry").outputs["Pointiness"]
         paint = mix(ramp(edge, 0.52, 0.6), paint, tuple(min(1, c * 2.4 + 0.05) for c in base[:3]) + (1,), wear)
+    if dust > 0 or streaks > 0:
+        normal = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(nodes.new("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs[0])
+        flat = ramp(normal.outputs["Z"], 0.35, 0.95)
+    if streaks > 0:
+        stretch = nodes.new("ShaderNodeMapping")
+        stretch.inputs["Scale"].default_value = (streak_scale, streak_scale, streak_scale * 0.09)
+        links.new(coords, stretch.inputs["Vector"])
+        lines = nodes.new("ShaderNodeTexNoise")
+        lines.inputs["Scale"].default_value = 1.6
+        lines.inputs["Detail"].default_value = 4
+        links.new(stretch.outputs[0], lines.inputs["Vector"])
+        paint = mix(times(ramp(lines.outputs["Fac"], 0.52, 0.68), ramp(normal.outputs["Z"], 0.5, 0.1)),
+                    paint, tuple(c * 0.34 for c in base[:3]) + (1,), streaks)
+    if dust > 0:
+        paint = mix(times(flat, ramp(noise(scale * 1.7), 0.3, 0.62)), paint, srgb((170, 152, 116)), dust)
+    if chips > 0:
+        # Kale randen: waar de afgeronde normaal afwijkt van de echte.
+        soft, real = nodes.new("ShaderNodeBevel"), nodes.new("ShaderNodeNewGeometry")
+        soft.samples = 4
+        soft.inputs["Radius"].default_value = chip_size
+        dot = nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        links.new(soft.outputs[0], dot.inputs[0])
+        links.new(real.outputs["Normal"], dot.inputs[1])
+        edge = ramp(dot.outputs["Value"], 0.985, 0.86)
+        bare = srgb(chip_color) if chip_color else tuple(min(1, c * 2.6 + 0.06) for c in base[:3]) + (1,)
+        paint = mix(times(edge, ramp(noise(scale * 5), 0.36, 0.56)), paint, bare, chips)
+    if mud:
+        height = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(coords, height.inputs[0])
+        splash = nodes.new("ShaderNodeMath")
+        splash.operation = "MULTIPLY_ADD"
+        links.new(noise(scale * 3), splash.inputs[0])
+        splash.inputs[1].default_value = mud[0] * 0.9
+        links.new(height.outputs["Z"], splash.inputs[2])
+        paint = mix(ramp(splash.outputs[0], mud[0] * 1.45, mud[0] * 0.95), paint, srgb((122, 98, 66)), mud[1])
     if dirt > 0:
         ao = nodes.new("ShaderNodeAmbientOcclusion")
         ao.inputs["Distance"].default_value = 0.12

@@ -3,10 +3,7 @@
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
 [ext_resource type="Texture2D" uid="uid://1bni3dfvrkbg" path="res://assets/sprites/german_rocket.png" id="2_texture"]
 [ext_resource type="Resource" uid="uid://o0xbe5jy7e4o" path="res://data/weapons/panzerschreck.tres" id="3_weapon"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
-atlas = ExtResource("2_texture")
-region = Rect2(772, 8, 112, 124)
+[ext_resource type="Texture2D" uid="uid://b18e2guqh803h" path="res://assets/sprites/german_rocket_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -14,7 +11,7 @@ display_name = "Duitse bazooka"
 category = 2
 cost = 200
 build_time = 5.0
-icon = SubResource("AtlasTexture_icon")
+icon = ExtResource("9_icon")
 speed = 2.0
 max_health = 60.0
 armor = 0

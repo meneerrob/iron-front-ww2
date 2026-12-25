@@ -112,6 +112,24 @@ def icon(name, body, turret=None):
     image.crop(image.getbbox()).save(OUTPUT / f"{name}_icon.png")
 
 
+def soldier_icon(name, side, weapon, angle, aim=False):
+    """Icoon van een soldaat: dichterbij dan in het spel, zonder schaduw."""
+    studio.reset(48)
+    kit = soldiers.soldier(side, weapon, 0.0, aim)
+    kit.root.rotation_euler.z = -math.radians(angle)
+    image = shot((96, 72), (40, 58), 5)
+    image = image.crop(image.getbbox())
+    # Staand vult een soldaat het liggende vak niet; knieën en laarzen vallen eraf.
+    if not aim:
+        image = image.crop((0, 0, image.width, round(image.height * 0.66)))
+    image.save(OUTPUT / f"{name}_icon.png")
+
+
+SOLDIER_ICONS = {
+    "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
+    "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
+    "german_mortar": ("de", "mortar", 20, True),
+}
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
 FARM = {
     "farmhouse": (countryside.farmhouse, (4, 2), 125), "barn": (countryside.barn, (3, 2), 115),
@@ -187,6 +205,7 @@ def german_job(job):
 
 
 JOBS = {
+    **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
     "stone_ruin_1": lambda: structure("stone_ruin_1", lambda: battle.stone_ruin(3, 2, 3), (3, 2), 140),

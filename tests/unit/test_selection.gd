@@ -57,3 +57,16 @@ func _create_units() -> Array[Unit]:
 		Unit.new(TestScenario.RIFLEMAN, Vector2(8, 2), Vector2.RIGHT),
 		Unit.new(TestScenario.SHERMAN, Vector2(2, 9), Vector2.RIGHT),
 	]
+
+
+func test_unit_card_shows_average_condition() -> void:
+	var units: Array[Unit] = _create_units()
+	var pair: Array[Unit] = [units[0], units[1]]
+	check(is_equal_approx(UnitCard.get_condition(pair), 1.0), "alles heel")
+	units[0].combat.health = units[0].type.max_health * 0.5
+	units[1].combat.health = 0.0
+	check(is_equal_approx(UnitCard.get_condition(pair), 0.25), "gemiddelde van beide")
+	check(is_equal_approx(UnitCard.get_condition([] as Array[Unit]), 0.0), "lege groep")
+	check_equal(UiStyle.get_health_color(1.0), UiStyle.GOOD, "heel is groen")
+	check_equal(UiStyle.get_health_color(0.5), UiStyle.GOLD, "half is geel")
+	check_equal(UiStyle.get_health_color(0.2), UiStyle.BAD, "bijna stuk is rood")

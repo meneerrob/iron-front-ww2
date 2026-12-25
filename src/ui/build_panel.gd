@@ -13,40 +13,56 @@ const SECTIONS: Dictionary[ProductType.Category, String] = {
 	ProductType.Category.VEHICLE: "Voertuigen",
 }
 
+const ICONS: Dictionary[ProductType.Category, Texture2D] = {
+	ProductType.Category.BUILDING: preload("res://assets/ui/icon_building.png"),
+	ProductType.Category.INFANTRY: preload("res://assets/ui/icon_infantry.png"),
+	ProductType.Category.VEHICLE: preload("res://assets/ui/icon_vehicle.png"),
+}
+const CREDITS_ICON: Texture2D = preload("res://assets/ui/icon_credits.png")
+const POWER_ICON: Texture2D = preload("res://assets/ui/icon_power.png")
+
 var _credits: Label
 var _power: Label
+var _power_bar: ProgressBar
+var _power_icon: TextureRect
+var _shortage: Label
 var _buttons: Array[ProductButton] = []
 
 
 func setup(faction: Faction) -> void:
 	_apply_style()
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 5)
 	add_child(column)
-	_credits = UiStyle.create_title("", 36)
-	column.add_child(_credits)
-	_power = _add_label(column, 19, UiStyle.TEXT)
+	column.add_child(_create_stores())
 	for category: ProductType.Category in SECTIONS:
-		_add_section(column, SECTIONS[category], faction.get_products(category))
+		_add_section(column, category, faction.get_products(category))
 
 
 func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	var state: TeamState = simulation.teams[team]
-	_credits.text = "$ %d" % state.credits
-	_power.text = "Stroom %d / %d" % [state.power_used, state.power_produced]
-	if state.has_low_power():
-		_power.text += "  TEKORT: halve snelheid"
-	_power.modulate = UiStyle.BAD if state.has_low_power() else UiStyle.GOOD
+	_credits.text = str(state.credits)
+	var is_short: bool = state.has_low_power()
+	var color: Color = UiStyle.BAD if is_short else UiStyle.GOOD
+	_power.text = "%d / %d" % [state.power_used, state.power_produced]
+	_power.add_theme_color_override("font_color", color)
+	_shortage.visible = is_short
+	_power_bar.visible = not is_short
+	_power_icon.modulate = color
+	_power_bar.max_value = maxf(state.power_produced, 1.0)
+	_power_bar.value = state.power_used
 	for button: ProductButton in _buttons:
 		button.refresh(simulation, team)
 
 
-func _add_section(column: VBoxContainer, title: String, products: Array[ProductType]) -> void:
-	_add_label(column, 19, UiStyle.TEXT_DIM).text = title
+func _add_section(
+	column: VBoxContainer, category: ProductType.Category, products: Array[ProductType]
+) -> void:
+	column.add_child(UiStyle.create_header(SECTIONS[category], ICONS[category]))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = COLUMNS
 	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("v_separation", 5)
 	column.add_child(grid)
 	for product: ProductType in products:
 		var button: ProductButton = ProductButton.new()
@@ -57,10 +73,31 @@ func _add_section(column: VBoxContainer, title: String, products: Array[ProductT
 		_buttons.append(button)
 
 
-func _add_label(parent: Node, font_size: int, color: Color) -> Label:
-	var label: Label = UiStyle.create_label("", font_size, color)
-	parent.add_child(label)
-	return label
+## Verdiept vak met geld links en stroom rechts.
+func _create_stores() -> PanelContainer:
+	var stores: PanelContainer = PanelContainer.new()
+	stores.add_theme_stylebox_override("panel", UiStyle.create_inset(10.0))
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	stores.add_child(row)
+	row.add_child(UiStyle.create_icon(CREDITS_ICON, 30.0))
+	_credits = UiStyle.create_title("", 29)
+	_credits.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_credits)
+	_power_icon = UiStyle.create_icon(POWER_ICON, 24.0)
+	row.add_child(_power_icon)
+	var power: VBoxContainer = VBoxContainer.new()
+	power.alignment = BoxContainer.ALIGNMENT_CENTER
+	power.add_theme_constant_override("separation", 1)
+	power.custom_minimum_size.x = 92.0
+	row.add_child(power)
+	_power = UiStyle.create_label("", 16)
+	power.add_child(_power)
+	_power_bar = UiStyle.create_bar(UiStyle.GOOD, 9.0)
+	power.add_child(_power_bar)
+	_shortage = UiStyle.create_label("halve snelheid", 14, UiStyle.BAD)
+	power.add_child(_shortage)
+	return stores
 
 
 func _apply_style() -> void:

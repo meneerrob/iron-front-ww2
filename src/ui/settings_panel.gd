@@ -38,6 +38,7 @@ func _add_slider(key: String, text: String) -> void:
 	slider.step = 0.05
 	slider.focus_mode = Control.FOCUS_NONE
 	slider.custom_minimum_size.y = 30.0
+	UiStyle.apply_to_slider(slider)
 	slider.value = GameSettings.get_value(key)
 	slider.value_changed.connect(
 		func(value: float) -> void: GameSettings.set_value(key, value)

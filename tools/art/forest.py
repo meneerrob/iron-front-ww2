@@ -128,8 +128,8 @@ def howitzer_pit():
 def howitzer(tilt=34):
     """15 cm houwitser op wielen, met schild. Voorkant richting +x, draait om de affuit."""
     kit = Kit("howitzer", 1.35)
-    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, wear=0.35, dirt=0.6)
-    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.4, roughness=0.5)
+    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, contrast=0.8, wear=0.3, dirt=0.8, chips=0.9, chip_size=0.006, streaks=0.5, streak_scale=14, dust=0.35)
+    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.5, roughness=0.42, chips=0.9, chip_color=(178, 174, 162), chip_size=0.005)
     tyre = material("gun_tyre", (46, 42, 38), dirt=0.6)
     for s in (-1, 1):
         kit.tube((0.0, s * 0.27, 0.22), (0.0, s * 0.35, 0.22), 0.22, 0.22, tyre, 26, bevel=0.015)
@@ -147,6 +147,18 @@ def howitzer(tilt=34):
     kit.tube(along(-0.3, -0.1), along(0.66, -0.1), 0.05, 0.045, paint, 12)
     kit.tube(along(-0.2, 0.1), along(0.5, 0.1), 0.04, 0.036, paint, 12)
     kit.box(-0.56, -0.38, -0.09, 0.09, 0.1, 0.32, dark, bevel=0.02)
+    # Klinknagels op het schild, wielbouten, richtwiel en ringen om de loop.
+    for i in range(7):
+        for z, x in ((0.21, 0.148), (0.61, 0.066)):
+            kit.ball((x, -0.33 + i * 0.11, z), 0.011, dark, 1, 1)
+    for s in (-1, 1):
+        for i in range(6):
+            t = 2 * math.pi * i / 6
+            kit.ball((0.1 * math.cos(t), s * 0.362, 0.22 + 0.1 * math.sin(t)), 0.014, dark, 1, 1)
+        kit.tube((-0.4, s * 0.23, 0.2), (-0.62, s * 0.29, 0.15), 0.014, 0.014, dark, 6)
+    kit.tube((-0.16, 0.24, 0.42), (-0.16, 0.26, 0.42), 0.07, 0.07, dark, 16)
+    for d in (0.34, 0.62, 0.9):
+        kit.tube(along(d), along(d + 0.025), 0.064 - d * 0.012, 0.064 - d * 0.012, dark, 14)
     return kit
 
 
@@ -174,8 +186,8 @@ def flak_pit():
 def flak(tilt=52):
     """Vierlingsgeschut op een driepoot, schuin omhoog. Voorkant richting +x."""
     kit = Kit("flak", 1.35)
-    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, wear=0.35, dirt=0.6)
-    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.4, roughness=0.5)
+    paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, contrast=0.8, wear=0.3, dirt=0.8, chips=0.9, chip_size=0.006, streaks=0.5, streak_scale=14, dust=0.35)
+    dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.5, roughness=0.42, chips=0.9, chip_color=(178, 174, 162), chip_size=0.005)
     for i in range(3):
         t = i * 2 * math.pi / 3 + math.pi
         kit.tube((0, 0, 0.12), (0.36 * math.cos(t), 0.36 * math.sin(t), 0.03), 0.04, 0.03, paint, 10)

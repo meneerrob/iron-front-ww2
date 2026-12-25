@@ -7,25 +7,101 @@ METERS = 1 / 5.8  # cellen per meter
 
 
 def paints(side):
+    worn = dict(wear=0.35, dirt=0.8, chips=0.85, streaks=0.55, streak_scale=4.0, dust=0.42, mud=(0.62, 0.7))
     if side == "us":
-        body = material("us_body", (92, 92, 54), (70, 73, 41), scale=0.9, contrast=0.5, wear=0.5, dirt=0.75)
-        dark = material("us_dark", (74, 74, 46), scale=2, wear=0.3)
+        body = material("us_body", (99, 101, 54), (74, 80, 40), scale=0.9, contrast=0.55, **worn)
+        dark = material("us_dark", (66, 68, 40), (50, 53, 32), scale=2, chips=0.6, mud=(0.5, 0.7), dirt=0.8)
+        light = material("us_light", (122, 122, 72), (100, 102, 58), scale=2, chips=0.7, dust=0.3)
     else:
-        # Donkergeel met bruine en groene vlekken, grijs genoeg om op te vallen.
-        body = material("de_body", (96, 102, 108), (66, 72, 80), scale=0.8, contrast=0.85, wear=0.5, dirt=0.65)
-        dark = material("de_dark", (70, 74, 80), scale=2, wear=0.3)
+        # Grijs met donkere vlekken, licht genoeg om op te vallen.
+        body = material("de_body", (104, 112, 120), (68, 76, 86), scale=0.8, contrast=0.85, **worn)
+        dark = material("de_dark", (62, 67, 74), (46, 50, 57), scale=2, chips=0.6, mud=(0.5, 0.7), dirt=0.8)
+        light = material("de_light", (134, 142, 148), (108, 116, 124), scale=2, chips=0.7, dust=0.3)
     return {
         "body": body,
         "dark": dark,
-        "track": material("track", (66, 60, 54), (92, 74, 54), scale=5, metallic=0.4, roughness=0.6, dirt=0.8),
-        "rubber": material("rubber", (38, 36, 34), roughness=0.9, dirt=0.5),
-        "steel": material("steel", (62, 62, 62), metallic=0.7, roughness=0.42, dirt=0.3, wear=0.5),
-        "canvas": material("canvas", (140, 128, 92), (112, 104, 72), scale=3, roughness=0.95, bump=0.5, bump_scale=9),
-        "wood": material("wood", (126, 92, 56), (92, 64, 38), scale=8),
+        "light": light,
+        "track": material("track", (78, 70, 62), (112, 88, 62), scale=5, metallic=0.45, roughness=0.5, dirt=0.9, chips=0.9, chip_color=(176, 170, 160)),
+        "rubber": material("rubber", (40, 38, 36), (88, 74, 54), scale=2.4, contrast=0.4, roughness=0.9, dirt=0.6),
+        "steel": material("steel", (66, 66, 68), metallic=0.7, roughness=0.38, dirt=0.3, chips=0.8, chip_color=(190, 188, 182)),
+        "canvas": material("canvas", (156, 140, 98), (118, 106, 70), scale=3, contrast=0.8, roughness=0.95, bump=0.9, bump_scale=9, dirt=0.9),
+        "tarp": material("tarp", (92, 100, 66), (70, 78, 48), scale=3, contrast=0.8, roughness=0.95, bump=1.0, bump_scale=7, dirt=0.9),
+        "wood": material("wood", (148, 106, 64), (98, 68, 40), scale=8, contrast=0.8, chips=0.5, dirt=0.8),
         "glass": material("glass", (150, 175, 185), roughness=0.12, dirt=0.2, bump=0),
-        "white": material("white", (222, 220, 206), (188, 184, 166), scale=6, dirt=0.4),
-        "black": material("black", (28, 28, 28), dirt=0.2),
+        "white": material("white", (226, 224, 210), (180, 176, 156), scale=7, contrast=0.8, dirt=0.4),
+        "black": material("black", (24, 24, 24), dirt=0.2),
+        "red": material("tail", (150, 34, 26), dirt=0.2),
+        "leaf": material("camo_leaf", (86, 104, 44), (62, 80, 32), scale=9, dirt=0.3),
+        "leaf2": material("camo_leaf2", (116, 120, 58), (88, 96, 44), scale=9, dirt=0.3),
+        "rope": material("rope", (178, 160, 120), scale=12, dirt=0.5),
     }
+
+
+# --- Uitrusting en beslag ------------------------------------------------------
+
+
+def bolts(k, m, start, end, count, radius=0.032, mat="light"):
+    """Rij klinknagels of bouten tussen twee punten."""
+    for i in range(count):
+        t = i / max(1, count - 1)
+        k.ball(tuple(a + (b - a) * t for a, b in zip(start, end)), radius, m[mat], 0.8, 1)
+
+
+def seam(k, m, start, end, width=0.022):
+    """Lasnaad of kier: een dun donker lijntje op het pantser."""
+    k.tube(start, end, width, width, m["black"], 5)
+
+
+def handle(k, m, start, end, out):
+    """Handgreep die een stukje van het oppervlak af staat."""
+    a, b = (tuple(p + o for p, o in zip(at, out)) for at in (start, end))
+    for p, q in ((start, a), (a, b), (b, end)):
+        k.tube(p, q, 0.024, 0.024, m["steel"], 6)
+
+
+def cable(k, m, points, radius=0.034):
+    """Sleepkabel langs een reeks punten, met ogen aan de uiteinden."""
+    for p, q in zip(points, points[1:]):
+        k.tube(p, q, radius, radius, m["steel"], 7)
+    for p in (points[0], points[-1]):
+        k.ball(p, radius * 2.2, m["steel"], 0.6, 1)
+
+
+def shovel(k, m, x, y, z, length=1.0):
+    k.tube((x, y, z), (x + length * 0.72, y, z), 0.028, 0.028, m["wood"], 7)
+    k.box(x + length * 0.7, x + length, y - 0.1, y + 0.1, z - 0.02, z + 0.025, m["steel"], bevel=0.02)
+    k.box(x - 0.05, x, y - 0.08, y + 0.08, z - 0.02, z + 0.02, m["wood"])
+
+
+def bedroll(k, m, start, end, radius=0.13, mat="canvas", straps=2):
+    """Opgerolde deken of dekzeil met riemen."""
+    k.tube(start, end, radius, radius, m[mat], 14, bevel=0.03)
+    for i in range(straps):
+        t = (i + 0.6) / (straps + 0.2)
+        a = [p + (q - p) * (t - 0.02) for p, q in zip(start, end)]
+        b = [p + (q - p) * (t + 0.02) for p, q in zip(start, end)]
+        k.tube(a, b, radius * 1.09, radius * 1.09, m["black"], 14)
+
+
+def pack(k, m, x, y, z, size=0.3, mat="canvas"):
+    """Ransel met klep en gesp."""
+    k.box(x - size / 2, x + size / 2, y - size / 2, y + size / 2, z, z + size * 0.85, m[mat], bevel=0.06)
+    k.box(x - size * 0.54, x + size * 0.54, y - size * 0.3, y + size * 0.54, z + size * 0.6, z + size * 0.92, m[mat], bevel=0.05)
+    k.box(x - 0.025, x + 0.025, y + size * 0.52, y + size * 0.58, z + size * 0.3, z + size * 0.75, m["black"], bevel=0)
+
+
+def branches(k, m, spots, seed=3):
+    """Takken als camouflage, losjes op het pantser."""
+    k.leaves(spots, 60 * len(spots), 0.085, [m["leaf"], m["leaf2"], m["leaf"]], seed)
+
+
+def lamp(k, m, x, y, z, radius=0.12):
+    """Koplamp met beschermbeugel."""
+    k.tube((x - 0.12, y, z), (x, y, z), radius * 0.7, radius, m["dark"], 14)
+    k.tube((x, y, z), (x + 0.02, y, z), radius * 0.85, radius * 0.85, m["white"], 14)
+    for s in (-1, 1):
+        k.tube((x - 0.1, y + s * radius * 1.4, z - 0.12), (x + 0.08, y + s * radius * 1.2, z + radius * 1.3), 0.016, 0.016, m["steel"], 5)
+    k.tube((x + 0.08, y - radius * 1.2, z + radius * 1.3), (x + 0.08, y + radius * 1.2, z + radius * 1.3), 0.016, 0.016, m["steel"], 5)
 
 
 def track_path(half, low, top, radius):
@@ -74,10 +150,17 @@ def add_track(kit, m, side, inner, outer, half, top, wheels, wheel_radius, drive
                  wheel_radius * 0.76, wheel_radius * 0.7, m["body"], bevel=0.015)
         kit.tube((x, face, wheel_radius + 0.1), (x, face + side * 0.11, wheel_radius + 0.1),
                  wheel_radius * 0.24, wheel_radius * 0.2, m["dark"])
+        for j in range(5):
+            t = 2 * math.pi * j / 5 + i
+            k_at = (x + wheel_radius * 0.48 * math.cos(t), face + side * 0.075, wheel_radius + 0.1 + wheel_radius * 0.48 * math.sin(t))
+            kit.ball(k_at, wheel_radius * 0.12, m["dark"], 1, 1)
     for x, r in ((-half + drive, drive * 0.86), (half - drive, drive * 0.86)):
         z = 0.04 + drive * 1.4
         kit.tube((x, side * (outer - 0.06), z), (x, face + side * 0.06, z), r, r * 0.95, m["dark"], bevel=0.02)
         kit.tube((x, face, z), (x, face + side * 0.1, z), r * 0.4, r * 0.35, m["body"])
+        for j in range(8):
+            t = 2 * math.pi * j / 8
+            kit.ball((x + r * 0.7 * math.cos(t), face + side * 0.06, z + r * 0.7 * math.sin(t)), 0.04, m["light"], 1, 1)
 
 
 def jerrycan(k, m, x, y, z):
@@ -135,6 +218,36 @@ def sherman_hull():
     for x in (-0.8, -0.2, 0.2):
         k.tube((x - 0.02, -1.18, 1.84), (x + 0.02, -1.18, 1.84), 0.112, 0.112, m["dark"])
     k.tube((0.9, 0.95, 1.78), (0.9, 0.95, 1.9), 0.16, 0.16, m["steel"])
+    # Pantserplaten met lasnaden en bouten, luiken met scharnieren en grepen.
+    bolts(k, m, (2.46, -1.15, 1.03), (2.46, 1.15, 1.03), 11, 0.05)
+    for side in (-1, 1):
+        bolts(k, m, (-2.6, side * 1.3, 1.1), (2.1, side * 1.3, 1.1), 16)
+        seam(k, m, (-0.35, side * 1.285, 1.05), (-0.35, side * 1.285, 1.74))
+        k.box(-0.2, 1.05, side * 1.29 - 0.03, side * 1.29 + 0.03, 1.12, 1.66, m["light"], bevel=0.02)
+        bolts(k, m, (-0.1, side * 1.33, 1.2), (0.95, side * 1.33, 1.2), 5)
+        bolts(k, m, (-0.1, side * 1.33, 1.58), (0.95, side * 1.33, 1.58), 5)
+        lamp(k, m, 2.12, side * 0.98, 1.42)
+        k.box(2.36, 2.95, side * 1.07 - 0.25, side * 1.07 + 0.25, 1.06, 1.1, m["body"], bevel=0.02)
+        k.box(-2.82, -2.76, side * 0.95 - 0.09, side * 0.95 + 0.09, 1.3, 1.4, m["red"])
+        k.tube((2.55, side * 0.55, 0.62), (2.72, side * 0.55, 0.62), 0.1, 0.1, m["steel"], 10)
+    for y in (-0.62, 0.62):
+        handle(k, m, (1.2, y - 0.12, 1.86), (1.2, y + 0.12, 1.86), (0, 0, 0.09))
+        k.box(1.4, 1.52, y - 0.12, y + 0.12, 1.72, 1.84, m["light"], bevel=0.02)
+        seam(k, m, (0.86, y - 0.3, 1.785), (0.86, y + 0.3, 1.785))
+    seam(k, m, (0.72, -1.22, 1.79), (0.72, 1.22, 1.79))
+    seam(k, m, (-1.24, -1.22, 1.745), (-1.24, 1.22, 1.745))
+    cable(k, m, [(-1.1, -0.98, 1.8), (0.1, -1.04, 1.82), (0.95, -1.08, 1.82), (1.5, -1.0, 1.74), (2.2, -0.35, 1.3)])
+    shovel(k, m, -0.95, 1.12, 1.82, 1.15)
+    bedroll(k, m, (-2.62, -0.62, 1.95), (-2.62, 0.62, 1.95), 0.17)
+    bedroll(k, m, (-2.36, -0.5, 1.93), (-2.36, 0.42, 1.93), 0.13, "tarp")
+    for y in (-0.35, 0.05, 0.4):
+        pack(k, m, -2.92, y, 1.32, 0.34, "canvas" if y else "tarp")
+    k.box(-1.9, -1.5, 0.45, 0.82, 1.8, 2.05, m["wood"], bevel=0.02)
+    # Zandzakken op de neus, zoals bemanningen dat zelf deden.
+    for i in range(5):
+        k.ball((2.18, -0.68 + i * 0.34, 1.26), (0.16, 0.19), m["canvas"], 0.62, 2)
+    for i in range(4):
+        k.ball((1.98, -0.5 + i * 0.34, 1.43), (0.15, 0.18), m["canvas"], 0.62, 2)
     return k
 
 
@@ -162,7 +275,22 @@ def sherman_turret():
     k.box(-0.95, -0.55, -0.17, -0.03, 2.77, 2.9, m["steel"])
     k.box(-1.5, -1.15, -0.55, 0.55, 2.0, 2.3, m["canvas"], bevel=0.08)
     star(k, m, (-0.62, 0.28, 2.565), 0.26)
-    k.tube((-0.95, 0.6, 2.4), (-1.2, 0.62, 3.6), 0.012, 0.006, m["steel"], 6)
+    k.tube((-0.95, 0.6, 2.4), (-1.2, 0.62, 3.6), 0.016, 0.008, m["steel"], 6)
+    k.tube((-0.95, 0.6, 2.36), (-0.96, 0.6, 2.52), 0.05, 0.035, m["dark"], 8)
+    bolts(k, m, (1.2, -0.42, 2.34), (1.2, 0.42, 2.34), 5, 0.04)
+    bolts(k, m, (1.2, -0.42, 1.97), (1.2, 0.42, 1.97), 5, 0.04)
+    for i in range(8):
+        t = 2 * math.pi * i / 8
+        k.box(-0.15 + 0.31 * math.cos(t) - 0.05, -0.15 + 0.31 * math.cos(t) + 0.05, -0.38 + 0.31 * math.sin(t) - 0.05, -0.38 + 0.31 * math.sin(t) + 0.05, 2.62, 2.72, m["dark"], bevel=0.01)
+    k.tube((-0.42, -0.72, 2.72), (-0.16, -0.72, 2.74), 0.26, 0.26, m["light"], 16)
+    handle(k, m, (-0.05, 0.36, 2.6), (0.08, 0.48, 2.6), (0, 0, 0.08))
+    for x, y in ((0.55, -0.72), (0.55, 0.72), (-0.85, -0.7)):
+        k.ball((x, y, 2.33), 0.075, m["light"], 1, 2)
+    k.box(0.28, 0.46, 0.18, 0.36, 2.5, 2.63, m["dark"], bevel=0.02)
+    k.box(0.3, 0.4, -0.22, -0.1, 2.52, 2.62, m["light"], bevel=0.02)
+    bedroll(k, m, (-1.42, -0.5, 2.34), (-1.42, 0.5, 2.34), 0.12, "tarp")
+    pack(k, m, -1.12, 0.78, 2.1, 0.28)
+    k.tube((1.95, 0, 2.155), (2.1, 0, 2.158), 0.112, 0.11, m["light"], 14)
     crew(k, "us", -0.15, -0.38, 2.5)
     return k
 
@@ -206,6 +334,34 @@ def panzer_hull():
     for x in (-1.2, -0.5, 0.2):
         k.tube((x - 0.02, -1.3, 1.24), (x + 0.02, -1.3, 1.24), 0.122, 0.122, m["dark"])
     k.box(-0.9, -0.3, 1.0, 1.28, 1.64, 1.84, m["wood"], bevel=0.02)
+    # Lasnaden, bouten, gereedschap en sleepkabel.
+    for side in (-1, 1):
+        bolts(k, m, (-2.8, side * 1.42, 1.13), (2.6, side * 1.42, 1.13), 15, 0.034)
+        bolts(k, m, (-2.6, side * 1.21, 1.56), (1.3, side * 1.21, 1.56), 13, 0.03)
+        for x in (-1.3, 0.55):
+            seam(k, m, (x, side * 1.206, 1.12), (x, side * 1.206, 1.62))
+        k.box(0.8, 1.2, side * 1.21 - 0.03, side * 1.21 + 0.03, 1.36, 1.5, m["black"], bevel=0.01)
+        lamp(k, m, 2.35, side * 0.95, 1.3)
+        for x in (-2.95, 2.68):
+            k.box(x, x + 0.1, side * 1.2 - 0.24, side * 1.2 + 0.24, 0.92, 1.1, m["light"], bevel=0.02)
+        k.box(-2.9, -2.84, side * 0.9 - 0.07, side * 0.9 + 0.07, 1.4, 1.5, m["red"])
+    bolts(k, m, (1.58, -1.05, 1.24), (1.58, 1.05, 1.24), 9, 0.034)
+    bolts(k, m, (1.52, -1.05, 1.58), (1.52, 1.05, 1.58), 9, 0.034)
+    for y in (-0.55, 0.55):
+        handle(k, m, (1.0, y - 0.1, 1.7), (1.0, y + 0.1, 1.7), (0, 0, 0.08))
+        k.box(1.28, 1.36, y - 0.14, y + 0.14, 1.66, 1.72, m["light"])
+    for i in range(3):
+        for y in (-0.5, 0.5):
+            for j in range(3):
+                k.box(-2.56 + i * 0.44 + j * 0.09, -2.52 + i * 0.44 + j * 0.09, y - 0.26, y + 0.26, 1.75, 1.77, m["black"], bevel=0)
+    cable(k, m, [(-2.5, 1.08, 1.72), (-1.6, 1.12, 1.7), (-1.15, 0.95, 1.72), (-1.05, -0.8, 1.72)])
+    shovel(k, m, -2.5, -1.08, 1.72, 1.1)
+    k.box(1.0, 1.35, 1.24, 1.42, 1.12, 1.3, m["wood"], bevel=0.02)
+    k.tube((0.75, 1.32, 1.18), (0.95, 1.32, 1.18), 0.09, 0.09, m["red"], 12, bevel=0.02)
+    bedroll(k, m, (-2.2, -0.55, 1.86), (-2.2, 0.55, 1.86), 0.14)
+    bedroll(k, m, (-1.92, -0.42, 1.85), (-1.92, 0.5, 1.85), 0.12, "tarp")
+    for y in (-0.72, 0.72):
+        k.tube((-2.98, y, 1.2), (-2.98, y, 1.5), 0.09, 0.08, m["dark"], 12)
     return k
 
 
@@ -229,6 +385,24 @@ def panzer_turret():
     crew(k, "de", -0.6, 0, 2.4)
     spare_links(k, m, 0.62, -0.42, 2.28, 5)
     k.tube((-0.7, 0.72, 2.2), (-0.95, 0.74, 3.5), 0.012, 0.006, m["steel"], 6)
+    # Bouten, luikscharnieren en hijsogen; een kist en helmen achterop.
+    for side in (-1, 1):
+        bolts(k, m, (-0.7, side * 0.93, 1.78), (0.3, side * 1.0, 1.78), 6, 0.032)
+        k.box(-0.35, 0.05, side * 0.93 - 0.03, side * 0.93 + 0.03, 1.86, 2.2, m["light"], bevel=0.02)
+        seam(k, m, (-0.15, side * 0.965, 1.88), (-0.15, side * 0.955, 2.18), 0.014)
+        k.ball((0.5, side * 0.72, 2.32), 0.06, m["light"], 1, 2)
+        k.ball((-0.78, side * 0.62, 2.32), 0.06, m["light"], 1, 2)
+        k.ball((-1.66, side * 0.42, 1.94), (0.09, 0.15), m["dark"], 1.1, 2)
+        for i in range(3):
+            k.tube((0.66 + i * 0.1, side * 0.82, 2.16), (0.72 + i * 0.1, side * 0.96, 2.28), 0.045, 0.045, m["dark"], 8)
+    bolts(k, m, (-1.55, -0.66, 2.16), (-1.0, -0.66, 2.16), 4, 0.03)
+    seam(k, m, (-1.28, -0.7, 2.145), (-1.28, 0.7, 2.145))
+    bolts(k, m, (1.2, -0.36, 2.14), (1.2, 0.36, 2.14), 4, 0.034)
+    bedroll(k, m, (-1.3, -0.55, 2.25), (-1.3, 0.35, 2.25), 0.12)
+    k.box(0.1, 0.24, 0.1, 0.24, 2.28, 2.4, m["dark"], bevel=0.02)
+    k.tube((-0.22, -0.34, 2.5), (-0.22, -0.34, 2.76), 0.028, 0.028, m["steel"], 8)
+    k.tube((-0.4, -0.34, 2.78), (0.5, -0.34, 2.8), 0.04, 0.024, m["steel"], 8)
+    branches(k, m, [(-1.35, 0.55, 2.16, 0.17), (0.72, 0.62, 2.1, 0.13)], 5)
     return k
 
 
@@ -249,6 +423,28 @@ def stuart_hull():
     k.tube((1.2, -0.45, 1.22), (1.6, -0.45, 1.24), 0.04, 0.03, m["steel"])
     k.box(-1.7, -0.9, 0.78, 1.02, 1.52, 1.72, m["canvas"], bevel=0.07)
     k.tube((-2.12, -0.5, 1.3), (-2.12, 0.5, 1.3), 0.14, 0.14, m["canvas"])
+    for side in (-1, 1):
+        bolts(k, m, (-2.0, side * 1.08, 0.98), (1.2, side * 1.08, 0.98), 12, 0.036)
+        bolts(k, m, (-2.0, side * 1.08, 1.42), (0.7, side * 1.08, 1.42), 10, 0.03)
+        seam(k, m, (-0.25, side * 1.075, 0.96), (-0.25, side * 1.075, 1.5))
+        k.box(1.7, 2.3, side * 0.92 - 0.2, side * 0.92 + 0.2, 0.96, 1.0, m["body"], bevel=0.02)
+        lamp(k, m, 1.62, side * 0.84, 1.2, 0.1)
+        k.box(-2.17, -2.12, side * 0.8 - 0.07, side * 0.8 + 0.07, 1.1, 1.2, m["red"])
+        k.tube((2.05, side * 0.45, 0.55), (2.22, side * 0.45, 0.55), 0.08, 0.08, m["steel"], 10)
+    for y in (-0.45, 0.45):
+        handle(k, m, (0.68, y - 0.1, 1.6), (0.68, y + 0.1, 1.6), (0, 0, 0.07))
+    bolts(k, m, (1.3, -0.95, 1.13), (1.3, 0.95, 1.13), 9, 0.034)
+    seam(k, m, (0.4, -1.0, 1.53), (0.4, 1.0, 1.53))
+    shovel(k, m, -0.75, 0.9, 1.56, 0.95)
+    cable(k, m, [(-1.9, -0.92, 1.53), (-0.8, -0.94, 1.54), (0.4, -0.9, 1.56), (0.95, -0.75, 1.42)])
+    bedroll(k, m, (-1.98, -0.5, 1.7), (-1.98, 0.5, 1.7), 0.14)
+    bedroll(k, m, (-1.72, -0.35, 1.7), (-1.72, 0.42, 1.7), 0.11, "tarp")
+    for y in (-0.6, 0.1, 0.55):
+        pack(k, m, -2.28, y, 1.05, 0.3, "canvas" if y != 0.1 else "tarp")
+    jerrycan(k, m, -1.15, -0.55, 1.56)
+    spare_links(k, m, 1.4, -0.34, 1.12, 4, 1.0)
+    for i in range(3):
+        k.ball((1.72, -0.34 + i * 0.32, 1.1), (0.14, 0.17), m["canvas"], 0.62, 2)
     return k
 
 
@@ -265,6 +461,16 @@ def stuart_turret():
     k.tube((-1.0, 0, 2.45), (-0.05, 0, 2.47), 0.04, 0.022, m["steel"])
     k.tube((-0.65, -0.45, 2.1), (-0.85, -0.46, 3.0), 0.012, 0.006, m["steel"], 6)
     crew(k, "us", -0.25, 0.3, 1.98)
+    for i in range(10):
+        t = 2 * math.pi * i / 10 + 0.31
+        k.ball((0.78 * math.cos(t) - 0.08, 0.78 * math.sin(t), 1.62), 0.034, m["light"], 1, 1)
+        k.ball((0.755 * math.cos(t) - 0.08, 0.755 * math.sin(t), 1.98), 0.034, m["light"], 1, 1)
+    star(k, m, (0.18, -0.3, 2.155), 0.17)
+    k.tube((-0.52, 0.32, 2.24), (-0.5, 0.6, 2.4), 0.2, 0.2, m["light"], 14)
+    handle(k, m, (-0.32, -0.36, 2.24), (-0.18, -0.24, 2.24), (0, 0, 0.07))
+    k.box(0.28, 0.4, 0.02, 0.14, 2.13, 2.24, m["dark"], bevel=0.02)
+    bedroll(k, m, (-0.98, -0.34, 1.86), (-0.98, 0.34, 1.86), 0.12, "tarp")
+    bolts(k, m, (0.88, -0.24, 1.98), (0.88, 0.24, 1.98), 4, 0.03)
     return k
 
 
@@ -307,6 +513,30 @@ def truck(owner="us"):
         rings.append([(x, -1.05 * math.cos(math.pi * j / 14) * (1 + sag * 0.4),
                        1.3 + (1.12 + sag) * math.sin(math.pi * j / 14) ** 0.62) for j in range(15)])
     k.loft(rings, m["canvas"], smooth=True)
+    # Touwen over het zeil, reservewiel, jerrycans, gereedschap en modderflappen.
+    for x in (-2.35, -1.52, -0.69):
+        points = [(x, -1.09 * math.cos(math.pi * j / 10), 1.3 + 1.19 * math.sin(math.pi * j / 10) ** 0.62) for j in range(11)]
+        for p, q in zip(points, points[1:]):
+            k.tube(p, q, 0.022, 0.022, m["rope"], 5)
+    for side in (-1, 1):
+        for i in range(9):
+            k.tube((-2.65 + i * 0.34, side * 1.07, 1.5), (-2.65 + i * 0.34, side * 1.12, 1.22), 0.016, 0.016, m["rope"], 5)
+        k.box(-2.72, -2.66, side * 0.88 - 0.2, side * 0.88 + 0.2, 0.3, 0.8, m["rubber"])
+        k.box(-2.8, -2.75, side * 0.92 - 0.08, side * 0.92 + 0.08, 0.96, 1.05, m["red"])
+        lamp(k, m, 2.64, side * 0.72, 1.16, 0.12)
+        k.tube((1.32, side * 0.98, 1.6), (1.42, side * 1.22, 1.72), 0.018, 0.018, m["steel"], 5)
+        k.box(1.4, 1.43, side * 1.24 - 0.08, side * 1.24 + 0.08, 1.62, 1.84, m["dark"], bevel=0.01)
+        bolts(k, m, (0.42, side * 0.96, 0.84), (1.28, side * 0.96, 0.84), 5, 0.03)
+        seam(k, m, (1.95, side * 0.605, 0.86), (1.95, side * 0.605, 1.36), 0.016)
+        handle(k, m, (1.7, side * 0.6, 1.12), (2.2, side * 0.6, 1.12), (0, side * 0.04, 0))
+    seam(k, m, (1.4, 0, 1.425), (2.52, 0, 1.425), 0.018)
+    k.tube((0.12, -1.12, 0.62), (0.12, -1.3, 0.62), 0.36, 0.36, m["rubber"], 20, bevel=0.05)
+    k.tube((0.12, -1.28, 0.62), (0.12, -1.33, 0.62), 0.18, 0.16, m["dark"], 14)
+    for x in (-0.4, -0.12):
+        jerrycan(k, m, x, 1.24, 0.72)
+    shovel(k, m, -1.9, 1.13, 1.2, 1.1)
+    k.box(0.4, 1.0, -0.6, 0.6, 2.02, 2.12, m["tarp"], bevel=0.05)
+    bedroll(k, m, (0.7, -0.6, 2.18), (0.7, 0.6, 2.18), 0.12)
     return k
 
 
@@ -358,6 +588,24 @@ def greyhound_hull():
         k.box(1.32, 1.4, y - 0.12, y + 0.12, 1.44, 1.52, m["black"])
     k.tube((-2.5, -0.5, 1.2), (-2.5, 0.5, 1.2), 0.13, 0.13, m["canvas"])
     k.box(-0.6, 0.3, 0.88, 1.14, 0.96, 1.16, m["canvas"], bevel=0.06)
+    for side in (-1, 1):
+        bolts(k, m, (-2.2, side * 1.23, 1.06), (-0.2, side * 1.23, 1.06), 9, 0.03)
+        bolts(k, m, (-2.0, side * 0.83, 1.46), (0.7, side * 0.83, 1.46), 9, 0.03)
+        seam(k, m, (-1.22, side * 1.225, 0.82), (-1.22, side * 1.225, 1.08), 0.016)
+        lamp(k, m, 2.24, side * 0.6, 1.18, 0.1)
+        k.box(-2.5, -2.45, side * 0.7 - 0.07, side * 0.7 + 0.07, 1.1, 1.2, m["red"])
+        k.tube((2.05, side * 0.98, 1.06), (2.05, side * 1.1, 1.5), 0.014, 0.014, m["steel"], 5)
+        jerrycan(k, m, 0.52, side * 1.1, 0.95)
+    for y in (-0.38, 0.38):
+        handle(k, m, (1.1, y - 0.1, 1.6), (1.1, y + 0.1, 1.6), (0, 0, 0.07))
+    bolts(k, m, (1.72, -0.7, 1.31), (1.72, 0.7, 1.31), 8, 0.032)
+    shovel(k, m, -2.0, 1.02, 1.14, 1.0)
+    cable(k, m, [(-2.1, -1.0, 1.15), (-1.0, -1.02, 1.15), (-0.2, -0.98, 1.15), (0.1, -0.86, 1.3)])
+    bedroll(k, m, (-2.02, -0.5, 1.72), (-2.02, 0.5, 1.72), 0.13, "tarp")
+    for y in (-0.55, 0.0, 0.5):
+        pack(k, m, -2.6, y, 1.2, 0.3, "canvas" if y else "tarp")
+    for i in range(3):
+        k.ball((1.95, -0.32 + i * 0.32, 1.24), (0.14, 0.17), m["canvas"], 0.62, 2)
     return k
 
 
@@ -373,6 +621,11 @@ def greyhound_turret():
     k.tube((-0.1, 0.12, 1.9), (-0.1, 0.12, 2.32), 0.04, 0.035, m["steel"], 10)
     machine_gun(k, m, 0.1, 2.4, 0.12, 1.75, 0.055)
     crew(k, "us", -0.58, 0.08, 1.8)
+    for i in range(14):
+        t = 2 * math.pi * i / 14
+        k.ball((0.765 * math.cos(t) - 0.05, 0.72 * math.sin(t), 1.88), 0.03, m["light"], 1, 1)
+    bedroll(k, m, (-0.92, -0.32, 1.84), (-0.92, 0.32, 1.84), 0.11)
+    k.tube((-0.55, 0.45, 2.04), (-0.72, 0.46, 3.0), 0.016, 0.007, m["steel"], 6)
     return k
 
 
@@ -405,6 +658,22 @@ def scout_hull():
         k.box(-2.1 + i * 0.17, -2.0 + i * 0.17, -0.34, 0.34, 1.33 + i * 0.05, 1.38 + i * 0.05, m["dark"], bevel=0.008)
     k.tube((-2.42, 0, 1.12), (-2.55, 0, 1.12), 0.4, 0.4, m["rubber"], 22, bevel=0.05)
     k.box(-0.2, 0.55, 0.97, 1.1, 0.92, 1.12, m["wood"], bevel=0.015)
+    for side in (-1, 1):
+        bolts(k, m, (-0.9, side * 0.97, 1.03), (0.85, side * 0.97, 1.03), 8, 0.032)
+        bolts(k, m, (-0.8, side * 0.67, 1.52), (0.75, side * 0.67, 1.52), 7, 0.03)
+        seam(k, m, (0.35, side * 0.95, 1.04), (0.35, side * 0.68, 1.54), 0.016)
+        k.box(-2.42, -2.36, side * 0.42 - 0.06, side * 0.42 + 0.06, 0.86, 0.95, m["red"])
+        k.tube((2.1, side * 0.86, 0.9), (2.1, side * 0.95, 1.45), 0.014, 0.014, m["steel"], 5)
+        k.ball((2.1, side * 0.95, 1.46), 0.045, m["white"], 1, 2)
+        lamp(k, m, 2.36, side * 0.6, 1.06, 0.1)
+    jerrycan(k, m, 0.95, -0.95, 0.96)
+    jerrycan(k, m, -0.75, -0.98, 0.92)
+    shovel(k, m, -0.7, 1.03, 1.14, 0.95)
+    bedroll(k, m, (-1.5, -0.4, 1.66), (-1.5, 0.4, 1.66), 0.13)
+    bedroll(k, m, (-1.24, -0.34, 1.68), (-1.24, 0.4, 1.68), 0.11, "tarp")
+    k.box(1.72, 1.95, -0.3, 0.3, 1.13, 1.17, m["light"], bevel=0.02)
+    handle(k, m, (1.12, -0.12, 1.5), (1.12, 0.12, 1.5), (0, 0, 0.07))
+    branches(k, m, [(1.62, 0.2, 1.2, 0.16), (-1.75, -0.32, 1.4, 0.18)], 8)
     return k
 
 
@@ -427,6 +696,9 @@ def scout_turret():
     k.tube((1.33, -0.1, 2.0), (1.46, -0.1, 2.0), 0.055, 0.055, m["steel"], 12)
     machine_gun(k, m, 0.12, 2.06, 0.14, 1.55, 0.05)
     crew(k, "de", -0.42, 0.05, 1.68)
+    for i in range(10):
+        t = math.pi / 10 + math.pi * i / 5
+        k.ball((0.8 * math.cos(t) - 0.05, 0.71 * math.sin(t), 1.66), 0.03, m["light"], 1, 1)
     return k
 
 
@@ -471,6 +743,23 @@ def halftrack_hull():
     k.box(0.1, 0.45, -0.85, -0.2, 1.0, 1.35, m["canvas"], bevel=0.05)
     k.box(0.1, 0.45, 0.2, 0.85, 1.0, 1.35, m["canvas"], bevel=0.05)
     crew(k, "us", 0.3, 0.5, 1.16)
+    # Bepakking, bouten en gereedschap van de infanterie aan boord.
+    for side in (-1, 1):
+        bolts(k, m, (-2.5, side * 1.07, 0.92), (0.9, side * 1.07, 0.92), 14, 0.03)
+        bolts(k, m, (-2.5, side * 1.07, 1.54), (0.1, side * 1.07, 1.54), 11, 0.03)
+        lamp(k, m, 2.44, side * 0.68, 1.12, 0.11)
+        k.box(-2.72, -2.68, side * 0.86 - 0.07, side * 0.86 + 0.07, 1.0, 1.1, m["red"])
+        seam(k, m, (1.7, side * 0.525, 0.9), (1.7, side * 0.525, 1.42), 0.016)
+        for i in range(3):
+            pack(k, m, (-2.25, -1.65, 0.0)[i], side * 1.2, 1.18, 0.34, ("canvas", "tarp", "canvas")[i])
+    for y in (-0.6, 0.0, 0.6):
+        pack(k, m, -2.85, y, 1.0, 0.36, "tarp" if y else "canvas")
+    bedroll(k, m, (-2.76, -0.75, 1.52), (-2.76, 0.75, 1.52), 0.13, "canvas", 3)
+    k.box(-1.6, -1.0, -0.24, 0.24, 0.9, 1.2, m["wood"], bevel=0.02)
+    k.box(-0.8, -0.4, -0.2, 0.22, 0.9, 1.12, m["dark"], bevel=0.02)
+    for i in range(3):
+        k.tube((1.2, -0.3 + i * 0.3, 1.5), (2.2, -0.3 + i * 0.3, 1.41), 0.014, 0.014, m["black"], 5)
+    k.tube((-2.6, 0.95, 1.6), (-2.75, 0.97, 2.7), 0.016, 0.007, m["steel"], 6)
     return k
 
 
@@ -487,13 +776,14 @@ def halftrack_turret():
 
 def crew(k, side, x, y, z):
     """Bovenlijf van een schutter in de koepel."""
+    folds = dict(roughness=0.95, dirt=0.85, bump=0.9, bump_scale=8, contrast=0.8, dust=0.25)
     if side == "us":
-        cloth = material("us_cloth", (150, 138, 96), (126, 116, 80), scale=7, roughness=0.95, dirt=0.7)
-        helmet = material("us_helmet", (104, 108, 66), (84, 88, 54), scale=8, dirt=0.4)
+        cloth = material("us_cloth", (146, 134, 88), (112, 104, 66), scale=6, **folds)
+        helmet = material("us_helmet", (98, 104, 58), (66, 72, 40), scale=9, contrast=0.9, dirt=0.4, dust=0.35)
     else:
-        cloth = material("de_cloth", (118, 130, 128), (96, 108, 108), scale=7, roughness=0.95, dirt=0.7)
-        helmet = material("de_helmet", (84, 92, 94), (66, 74, 76), scale=8, dirt=0.4)
-    skin = material("skin", (206, 158, 124), dirt=0.3, bump=0)
+        cloth = material("de_cloth", (116, 128, 122), (84, 96, 92), scale=6, **folds)
+        helmet = material("de_helmet", (88, 98, 100), (58, 66, 68), scale=9, contrast=0.9, dirt=0.4, dust=0.35)
+    skin = material("skin", (212, 160, 124), (176, 122, 92), scale=9, dirt=0.5, bump=0)
     k.loft([[(x + rx * math.cos(2 * math.pi * i / 14), y + ry * math.sin(2 * math.pi * i / 14), z + dz) for i in range(14)]
             for dz, rx, ry in ((0, 0.17, 0.22), (0.36, 0.17, 0.27), (0.48, 0.09, 0.12))], cloth, smooth=True)
     k.ball((x + 0.04, y, z + 0.6), 0.13, skin, 1.1, 3)
