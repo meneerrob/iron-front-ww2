@@ -220,9 +220,9 @@ func command_enemy(simulation: Simulation) -> void:
 		simulation.execute(AttackMoveCommand.new(marching, SQUARE_CENTER))
 
 
-## Makkelijk ongeveer de helft, moeilijk bijna een derde meer.
+## Makkelijk ongeveer de helft van de tabel, moeilijk bijna anderhalf keer zoveel.
 func _get_types(strength: Vector4i) -> Array[UnitType]:
-	var factor: float = [0.55, 1.0, 1.3][difficulty]
+	var factor: float = [0.55, 1.1, 1.4][difficulty]
 	var types: Array[UnitType] = []
 	types.assign(
 		_repeat(GERMAN, roundi(strength.x * factor)) + _repeat(SCOUT, roundi(strength.y * factor))
@@ -234,7 +234,7 @@ func _get_types(strength: Vector4i) -> Array[UnitType]:
 
 ## Artillerie op de plek waar de speler zijn troepen het dichtst bij elkaar heeft.
 func _start_barrage(simulation: Simulation) -> void:
-	var shells: int = roundi(BARRAGE_SHELLS * [0.6, 1.0, 1.4][difficulty])
+	var shells: int = roundi(BARRAGE_SHELLS * [0.6, 1.15, 1.6][difficulty])
 	var place: Vector2 = find_cluster(simulation)
 	simulation.bombard(ENEMY, place, BARRAGE_RADIUS, shells, BARRAGE_SECONDS)
 

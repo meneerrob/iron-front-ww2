@@ -4,6 +4,7 @@ import random
 
 import buildings
 from countryside import chimney, paints
+from hay import halms, heap, straws
 from normandy import mats as norman_mats
 from homestead import ivy
 from scenery import leaf_mats
@@ -405,11 +406,15 @@ def cart():
     for y in (0.36, 0.64):
         k.tube((1.45, y, 0.26), (1.95, y + (0.5 - y) * 0.3, 0.06), 0.02, 0.016, m["wood"], 6)
     hay = material("hay_loose", (196, 164, 92), (164, 132, 66), scale=9, dirt=0.2, bump=1.0, bump_scale=30)
-    k.ball((0.88, 0.5, 0.36), (0.5, 0.23), hay, 0.75, 3)
-    for _ in range(90):
-        t = rng.uniform(0, 6.3)
-        x, y, z = 0.88 + math.cos(t) * rng.uniform(0.1, 0.5), 0.5 + math.sin(t) * rng.uniform(0.04, 0.22), rng.uniform(0.36, 0.54)
-        k.tube((x, y, z), (x + rng.uniform(-0.08, 0.08), y + rng.uniform(-0.06, 0.06), z + rng.uniform(-0.04, 0.05)), 0.004, 0.003, hay, 4)
+    colors = straws()["hay"]
+    k.ball((0.9, 0.5, 0.34), (0.5, 0.2), hay, 1.0, 4)
+    heap(k, hay, straws(), rng, 0.9, 0.5, 0.54, 0.23, 0.27, 4200, 0.36)
+    # Halmen die over de rand hangen en onderweg zijn gevallen.
+    spots = [((rng.uniform(0.38, 1.42), 0.75, rng.uniform(0.42, 0.5)), (rng.gauss(0, 0.5), 0.3, -0.9), (0, 1, 0)) for _ in range(420)]
+    spots += [((1.44, rng.uniform(0.28, 0.72), rng.uniform(0.34, 0.5)), (0.3, rng.gauss(0, 0.5), -0.9), (1, 0, 0)) for _ in range(260)]
+    spots += [((rng.uniform(0.2, 1.7), rng.uniform(0.1, 1.0), 0.004), (rng.gauss(0, 1), rng.gauss(0, 1), 0), (0, 0, 1)) for _ in range(160)]
+    halms(k, spots, colors, rng, 0.055)
+    k.tube((1.22, 0.62, 0.52), (1.02, 0.84, 1.0), 0.009, 0.009, m["wood"], 6)
     return k
 
 

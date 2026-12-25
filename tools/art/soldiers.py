@@ -160,6 +160,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         for s in (-1, 1):
             k.box(-0.14, 0.12, s * 0.27 - 0.07, s * 0.27 + 0.07, hip - 0.12, hip + 0.14, pack, bevel=0.03)
             y = s * 0.345
+            k.box(-0.11, 0.09, y - 0.002, y + 0.002, hip - 0.09, hip + 0.11, white, bevel=0)
             for w, h in ((0.075, 0.026), (0.026, 0.075)):
                 k.box(-0.01 - w, -0.01 + w, y - 0.004, y + 0.004, hip + 0.01 - h, hip + 0.01 + h, red, bevel=0)
         for turn in (0, math.pi / 2, math.pi, -math.pi / 2):  # kruis rondom op de helm
