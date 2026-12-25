@@ -84,6 +84,7 @@ func test_maps_without_paint_get_the_same_channels() -> void:
 	check_equal(ground.get_pixel(1, 0), Color(0, 1, 0, 0), "weg in groen")
 	check_equal(fields.get_pixel(2, 0), Color(1, 0, 0, 0), "graan in rood")
 	check_equal(fields.get_pixel(1, 0).a, 0.0, "geen kasseien")
+	check_equal(TerrainLayer.create_path_map().get_image().get_pixel(0, 0), Color.BLACK, "geen paadjes")
 
 
 func test_scenery_covers_the_right_terrain() -> void:

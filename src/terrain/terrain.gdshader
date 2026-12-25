@@ -6,9 +6,11 @@ shader_type canvas_item;
 // krijgen dezelfde kanalen van TerrainLayer, met één pixel per cel.
 // paint_a: aarde, weg, water, klif. paint_b: graan, ploegland, strand, kasseien.
 // paint_c: afstand tot het midden van de weg, richting van de voren, schaduw, bosgrond.
+// paint_d: paadjes naar de voordeur, van grind en van stenen platen.
 uniform sampler2D paint_a : filter_linear, repeat_disable;
 uniform sampler2D paint_b : filter_linear, repeat_disable;
 uniform sampler2D paint_c : filter_linear, repeat_disable;
+uniform sampler2D paint_d : filter_linear, repeat_disable;
 uniform bool is_painted = false;
 uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
@@ -55,6 +57,18 @@ vec3 cobbles(vec2 cell, float grain, float medium) {
 	vec3 color = mix(rgb(126, 120, 106), rgb(154, 146, 128), tint);
 	color = mix(color, rgb(112, 108, 92), clamp(medium * 0.3 + 0.2, 0.0, 0.6));
 	return mix(color, rgb(92, 86, 68), joint * 0.62) * (1.0 + grain * 0.05);
+}
+
+// Paadje van losse stenen platen in grind. Laid is hoeveel platen er liggen.
+vec3 path_stones(vec2 cell, vec3 gravel, float grain, float laid) {
+	vec2 at = cell * vec2(3.4, 3.4);
+	at.x += 0.5 * mod(floor(at.y), 2.0);
+	vec2 id = floor(at);
+	vec2 jitter = fract(sin(vec2(dot(id, vec2(12.9898, 78.233)), dot(id, vec2(39.346, 11.135)))) * 43758.5453);
+	vec2 stone = abs(fract(at) - 0.5 + (jitter - 0.5) * 0.12);
+	float slab = 1.0 - smoothstep(0.34, 0.45, length(max(stone - 0.18, 0.0)) + 0.18 + jitter.x * 0.05);
+	vec3 color = mix(rgb(150, 144, 128), rgb(182, 174, 152), jitter.y) * (1.0 + grain * 0.05);
+	return mix(gravel, color, slab * laid);
 }
 
 void fragment() {
@@ -146,8 +160,16 @@ void fragment() {
 	color *= 1.0 - rut * road * (1.0 - is_paved) * clamp(0.65 + small * 0.25, 0.0, 1.0) * 0.32;
 	color = mix(color, cobbles(cell, grain, medium), is_paved * clamp(0.94 + small * 0.12, 0.0, 1.0));
 
+	// Paadjes naar de voordeur: lichter dan de aarde, met een donkere rand in het gras
+	vec2 paths = texture(paint_d, to_uv(cell + wobble * 0.05)).rg;
+	float is_path = smoothstep(0.42, 0.62, paths.r + small * 0.04) * (1.0 - is_paved);
+	color *= 1.0 - 0.3 * smoothstep(0.1, 0.42, paths.r) * (1.0 - is_path) * (1.0 - is_paved);
+	vec3 trodden = mix(rgb(168, 148, 110), rgb(142, 122, 88), clamp(medium * 0.3 + small * 0.3 + 0.4, 0.0, 1.0));
+	trodden = path_stones(cell, trodden * (1.0 + grain * 0.09), grain, smoothstep(0.3, 0.6, paths.g));
+	color = mix(color, trodden, is_path * 0.9);
+
 	// Plassen in de laagste plekken van aarde en karrensporen, met een natte rand
-	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved);
+	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved) * (1.0 - is_path);
 	float low = middle.b + 0.28 * near.r + 0.5 * rut * road;
 	low -= (1.0 - bare) * 4.0;
 	color *= 1.0 - 0.3 * smoothstep(0.95, 1.5, low);

@@ -63,6 +63,8 @@ Iconen zijn wit en krijgen hun kleur in het spel.
 - Sheets hebben altijd 8 kolommen. Voertuigen en koepels hebben 32 richtingen, infanterie 16.
 - Infanterie: stand 0 staat, 1 tot en met 12 loopt, 13 richt, 14 vuurt en 15 tot en met 17 valt.
 - Schaduwen van gebouwen en obstakels zijn losse bestanden in de grondlaag, zodat ze nooit over een ander object vallen. Bij units zit de schaduw in de sprite.
+- Gebouwen staan bij het renderen op een onzichtbare bodem (`studio.ground_light`), zodat muren onderaan en onder de dakrand donkerder worden. In het schaduwbestand zit ook de schaduw van alleen de lucht: donker tegen de muur en snel lichter. Landschap en treinen (`LANDSCAPE` in `render_all.py`) houden het gewone licht.
+- Verandert een deur of komt er een huis bij, draai dan `tools/art/doors.py` en daarna `tools/maps/make_maps.py`; de paadjes op de kaart beginnen bij de deuren in `tools/maps/doors.json`.
 - De koepel is apart gerenderd, zonder schaduw.
 
 ## Terrein

@@ -10,14 +10,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, ground, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
+import aircraft, battle, buildings, countryside, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
 COLUMNS = 8
+CONTACT = 0.6
+# Landschap en treinen houden het gewone licht; de rest is een gebouw of staat als een gebouw op de grond.
+LANDSCAPE = (
+    "tree", "bush", "grove", "hedge_", "garden", "fallen", "stooks", "rubble", "hill", "bluff", "cliff", "bridge",
+    "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
+)
 TEMP = Path(tempfile.mkdtemp())
 
 
@@ -28,6 +35,13 @@ def shot(size, anchor, scale=SCALE):
     return Image.open(path).convert("RGBA").copy()
 
 
+def soft_edge(size, width=16):
+    """Masker dat naar de rand toe uitdooft, zodat een schaduw nergens recht ophoudt."""
+    x, y = np.meshgrid(np.arange(size[0]), np.arange(size[1]))
+    edge = np.minimum.reduce([x, y, size[0] - 1 - x, size[1] - 1 - y])
+    return Image.fromarray((np.clip(edge / width, 0, 1) * 255).astype(np.uint8))
+
+
 def structure(name, build, footprint, top, shadow=(110, 40)):
     """Gebouw of obstakel, met de schaduw als los bestand. Zonder shadow alleen het beeld."""
     w, h = footprint
@@ -35,16 +49,30 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
+    is_grounded = not name.startswith(LANDSCAPE)
+    soil = studio.ground_light() if is_grounded else None
     shot(size, anchor).save(OUTPUT / f"{name}.png")
     if shadow is None:
         return
     # Schaduw: het object zelf is onzichtbaar maar blokkeert wel licht.
+    if is_grounded:
+        studio.remove(soil)
+        studio.sky(0.5)
     studio.add_ground()
     for obj in kit.objects:
         obj.visible_camera = False
     size = (size[0] + shadow[0], size[1] + shadow[1])
     # Zachte schaduwen hebben genoeg aan enkele grootte.
-    shot(size, (anchor[0], anchor[1] + shadow[1] // 2), 1).save(OUTPUT / f"{name}_shadow.png")
+    anchor = (anchor[0], anchor[1] + shadow[1] // 2)
+    cast = shot(size, anchor, 1)
+    if not is_grounded:
+        cast.save(OUTPUT / f"{name}_shadow.png")
+        return
+    # Daarbij de schaduw van alleen de lucht: donker tegen de muur en snel lichter.
+    studio.sky_only()
+    contact = shot(size, anchor, 1).getchannel("A").point(lambda a: round(max(0, a - 14) * CONTACT))
+    alpha = ImageChops.multiply(ImageChops.screen(cast.getchannel("A"), contact), soft_edge(size))
+    Image.merge("RGBA", (*cast.convert("RGB").split(), alpha)).save(OUTPUT / f"{name}_shadow.png")
 
 
 def sheet(name, frames):
@@ -322,7 +350,7 @@ JOBS = {
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
     "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
     "bridge_y": lambda: structure("bridge_y", lambda: countryside.swapped(scenery.bridge()), (2, 6), 20, (20, 20)),
-    "hayrick": lambda: structure("hayrick", countryside.hayrick, (2, 2), 135),
+    "hayrick": lambda: structure("hayrick", hayrick.hayrick, (2, 2), 135),
     "windmill": lambda: structure("windmill", countryside.windmill, (2, 2), 250),
     "windmill_sails": lambda: sails.draw(OUTPUT / "windmill_sails.png"),
     "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),

@@ -194,28 +194,6 @@ def barn():
     return k
 
 
-def hayrick():
-    """Hooiberg: vier palen met een kap die in hoogte verstelbaar is (2x2)."""
-    k, m = Kit("hayrick"), paints()
-    c = 1.0
-    k.tube((c, c, 0), (c, c, 0.72), 0.52, 0.56, m["hay"], 28)
-    k.ball((c, c, 0.7), 0.55, m["hay"], 0.35, 4)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            k.tube((c + sx * 0.52, c + sy * 0.52, 0), (c + sx * 0.52, c + sy * 0.52, 1.38), 0.032, 0.026, m["timber"], 10)
-    base, top = [], []
-    for i in range(8):
-        t = math.pi / 8 + 2 * math.pi * i / 8
-        base.append((c + 0.78 * math.cos(t), c + 0.78 * math.sin(t)))
-        top.append((c + 0.03 * math.cos(t), c + 0.03 * math.sin(t)))
-    k.loft([[(x, y, 0.98) for x, y in base], [(x, y, 1.05) for x, y in base],
-            [((x + tx) / 2 + (x - c) * 0.06, (y + ty) / 2 + (y - c) * 0.06, 1.33) for (x, y), (tx, ty) in zip(base, top)],
-            [(x, y, 1.56) for x, y in top]], m["thatch"], bevel=0.02)
-    k.ball((1.5, 1.62, 0.0), (0.24, 0.16), m["hay"], 1.0, 3)
-    k.tube((1.68, 1.42, 0), (1.28, 1.36, 0.95), 0.012, 0.012, m["timber"], 6)
-    return k
-
-
 def stepped_gable(k, x, y0, y1, wall, ridge, mat, m, steps=5, depth=0.08):
     mid = (y0 + y1) / 2
     for i in range(steps):
