@@ -63,8 +63,9 @@ FOOTPRINTS = {
     "stone_ruin_1": (3, 2), "stone_ruin_1_y": (2, 3), "stone_ruin_2": (2, 2), "stone_ruin_2_y": (2, 2),
 }
 
-# Voetafdruk van gebouwen in een beginopstelling die groter zijn dan één cel.
-LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 2), "dumps": (3, 2), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2)}
+# Maten van grote gebouwen in een beginopstelling, met het erf aan de voorkant (`yard` in
+# BuildingType) erbij.
+LARGE = {"bunkers": (2, 2), "power": (2, 3), "barracks": (2, 3), "depots": (3, 3), "ammunition": (3, 3), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 3), "dumps": (3, 3), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
 RAIL = 4
@@ -959,7 +960,7 @@ def forest():
     m.entries(east=(110, 23), west=(1, 38))
     m.side("player", (13, 81), riflemen=[(21, 84), (22, 84), (23, 84), (21, 85), (22, 85), (23, 85)], bazookas=[(21, 86), (22, 86)], medics=[(23, 86)],
            halftracks=[(25, 82)], greyhounds=[(25, 79)])
-    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], aid_posts=[(82, 18)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
+    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], aid_posts=[(82, 17)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
            posts=[(47, 57), (55, 59), (69, 51), (82, 13), (73, 50), (91, 29), (78, 12), (95, 28), (90, 76)], guns=[(74, 45), (84, 28), (94, 25), (76, 16), (92, 29), (81, 21), (98, 23), (57, 62)],
            panzers=[(89, 25), (95, 20), (72, 48), (84, 21), (91, 24), (70, 47), (49, 60)], scouts=[(93, 77), (50, 63)], mortars=[(91, 25), (84, 18), (96, 21)],
            soldiers=[(49, 58), (52, 58), (53, 60), (48, 61), (68, 49), (71, 46), (73, 47), (70, 50), (86, 27), (90, 31), (92, 27), (87, 31), (91, 32), (77, 14), (78, 17), (79, 20), (83, 24), (90, 23), (97, 26), (100, 25), (96, 33), (98, 30), (74, 49), (68, 52), (67, 47), (55, 62), (46, 60), (47, 62), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16), (90, 78), (94, 79), (92, 80), (21, 29), (24, 27), (25, 30)],

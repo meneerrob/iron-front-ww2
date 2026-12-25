@@ -31,5 +31,4 @@ motion_frames = 32
 motion_speed = 5.0
 motion_anchor = Vector2(60, 76)
 motion_position = Vector2(11.2, -18.0)
-dressing = PackedInt32Array(8, 15)
-has_boards = true
+yard = PackedInt32Array(8, 15)

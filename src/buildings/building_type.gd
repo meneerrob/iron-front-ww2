@@ -65,12 +65,11 @@ extends ProductType
 @export var weld_door_to: Vector3 = Vector3.ZERO
 
 @export_group("Aankleding")
-## Wat er rechtop naast het gebouw komt te staan: frames van BaseDressing, het belangrijkste eerst.
-@export var dressing: PackedInt32Array = PackedInt32Array()
-## Bandensporen voor de poort, loopplanken voor de deur en een hek erachter.
+## Het erf: een extra rij cellen aan de voorkant die bij het gebouw hoort. Per cel in de
+## breedte een frame van BaseDressing. Leeg betekent geen erf, zoals bij geschut.
+@export var yard: PackedInt32Array = PackedInt32Array()
+## Bandensporen voor de poort.
 @export var has_ruts: bool = false
-@export var has_boards: bool = false
-@export var has_fence: bool = false
 
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
@@ -80,3 +79,12 @@ extends ProductType
 ## Geschut en wat alleen op de kaart staat, tellen niet als basis.
 func is_base() -> bool:
 	return weapon == null and air_defense_range <= 0.0 and not is_bystander
+
+
+func has_yard() -> bool:
+	return not yard.is_empty()
+
+
+## De grond die het gebouw inneemt, met het erf erbij.
+func get_size() -> Vector2i:
+	return footprint + (Vector2i.DOWN if has_yard() else Vector2i.ZERO)

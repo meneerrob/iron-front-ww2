@@ -96,6 +96,7 @@ func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 	var team: Entity.Team = entry["team"] as Entity.Team
 	if entry.has("building"):
 		var building: Building = Building.new(_load_type(entry["building"]), entry["cell"], team)
+		building.has_yard = entry.get("has_yard", false)
 		building.is_repairing = entry["is_repairing"]
 		building.repair_debt = entry["repair_debt"]
 		return building

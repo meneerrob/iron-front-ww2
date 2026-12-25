@@ -24,6 +24,4 @@ shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 80)
 gives_air_support = true
 damaged_texture = ExtResource("31_damaged")
-dressing = PackedInt32Array(10, 14)
-has_boards = true
-has_fence = true
+yard = PackedInt32Array(10, 14, 1)

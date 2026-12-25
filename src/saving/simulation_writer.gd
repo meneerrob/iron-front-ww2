@@ -135,6 +135,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	if building != null:
 		data["building"] = building.type.resource_path
 		data["cell"] = building.cell
+		data["has_yard"] = building.has_yard
 		data["is_repairing"] = building.is_repairing
 		data["repair_debt"] = building.repair_debt
 		return data

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.18.0 – Meer afwisseling
+- **Huidige release:** 0.19.0 – Het vliegveld
 
 ## Commando's
 
@@ -151,5 +151,13 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Wat nog niet gebouwd kan worden, staat klein in het bouwmenu, met de reden in de tooltip | Minder druk; wat je kunt bouwen valt op |
 | 2026-12-25 | De tank in het startmenu is een eigen, fijn model (`tools/art/hero_tank.py`) | De spelmodellen zijn van dichtbij te grof |
 | 2026-12-25 | Nieuwe bomen, struiken en ruïnes zijn varianten van bestaande obstakels (`ObstacleType.variants`), gekozen met een hash van de cel | Kaarten, balans en opgeslagen spellen blijven gelijk, en er ontstaan geen rijen van dezelfde boom |
-| 2026-12-25 | Rond gebouwen verschijnt vanzelf aankleding (`BaseDressing`, `dressing` in `BuildingType`): alleen beeld, het gaat opzij voor units en verdwijnt waar gebouwd wordt | Wens van Rob: een basis die leeft, maar nooit iets in de weg |
+| 2026-12-25 | Elk gebouw behalve geschut heeft een omheind erf van één rij aan de voorkant (`yard` in `BuildingType`), dat de grond bezet houdt | Keuze van Rob: losse spullen rond gebouwen liepen door elkaar en lagen op de route van vrachtwagens. Vervangt de aankleding uit 0.18.0 |
+| 2026-12-25 | `footprint` blijft het gebouw zelf, `get_size` en `get_area` zijn met erf; schoten mikken op het gebouw en units verschijnen op dezelfde plek als voorheen | Beeld, bereik en balans verschuiven zo niet mee |
+| 2026-12-25 | Gebouwen uit een opgeslagen spel van vóór 0.18.1 houden geen erf (`Building.has_yard`) | De grond ervoor kan bezet zijn; zo blijft het spel te laden |
 | 2026-12-25 | Troepen krijgen geen lichtrandje en geen andere kleuren | Keuze van Rob na een voor-en-nabeeld |
+| 2026-12-25 | Missie 7: het vliegveld bij Varencourt. Bombardementen worden met sirene en rode cirkels aangekondigd en raken om en om troepen en basis | Wens van Rob; met opletten zijn ze te ontwijken |
+| 2026-12-25 | De radarpost veroveren schrapt de helft van de luchtaanvallen en waarschuwt eerder; minder heel gebleven toestellen op de grond betekent kleinere aanvallen | Wens van Rob: verkennen en omrijden wordt beloond |
+| 2026-12-25 | 40mm AA Gun en Duitse flak zijn gelijkwaardig en komen alleen in missie 7 voor; de Duitse flak schiet daar niet, want de speler heeft geen vliegtuigen | Eerdere missies en vrij gevecht houden hun balans |
+| 2026-12-25 | Voertuigen rijden hekken plat (`is_crushable`), infanterie moet door een poort of een gat | Een hek dat tanks tegenhoudt voelt verkeerd |
+| 2026-12-25 | Hangars, toren, radar en landingsbaan zijn onverwoestbaar; geparkeerde vliegtuigen tellen niet als basis (`is_bystander`) | Missie 8 begint op dit vliegveld |
+| 2026-12-25 | De eigen Radar Post is klaar, maar staat nog in geen bouwmenu | Wens van Rob: pas in latere missies te bouwen |

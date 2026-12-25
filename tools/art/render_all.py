@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks
+import aircraft, airfield, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -397,7 +397,6 @@ JOBS = {
     **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
     **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station")},
     "airfield_fence_y": lambda: structure("airfield_fence_y", lambda: countryside.swapped(airfield.airfield_fence()), (1, 4), 55, (50, 24)),
-    "country_station_damaged": damaged_job("country_station", airfield.country_station, (4, 2), 165),
     "bofors": lambda: (turning("bofors", airfield.bofors, (150, 176), (75, 134), 32, ground=False), pit_icon()),
     "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
     "fuel_dump_wreck": lambda: structure("fuel_dump_wreck", airfield.fuel_wreck, (3, 2), 80, None),
@@ -460,6 +459,7 @@ JOBS = {
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
     "crops": lambda: decal("crops", crops.FRAMES, crops.SIZE, crops.ANCHOR, False),
     "base_camp": lambda: decal("base_camp", base_camp.FRAMES, base_camp.SIZE, base_camp.ANCHOR),
+    "yard": lambda: decal("yard", yard.FRAMES, yard.SIZE, yard.ANCHOR),
     "ground_props": lambda: decal("ground_props", ground.FRAMES + shore.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
