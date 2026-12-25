@@ -157,11 +157,22 @@ void fragment() {
 	vec2 drift = vec2(TIME * 0.012, TIME * 0.02);
 	float ripple = soft_noise(world / vec2(900.0, 330.0) + drift).g;
 	ripple += 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;
-	vec3 water = mix(rgb(92, 104, 82), rgb(40, 74, 82), clamp((neat.b - 0.5) / 0.38, 0.0, 1.0));
-	water *= 1.0 + ripple * 0.045;
-	water = mix(water, rgb(178, 196, 192), clamp((ripple - 1.5) * 1.2, 0.0, 1.0) * 0.32);
+	float swell = soft_noise(world / vec2(2100.0, 800.0) - drift * 0.35).r;
+	float chop = fine_noise(world / vec2(620.0, 210.0) + drift * vec2(-1.5, 0.8));
+	float deep = clamp((neat.b - 0.5) / 0.45, 0.0, 1.0);
+	vec3 water = mix(rgb(104, 108, 78), rgb(52, 84, 82), smoothstep(0.0, 0.42, deep));
+	water = mix(water, rgb(30, 60, 72), smoothstep(0.35, 1.0, deep));
+	water *= 1.0 + ripple * 0.05 + swell * 0.035 + chop * 0.03;
+	// Lucht die in brede banen weerspiegelt, met glinsteringen op de golfkoppen
+	water = mix(water, rgb(126, 148, 154), smoothstep(-0.2, 2.2, swell + ripple * 0.5) * 0.30 * smoothstep(0.05, 0.4, deep));
+	water = mix(water, rgb(226, 234, 226), smoothstep(2.1, 3.3, ripple + chop * 0.75) * 0.6);
+	// Schuim: een rand op de oever en een losse golf die naar de kant loopt
 	float edge = neat.b - 0.535 + ripple * 0.008 + sin(TIME * 0.9 + medium * 3.0) * 0.006;
-	water = mix(water, rgb(190, 194, 174), exp(-pow(edge / 0.014, 2.0)) * clamp(0.6 + ripple * 0.4, 0.0, 1.0) * 0.5);
+	float foam = exp(-pow(edge / 0.015, 2.0)) * clamp(0.65 + ripple * 0.4, 0.0, 1.0) * 0.6;
+	float roll = fract(TIME * 0.11 + medium * 0.22 + large * 0.15);
+	float wave = edge - 0.11 * (1.0 - roll);
+	foam += exp(-pow(wave / 0.011, 2.0)) * smoothstep(-0.3, 1.4, chop + ripple * 0.5) * 4.0 * roll * (1.0 - roll) * 0.45;
+	water = mix(water, rgb(208, 212, 196), clamp(foam, 0.0, 0.85));
 	color = mix(color, water, clamp((neat.b - 0.5) / 0.12 + 0.5, 0.0, 1.0));
 
 	COLOR = vec4(color, texture(TEXTURE, UV).a);

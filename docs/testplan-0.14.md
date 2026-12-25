@@ -37,6 +37,14 @@ Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verko
 - [ ] In de basis brandt licht, wordt gelast tijdens het bouwen van voertuigen en loopt een wachtpost bij de Barracks. Bij te weinig stroom gaat het licht uit.
 - [ ] De wachtpost is niet te verwarren met eigen infanterie.
 
+## Gevecht, water en portretten (0.14.3)
+
+- [ ] Explosies, vuur en rook passen bij het landschap en verbergen het gevecht niet te lang.
+- [ ] Kraters zijn herkenbaar als inslag.
+- [ ] Bunkers liggen in de grond in plaats van erop.
+- [ ] Water beweegt rustig; missies met veel water blijven vloeiend.
+- [ ] Walker en Riley zijn in het radiopaneel goed te herkennen.
+
 ## Vragen
 
 - Is iets te druk of juist nog te kaal?

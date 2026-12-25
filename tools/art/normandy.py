@@ -6,6 +6,7 @@ from countryside import chimney, door, paints, thatched, tiled
 from homestead import firewood_side, ivy, life, weathered_wall
 from scenery import leaf_mats, window
 from studio import Kit, material
+from mathutils import noise
 from village import hipped, row_of_windows
 
 
@@ -317,12 +318,49 @@ def beached_boat():
     return k
 
 
+def _mound(k, sand, earth, turf):
+    """Aangeschoven grond met een grillige rand, die van zand naar gras verloopt."""
+    n, points, faces = 72, [], ([], [], [])
+    def level(x, y):
+        out = max(abs(x - 1), abs(y - 1), math.hypot(x - 1, y - 1) * 0.80)
+        rough = 0.55 * noise.noise((x * 2.3, y * 2.3, 4.0)) + 0.3 * noise.noise((x * 6, y * 6, 9.0))
+        return 0.30 - max(0.0, out - 0.70) * 1.12 + rough * 0.085, out + rough * 0.10
+    for j in range(n + 1):
+        for i in range(n + 1):
+            x, y = -0.03 + 2.06 * i / n, -0.03 + 2.06 * j / n
+            points.append((x, y, max(level(x, y)[0], -0.03)))
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            face = (a, a + 1, a + n + 2, a + n + 1)
+            if max(points[v][2] for v in face) <= 0.0:
+                continue
+            edge = level(points[a][0], points[a][1])[1]
+            faces[0 if edge < 0.80 else 1 if edge < 0.87 else 2].append(face)
+    for part, mat in zip(faces, (sand, earth, turf)):
+        k.poly(points, part, mat, smooth=True)
+    # Graspollen over de rand breken de omtrek.
+    rng, blades = random.Random(3), []
+    for _ in range(900):
+        x, y = rng.uniform(0.0, 2.0), rng.uniform(0.0, 2.0)
+        z, edge = level(x, y)
+        if edge < 0.80 or z < 0.0:
+            continue
+        for _ in range(3):
+            dx, dy, h = rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(0.04, 0.09)
+            blades += [(x - 0.006, y, z), (x + 0.006, y, z), (x + dx, y + dy, z + h)]
+    k.poly(blades, [(i, i + 1, i + 2) for i in range(0, len(blades), 3)], turf)
+
+
 def bunker():
     """Betonnen kazemat, half in het duin (2x2)."""
     k, m = Kit("bunker"), mats()
+    m["concrete"] = material("bunker_concrete", (158, 153, 140), (128, 123, 110), scale=3.5, contrast=0.7, dirt=0.9, bump=0.5, bump_scale=22, chips=0.5, chip_size=0.012, streaks=0.75, streak_scale=7.0)
     sand = material("bank", (138, 116, 80), (108, 92, 62), scale=5, bump=0.8, bump_scale=30, dirt=0.3)
     net = material("net", (92, 98, 58), (112, 104, 66), scale=18, contrast=0.2, bump=1.0, bump_scale=36, dirt=0.4)
-    k.loft([[(-0.0, -0.0, 0), (2.0, 0.0, 0), (2.0, 2.0, 0), (0.0, 2.0, 0)], [(0.24, 0.24, 0.26), (1.8, 0.24, 0.26), (1.8, 1.8, 0.26), (0.24, 1.8, 0.26)]], sand)
+    turf = material("bunker_turf", (92, 100, 52), (74, 86, 42), scale=9, contrast=0.3, bump=0.9, bump_scale=60, dirt=0.3)
+    earth = material("bunker_earth", (118, 100, 66), (96, 82, 54), scale=7, bump=0.8, bump_scale=40, dirt=0.4)
+    _mound(k, sand, earth, turf)
     k.box(0.26, 1.74, 0.26, 1.74, 0, 0.62, m["concrete"], bevel=0.03)
     # Schietgat langs twee zijden.
     k.box(0.5, 1.5, 1.72, 1.75, 0.36, 0.52, m["char"], bevel=0.002)
