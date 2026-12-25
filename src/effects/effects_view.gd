@@ -4,6 +4,8 @@ extends Node
 
 ## Een klap die de camera laat trillen. Strength 1 is een groot gebouw.
 signal ground_shaken(at: Vector2, strength: float)
+## Een lichtflits, zodat ook de mist kan oplichten.
+signal light_flashed(at: Vector2, radius: float, seconds: float, strength: float)
 
 const EXPLOSION: Texture2D = preload("res://assets/sprites/explosion.png")
 const BLAST: Texture2D = preload("res://assets/sprites/blast.png")
@@ -279,6 +281,7 @@ func _add_flash(at: Vector2, radius: float, seconds: float, strength: float) -> 
 	flash.setup(radius, seconds, strength)
 	flash.position = at
 	_layer.add_child(flash)
+	light_flashed.emit(at, radius, seconds, strength)
 
 
 func _add_smoke(at: Vector2, size: float) -> void:

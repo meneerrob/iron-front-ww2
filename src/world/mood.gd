@@ -7,6 +7,8 @@ var light: Color = Color.WHITE
 ## Mist of rook, van 0 tot 1.
 var fog: float = 0.0
 var fog_color: Color = Color(0.8, 0.84, 0.86)
+## Dichtheid van lage mist die tussen de bomen hangt, van 0 tot 1.
+var ground_mist: float = 0.0
 ## Schaduwen van overdrijvende wolken, van 0 tot 1.
 var clouds: float = 0.18
 ## Donkere randen in beeld, van 0 tot 1.

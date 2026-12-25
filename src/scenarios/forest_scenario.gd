@@ -55,9 +55,11 @@ func get_date_line() -> String:
 	return "17 juni 1944, Bois de Sainte-Anne"
 
 
-## Vroege ochtend, met dichte mist tussen de stammen.
+## Vroege ochtend, met lage mist tussen de stammen en een dunne waas erboven.
 func get_mood() -> Mood:
-	return Mood.create(Color(0.93, 0.95, 0.93), 0.44, Color(0.8, 0.86, 0.82), 0.1)
+	var mood: Mood = Mood.create(Color(0.93, 0.95, 0.93), 0.14, Color(0.8, 0.86, 0.82), 0.1)
+	mood.ground_mist = 0.4
+	return mood
 
 
 func get_briefing() -> String:
