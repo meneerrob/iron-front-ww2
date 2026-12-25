@@ -17,7 +17,7 @@ func test_everything_fits_on_the_maps() -> void:
 			buildings += state.buildings.size()
 		check_equal(buildings, scenario.create_buildings().size(), label)
 		check(simulation.map.size.x >= 90, "%s is te klein" % label)
-		check_equal(scenario.get_paint().size(), 3, "%s heeft grondverf" % label)
+		check_equal(scenario.get_paint().size(), 4, "%s heeft grondverf" % label)
 
 
 func test_scenery_matches_the_terrain() -> void:

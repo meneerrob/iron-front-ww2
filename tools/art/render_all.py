@@ -10,14 +10,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, ground, normandy, portraits, railway, sails, damage, scenery, soldiers, trees, vehicles, village, wrecks
+import aircraft, battle, buildings, countryside, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
 COLUMNS = 8
+CONTACT = 0.6
+# Landschap en treinen houden het gewone licht; de rest is een gebouw of staat als een gebouw op de grond.
+LANDSCAPE = (
+    "tree", "bush", "grove", "hedge_", "garden", "fallen", "stooks", "rubble", "hill", "bluff", "cliff", "bridge",
+    "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
+)
 TEMP = Path(tempfile.mkdtemp())
 
 
@@ -28,6 +35,13 @@ def shot(size, anchor, scale=SCALE):
     return Image.open(path).convert("RGBA").copy()
 
 
+def soft_edge(size, width=16):
+    """Masker dat naar de rand toe uitdooft, zodat een schaduw nergens recht ophoudt."""
+    x, y = np.meshgrid(np.arange(size[0]), np.arange(size[1]))
+    edge = np.minimum.reduce([x, y, size[0] - 1 - x, size[1] - 1 - y])
+    return Image.fromarray((np.clip(edge / width, 0, 1) * 255).astype(np.uint8))
+
+
 def structure(name, build, footprint, top, shadow=(110, 40)):
     """Gebouw of obstakel, met de schaduw als los bestand. Zonder shadow alleen het beeld."""
     w, h = footprint
@@ -35,16 +49,30 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
+    is_grounded = not name.startswith(LANDSCAPE)
+    soil = studio.ground_light() if is_grounded else None
     shot(size, anchor).save(OUTPUT / f"{name}.png")
     if shadow is None:
         return
     # Schaduw: het object zelf is onzichtbaar maar blokkeert wel licht.
+    if is_grounded:
+        studio.remove(soil)
+        studio.sky(0.5)
     studio.add_ground()
     for obj in kit.objects:
         obj.visible_camera = False
     size = (size[0] + shadow[0], size[1] + shadow[1])
     # Zachte schaduwen hebben genoeg aan enkele grootte.
-    shot(size, (anchor[0], anchor[1] + shadow[1] // 2), 1).save(OUTPUT / f"{name}_shadow.png")
+    anchor = (anchor[0], anchor[1] + shadow[1] // 2)
+    cast = shot(size, anchor, 1)
+    if not is_grounded:
+        cast.save(OUTPUT / f"{name}_shadow.png")
+        return
+    # Daarbij de schaduw van alleen de lucht: donker tegen de muur en snel lichter.
+    studio.sky_only()
+    contact = shot(size, anchor, 1).getchannel("A").point(lambda a: round(max(0, a - 14) * CONTACT))
+    alpha = ImageChops.multiply(ImageChops.screen(cast.getchannel("A"), contact), soft_edge(size))
+    Image.merge("RGBA", (*cast.convert("RGB").split(), alpha)).save(OUTPUT / f"{name}_shadow.png")
 
 
 def sheet(name, frames):
@@ -191,11 +219,19 @@ def damaged_job(name, build, footprint, top, turned=False, seed=None):
     return lambda: structure(f"{name}_damaged", broken, size, top, None)
 
 
+SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190)}
+
+
+def base_building(name):
+    """De bouwfunctie van een militair gebouw."""
+    return getattr(support if name in SUPPORT else buildings if name in BASE else battle, name)
+
+
 def lights(name):
     """Licht achter de ramen en van de lampen, op zwart: het spel telt dit bij het beeld op."""
-    (w, h), top = BASE[name]
+    (w, h), top = (BASE | SUPPORT)[name]
     studio.reset(64)
-    getattr(buildings, name)()
+    base_building(name)()
     studio.night()
     image = shot(((w + h) * 64 + 48, (w + h) * 32 + top + 24), (h * 64 + 24, top), 1).convert("RGBA")
     black = Image.new("RGBA", image.size, (0, 0, 0, 255))
@@ -214,10 +250,12 @@ def damaged_jobs():
         if name not in UNTURNED + ("goods_shed",):
             jobs[f"{name}_y_damaged"] = damaged_job(f"{name}_y", build, size, top, True)
     ammunition = {"ammunition_depot": ((3, 2), 60)}
-    for name, (size, top) in (BASE | ammunition).items():
-        build = getattr(battle if name in ammunition else buildings, name)
+    for name, (size, top) in (BASE | SUPPORT | ammunition).items():
+        build = base_building(name)
         # Amerikaans en Duits krijgen dezelfde schade.
         jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=f"german_{name}")
+        if name == "command_post":  # die heeft de vijand niet
+            continue
         jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top))
     return jobs
 
@@ -255,7 +293,9 @@ TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple")
 
 JOBS = {
     **damaged_jobs(),
-    **{f"{n}_lights": (lambda n=n: lights(n)) for n in BASE if n != "supply_depot"},
+    **{f"{n}_lights": (lambda n=n: lights(n)) for n in BASE | SUPPORT if n != "supply_depot"},
+    **{n: (lambda n=n, size=size, top=top: structure(n, base_building(n), size, top)) for n, (size, top) in SUPPORT.items()},
+    "german_first_aid_post": lambda: german_job(lambda: structure("german_first_aid_post", support.first_aid_post, (2, 2), 90, None)),
     **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
@@ -310,7 +350,7 @@ JOBS = {
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
     "house_y": lambda: structure("house_y", lambda: countryside.swapped(scenery.house()), (2, 3), 100),
     "bridge_y": lambda: structure("bridge_y", lambda: countryside.swapped(scenery.bridge()), (2, 6), 20, (20, 20)),
-    "hayrick": lambda: structure("hayrick", countryside.hayrick, (2, 2), 135),
+    "hayrick": lambda: structure("hayrick", hayrick.hayrick, (2, 2), 135),
     "windmill": lambda: structure("windmill", countryside.windmill, (2, 2), 250),
     "windmill_sails": lambda: sails.draw(OUTPUT / "windmill_sails.png"),
     "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),

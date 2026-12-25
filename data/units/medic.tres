@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
 [ext_resource type="Texture2D" uid="uid://hdirjcv1mehf" path="res://assets/sprites/medic.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://c3rt3u8wjq6nc" path="res://assets/sprites/medic_icon.png" id="9_icon"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
+[ext_resource type="Resource" path="res://data/buildings/first_aid_post.tres" id="4_x"]
 
 [resource]
 script = ExtResource("1_type")
@@ -10,6 +12,7 @@ display_name = "Medic"
 category = 2
 cost = 250
 build_time = 6.0
+prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
 icon = ExtResource("9_icon")
 speed = 2.3
 heal_rate = 6.0

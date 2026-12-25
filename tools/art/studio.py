@@ -110,6 +110,34 @@ def add_ground(is_catcher=True):
     return ground
 
 
+def ground_light():
+    """Licht voor gebouwen: minder hemellicht en een onzichtbare bodem, zodat muren
+    naar de grond toe en onder de dakrand vanzelf donkerder worden."""
+    sky(0.35)
+    bpy.data.lights["sun"].energy = 3.9
+    ground = add_ground(False)
+    ground.name = "bodem"
+    ground.visible_camera = False
+    # Iets lager en zonder eigen schaduw: wat net onder de grond steekt, zoals de
+    # vloer van een kuil of de rand van een wal, wordt anders zwart.
+    ground.location.z = -0.06
+    ground.visible_shadow = False
+    ground.data.materials.append(material("bodem", (84, 82, 50), dirt=0, bump=0))
+    return ground
+
+
+def remove(obj):
+    bpy.data.objects.remove(obj)
+
+
+def sky(strength):
+    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = strength
+
+
+def sky_only():
+    bpy.data.lights["sun"].energy = 0
+
+
 # --- Materialen --------------------------------------------------------------
 
 

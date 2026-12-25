@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.14.4 – Oppoetsbeurt
+- **Huidige release:** 0.15.2 – Steun
 
 ## Commando's
 
@@ -128,3 +128,12 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Wind, boomsoorten, grondversiering en leven in de basis (`Wind`, `GroundProps`, `BuildingLife`) zijn alleen beeld | De simulatie en het opgeslagen spel veranderen er niet door |
 | 2026-12-25 | Explosies, vuur, rook en stof komen uit een kleine gassimulatie (`tools/art/fluid.py`) en blijven gewone sprite sheets | Echte kolken en vlammen, zonder extra rekenwerk tijdens het spelen |
 | 2026-12-25 | De hoofden van Walker en Riley komen uit het basismodel van MakeHuman (CC0), vervormd in `tools/art/faces.py`; kleding, haar en hoofddeksels zijn eigen werk | Rob wilde echte mensen; zelf gevormde hoofden bleven poppen |
+| 2026-12-25 | Missie 5 is gewonnen als de hele basis bij de houwitsers veroverd is; de houwitsers zelf kunnen niet kapot (`can_be_destroyed`) | Wens van Rob: vanaf missie 6 schieten ze voor de speler |
+| 2026-12-25 | Wie die basis binnenkomt of beschiet, krijgt tanks en infanterie uit de buurt op zich af; `DEFENCE_REACH` bepaalt van hoe ver | Ze bleven staan. De hele basis tegelijk was in proefgevechten niet te winnen |
+| 2026-12-25 | Houwitsersteun (`ArtillerySupport`, H) komt van een Command Post, die een Ammunition Depot vereist; in missie 6 en in vrij gevecht | Vervangt de luchtsteun, keuze van Rob |
+| 2026-12-25 | Luchtsteun en luchtafweer zitten in geen enkel gevecht meer, maar code, data en beelden blijven | Rob wil ze in latere missies gebruiken |
+| 2026-12-25 | Infanterie herstelt langzaam (0,5 per seconde) zolang haar partij een First Aid Post heeft; hospikken vereisen die post ook | Geldt voor beide partijen; een hospik in de buurt gaat veel sneller |
+| 2026-12-25 | De hulppost heeft een wit kruis op groen | Een rood kruis is wettelijk beschermd |
+| 2026-12-25 | Op kaarten met alleen meertjes golft het water nauwelijks (`calm_water` in de kaart) | De grote golven pasten alleen bij zee en rivieren |
+| 2026-12-25 | Elke voordeur krijgt een paadje dat zelf de kortste vrije route naar weg, plein of erf zoekt (`tools/maps/paths.py`); het is alleen grondverf (`paint_d`) | Gebouwen horen zo bij de kaart, terwijl cellen, balans en opgeslagen spellen gelijk blijven |
+| 2026-12-25 | Gebouwen worden gerenderd boven een onzichtbare bodem met minder hemellicht, en hun schaduwbestand is donkerder tegen de muur (`ground_light`, `CONTACT`) | Meer diepte zonder extra rekenwerk tijdens het spelen |

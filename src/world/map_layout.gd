@@ -41,12 +41,17 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	return map
 
 
-## De drie lagen grondverf. Zie terrain.gdshader.
+## De vier lagen grondverf. Zie terrain.gdshader.
 func get_paint() -> Array[Texture2D]:
 	var paint: Array[Texture2D] = []
-	for layer: String in ["a", "b", "c"]:
+	for layer: String in ["a", "b", "c", "d"]:
 		paint.append(load(PAINT_PATH % [_name, layer]) as Texture2D)
 	return paint
+
+
+## Of er alleen meertjes zijn: die golven minder dan rivieren en zee.
+func has_calm_water() -> bool:
+	return _data.get("calm_water", false)
 
 
 func create_scenery() -> Array[Obstacle]:

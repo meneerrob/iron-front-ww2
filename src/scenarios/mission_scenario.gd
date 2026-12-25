@@ -9,11 +9,11 @@ const ENEMY: Entity.Team = Entity.Team.ENEMY
 
 
 func get_later_products() -> Array[String]:
-	return ["medic", "m3_halftrack"]
+	return ["medic", "m3_halftrack", "first_aid_post", "command_post"]
 
 
-## In missies geeft het verhaal luchtsteun, niet het munitiedepot.
-func has_air_support() -> bool:
+## Houwitsers komen pas ter beschikking nadat ze in missie 5 veroverd zijn.
+func has_artillery_support() -> bool:
 	return false
 
 

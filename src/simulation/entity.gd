@@ -14,12 +14,19 @@ var combat: CombatState
 
 
 func is_enemy_of(other: Entity) -> bool:
+	if other.is_protected():
+		return false
 	return team != other.team and team != Team.NEUTRAL and other.team != Team.NEUTRAL
+
+
+## Of dit niet kapot kan: niemand mikt erop.
+func is_protected() -> bool:
+	return false
 
 
 ## Of een speler dit op bevel mag aanvallen.
 func can_be_attacked_by(other: Entity) -> bool:
-	return is_enemy_of(other)
+	return is_enemy_of(other) and not is_protected()
 
 
 func get_display_name() -> String:

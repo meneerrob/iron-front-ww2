@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3 uid="uid://s30dii6xft5w"]
+
+[ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_first_aid_post.png" id="2_x"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
+[ext_resource type="Resource" path="res://data/buildings/german_barracks.tres" id="4_x"]
+[ext_resource type="Texture2D" path="res://assets/sprites/first_aid_post_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_first_aid_post_damaged.png" id="31_damaged"]
+[ext_resource type="Texture2D" path="res://assets/sprites/first_aid_post_lights.png" id="32_lights"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_x")
+region = Rect2(61, 81, 486, 349)
+
+[resource]
+script = ExtResource("1_x")
+display_name = "Duitse hulppost"
+category = 1
+cost = 500
+build_time = 8.0
+prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
+icon = SubResource("AtlasTexture_icon")
+footprint = Vector2i(2, 2)
+max_health = 400.0
+power = -10
+heals_infantry = true
+smoke_points = PackedVector2Array(-9, -46)
+smoke_size = 0.3
+texture = ExtResource("2_x")
+anchor = Vector2(152, 90)
+shadow_texture = ExtResource("8_shadow")
+shadow_anchor = Vector2(152, 110)
+damaged_texture = ExtResource("31_damaged")
+lights_texture = ExtResource("32_lights")

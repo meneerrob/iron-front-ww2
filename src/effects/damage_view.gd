@@ -76,8 +76,8 @@ func _create_material() -> void:
 	_material.set_shader_parameter("shift", randf())
 	for child: Node in _owner.get_children():
 		var sprite: Sprite2D = child as Sprite2D
-		# Vlaggen, de wachtpost en het licht achter de ramen worden niet vuil.
-		if sprite != null and sprite.material == null and not (sprite is LoopedSheet or sprite is Sentry):
+		# Vlaggen en het licht achter de ramen worden niet vuil.
+		if sprite != null and sprite.material == null and not sprite is LoopedSheet:
 			sprite.material = _material
 
 

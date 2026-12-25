@@ -174,6 +174,7 @@ func _write_team(team: Entity.Team) -> Dictionary:
 	return {
 		"credits": state.credits, "rally": rally, "queues": queues,
 		"air_wait": state.air_wait, "has_air_support": state.has_air_support,
+		"artillery_wait": state.artillery_wait,
 	}
 
 

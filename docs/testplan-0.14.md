@@ -34,8 +34,7 @@ Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verko
 - [ ] Een vernietigd voertuig laat een herkenbaar wrak achter dat na een tijdje verdwijnt.
 - [ ] Bomen en struiken bewegen licht; in de bosmissie blijft het spel vloeiend.
 - [ ] Riet, moestuinen en bloemen lijken niet op iets dat je kunt aanklikken of dat in de weg staat.
-- [ ] In de basis brandt licht, wordt gelast tijdens het bouwen van voertuigen en loopt een wachtpost bij de Barracks. Bij te weinig stroom gaat het licht uit.
-- [ ] De wachtpost is niet te verwarren met eigen infanterie.
+- [ ] In de basis brandt licht, wordt binnen in de War Factory gelast tijdens het bouwen van voertuigen (te zien door de poort). Bij te weinig stroom gaat het licht uit.
 
 ## Gevecht, water en portretten (0.14.3)
 

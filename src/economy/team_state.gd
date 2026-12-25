@@ -12,6 +12,8 @@ var buildings: Array[Building] = []
 var has_air_support: bool = false
 ## Seconden tot de volgende luchtaanval.
 var air_wait: float = 0.0
+## Seconden tot de houwitsers weer kunnen schieten.
+var artillery_wait: float = 0.0
 ## Waar nieuwe units heen gaan, per soort.
 var rally_points: Dictionary[ProductType.Category, Vector2i] = {}
 

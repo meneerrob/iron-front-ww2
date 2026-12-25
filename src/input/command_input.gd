@@ -3,16 +3,18 @@ extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
 ## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
 ## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
-## doel van een luchtaanval.
+## doel van een luchtaanval, met H dat van de houwitsers.
 
 signal command_issued(command: Command)
+
+enum Support { NONE, AIR, ARTILLERY }
 
 const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
 const FLAK_COLOR: Color = Color(1.0, 0.16, 0.12)
 
 var is_advancing: bool = false
-## De speler kiest een plek voor een luchtaanval.
-var is_targeting: bool = false
+## De steun waar de speler nu een plek voor kiest.
+var support: Support = Support.NONE
 
 var _selection: Selection
 var _simulation: Simulation
@@ -23,18 +25,28 @@ func setup(selection: Selection, simulation: Simulation) -> void:
 	_simulation = simulation
 
 
-## Toont waar de bommen vallen.
+## Of de speler een doel voor steun aanwijst.
+func is_targeting() -> bool:
+	return support != Support.NONE
+
+
+## Toont waar de bommen of granaten vallen.
 func _process(_delta: float) -> void:
-	if is_targeting:
+	if is_targeting():
 		queue_redraw()
 
 
 func _draw() -> void:
-	if not is_targeting:
-		return
-	var preview: AirStrike = AirStrike.create(
-		Entity.Team.PLAYER, _cell_at(get_viewport().get_mouse_position())
-	)
+	var goal: Vector2i = _cell_at(get_viewport().get_mouse_position())
+	if support == Support.AIR:
+		_draw_strike(AirStrike.create(Entity.Team.PLAYER, goal))
+	elif support == Support.ARTILLERY:
+		var ring: PackedVector2Array = _get_ring(goal, ArtillerySupport.RADIUS + 0.5)
+		draw_colored_polygon(ring.slice(0, 64), Color(STRIKE_COLOR, 0.16))
+		draw_polyline(ring, Color(STRIKE_COLOR, 0.85), 4.0, true)
+
+
+func _draw_strike(preview: AirStrike) -> void:
 	_draw_flak(preview.target)
 	for i: int in range(AirStrike.BOMBS):
 		draw_set_transform(
@@ -49,25 +61,38 @@ func _draw_flak(target: Vector2) -> void:
 	for gun: Building in _simulation.air.get_flak(Entity.Team.PLAYER):
 		var radius: float = gun.type.air_defense_range
 		var is_inside: bool = gun.position.distance_to(target) <= radius
-		var ring: PackedVector2Array = PackedVector2Array()
-		for i: int in range(65):
-			ring.append(
-				IsoMath.cell_to_screen(gun.position + Vector2.from_angle(TAU * i / 64.0) * radius)
-			)
+		var ring: PackedVector2Array = _get_ring(gun.position, radius)
 		draw_colored_polygon(ring.slice(0, 64), Color(FLAK_COLOR, 0.2 if is_inside else 0.07))
 		draw_polyline(ring, Color(FLAK_COLOR, 0.85), 4.0, true)
 
 
+## Cirkel op de grond; het laatste punt sluit hem.
+func _get_ring(center: Vector2, radius: float) -> PackedVector2Array:
+	var ring: PackedVector2Array = PackedVector2Array()
+	for i: int in range(65):
+		ring.append(IsoMath.cell_to_screen(center + Vector2.from_angle(TAU * i / 64.0) * radius))
+	return ring
+
+
 func start_strike() -> void:
-	if not _simulation.air.is_ready(Entity.Team.PLAYER):
-		return
+	if _simulation.air.is_ready(Entity.Team.PLAYER):
+		_start_targeting(Support.AIR)
+
+
+func start_artillery() -> void:
+	if _simulation.artillery.is_ready(Entity.Team.PLAYER):
+		_start_targeting(Support.ARTILLERY)
+
+
+func _start_targeting(chosen: Support) -> void:
 	stop_advance()
-	is_targeting = true
+	support = chosen
+	queue_redraw()
 	_show_cursor(true)
 
 
-func stop_strike() -> void:
-	is_targeting = false
+func stop_targeting() -> void:
+	support = Support.NONE
 	queue_redraw()
 	_show_cursor(false)
 
@@ -77,7 +102,7 @@ func unload() -> void:
 
 
 func start_advance() -> void:
-	stop_strike()
+	stop_targeting()
 	is_advancing = _selection.get_units().any(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
@@ -100,8 +125,8 @@ func advance_to(cell: Vector2i, enemy: Entity) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var is_choosing: bool = is_advancing or is_targeting
-	if is_choosing and (_handle_strike(event) if is_targeting else _handle_advance(event)):
+	var is_choosing: bool = is_advancing or is_targeting()
+	if is_choosing and (_handle_support(event) if is_targeting() else _handle_advance(event)):
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey:
@@ -130,24 +155,30 @@ func _handle_key(key: InputEventKey) -> void:
 			start_advance()
 		KEY_F:
 			start_strike()
+		KEY_H:
+			start_artillery()
 		KEY_U:
 			unload()
 
 
-## Geeft true als deze invoer bij de luchtaanval hoort.
-func _handle_strike(event: InputEvent) -> bool:
+## Geeft true als deze invoer bij het aanwijzen van een doel hoort.
+func _handle_support(event: InputEvent) -> bool:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		stop_strike()
+		var chosen: Support = support
+		stop_targeting()
 		var goal: Vector2i = _cell_at(button.position)
 		if _simulation.map.is_in_bounds(goal):
-			command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
+			if chosen == Support.AIR:
+				command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
+			else:
+				command_issued.emit(ArtilleryCommand.new(Entity.Team.PLAYER, goal))
 		return true
 	var is_cancelled: bool = event.is_action_pressed("ui_cancel")
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
 		is_cancelled = true
 	if is_cancelled:
-		stop_strike()
+		stop_targeting()
 	return is_cancelled
 
 
@@ -195,7 +226,7 @@ func _update_cursor(view_position: Vector2) -> void:
 	if not can_attack and not is_advancing and _transport_at(view_position) != null:
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
 		return
-	_show_cursor(can_attack or is_advancing or is_targeting)
+	_show_cursor(can_attack or is_advancing or is_targeting())
 
 
 func _show_cursor(is_cross: bool) -> void:
@@ -222,7 +253,9 @@ func _enemy_at(view_position: Vector2) -> Entity:
 	if unit != null:
 		return unit
 	var building: Building = _simulation.map.get_occupant(_cell_at(view_position)) as Building
-	return building if building != null and building.team == Entity.Team.ENEMY else null
+	if building == null or building.team != Entity.Team.ENEMY or building.is_protected():
+		return null
+	return building
 
 
 ## Een vijand, of anders een huis dat kapot kan.

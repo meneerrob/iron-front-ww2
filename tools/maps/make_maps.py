@@ -16,6 +16,7 @@ import numpy as np
 from scipy.ndimage import label
 
 import hills
+from paths import STEP, PathFinder, doors
 from terrain import PIXELS, Canvas, cover, curve, save
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +62,7 @@ FOOTPRINTS = {
 }
 
 # Voetafdruk van gebouwen in een beginopstelling die groter zijn dan één cel.
-LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "flaks": (2, 2), "dumps": (3, 2)}
+LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 2), "dumps": (3, 2)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
 RAIL = 4
@@ -79,7 +80,9 @@ class Map:
         # Bosgrond onder de bomen.
         self.wood = np.zeros((self.h, self.w), bool)
         self.problems, self.shapes = [], []
-        self.roads, self.rivers, self.paths, self.bridges, self.cliffs, self.fields = [], [], [], [], [], []
+        self.roads, self.rivers, self.bridges, self.cliffs, self.fields, self.yards = [], [], [], [], [], []
+        # Huizen aan een straat; daar is het paadje van steen.
+        self.paved = set()
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
         self.ground = np.full((self.h, self.w), "grass", dtype=object)
 
@@ -255,7 +258,7 @@ class Map:
                     continue
                 self.put(kind, x, y)
                 queue.pop(0)
-                self.paths.append((np.array([line[n], (x + (size[0] - 1) / 2, y + (size[1] - 1) / 2)]), 0.55))
+                self.paved.add((x, y))
                 self.dress(middle, normal, tangent, depth, size)
                 at += abs(tangent[0]) * size[0] + abs(tangent[1]) * size[1] + self.rng.randint(*gap)
 
@@ -278,6 +281,7 @@ class Map:
         """Hoeve: gebouwen los om een erf, met een heg en bomen eromheen."""
         self.patch(x, y, yard, yard * 0.8, angle=self.rng.uniform(0, 3))
         x, y = self.local([(x, y)])[0]
+        self.yards.append((x, y, yard))
         for kind, dx, dy in kinds:
             if self.can_put(kind, x + dx, y + dy):
                 self.put(kind, x + dx, y + dy)
@@ -454,7 +458,7 @@ class Map:
     def paint(self):
         """Grondverf op zes pixels per cel. Zie terrain.gdshader voor de kanalen."""
         c, far = self.fine, np.full(self.fine.x.shape, 14.0)
-        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble")}
+        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble", "path", "slabs")}
         lane, angle, nearest = far.copy(), np.zeros(far.shape), far.copy()
         for kind, distance in self.shapes:
             layers[kind] = np.minimum(layers[kind], distance(c))
@@ -473,12 +477,7 @@ class Map:
             angle = np.where(d < nearest, turn % math.pi, angle)
             nearest = np.minimum(nearest, d)
         # Paadjes naar de deur en kale grond rond elk gebouw binden alles aan elkaar.
-        for (a, b), width in self.paths:
-            line = np.linspace(a, b, 24)
-            away = c.line(line)
-            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.15)
-            if int(a[0] * 7 + a[1] * 13) % 3:  # de meeste paadjes zijn met kinderkopjes gelegd
-                layers["cobble"] = np.minimum(layers["cobble"], away - 0.2)
+        self.paint_paths(layers)
         layers["dirt"] = np.minimum(layers["dirt"], c.mask(self.houses) - 0.42 + c.noise(9, 1.7) * 0.3)
         shade = np.clip(1 - c.mask(self.greens) / 1.7, 0, 1) * 0.85
         shade = np.maximum(shade, np.clip(1 - c.mask(self.houses) / 0.9, 0, 1) * 0.6)
@@ -487,6 +486,48 @@ class Map:
         save(PAINT / f"{self.name}_a.png", cover(layers["dirt"]), cover(layers["road"]), cover(layers["water"], 1.5), cover(layers["cliff"]))
         save(PAINT / f"{self.name}_b.png", cover(layers["wheat"]), cover(layers["plough"]), cover(layers["sand"], 1.5), cover(layers["cobble"]))
         save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade, floor)
+        path = cover(layers["path"], 0.5)
+        save(PAINT / f"{self.name}_d.png", path, cover(layers["slabs"]), path * 0)
+
+    def paint_paths(self, layers):
+        """Van elk erf een karrenspoor en van elke voordeur een paadje naar de weg."""
+        c = self.fine
+        walls, plants = c.mask(self.houses), c.mask(self.greens)
+        price = 1 + 40 * (walls < 0.12) + 6 * np.clip(0.5 - plants, 0, 0.5) + 3 * (np.minimum(layers["wheat"], layers["plough"]) < 0.3)
+        price += 1000 * (np.minimum(layers["water"], layers["cliff"]) < 0.3)
+        price += 1000 * (c.mask(self.ground == "rail") < 0.2)
+        roads = np.minimum(layers["road"], layers["cobble"])
+        for line, width, kind in self.roads:
+            if kind == "dirt":
+                roads = np.minimum(roads, c.line(line) - width / 2)
+        finder = PathFinder(c, roads, price)
+        for x, y, yard in self.yards:
+            line = finder.find([((x, y), (x, y))], 26)
+            if line is not None:
+                self.tread(layers, finder, line, 1.3)
+        # Een erf telt als weg; de aarde rond een voorraadpunt of basis niet.
+        for x, y, yard in self.yards:
+            finder.goal = np.minimum(finder.goal, c.ellipse(x, y, yard * 0.9, yard * 0.7)[::STEP, ::STEP])
+        for kind, x, y in self.data["obstacles"]:
+            starts = doors(kind, x, y, FOOTPRINTS[kind])
+            # In een rij huizen heeft elke bewoner een eigen deur; anders telt de gunstigste.
+            for choice in [[start] for start in starts] if kind.startswith("rowhouses") else [starts]:
+                line = finder.find(choice, 14)
+                if line is not None:
+                    self.tread(layers, finder, line, 0.52, (x, y) in self.paved)
+
+    def tread(self, layers, finder, line, width, is_paved=False):
+        c = self.fine
+        away = c.line(line)
+        if width > 1:
+            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.12)
+        else:
+            # Tot aan de berm van de weg.
+            edge = np.maximum(away - width / 2 + c.noise(5, 1.5) * 0.05, -layers["road"] - 0.1)
+            layers["path"] = np.minimum(layers["path"], edge)
+            if is_paved:
+                layers["slabs"] = np.minimum(layers["slabs"], away - width)
+        finder.goal = np.minimum(finder.goal, away[::STEP, ::STEP] - width / 2)
 
     def rows(self):
         """Terrein als zo min mogelijk rechthoeken."""
@@ -857,6 +898,7 @@ def forest():
     m.road([(-4, 37), (8, 41), (18, 40)], 2.4, "dirt")
     m.patch(66, 31, 5.5, 4, "water", 0.4)
     m.patch(31, 63, 4, 3, "water", -0.3)
+    m.data["calm_water"] = True
     for kind, x, y in (("hill_1", 56, 66), ("hill_3", 30, 36), ("hill_4", 101, 47), ("hill_2", 24, 9), ("hill_6", 77, 27), ("hill_5", 60, 5), ("hill_5", 70, 72)):
         m.hill(kind, x, y)
     for x, y, amount in ((6, 90, 40000), (27, 92, 30000), (54, 63, 35000), (22, 25, 30000), (95, 81, 35000)):
@@ -864,13 +906,13 @@ def forest():
     m.entries(east=(110, 23), west=(1, 38))
     m.side("player", (13, 81), riflemen=[(21, 84), (22, 84), (23, 84), (21, 85), (22, 85), (23, 85)], bazookas=[(21, 86), (22, 86)], medics=[(23, 86)],
            halftracks=[(25, 82)], greyhounds=[(25, 79)])
-    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], flaks=[(82, 18), (95, 11)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
+    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], aid_posts=[(82, 18)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
            posts=[(47, 57), (55, 59), (69, 51), (82, 13), (73, 50), (91, 29), (78, 12), (95, 28), (90, 76)], guns=[(74, 45), (84, 28), (94, 25), (76, 16), (92, 29), (81, 21), (98, 23), (57, 62)],
            panzers=[(89, 25), (95, 20), (72, 48), (84, 21), (91, 24), (70, 47), (49, 60)], scouts=[(93, 77), (50, 63)], mortars=[(91, 25), (84, 18), (96, 21)],
            soldiers=[(49, 58), (52, 58), (53, 60), (48, 61), (68, 49), (71, 46), (73, 47), (70, 50), (86, 27), (90, 31), (92, 27), (87, 31), (91, 32), (77, 14), (78, 17), (79, 20), (83, 24), (90, 23), (97, 26), (100, 25), (96, 33), (98, 30), (74, 49), (68, 52), (67, 47), (55, 62), (46, 60), (47, 62), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16), (90, 78), (94, 79), (92, 80), (21, 29), (24, 27), (25, 30)],
            hard=[(87, 25), (93, 23), (89, 21), (72, 45), (51, 57), (80, 14)])
     m.place(("stone_barn", 46, 55), ("log_pile", 49, 65), ("log_pile_y", 57, 58), ("log_pile", 45, 63), ("stone_house_1", 18, 29), ("well", 21, 32), ("cart", 53, 66),
-            ("tent", 88, 12), ("tent_y", 95, 13), ("tent", 81, 20), ("tent_y", 99, 27), ("log_pile", 86, 80), ("shed", 88, 74), ("hayrick", 27, 87), allowed=("grass", "dirt"))
+            ("tent", 88, 12), ("tent", 95, 11), ("tent_y", 95, 13), ("tent", 81, 20), ("tent_y", 99, 27), ("log_pile", 86, 80), ("shed", 88, 74), ("hayrick", 27, 87), allowed=("grass", "dirt"))
     m.field(33, 89, 9, 9, "wheat", 0.15)
     m.deep_forest([(16, 85, 18, 14), (31, 91, 11, 10), (21, 29, 7.5, 5.5), (50, 61, 9.5, 7.5), (91, 78, 8.5, 6.5), (91, 19, 15, 11.5), (71, 48, 5, 4)])
     m.lone_trees(12)
@@ -913,8 +955,7 @@ def station():
     m.entries(east=(174, 25), north=(143, 1), southeast=(174, 63), south=(62, 89))
     m.side("player", (13, 66), riflemen=[(22, 69), (23, 69), (24, 69), (22, 70), (23, 70), (24, 70), (22, 71), (23, 71)], bazookas=[(24, 71), (25, 70), (25, 71)], medics=[(26, 70)],
            shermans=[(24, 66), (26, 67)], halftracks=[(25, 73)], greyhounds=[(27, 64)])
-    m.side("enemy", None, flaks=[(148, 36)],
-           bunkers=[(50, 54), (66, 53), (94, 45), (106, 44), (127, 45), (134, 45), (148, 33), (134, 28)],
+    m.side("enemy", None, bunkers=[(50, 54), (66, 53), (94, 45), (106, 44), (127, 45), (134, 45), (148, 33), (134, 28)],
            posts=[(46, 57), (47, 63), (57, 69), (54, 50), (71, 60), (91, 47), (101, 50), (100, 37), (109, 47), (93, 36), (121, 45), (130, 47), (140, 45), (147, 45), (153, 39), (127, 33), (138, 28), (76, 23), (64, 30)],
            guns=[(48, 61), (68, 60), (96, 51), (106, 48), (102, 35), (125, 50), (137, 47), (144, 45), (131, 28), (151, 38)],
            panzers=[(56, 59), (62, 56), (103, 48), (99, 46), (136, 34), (150, 31), (146, 31), (132, 49)], scouts=[(60, 60), (158, 31), (88, 62)], mortars=[(63, 54), (103, 37), (144, 34), (140, 34)],
