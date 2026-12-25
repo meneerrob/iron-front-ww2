@@ -63,12 +63,13 @@ func _approach(unit: Unit, tick_count: int) -> void:
 	if unit.movement.is_stepping:
 		return
 	if unit.position.distance_to(transport.position) <= BOARD_DISTANCE:
-		_board(unit, transport)
+		take_aboard(unit, transport)
 	elif unit.movement.is_idle() or tick_count % RETRY_INTERVAL == 0:
 		_movement.set_target(unit, transport.get_cell(), 0)
 
 
-func _board(unit: Unit, transport: Unit) -> void:
+## Meteen aan boord, zonder erheen te lopen.
+func take_aboard(unit: Unit, transport: Unit) -> void:
 	unit.boarding = null
 	unit.patient = null
 	unit.combat.clear_target()

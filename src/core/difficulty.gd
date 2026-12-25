@@ -40,6 +40,7 @@ static func _make_easy(profile: AiProfile) -> void:
 	profile.first_attack_size = maxi(2, profile.first_attack_size - 2)
 	profile.attack_growth = 1
 	profile.max_attack_size = roundi(profile.max_attack_size * 0.5)
+	profile.artillery_worth *= 2
 	var order: Array[BuildingType] = []
 	var guns: Array[BuildingType] = []
 	for type: BuildingType in profile.build_order:

@@ -177,7 +177,7 @@ func add_barrage(barrage: Barrage) -> void:
 	barrage_added.emit(barrage)
 
 
-## Laat een groep op de kaart verschijnen en oprukken.
+## Laat een groep op de kaart verschijnen en oprukken. Wie in een voertuig past, rijdt mee.
 func spawn_group(
 	team: Entity.Team, types: Array[UnitType], entry: Vector2i, goal: Vector2i
 ) -> void:
@@ -188,8 +188,20 @@ func spawn_group(
 		var unit: Unit = Unit.new(types[i], cells[i], facing, team)
 		if add_unit(unit):
 			group.append(unit)
+	_fill_transports(group)
 	if not group.is_empty():
 		execute(AttackMoveCommand.new(group, goal))
+
+
+## Zet soldaten meteen in de voertuigen van hun groep.
+func _fill_transports(group: Array[Unit]) -> void:
+	for vehicle: Unit in group.duplicate():
+		for unit: Unit in group.duplicate():
+			if vehicle.passengers.size() >= vehicle.type.seats:
+				break
+			if unit.type.weapon != null and TransportSystem.can_board(unit, vehicle):
+				transport.take_aboard(unit, vehicle)
+				group.erase(unit)
 
 
 func get_team_units(team: Entity.Team) -> Array[Unit]:

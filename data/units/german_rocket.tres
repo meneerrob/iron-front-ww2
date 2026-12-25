@@ -7,7 +7,7 @@
 
 [resource]
 script = ExtResource("1_type")
-display_name = "Duitse bazooka"
+display_name = "Panzerschreck"
 category = 2
 cost = 200
 build_time = 5.0

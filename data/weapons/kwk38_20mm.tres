@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" uid="uid://h8rdytstpxle" path="res://assets/audio/cannon_light.wav" id="s0"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "2 cm KwK 38"
+damage = 24.0
+attack_range = 5.5
+reload_time = 1.3
+projectile_speed = 20.0
+splash_radius = 0.6
+is_rocket = false
+against_none = 0.8
+against_light = 1.0
+against_heavy = 0.5
+against_building = 0.5
+against_dug_in = 0.35
+sounds = Array[AudioStream]([ExtResource("s0")])

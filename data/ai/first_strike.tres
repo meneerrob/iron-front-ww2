@@ -14,11 +14,21 @@
 [ext_resource type="Resource" uid="uid://g23y2rkw5yx1" path="res://data/units/sdkfz_222.tres" id="12"]
 [ext_resource type="Resource" uid="uid://gksqfj112h7c" path="res://data/buildings/german_mg_post.tres" id="13"]
 [ext_resource type="Resource" uid="uid://x1tu3gwh8h20" path="res://data/buildings/german_ammunition_depot.tres" id="20"]
+[ext_resource type="Resource" path="res://data/units/german_rocket.tres" id="30"]
+[ext_resource type="Resource" path="res://data/units/panzer_ii_luchs.tres" id="31"]
+[ext_resource type="Resource" path="res://data/units/german_medic.tres" id="32"]
+[ext_resource type="Resource" path="res://data/units/sdkfz_251.tres" id="33"]
+[ext_resource type="Resource" path="res://data/buildings/german_first_aid_post.tres" id="40"]
+[ext_resource type="Resource" path="res://data/buildings/german_command_post.tres" id="41"]
 
 [resource]
 script = ExtResource("1")
-start_credits = 3500
-build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("20"), ExtResource("7"), ExtResource("13"), ExtResource("3"), ExtResource("7"), ExtResource("3"), ExtResource("7")])
+start_credits = 4000
+build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("20"), ExtResource("7"), ExtResource("13"), ExtResource("3"), ExtResource("7"), ExtResource("3"), ExtResource("7"), ExtResource("40"), ExtResource("41")])
+rocket = ExtResource("30")
+light_tank = ExtResource("31")
+medic = ExtResource("32")
+transport = ExtResource("33")
 power_plant = ExtResource("3")
 truck = ExtResource("8")
 infantry = ExtResource("9")

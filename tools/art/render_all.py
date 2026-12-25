@@ -156,7 +156,7 @@ def soldier_icon(name, side, weapon, angle, aim=False):
 SOLDIER_ICONS = {
     "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
     "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
-    "german_mortar": ("de", "mortar", 20, True),
+    "german_mortar": ("de", "mortar", 20, True), "german_medic": ("de", "medic", 62),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
 WRECK = ((184, 124), (80, 72))
@@ -254,8 +254,6 @@ def damaged_jobs():
         build = base_building(name)
         # Amerikaans en Duits krijgen dezelfde schade.
         jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=f"german_{name}")
-        if name == "command_post":  # die heeft de vijand niet
-            continue
         jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top))
     return jobs
 
@@ -296,6 +294,7 @@ JOBS = {
     **{f"{n}_lights": (lambda n=n: lights(n)) for n in BASE | SUPPORT if n != "supply_depot"},
     **{n: (lambda n=n, size=size, top=top: structure(n, base_building(n), size, top)) for n, (size, top) in SUPPORT.items()},
     "german_first_aid_post": lambda: german_job(lambda: structure("german_first_aid_post", support.first_aid_post, (2, 2), 90, None)),
+    "german_command_post": lambda: german_job(lambda: structure("german_command_post", support.command_post, (2, 2), 190, None)),
     **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
@@ -342,6 +341,7 @@ JOBS = {
     "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
     "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
     "medic": lambda: infantry("medic", "us", "medic"),
+    "german_medic": lambda: infantry("german_medic", "de", "medic"),
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
@@ -381,6 +381,8 @@ JOBS = {
     "m8_greyhound": lambda: tank("m8_greyhound", vehicles.greyhound_hull, vehicles.greyhound_turret),
     "sdkfz_222": lambda: tank("sdkfz_222", vehicles.scout_hull, vehicles.scout_turret),
     "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
+    "panzer_ii_luchs": lambda: tank("panzer_ii_luchs", vehicles.luchs_hull, vehicles.luchs_turret),
+    "sdkfz_251": lambda: tank("sdkfz_251", vehicles.sdkfz_251_hull, vehicles.sdkfz_251_turret),
     "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
     "german_construction_yard": lambda: german("construction_yard", (3, 3), 150),
     "german_power_plant": lambda: german("power_plant", (2, 2), 140),

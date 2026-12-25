@@ -2,7 +2,7 @@ class_name AiProfile
 extends Resource
 ## Hoe een computertegenstander speelt. Andere waarden geven een andere sterkte.
 
-@export var start_credits: int = 3500
+@export var start_credits: int = 4000
 
 @export_group("Basis")
 ## Volgorde van bouwen. Wat verloren gaat, wordt opnieuw gebouwd.
@@ -22,6 +22,18 @@ extends Resource
 ## Vanaf dit moment horen er mortieren bij het leger.
 @export var mortar_seconds: float = 480.0
 @export var max_mortars: int = 4
+## Soldaat tegen tanks. Leeg voor een tegenstander zonder.
+@export var rocket: UnitType
+## Eén op de zoveel soldaten krijgt een antitankwapen.
+@export var soldiers_per_rocket: int = 4
+## Lichte tank, om de tijd tot de zware tanks te overbruggen.
+@export var light_tank: UnitType
+@export var max_light_tanks: int = 2
+@export var medic: UnitType
+@export var max_medics: int = 2
+## Brengt infanterie snel naar het front.
+@export var transport: UnitType
+@export var max_transports: int = 1
 ## Zoveel infanterie als er nog geen tanks zijn, en daarna per tank erbij.
 @export var base_infantry: int = 6
 @export var infantry_per_tank: float = 1.5
@@ -34,6 +46,8 @@ extends Resource
 @export var first_attack_seconds: float = 240.0
 @export var attack_interval: float = 110.0
 @export var first_attack_size: int = 5
+## Zoveel moet een doel voor de houwitsers waard zijn; een gebouw telt voor twee.
+@export var artillery_worth: int = 4
 @export var attack_growth: int = 3
 @export var max_attack_size: int = 24
 ## Zoveel units blijven bij een aanval altijd thuis.
