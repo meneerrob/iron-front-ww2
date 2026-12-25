@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.16.0 – Gelijke strijd
+- **Huidige release:** 0.17.0 – Slagveld in beeld
 
 ## Commando's
 
@@ -143,3 +143,10 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Panzer II Luchs tegenover de Stuart, Sd.Kfz. 251 tegenover de M3 Halftrack; de wapens hebben een eigen naam maar dezelfde waarden | Beide reden in 1944 in Normandië; eerlijk te balanceren |
 | 2026-12-25 | De computer schiet zijn houwitsers alleen op doelen die zijn gebouwen of aanvallers kunnen zien, en niet vlak bij eigen troepen (`ArtilleryPlanner`) | Zelfde kennis als de speler |
 | 2026-12-25 | In de missies bouwt de vijand nog steeds niet meer dan voorheen; de nieuwe eenheden vervangen daar vooral een deel van zijn troepen (`_squad`, `_scouts`) | Keuze van Rob: elke missie houdt haar eigen opzet |
+| 2026-12-25 | Buiten de kaart ligt het spiegelbeeld van de rand, dat in nevel verdwijnt (`Outskirts`); huizen worden niet gespiegeld | De harde zwarte rand haalde je uit het spel; er is geen extra kaart voor nodig |
+| 2026-12-25 | Graan staat rechtop en wordt platgelopen (`CropField`); het is alleen beeld en wordt niet opgeslagen | Leven op het land, terwijl balans en opgeslagen spellen gelijk blijven |
+| 2026-12-25 | Branding en nat zand volgen de afstand tot de vloedlijn in `paint_d`; kraters en wrakstukken op het strand houden niemand tegen | Het strand was leeg, maar de missie moet hetzelfde blijven |
+| 2026-12-25 | Ontploffingen zijn een korte flits, kort vuur en dan een rookzuil, met een schokgolf en een schroeiplek op de grond | De ronde vuurballen verborgen de tank en hadden geen kracht |
+| 2026-12-25 | De briefing is een kaartentafel over het hele scherm; de foto's zijn opnames uit het spel zelf (`tools/art/recon_photos.gd`) | Rustiger, en alles blijft eigen werk |
+| 2026-12-25 | Wat nog niet gebouwd kan worden, staat klein in het bouwmenu, met de reden in de tooltip | Minder druk; wat je kunt bouwen valt op |
+| 2026-12-25 | De tank in het startmenu is een eigen, fijn model (`tools/art/hero_tank.py`) | De spelmodellen zijn van dichtbij te grof |

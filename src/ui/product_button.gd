@@ -1,19 +1,21 @@
 class_name ProductButton
 extends Control
 ## Knop in het bouwmenu. Links klikken produceert, rechts klikken annuleert.
+## Wat nog op slot zit, is een klein plaatje; de tooltip zegt wat ervoor nodig is.
 
 signal chosen(type: ProductType)
 signal cancelled(type: ProductType)
 
 const SIZE: Vector2 = Vector2(94, 98)
 const PICTURE: Rect2 = Rect2(6, 6, 82, 45)
+const LOCKED_SIZE: Vector2 = Vector2(45, 34)
+const LOCKED_PICTURE: Rect2 = Rect2(3, 3, 39, 28)
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
 const FONT_SIZE: int = 15
 const PLATES: Dictionary[String, Texture2D] = {
 	"normal": preload("res://assets/ui/slot_normal.png"),
 	"hover": preload("res://assets/ui/slot_hover.png"),
 	"ready": preload("res://assets/ui/slot_ready.png"),
-	"locked": preload("res://assets/ui/slot_locked.png"),
 }
 const LOCK: Texture2D = preload("res://assets/ui/icon_lock.png")
 
@@ -42,8 +44,14 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	_count = queue.count(type)
 	_progress = queue.progress if is_current else 0.0
 	_is_ready = is_current and queue.is_ready
+	custom_minimum_size = LOCKED_SIZE if is_locked() else SIZE
 	tooltip_text = _describe()
 	queue_redraw()
+
+
+## Nog niet te maken, en er wordt ook niets van afgebouwd.
+func is_locked() -> bool:
+	return not _is_unlocked and _count == 0
 
 
 ## De naam, op twee regels als hij niet op één regel past.
@@ -71,24 +79,19 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var is_locked: bool = not _is_unlocked and not _is_ready
+	if is_locked():
+		_draw_locked()
+		return
 	draw_texture_rect(PLATES[_get_state()], Rect2(Vector2.ZERO, size), false)
-	CardArt.draw_picture(self, PICTURE, type, CardArt.LOCKED if is_locked else Color.WHITE)
+	CardArt.draw_picture(self, PICTURE, type, CardArt.BRIGHT)
 	if _count > 0 and not _is_ready:
 		_draw_progress()
 	var lines: PackedStringArray = get_name_lines()
-	var name_color: Color = UiStyle.TEXT_DISABLED if is_locked else UiStyle.TEXT
 	for i: int in range(lines.size()):
 		# Een korte naam staat midden in de ruimte voor twee regels.
 		var baseline: float = size.y - 26.0 if lines.size() == 1 else size.y - 34.0 + 13.0 * i
-		_draw_text(lines[i], baseline, name_color)
-	if is_locked:
-		_draw_text(str(type.cost), size.y - 6, UiStyle.TEXT_DISABLED)
-		var corner: Rect2 = Rect2(PICTURE.end.x - 19, PICTURE.position.y + 1, 18, 18)
-		draw_rect(corner, CardArt.BADGE)
-		draw_texture_rect(LOCK, corner.grow(-2.0), false, UiStyle.TEXT_DIM)
-	else:
-		_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
+		_draw_text(lines[i], baseline, UiStyle.TEXT)
+	_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
 	if _is_ready:
 		draw_rect(Rect2(PICTURE.position.x, 17, PICTURE.size.x, 22), Color(0.0, 0.0, 0.0, 0.8))
 		_draw_text("PLAATSEN", 33, UiStyle.GOOD)
@@ -96,13 +99,22 @@ func _draw() -> void:
 		CardArt.draw_badge(self, Vector2(PICTURE.end.x - 1, PICTURE.position.y + 1), _count, _font(), 16)
 
 
+func _draw_locked() -> void:
+	var tint: Color = Color.WHITE if _is_hovered() else CardArt.LOCKED
+	CardArt.draw_picture(self, LOCKED_PICTURE, type, tint)
+	var corner: Rect2 = Rect2(LOCKED_PICTURE.end - Vector2(14, 14), Vector2(14, 14))
+	draw_rect(corner, CardArt.BADGE)
+	draw_texture_rect(LOCK, corner.grow(-1.0), false, UiStyle.TEXT_DIM)
+
+
 func _get_state() -> String:
 	if _is_ready:
 		return "ready"
-	if not _is_unlocked:
-		return "locked"
-	var is_hovered: bool = Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
-	return "hover" if is_hovered else "normal"
+	return "hover" if _is_hovered() else "normal"
+
+
+func _is_hovered() -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
 
 
 ## De schaduw zakt weg naarmate de productie vordert, met een balk eronder.

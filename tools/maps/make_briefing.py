@@ -241,7 +241,25 @@ def station():
     sheet.save("station")
 
 
+def first_strike():
+    sheet = Sheet("first_strike")
+    sheet.ground()
+    sheet.ring(21, 86, 10, BLUE)
+    sheet.arrow([(33, 82), (48, 81), (66, 74)])
+    sheet.arrow([(31, 74), (36, 56), (50, 53)])
+    sheet.ring(88, 16, 12, RED)
+    for x, y in ((55, 23), (55, 53), (55, 81)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 12, 71, BLUE)
+    sheet.label("Vijandelijke basis", 76, 2, RED)
+    sheet.label("Bruggen", 66, 60, RED)
+    sheet.label("Dorp", 29, 44)
+    sheet.label("Molen", 24, 26)
+    sheet.save("first_strike")
+
+
 if __name__ == "__main__":
+    first_strike()
     beach()
     bridgehead()
     sainte_marguerite()

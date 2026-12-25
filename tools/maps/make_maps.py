@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import label
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label
 
 import hills
 from paths import STEP, PathFinder, doors
@@ -487,7 +487,16 @@ class Map:
         save(PAINT / f"{self.name}_b.png", cover(layers["wheat"]), cover(layers["plough"]), cover(layers["sand"], 1.5), cover(layers["cobble"]))
         save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade, floor)
         path = cover(layers["path"], 0.5)
-        save(PAINT / f"{self.name}_d.png", path, cover(layers["slabs"]), path * 0)
+        save(PAINT / f"{self.name}_d.png", path, cover(layers["slabs"]), self.surf(layers))
+
+    def surf(self, layers):
+        """Afstand tot de vloedlijn, van 6 cellen op het droge (0) tot 6 cellen in zee (1)."""
+        water = layers["water"] < 0
+        sand = (layers["sand"] < 0) & ~water
+        if not sand.any() or not water.any():
+            return np.zeros(water.shape)
+        reach = np.where(water, distance_transform_edt(~sand), -distance_transform_edt(~water)) / self.fine.pixels
+        return np.clip(gaussian_filter(reach, 1.5) / 12 + 0.5, 0, 1)
 
     def paint_paths(self, layers):
         """Van elk erf een karrenspoor en van elke voordeur een paadje naar de weg."""

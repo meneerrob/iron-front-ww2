@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
+import aircraft, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -120,11 +120,12 @@ def infantry(name, side, weapon):
     sheet(name, frames)
 
 
-def decal(name, builds, size, anchor):
+def decal(name, builds, size, anchor, has_shadow=True):
     frames = []
     for build in builds:
         studio.reset(32)
-        studio.add_ground()
+        if has_shadow:
+            studio.add_ground()
         build()
         frames.append(shot(size, anchor))
     sheet(name, frames)
@@ -398,7 +399,8 @@ JOBS = {
     "german_rocket": lambda: infantry("german_rocket", "de", "bazooka"),
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
-    "ground_props": lambda: decal("ground_props", ground.FRAMES, ground.SIZE, ground.ANCHOR),
+    "crops": lambda: decal("crops", crops.FRAMES, crops.SIZE, crops.ANCHOR, False),
+    "ground_props": lambda: decal("ground_props", ground.FRAMES + shore.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
         lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),

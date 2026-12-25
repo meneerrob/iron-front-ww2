@@ -1,60 +1,178 @@
 class_name BriefingPanel
-extends MenuPanel
-## Toont de opdracht voordat de missie begint. Het spel wacht zolang. Missies van
-## de campagne hebben er een kaartje bij.
+extends PanelContainer
+## De opdracht op een kaartentafel, voordat de missie begint: de kaart, foto's van de
+## verkenning en een getypt bevel. Het spel wacht zolang.
 
 signal started
 
-const PLAIN_WIDTH: float = 860.0
-const MAP_SIZE: Vector2 = Vector2(620, 350)
-const GAP: float = 36.0
+const DESK: Texture2D = preload("res://assets/sprites/briefing_desk.jpg")
+const PAPER: Texture2D = preload("res://assets/sprites/briefing_paper.png")
+const CLIP: Texture2D = preload("res://assets/sprites/briefing_clip.png")
+## Alle maten horen bij een beeld van 1920 bij 1080.
+const VIEW: Vector2 = Vector2(1920, 1080)
+const MAP_AREA: Rect2 = Rect2(62, 58, 1074, 606)
+const PAPER_AREA: Rect2 = Rect2(1196, 36, 662, 960)
+const PORTRAIT_AREA: Rect2 = Rect2(1668, 26, 158, 186)
+const PHOTO_AREAS: Array[Rect2] = [Rect2(52, 726, 390, 284), Rect2(432, 754, 372, 271)]
+const PHOTO_ANGLES: Array[float] = [-3.5, 4.0]
+const BUTTON_AREA: Rect2 = Rect2(1290, 1004, 474, 58)
+const TEXT_MARGIN: float = 58.0
+const INK: Color = Color(0.16, 0.13, 0.1)
+const INK_DIM: Color = Color(0.36, 0.3, 0.23)
+const INK_RED: Color = Color(0.62, 0.14, 0.09)
+const PHOTO_PAPER: Color = Color(0.88, 0.85, 0.77)
+
+var _table: Control
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func open(scenario: Scenario, objectives: Array[Objective]) -> void:
-	var picture: Texture2D = scenario.get_briefing_map()
-	custom_minimum_size.x = PLAIN_WIDTH
-	if picture != null:
-		custom_minimum_size.x += MAP_SIZE.x + GAP
-	add_title(scenario.get_title(), UiStyle.GOLD, 50)
-	if not scenario.get_date_line().is_empty():
-		var date: Label = add_text(scenario.get_date_line(), 24)
-		date.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		date.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
-	var texts: VBoxContainer = column
-	if picture != null:
-		texts = _add_picture(picture)
-	_add_line(texts, scenario.get_briefing())
-	texts.add_child(UiStyle.create_title("DOELEN", 26, UiStyle.TEXT))
-	for objective: Objective in objectives:
-		_add_line(texts, "–  " + objective.text)
-	add_button("Begin de missie", _start)
-	place_in_center()
+	var desk: TextureRect = TextureRect.new()
+	desk.texture = DESK
+	desk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	desk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	add_child(desk)
+	_table = Control.new()
+	add_child(_table)
+	var map: Texture2D = scenario.get_briefing_map()
+	if map != null:
+		_lay_down(map, MAP_AREA, -1.2)
+	var photos: Array[Texture2D] = scenario.get_briefing_photos()
+	for i: int in range(photos.size()):
+		_lay_down(photos[i], PHOTO_AREAS[i], PHOTO_ANGLES[i])
+	_lay_down(PAPER, PAPER_AREA, 0.0)
+	_write_orders(scenario, objectives)
+	_add_portrait()
+	_add_button()
+	resized.connect(_fit)
+	_fit()
 	get_tree().paused = true
 	show()
 
 
-## Zet het kaartje links en geeft de kolom rechts ervan terug.
-func _add_picture(picture: Texture2D) -> VBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", roundi(GAP))
-	column.add_child(row)
+## Legt een kaart, foto of vel op tafel, met een zachte schaduw eronder.
+func _lay_down(picture: Texture2D, area: Rect2, angle: float) -> TextureRect:
+	var shadow: Panel = Panel.new()
+	var soft: StyleBoxFlat = StyleBoxFlat.new()
+	soft.bg_color = Color(0.0, 0.0, 0.0, 0.4)
+	soft.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
+	soft.shadow_size = 12
+	shadow.add_theme_stylebox_override("panel", soft)
+	_place(shadow, Rect2(area.position + Vector2(7.0, 9.0), area.size).grow(-5.0), angle)
 	var view: TextureRect = TextureRect.new()
 	view.texture = picture
-	view.custom_minimum_size = MAP_SIZE
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(view)
-	var texts: VBoxContainer = VBoxContainer.new()
-	texts.add_theme_constant_override("separation", 14)
-	row.add_child(texts)
-	return texts
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_place(view, area, angle)
+	return view
 
 
-func _add_line(parent: VBoxContainer, text: String) -> void:
-	var label: Label = UiStyle.create_label(text, 25)
+func _place(control: Control, area: Rect2, angle: float) -> void:
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.position = area.position
+	control.size = area.size
+	control.pivot_offset = area.size * 0.5
+	control.rotation_degrees = angle
+	_table.add_child(control)
+
+
+func _write_orders(scenario: Scenario, objectives: Array[Objective]) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 13)
+	_place(column, PAPER_AREA.grow(-TEXT_MARGIN), 0.0)
+	var width: float = PAPER_AREA.size.x - 2.0 * TEXT_MARGIN
+	# Naast de foto van de kapitein is er minder ruimte.
+	var beside: float = PORTRAIT_AREA.position.x - PAPER_AREA.position.x - TEXT_MARGIN - 18.0
+	_write(column, "OPERATIEBEVEL", 20, INK_DIM, beside)
+	var title: Label = _write(column, scenario.get_title(), 40, INK, beside)
+	title.add_theme_font_override("font", UiStyle.TITLE_FONT)
+	title.add_theme_constant_override("line_spacing", -4)
+	if not scenario.get_date_line().is_empty():
+		_write(column, scenario.get_date_line(), 23, INK_DIM, beside)
+	column.add_child(_create_line(width))
+	_write(column, scenario.get_briefing(), 25, INK, width)
+	column.add_child(_create_line(width))
+	var heading: Label = _write(column, "DOELEN", 25, INK_RED, width)
+	heading.add_theme_font_override("font", UiStyle.TITLE_FONT)
+	for i: int in range(objectives.size()):
+		_write(column, "%d.  %s" % [i + 1, objectives[i].text], 25, INK, width)
+
+
+func _write(column: VBoxContainer, text: String, font_size: int, color: Color, width: float) -> Label:
+	var label: Label = Label.new()
+	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = PLAIN_WIDTH - 2.0 * MARGIN
-	parent.add_child(label)
+	label.custom_minimum_size.x = width
+	label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	column.add_child(label)
+	return label
+
+
+func _create_line(width: float) -> ColorRect:
+	var line: ColorRect = ColorRect.new()
+	line.color = Color(INK_DIM, 0.55)
+	line.custom_minimum_size = Vector2(width, 2.0)
+	return line
+
+
+## Pasfoto van kapitein Walker, met een paperclip aan het bevel.
+func _add_portrait() -> void:
+	var frame: Panel = Panel.new()
+	var paper: StyleBoxFlat = StyleBoxFlat.new()
+	paper.bg_color = PHOTO_PAPER
+	paper.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	paper.shadow_size = 7
+	paper.shadow_offset = Vector2(3.0, 4.0)
+	frame.add_theme_stylebox_override("panel", paper)
+	_place(frame, PORTRAIT_AREA, 3.0)
+	var portrait: TextureRect = TextureRect.new()
+	portrait.texture = RadioMessage.PORTRAITS[RadioMessage.Speaker.CAPTAIN]
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.position = Vector2(9.0, 9.0)
+	portrait.size = Vector2.ONE * (PORTRAIT_AREA.size.x - 18.0)
+	frame.add_child(portrait)
+	var caption: Label = Label.new()
+	caption.text = "Kpt. Walker"
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.position = Vector2(0.0, PORTRAIT_AREA.size.y - 36.0)
+	caption.size.x = PORTRAIT_AREA.size.x
+	caption.add_theme_font_size_override("font_size", 19)
+	caption.add_theme_color_override("font_color", INK)
+	frame.add_child(caption)
+	var clip: TextureRect = TextureRect.new()
+	clip.texture = CLIP
+	clip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_place(clip, Rect2(PORTRAIT_AREA.position + Vector2(18.0, -16.0), Vector2(26.0, 65.0)), 6.0)
+
+
+func _add_button() -> void:
+	var button: Button = Button.new()
+	button.text = "Begin de missie"
+	UiStyle.apply_to_button(button, 26)
+	button.position = BUTTON_AREA.position
+	button.size = BUTTON_AREA.size
+	button.pressed.connect(UiSound.play.bind(UiSound.CLICK))
+	button.pressed.connect(_start)
+	_table.add_child(button)
+
+
+## Houdt alles op tafel in verhouding, ook op een breder of hoger scherm.
+func _fit() -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+	# De tafel zit in een container; zet hem na diens indeling op zijn plek.
+	(func() -> void:
+		var ratio: float = minf(size.x / VIEW.x, size.y / VIEW.y)
+		_table.scale = Vector2.ONE * ratio
+		_table.position = (size - VIEW * ratio) * 0.5
+	).call_deferred()
 
 
 func _start() -> void:

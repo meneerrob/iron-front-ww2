@@ -629,7 +629,8 @@ func _check_menu(game: VisualScenario) -> void:
 		if not area.encloses(button.get_global_rect()):
 			_expect(false, "knop valt buiten het menu: %s" % button.type.display_name)
 		for line: String in button.get_name_lines():
-			if button.get_text_width(line) > button.size.x - 4:
+			# Wat nog op slot zit, staat er klein en zonder naam.
+			if not button.is_locked() and button.get_text_width(line) > button.size.x - 4:
 				_expect(false, "tekst past niet op de knop: %s" % line)
 
 

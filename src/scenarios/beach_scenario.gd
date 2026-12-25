@@ -52,8 +52,8 @@ func get_briefing() -> String:
 	)
 
 
-func get_briefing_map() -> Texture2D:
-	return preload("res://assets/sprites/briefing_beach.png")
+func get_briefing_name() -> String:
+	return "beach"
 
 
 func get_epilogue(has_won: bool) -> String:

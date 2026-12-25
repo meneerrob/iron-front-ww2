@@ -5,6 +5,8 @@ extends Node2D
 const APRON: Texture2D = preload("res://assets/sprites/apron.png")
 
 const FOREST_SHADOW: float = 0.62
+## Buiten de kaart is alles iets donkerder, net als de grond.
+const BACKDROP_LIGHT: float = 0.75
 
 ## Laag onder alle objecten, voor schaduwen en platte elementen.
 @export var ground: Node2D
@@ -34,10 +36,7 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		_add_rubble(obstacle)
 		return
 	if type.is_flat:
-		var sprite: Sprite2D = Art.create_sheet_sprite(type.texture, 1, type.anchor)
-		sprite.hframes = 1
-		sprite.position = StripSprites.get_corner(obstacle.cell)
-		ground.add_child(sprite)
+		_add_flat(obstacle)
 		return
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
@@ -51,6 +50,23 @@ func add_obstacle(obstacle: Obstacle) -> void:
 	if type.rotor_texture != null:
 		view.rotor_shadow = _add_rotor(type, view)
 	_obstacle_views[obstacle] = view
+
+
+## Landschap buiten de kaart: niemand komt er en er gebeurt niets mee.
+func add_backdrop(obstacle: Obstacle, visibility: float) -> void:
+	var type: ObstacleType = obstacle.type
+	if type.is_flat:
+		_add_flat(obstacle).modulate.a = visibility
+		return
+	if type.shadow_texture != null:
+		var shadow: Sprite2D = _add_shadow(
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+		)
+		shadow.modulate.a = visibility * (FOREST_SHADOW if type.is_forest else 1.0)
+	var view: ObstacleView = ObstacleView.new()
+	view.setup(obstacle)
+	view.modulate = Color(BACKDROP_LIGHT, BACKDROP_LIGHT, BACKDROP_LIGHT, visibility)
+	add_child(view)
 
 
 ## Laat na schade of verwoesting zien hoe een obstakel eraan toe is.
@@ -197,6 +213,14 @@ func _is_deep_in_forest(obstacle: Obstacle) -> bool:
 	return MapData.cells_in(obstacle.get_area().grow(1)).all(
 		func(cell: Vector2i) -> bool: return not _map.is_in_bounds(cell) or _map.is_forest(cell)
 	)
+
+
+func _add_flat(obstacle: Obstacle) -> Sprite2D:
+	var sprite: Sprite2D = Art.create_sheet_sprite(obstacle.type.texture, 1, obstacle.type.anchor)
+	sprite.hframes = 1
+	sprite.position = StripSprites.get_corner(obstacle.cell)
+	ground.add_child(sprite)
+	return sprite
 
 
 func _add_rotor(type: ObstacleType, view: Node2D) -> Node2D:
