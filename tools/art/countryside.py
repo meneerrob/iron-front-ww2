@@ -4,6 +4,7 @@ import random
 
 from mathutils import Matrix
 
+from hay import halms, heap, reed_slope, sheaf, straws
 from homestead import anchors, firewood_side, gutter, ivy, life, weathered_wall
 from scenery import leaf_mats, tiled_roof, window
 from studio import Kit, material
@@ -83,6 +84,7 @@ def thatched(k, x0, x1, y0, y1, wall, ridge, m, hip=0.35, over=0.12):
         rings.append([(a + hip * f - bulge, c + (mid - c) * f - bulge, z), (b - hip * f + bulge, c + (mid - c) * f - bulge, z),
                       (b - hip * f + bulge, d + (mid - d) * f + bulge, z), (a + hip * f - bulge, d + (mid - d) * f + bulge, z)])
     k.loft(rings, m["thatch"], bevel=0.02)
+    reed_cover(k, (a, b, c, d), low, ridge, hip)
     k.tube((a + hip - 0.02, mid, ridge), (b - hip + 0.02, mid, ridge), 0.05, 0.05, m["ridge"], 10)
     # Nok met houten spelden.
     run = d - mid
@@ -99,6 +101,32 @@ def thatched(k, x0, x1, y0, y1, wall, ridge, m, hip=0.35, over=0.12):
         x, w = left + (right - left) * i / count, (right - left) / count
         k.tube(at(x, 0.82, 0.021), at(x + w, 0.9, 0.021), 0.006, 0.006, m["timber"], 5)
         k.tube(at(x + w, 0.82, 0.021), at(x, 0.9, 0.021), 0.006, 0.006, m["timber"], 5)
+
+
+def reed_cover(k, edges, low, ridge, hip):
+    """Losse halmen op de twee zichtbare dakvlakken en een rafelige dakrand."""
+    a, b, c, d = edges
+    rng, mid, base = random.Random(int(a * 100 + b * 1000 + ridge * 50)), (c + d) / 2, low + 0.09
+    rise, run = ridge - base, d - mid
+    front, side = math.hypot(run, rise), math.hypot(hip, rise)
+
+    def on_front(s, f):
+        x0, x1, bulge = a + hip * f, b - hip * f, 0.03 * math.sin(math.pi * f)
+        return (x0 + (x1 - x0) * s, d - run * f + bulge, base + rise * f), (0, run / front, -rise / front), (0, rise / front, run / front)
+
+    def on_side(s, f):
+        y0, y1, bulge = c + run * f, d - run * f, 0.03 * math.sin(math.pi * f)
+        return (b - hip * f + bulge, y0 + (y1 - y0) * s, base + rise * f), (hip / side, 0, -rise / side), (rise / side, 0, hip / side)
+
+    courses = max(4, round(front / 0.2))
+    spots = reed_slope(rng, on_front, (b - a) * front, courses) + reed_slope(rng, on_side, (d - c) * side, courses)
+    for _ in range(int((b - a + d - c) * 2600)):  # franje
+        at, z = rng.uniform(0, b - a + d - c), low + rng.uniform(-0.01, 0.1)
+        if at < b - a:
+            spots.append(((a + at, d + 0.004, z), (0, 0.4, -0.9), (0, 1, 0)))
+        else:
+            spots.append(((b + 0.004, c + at - (b - a), z), (0.4, 0, -0.9), (1, 0, 0)))
+    halms(k, spots, straws()["reed"], rng, 0.075, 0.0028, 0.08)
 
 
 def chimney(k, x, y, z0, z1, m, size=0.1):
@@ -188,7 +216,7 @@ def barn():
         window(k, x, y1 + 0.01, 0.28, 0.14, 0.12, "y", m["white"], m["glass"])
     for x, y, r in ((1.36, 1.92, 0.07), (1.56, 1.9, 0.055)):
         k.tube((x, y, 0), (x, y, r * 2.6), r, r, m["timber"], 14, bevel=0.004)
-    k.ball((2.5, 1.92, 0.02), (0.18, 0.09), m["hay"], 1.1, 3)
+    heap(k, m["hay"], straws(), random.Random(5), 2.5, 1.9, 0.2, 0.1, 0.12, 1200)
     life(k, y1, [("wheel", 0.24), ("tools", 1.12), ("sacks", 1.72)], 5)
     ivy(k, x1, y0 + 0.18, 0.62, 0.3, 4, "x")
     return k
@@ -282,6 +310,28 @@ def church():
     return k
 
 
+def mill_reed(k, c):
+    """Riet op de zichtbare kanten van de romp en op de kap van de molen."""
+    rng, spots = random.Random(31), []
+    for i in range(-2, 4):
+        t0, t1 = math.pi / 8 + math.pi * i / 4, math.pi / 8 + math.pi * (i + 1) / 4
+        out = (math.cos((t0 + t1) / 2), math.sin((t0 + t1) / 2))
+
+        def place(s, f, t0=t0, t1=t1, out=out):
+            z = 0.55 + 1.21 * f
+            r = 0.69 - (z - 0.55) * 0.262 if z < 1.2 else 0.52 - (z - 1.2) * 0.207
+            x, y = (math.cos(t0) * (1 - s) + math.cos(t1) * s) * r, (math.sin(t0) * (1 - s) + math.sin(t1) * s) * r
+            return (c + x, c + y, z), (out[0] * 0.24, out[1] * 0.24, -0.97), (out[0] * 0.97, out[1] * 0.97, 0.24)
+        spots += reed_slope(rng, place, 0.5, 6)
+    for _ in range(9000):
+        t, up = rng.uniform(-1.4, 3.0), rng.uniform(0.02, 1)
+        flat = math.sqrt(1 - up * up)
+        normal = (flat * math.cos(t), flat * math.sin(t), up)
+        point = (c + 0.445 * normal[0], c + 0.385 * normal[1], 1.84 + 0.328 * up)
+        spots.append((point, (up * math.cos(t), up * math.sin(t), -flat), normal))
+    halms(k, spots, straws()["reed"], rng, 0.07, 0.0028, 0.08)
+
+
 def windmill():
     """Achtkante korenmolen met rieten kap (2x2)."""
     k, m = Kit("windmill"), paints()
@@ -294,6 +344,7 @@ def windmill():
     k.loft([ring(0.69, 0.55), ring(0.52, 1.2), ring(0.4, 1.78)], m["thatch"], bevel=0.012)
     k.loft([ring(0.43, 1.76), ring(0.43, 1.82)], m["white"])
     k.ball((c, c, 1.84), (0.44, 0.38), m["thatch"], 0.85, 4)
+    mill_reed(k, c)
     door(k, c - 0.11, c + 0.11, 0.4, "x", c + 0.67, m["green"], m)
     for y in (0.62, 1.24):
         window(k, c + 0.665, y, 0.18, 0.12, 0.16, "x", m["white"], m["glass"])
@@ -319,13 +370,13 @@ def fence(length=4):
 
 
 def stooks():
-    """Schoven graan die tegen elkaar staan te drogen (1x1)."""
-    k, m = Kit("stooks"), paints()
-    for x, y in ((0.3, 0.34), (0.7, 0.62)):
-        for i in range(6):
-            t = math.pi * i / 3
-            a = (x + 0.13 * math.cos(t), y + 0.13 * math.sin(t), 0)
-            b = (x + 0.015 * math.cos(t), y + 0.015 * math.sin(t), 0.27)
-            k.tube(a, b, 0.05, 0.028, m["hay"], 8)
-            k.tube(b, (x + 0.05 * math.cos(t), y + 0.05 * math.sin(t), 0.38), 0.028, 0.055, m["hay"], 8)
+    """Schoven graan die tegen elkaar staan te drogen, en één die is omgevallen (1x1)."""
+    k, colors, rng = Kit("stooks"), straws()["hay"], random.Random(3)
+    for x, y, start in ((0.3, 0.34, 0.2), (0.68, 0.62, 0.75)):
+        for i in range(5):
+            t = start + 2 * math.pi * i / 5
+            sheaf(k, colors, rng, (x + 0.14 * math.cos(t), y + 0.14 * math.sin(t), 0), (x + 0.035 * math.cos(t), y + 0.035 * math.sin(t), 0.36))
+    sheaf(k, colors, rng, (0.16, 0.8, 0.045), (0.46, 0.92, 0.05), 420, 0.05)
+    spots = [((rng.uniform(0.02, 1.0), rng.uniform(0.05, 1.0), 0.004), (rng.gauss(0, 1), rng.gauss(0, 1), 0), (0, 0, 1)) for _ in range(260)]
+    halms(k, spots, colors, rng, 0.05)
     return k

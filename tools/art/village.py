@@ -3,8 +3,10 @@
 Style kiest steeds een andere combinatie van muren, dak en verf.
 """
 import math
+import random
 
 from countryside import chimney, door, paints, stepped_gable, thatched, tiled, walls
+from hay import halms, heap, straws
 from homestead import firewood_side, ivy, life
 from scenery import window
 from studio import Kit, material
@@ -413,9 +415,17 @@ def hay_barn():
         k.box(x0 - 0.03, x1 + 0.03, y - 0.03, y + 0.03, wall - 0.05, wall + 0.01, m["timber"])
     k.loft([[(x, y0, wall), (x, y1, wall), (x, (y0 + y1) / 2, ridge - 0.02)] for x in (x1 - 0.02, x1)], m["tar"])
     tiled(k, x0, x1, y0, y1, wall, ridge, m["red"], m, 0.1, False)
+    # Hooi tot onder de balken, met een losse berg ervoor.
+    colors, rng = straws(), random.Random(7)
     k.box(0.3, 1.8, 0.34, 1.35, 0, 0.5, m["hay"], bevel=0.12)
     k.ball((1.0, 0.85, 0.42), (0.75, 0.5), m["hay"], 0.55, 4)
-    k.ball((1.2, 1.5, 0.0), (0.5, 0.24), m["hay"], 0.8, 3)
+    spots = [((rng.uniform(0.3, 1.8), 1.36, rng.uniform(0.02, 0.62)), (rng.gauss(0, 0.8), 0.1, -0.7), (0, 1, 0.1)) for _ in range(5200)]
+    spots += [((1.81, rng.uniform(0.36, 1.34), rng.uniform(0.02, 0.6)), (0.1, rng.gauss(0, 0.8), -0.7), (1, 0, 0.1)) for _ in range(2600)]
+    halms(k, spots, colors["hay"], rng, 0.07)
+    heap(k, m["hay"], colors, rng, 1.2, 1.5, 0.52, 0.25, 0.22, 3600)
+    heap(k, m["hay"], colors, rng, 0.62, 1.62, 0.24, 0.14, 0.12, 1200)
+    spots = [((rng.uniform(0.2, 2.9), rng.uniform(1.4, 1.98), 0.004), (rng.gauss(0, 1), rng.gauss(0, 1), 0), (0, 0, 1)) for _ in range(500)]
+    halms(k, spots, colors["hay"], rng, 0.045)
     # Kar.
     k.box(2.05, 2.65, 0.75, 1.2, 0.2, 0.26, m["timber"])
     for y in (0.75, 1.2):

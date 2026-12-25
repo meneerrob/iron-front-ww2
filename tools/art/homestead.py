@@ -5,6 +5,7 @@ De voorgevel ligt langs x op diepte y; spullen staan ervoor, dus met grotere y.
 import math
 import random
 
+from hay import halms, straws
 from scenery import leaf_mats
 from studio import material
 
@@ -171,14 +172,21 @@ def barrel(k, x, y, seed=0):
 
 
 def hay(k, x, y, seed=0):
-    m, rng = mats(), random.Random(seed)
+    """Drie geperste balen met touw en uitstekende halmen."""
+    m, rng, colors = mats(), random.Random(seed), straws()["hay"]
+    spots = []
     for dx, z in ((0, 0), (0.2, 0), (0.1, 0.11)):
-        k.box(x + dx, x + dx + 0.185, y + 0.03, y + 0.15, z, z + 0.105, m["hay"], bevel=0.012)
+        x0, x1, y0, y1, top = x + dx, x + dx + 0.185, y + 0.03, y + 0.15, z + 0.105
+        k.box(x0, x1, y0, y1, z, top, m["hay"], bevel=0.012)
         for s in (0.05, 0.13):
-            k.box(x + dx + s, x + dx + s + 0.006, y + 0.026, y + 0.154, z - 0.001, z + 0.108, m["wood"], bevel=0)
-    for _ in range(26):
-        px, py = x + rng.uniform(-0.05, 0.45), y + rng.uniform(0.04, 0.2)
-        k.tube((px, py, 0.006), (px + rng.uniform(-0.04, 0.04), py + rng.uniform(-0.03, 0.03), 0.008), 0.003, 0.003, m["hay"], 4)
+            k.box(x0 + s, x0 + s + 0.006, y0 - 0.006, y1 + 0.007, z - 0.001, top + 0.006, m["wood"], bevel=0)
+        for _ in range(420):
+            a, b, c = rng.uniform(x0, x1), rng.uniform(y0, y1), rng.uniform(z, top)
+            point, normal = rng.choice((((a, b, top), (0, 0, 1)), ((a, y1, c), (0, 1, 0)), ((x1, b, c), (1, 0, 0))))
+            spots.append((point, tuple(rng.gauss(0, 0.8) * (1 - n) for n in normal), normal))
+    halms(k, spots, colors, rng, 0.03, 0.0022)
+    spots = [((x + rng.uniform(-0.06, 0.48), y + rng.uniform(0.03, 0.24), 0.005), (rng.gauss(0, 1), rng.gauss(0, 1), 0), (0, 0, 1)) for _ in range(130)]
+    halms(k, spots, colors, rng, 0.045)
 
 
 def laundry(k, x, y, seed=0):

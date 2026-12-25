@@ -22,7 +22,7 @@ COLUMNS = 8
 CONTACT = 0.6
 # Landschap en treinen houden het gewone licht; de rest is een gebouw of staat als een gebouw op de grond.
 LANDSCAPE = (
-    "tree", "bush", "grove", "hedge_", "garden", "fallen", "stooks", "rubble", "hill", "bluff", "cliff", "bridge",
+    "tree", "bush", "grove", "hedge_", "garden", "fallen", "rubble", "hill", "bluff", "cliff", "bridge",
     "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
 )
 TEMP = Path(tempfile.mkdtemp())
