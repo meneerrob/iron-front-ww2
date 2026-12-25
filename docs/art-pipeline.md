@@ -31,6 +31,8 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender. Met namen erachter alleen die: `effects.py blast fire` |
+| `portraits.py`, `faces.py` | Portretten van Walker en Riley; in `faces.py` staat wat hun gezichten onderscheidt |
+| `head_data.py` | Maakt `data/head.npz` uit het vrije basismodel van MakeHuman (CC0); alleen nodig bij een nieuwe vervorming |
 | `fluid.py` | Gassimulatie en belichting achter explosies, vuur, rook en stof |
 | `portraits.py` | Kapitein Walker en sergeant Riley; `FACES` bepaalt hun gezicht |
 
