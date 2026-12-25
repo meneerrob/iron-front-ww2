@@ -16,6 +16,7 @@ import numpy as np
 from scipy.ndimage import label
 
 import hills
+from paths import STEP, PathFinder, doors
 from terrain import PIXELS, Canvas, cover, curve, save
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,7 +80,9 @@ class Map:
         # Bosgrond onder de bomen.
         self.wood = np.zeros((self.h, self.w), bool)
         self.problems, self.shapes = [], []
-        self.roads, self.rivers, self.paths, self.bridges, self.cliffs, self.fields = [], [], [], [], [], []
+        self.roads, self.rivers, self.bridges, self.cliffs, self.fields, self.yards = [], [], [], [], [], []
+        # Huizen aan een straat; daar is het paadje van steen.
+        self.paved = set()
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
         self.ground = np.full((self.h, self.w), "grass", dtype=object)
 
@@ -255,7 +258,7 @@ class Map:
                     continue
                 self.put(kind, x, y)
                 queue.pop(0)
-                self.paths.append((np.array([line[n], (x + (size[0] - 1) / 2, y + (size[1] - 1) / 2)]), 0.55))
+                self.paved.add((x, y))
                 self.dress(middle, normal, tangent, depth, size)
                 at += abs(tangent[0]) * size[0] + abs(tangent[1]) * size[1] + self.rng.randint(*gap)
 
@@ -278,6 +281,7 @@ class Map:
         """Hoeve: gebouwen los om een erf, met een heg en bomen eromheen."""
         self.patch(x, y, yard, yard * 0.8, angle=self.rng.uniform(0, 3))
         x, y = self.local([(x, y)])[0]
+        self.yards.append((x, y, yard))
         for kind, dx, dy in kinds:
             if self.can_put(kind, x + dx, y + dy):
                 self.put(kind, x + dx, y + dy)
@@ -454,7 +458,7 @@ class Map:
     def paint(self):
         """Grondverf op zes pixels per cel. Zie terrain.gdshader voor de kanalen."""
         c, far = self.fine, np.full(self.fine.x.shape, 14.0)
-        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble")}
+        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble", "path", "slabs")}
         lane, angle, nearest = far.copy(), np.zeros(far.shape), far.copy()
         for kind, distance in self.shapes:
             layers[kind] = np.minimum(layers[kind], distance(c))
@@ -473,12 +477,7 @@ class Map:
             angle = np.where(d < nearest, turn % math.pi, angle)
             nearest = np.minimum(nearest, d)
         # Paadjes naar de deur en kale grond rond elk gebouw binden alles aan elkaar.
-        for (a, b), width in self.paths:
-            line = np.linspace(a, b, 24)
-            away = c.line(line)
-            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.15)
-            if int(a[0] * 7 + a[1] * 13) % 3:  # de meeste paadjes zijn met kinderkopjes gelegd
-                layers["cobble"] = np.minimum(layers["cobble"], away - 0.2)
+        self.paint_paths(layers)
         layers["dirt"] = np.minimum(layers["dirt"], c.mask(self.houses) - 0.42 + c.noise(9, 1.7) * 0.3)
         shade = np.clip(1 - c.mask(self.greens) / 1.7, 0, 1) * 0.85
         shade = np.maximum(shade, np.clip(1 - c.mask(self.houses) / 0.9, 0, 1) * 0.6)
@@ -487,6 +486,48 @@ class Map:
         save(PAINT / f"{self.name}_a.png", cover(layers["dirt"]), cover(layers["road"]), cover(layers["water"], 1.5), cover(layers["cliff"]))
         save(PAINT / f"{self.name}_b.png", cover(layers["wheat"]), cover(layers["plough"]), cover(layers["sand"], 1.5), cover(layers["cobble"]))
         save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade, floor)
+        path = cover(layers["path"], 0.5)
+        save(PAINT / f"{self.name}_d.png", path, cover(layers["slabs"]), path * 0)
+
+    def paint_paths(self, layers):
+        """Van elk erf een karrenspoor en van elke voordeur een paadje naar de weg."""
+        c = self.fine
+        walls, plants = c.mask(self.houses), c.mask(self.greens)
+        price = 1 + 40 * (walls < 0.12) + 6 * np.clip(0.5 - plants, 0, 0.5) + 3 * (np.minimum(layers["wheat"], layers["plough"]) < 0.3)
+        price += 1000 * (np.minimum(layers["water"], layers["cliff"]) < 0.3)
+        price += 1000 * (c.mask(self.ground == "rail") < 0.2)
+        roads = np.minimum(layers["road"], layers["cobble"])
+        for line, width, kind in self.roads:
+            if kind == "dirt":
+                roads = np.minimum(roads, c.line(line) - width / 2)
+        finder = PathFinder(c, roads, price)
+        for x, y, yard in self.yards:
+            line = finder.find([((x, y), (x, y))], 26)
+            if line is not None:
+                self.tread(layers, finder, line, 1.3)
+        # Een erf telt als weg; de aarde rond een voorraadpunt of basis niet.
+        for x, y, yard in self.yards:
+            finder.goal = np.minimum(finder.goal, c.ellipse(x, y, yard * 0.9, yard * 0.7)[::STEP, ::STEP])
+        for kind, x, y in self.data["obstacles"]:
+            starts = doors(kind, x, y, FOOTPRINTS[kind])
+            # In een rij huizen heeft elke bewoner een eigen deur; anders telt de gunstigste.
+            for choice in [[start] for start in starts] if kind.startswith("rowhouses") else [starts]:
+                line = finder.find(choice, 14)
+                if line is not None:
+                    self.tread(layers, finder, line, 0.52, (x, y) in self.paved)
+
+    def tread(self, layers, finder, line, width, is_paved=False):
+        c = self.fine
+        away = c.line(line)
+        if width > 1:
+            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.12)
+        else:
+            # Tot aan de berm van de weg.
+            edge = np.maximum(away - width / 2 + c.noise(5, 1.5) * 0.05, -layers["road"] - 0.1)
+            layers["path"] = np.minimum(layers["path"], edge)
+            if is_paved:
+                layers["slabs"] = np.minimum(layers["slabs"], away - width)
+        finder.goal = np.minimum(finder.goal, away[::STEP, ::STEP] - width / 2)
 
     def rows(self):
         """Terrein als zo min mogelijk rechthoeken."""

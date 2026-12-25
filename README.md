@@ -70,4 +70,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.13](docs/testplan-0.13.md)
 - [Testplan 0.14](docs/testplan-0.14.md)
 - [Testplan 0.15](docs/testplan-0.15.md)
+- [Testplan 0.15.1](docs/testplan-0.15.1.md)
 - [Ideeën voor later](docs/ideas.md)

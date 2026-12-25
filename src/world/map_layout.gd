@@ -41,10 +41,10 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	return map
 
 
-## De drie lagen grondverf. Zie terrain.gdshader.
+## De vier lagen grondverf. Zie terrain.gdshader.
 func get_paint() -> Array[Texture2D]:
 	var paint: Array[Texture2D] = []
-	for layer: String in ["a", "b", "c"]:
+	for layer: String in ["a", "b", "c", "d"]:
 		paint.append(load(PAINT_PATH % [_name, layer]) as Texture2D)
 	return paint
 

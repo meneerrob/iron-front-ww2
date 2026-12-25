@@ -11,7 +11,7 @@ const SAND_NEIGHBOURS: Array[TerrainCatalog.Id] = [
 ]
 
 
-## Paint bevat de drie lagen grondverf van de kaart, of niets.
+## Paint bevat de vier lagen grondverf van de kaart, of niets.
 func show_map(
 	map: MapData, paint: Array[Texture2D] = [], has_calm_water: bool = false
 ) -> void:
@@ -25,13 +25,14 @@ func show_map(
 		return
 	var layers: Array[Texture2D] = paint
 	if layers.is_empty():
-		layers = [create_terrain_map(map), create_field_map(map), create_lane_map(map)]
+		layers = [create_terrain_map(map), create_field_map(map), create_lane_map(map), create_path_map()]
 	shader_material.set_shader_parameter("map_size", Vector2(map.size))
 	shader_material.set_shader_parameter("waves", CALM_WAVES if has_calm_water else 1.0)
 	shader_material.set_shader_parameter("is_painted", not paint.is_empty())
 	shader_material.set_shader_parameter("paint_a", layers[0])
 	shader_material.set_shader_parameter("paint_b", layers[1])
 	shader_material.set_shader_parameter("paint_c", layers[2])
+	shader_material.set_shader_parameter("paint_d", layers[3])
 
 
 ## Per cel de terreinsoort: aarde, weg, water en klif in rood, groen, blauw en alfa.
@@ -78,6 +79,11 @@ static func create_lane_map(_map: MapData) -> ImageTexture:
 	var image: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 	image.fill(Color(1, 0, 0, 0))
 	return ImageTexture.create_from_image(image)
+
+
+## Zonder grondverf zijn er ook geen paadjes.
+static func create_path_map() -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGB8))
 
 
 static func _is_by_sand(map: MapData, cell: Vector2i) -> bool:
