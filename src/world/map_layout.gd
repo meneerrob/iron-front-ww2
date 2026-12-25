@@ -14,6 +14,7 @@ const TERRAIN: Dictionary[String, TerrainCatalog.Id] = {
 	"wheat": TerrainCatalog.Id.WHEAT,
 	"plough": TerrainCatalog.Id.PLOUGHED,
 	"sand": TerrainCatalog.Id.SAND,
+	"rail": TerrainCatalog.Id.RAIL,
 }
 
 var _data: Dictionary = {}

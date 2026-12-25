@@ -17,11 +17,15 @@ const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
+const TRAIN_FIELDS: Array[String] = [
+	"step", "team", "cars", "row", "start", "goal", "position", "previous_position", "speed",
+	"is_staying", "exit", "rally", "time_left", "closed_area",
+]
 const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
 ]
-const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped"]
+const STRIKE_FIELDS: Array[String] = ["team", "target", "elapsed", "dropped", "downed_at"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -85,6 +89,8 @@ func write() -> Dictionary:
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
 		),
 		"landing": _simulation.landing.crafts.map(_write_craft),
+		"trains": _simulation.trains.trains.map(_write_train),
+		"is_line_closed": _simulation.trains.is_line_closed,
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
 	}
@@ -181,6 +187,12 @@ func _write_projectile(projectile: Projectile) -> Dictionary:
 func _write_craft(craft: LandingCraft) -> Dictionary:
 	var data: Dictionary = copy_fields(craft, LANDING_FIELDS)
 	data["cargo"] = craft.cargo.map(_get_path)
+	return data
+
+
+func _write_train(train: Train) -> Dictionary:
+	var data: Dictionary = copy_fields(train, TRAIN_FIELDS)
+	data["cargo"] = train.cargo.map(_get_path)
 	return data
 
 

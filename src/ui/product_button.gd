@@ -5,10 +5,17 @@ extends Control
 signal chosen(type: ProductType)
 signal cancelled(type: ProductType)
 
-const SIZE: Vector2 = Vector2(94, 106)
-const SHADE: Color = Color(0.0, 0.0, 0.0, 0.55)
-const LOCKED_SHADE: Color = Color(0.05, 0.06, 0.04, 0.42)
+const SIZE: Vector2 = Vector2(94, 98)
+const PICTURE: Rect2 = Rect2(6, 6, 82, 45)
+const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
 const FONT_SIZE: int = 15
+const PLATES: Dictionary[String, Texture2D] = {
+	"normal": preload("res://assets/ui/slot_normal.png"),
+	"hover": preload("res://assets/ui/slot_hover.png"),
+	"ready": preload("res://assets/ui/slot_ready.png"),
+	"locked": preload("res://assets/ui/slot_locked.png"),
+}
+const LOCK: Texture2D = preload("res://assets/ui/icon_lock.png")
 
 var type: ProductType
 
@@ -22,6 +29,7 @@ var _is_ready: bool = false
 func setup(product: ProductType) -> void:
 	type = product
 	custom_minimum_size = SIZE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 
@@ -63,38 +71,56 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var area: Rect2 = Rect2(Vector2.ZERO, size)
-	var is_hovered: bool = _is_unlocked and area.has_point(get_local_mouse_position())
-	draw_rect(area, UiStyle.BUTTON_HOVER if is_hovered else UiStyle.BUTTON)
-	_draw_icon(Rect2(6, 4, size.x - 12, size.y - 56))
+	var is_locked: bool = not _is_unlocked and not _is_ready
+	draw_texture_rect(PLATES[_get_state()], Rect2(Vector2.ZERO, size), false)
+	CardArt.draw_picture(self, PICTURE, type, CardArt.LOCKED if is_locked else Color.WHITE)
 	if _count > 0 and not _is_ready:
-		# De schaduw zakt weg naarmate de productie vordert.
-		draw_rect(Rect2(0, 0, size.x, size.y * (1.0 - _progress)), SHADE)
+		_draw_progress()
 	var lines: PackedStringArray = get_name_lines()
+	var name_color: Color = UiStyle.TEXT_DISABLED if is_locked else UiStyle.TEXT
 	for i: int in range(lines.size()):
-		_draw_text(lines[i], size.y - 21 - 15 * (lines.size() - 1 - i), UiStyle.TEXT)
-	_draw_text(str(type.cost), size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
+		# Een korte naam staat midden in de ruimte voor twee regels.
+		var baseline: float = size.y - 26.0 if lines.size() == 1 else size.y - 34.0 + 13.0 * i
+		_draw_text(lines[i], baseline, name_color)
+	if is_locked:
+		_draw_text(str(type.cost), size.y - 6, UiStyle.TEXT_DISABLED)
+		var corner: Rect2 = Rect2(PICTURE.end.x - 19, PICTURE.position.y + 1, 18, 18)
+		draw_rect(corner, CardArt.BADGE)
+		draw_texture_rect(LOCK, corner.grow(-2.0), false, UiStyle.TEXT_DIM)
+	else:
+		_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
 	if _is_ready:
-		draw_rect(Rect2(3, size.y * 0.42 - 16, size.x - 6, 22), Color(0.0, 0.0, 0.0, 0.8))
-		_draw_text("PLAATSEN", size.y * 0.42, UiStyle.GOOD)
+		draw_rect(Rect2(PICTURE.position.x, 17, PICTURE.size.x, 22), Color(0.0, 0.0, 0.0, 0.8))
+		_draw_text("PLAATSEN", 33, UiStyle.GOOD)
 	elif _count > 1:
-		draw_string(_font(), Vector2(size.x - 24, 20), "%d" % _count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18)
-	var border: Color = UiStyle.GOLD if is_hovered else UiStyle.BORDER
-	draw_rect(area.grow(-1), UiStyle.GOOD if _is_ready else border, false, 2.0)
-	if not _is_unlocked and not _is_ready:
-		draw_rect(area, LOCKED_SHADE)
+		CardArt.draw_badge(self, Vector2(PICTURE.end.x - 1, PICTURE.position.y + 1), _count, _font(), 16)
 
 
-func _draw_icon(area: Rect2) -> void:
-	if type.icon == null:
-		return
-	var source: Vector2 = type.icon.get_size()
-	var factor: float = minf(area.size.x / source.x, area.size.y / source.y)
-	var icon_size: Vector2 = source * factor
-	draw_texture_rect(type.icon, Rect2(area.get_center() - icon_size / 2, icon_size), false)
+func _get_state() -> String:
+	if _is_ready:
+		return "ready"
+	if not _is_unlocked:
+		return "locked"
+	var is_hovered: bool = Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
+	return "hover" if is_hovered else "normal"
+
+
+## De schaduw zakt weg naarmate de productie vordert, met een balk eronder.
+func _draw_progress() -> void:
+	var shade: Rect2 = PICTURE
+	shade.size.y *= 1.0 - _progress
+	draw_rect(shade, SHADE)
+	var bar: Rect2 = Rect2(PICTURE.position.x, PICTURE.end.y - 5.0, PICTURE.size.x, 5.0)
+	draw_rect(bar, CardArt.FRAME)
+	bar.size.x *= _progress
+	draw_rect(bar.grow_individual(0.0, -1.0, 0.0, -1.0), UiStyle.GOLD)
 
 
 func _draw_text(text: String, baseline: float, color: Color) -> void:
+	draw_string(
+		_font(), Vector2(3, baseline + 1.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, FONT_SIZE,
+		Color(0.0, 0.0, 0.0, 0.7)
+	)
 	draw_string(
 		_font(), Vector2(2, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 4, FONT_SIZE, color
 	)

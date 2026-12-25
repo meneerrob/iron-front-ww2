@@ -28,6 +28,7 @@ var _had_warning: bool = false
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
 @onready var _track_marks: TrackMarks = $World/TrackMarks
 @onready var _ground_details: GroundDetails = $World/GroundDetails
+@onready var _ground_props: GroundProps = $World/GroundProps
 @onready var _object_layer: ObjectLayer = $World/ObjectLayer
 @onready var _cell_highlight: CellHighlight = $World/CellHighlight
 @onready var _order_marker: OrderMarker = $World/OrderMarker
@@ -75,6 +76,7 @@ func _ready() -> void:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_atmosphere.setup(scenario.get_mood(), _camera)
+	_add_ground_mist()
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
@@ -116,6 +118,7 @@ func _process(delta: float) -> void:
 		_saver.advance(Simulation.TICK_SECONDS)
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
+	_show_base_life()
 	_effects.update(weight)
 	_track_marks.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
@@ -140,10 +143,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera.center_on(_last_alert)
 
 
+## Licht brandt alleen met genoeg stroom, en gelast wordt er alleen tijdens productie.
+func _show_base_life() -> void:
+	for state: TeamState in simulation.teams.values():
+		for building: Building in state.buildings:
+			var is_busy: bool = false
+			if building.type.produces != ProductType.Category.NONE:
+				var queue: ProductionQueue = simulation.production.get_queue(
+					building.team, building.type.produces
+				)
+				is_busy = queue.get_current() != null and not queue.is_ready
+			_object_layer.show_building_life(building, not state.has_low_power(), is_busy)
+
+
 func _show_world() -> void:
 	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint())
 	_ground_details.setup(simulation.map)
+	_ground_props.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
 		_object_layer.add_obstacle(obstacle)
 	for point: SupplyPoint in simulation.supply_points:
@@ -155,6 +172,19 @@ func _show_world() -> void:
 		_object_layer.add_unit(unit)
 	for craft: LandingCraft in simulation.landing.crafts:
 		_object_layer.add_landing_craft(craft)
+	for train: Train in simulation.trains.trains:
+		_object_layer.add_train(train)
+
+
+func _add_ground_mist() -> void:
+	var mood: Mood = scenario.get_mood()
+	if mood.ground_mist <= 0.0:
+		return
+	var mist: GroundMist = GroundMist.new()
+	mist.name = "GroundMist"
+	add_child(mist)
+	mist.setup(simulation.map.size, mood, _object_layer)
+	_effects.light_flashed.connect(mist.add_light)
 
 
 func _connect_simulation() -> void:
@@ -179,6 +209,8 @@ func _connect_simulation() -> void:
 	simulation.team_defeated.connect(_on_team_defeated)
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
 	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
+	simulation.trains.train_added.connect(_object_layer.add_train)
+	simulation.trains.train_removed.connect(_object_layer.remove_train)
 	_mission.objective_reached.connect(_on_objective_reached)
 	_mission.message_sent.connect(_radio_panel.say)
 	_mission.finished.connect(_finish)

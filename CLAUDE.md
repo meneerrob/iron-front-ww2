@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.12 – De kanonnen in het bos
+- **Huidige release:** 0.14.4 – Oppoetsbeurt
 
 ## Commando's
 
@@ -114,3 +114,17 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Hospik, halftrack en luchtaanval komen pas in missie 5; eerdere missies blijven zonder (`get_later_products`) | Balans van missie 1 tot en met 4 blijft gelijk |
 | 2026-12-24 | Het treinstation wordt missie 6, als strategische plek waar de missie daarna verdergaat | Keuze van Rob |
 | 2026-12-24 | Hinderlagen zijn op Gemiddeld en Moeilijk groter en hebben minstens één Panzerschreck | Wens van Rob; voertuigen vooruit is dan ook een risico |
+| 2026-12-24 | Treinen zitten in de simulatie (`TrainSystem`); het spoor gaat zes seconden van tevoren dicht en wie erop staat stapt opzij | Niemand wordt ongemerkt overreden, en routes lopen er vanzelf omheen |
+| 2026-12-24 | Zolang de vijand het seinhuis heeft, brengt een trein steeds nieuwe troepen; daarna moet het station standhouden tot de eigen trein er is | Keuze tussen eerst de aanvoer stoppen of meteen het station |
+| 2026-12-24 | Station en seinhuis zijn onverwoestbaar | Strategische plek; de volgende missie begint daar |
+| 2026-12-24 | Op spoor mag niet gebouwd worden; rijdende treinen zijn geen doelwit | Eenvoudig en duidelijk |
+| 2026-12-25 | Lage mist (`GroundMist`) bestaat uit één strook per rij cellen die meesorteert op diepte; lichtflitsen kleuren haar kort | Boomtoppen steken erbovenuit. Volumetrische mist van Godot werkt alleen in 3D met Forward+ |
+| 2026-12-25 | Luchtafweer (`air_defense_range`) haalt een vliegtuig neer waarvan het doel binnen bereik ligt; het bereik is te zien bij het kiezen van een doel | Kanonnen in het bos zijn niet meer met alleen wachten uit te schakelen |
+| 2026-12-25 | Een trein rijdt na het uitladen vooruit door naar de andere kant van de kaart; daarvoor gaat het hele spoor dicht | Een trein hoort niet achteruit weg te rijden |
+| 2026-12-25 | Missie 6 ligt van west naar oost: basis, bezet dorp Valcourt, seinhuis, station; om het dorp heen mag | Langere missie, en het station ligt achter het seinhuis |
+| 2026-12-25 | Panelen, knoppen, iconen en de titel zijn getekende platen uit `tools/art/interface.py`; `UiStyle` is de enige plek die ze gebruikt | Vlakke knoppen pasten niet bij het landschap; zo blijft alles één stijl |
+| 2026-12-25 | Geselecteerde units staan per soort op een kaart met plaatje, aantal en levensbalk (`UnitCard`) | In één oogopslag zien wat er is geselecteerd en hoe het ervoor staat |
+| 2026-12-25 | Onder de helft van zijn conditie krijgt een gebouw een eigen beschadigd beeld (`<naam>_damaged`), met dezelfde maat als het hele | Schade is in één oogopslag te zien, en diepte en selectie blijven kloppen |
+| 2026-12-25 | Wind, boomsoorten, grondversiering en leven in de basis (`Wind`, `GroundProps`, `BuildingLife`) zijn alleen beeld | De simulatie en het opgeslagen spel veranderen er niet door |
+| 2026-12-25 | Explosies, vuur, rook en stof komen uit een kleine gassimulatie (`tools/art/fluid.py`) en blijven gewone sprite sheets | Echte kolken en vlammen, zonder extra rekenwerk tijdens het spelen |
+| 2026-12-25 | De hoofden van Walker en Riley komen uit het basismodel van MakeHuman (CC0), vervormd in `tools/art/faces.py`; kleding, haar en hoofddeksels zijn eigen werk | Rob wilde echte mensen; zelf gevormde hoofden bleven poppen |

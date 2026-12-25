@@ -5,10 +5,7 @@
 [ext_resource type="Resource" uid="uid://hc1u0y1vljw3" path="res://data/weapons/mortar.tres" id="3_weapon"]
 [ext_resource type="Resource" uid="uid://7tb6epemmr6y" path="res://data/buildings/ammunition_depot.tres" id="20_ammo"]
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="21_product"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
-atlas = ExtResource("2_texture")
-region = Rect2(38, 3752, 112, 124)
+[ext_resource type="Texture2D" uid="uid://vvaan1iyylhs" path="res://assets/sprites/mortar_infantry_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -17,7 +14,7 @@ prerequisites = Array[ExtResource("21_product")]([ExtResource("20_ammo")])
 category = 2
 cost = 300
 build_time = 7.0
-icon = SubResource("AtlasTexture_icon")
+icon = ExtResource("9_icon")
 speed = 1.7
 max_health = 50.0
 armor = 0

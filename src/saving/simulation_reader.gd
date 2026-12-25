@@ -33,6 +33,12 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		_apply(craft, entry, SimulationWriter.LANDING_FIELDS)
 		craft.cargo.assign(entry["cargo"].map(_load_type))
 		simulation.landing.add(craft)
+	for entry: Dictionary in _data["trains"]:
+		var train: Train = Train.new()
+		_apply(train, entry, SimulationWriter.TRAIN_FIELDS)
+		train.cargo.assign(entry["cargo"].map(_load_type))
+		simulation.trains.add(train)
+	simulation.trains.is_line_closed = _data["is_line_closed"]
 	for entry: Dictionary in _data["barrages"]:
 		var barrage: Barrage = Barrage.new()
 		_apply(barrage, entry, SimulationWriter.BARRAGE_FIELDS)

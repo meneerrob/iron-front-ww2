@@ -55,13 +55,16 @@ FOOTPRINTS = {
     **{f"tree_{i}": (1, 1) for i in range(5)},
     **{f"bush_{i}": (1, 1) for i in range(4)},
     "garden_1": (2, 2), "garden_2": (2, 2), "monument": (2, 2), "cart": (2, 1), "cart_y": (1, 2), "signpost": (1, 1),
+    "station": (8, 3), "signal_box": (2, 2), "goods_shed": (5, 3), "semaphore": (1, 1), "buffer_stop": (1, 1), "coal_heap": (2, 2),
+    "boxcar": (3, 1), "flatcar": (3, 1), "flatcar_shells": (3, 1), "tank_car": (3, 1),
     "stone_ruin_1": (3, 2), "stone_ruin_1_y": (2, 3), "stone_ruin_2": (2, 2), "stone_ruin_2_y": (2, 2),
 }
 
 # Voetafdruk van gebouwen in een beginopstelling die groter zijn dan één cel.
-LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "dumps": (3, 2)}
+LARGE = {"bunkers": (2, 2), "power": (2, 2), "barracks": (2, 2), "depots": (3, 2), "ammunition": (3, 2), "howitzers": (3, 3), "flaks": (2, 2), "dumps": (3, 2)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
+RAIL = 4
 
 
 class Map:
@@ -108,6 +111,18 @@ class Map:
             assert self.ground[j, i] == "water", f"{self.name}: brug {x},{y} ligt niet over water"
         self.data["scenery"].append(["bridge", x - 1, y] if along == "x" else ["bridge_y", x, y - 1])
 
+    def railway(self, y, start, end):
+        """Recht spoor langs x. Units kunnen eroverheen, maar er kan niets op gebouwd worden."""
+        assert (end - start) % RAIL == 0, "een stuk rails is vier cellen lang"
+        self.ground[y, start:end] = "rail"
+        self.shapes.append(("dirt", lambda c: c.box((start + end - 1) / 2, y, end - start + 0.6, 1.3, 0) + c.noise(self.seed + 5, 2.0) * 0.3))
+        self.data["scenery"] += [["rails", x, y] for x in range(start, end, RAIL)]
+
+    def platform(self, y, start, count):
+        """Perron; daar kunnen units gewoon over lopen."""
+        self.ground[y, start:start + count * 6] = "road"
+        self.data["scenery"] += [["platform", start + i * 6, y] for i in range(count)]
+
     def patch(self, x, y, rx, ry=None, kind="dirt", angle=0.0):
         """Ronde plek met een grillige rand."""
         x, y = self.local([(x, y)])[0]
@@ -147,7 +162,7 @@ class Map:
             for line, width in self.rivers:
                 d = np.maximum(d, 1.6 + width / 2 - c.line(line))
             return np.maximum(d, 1.2 - c.mask(blocked))
-        blocked = self.taken.copy() | np.isin(self.ground, ("wheat", "plough", "cliff", "sand", "water", "road"))
+        blocked = self.taken.copy() | np.isin(self.ground, ("wheat", "plough", "cliff", "sand", "water", "road", "rail"))
         cells = shape(self.cells)
         self.fields.append((kind, shape, angle))
         self.stamp(cells, kind, GREEN)
@@ -460,7 +475,10 @@ class Map:
         # Paadjes naar de deur en kale grond rond elk gebouw binden alles aan elkaar.
         for (a, b), width in self.paths:
             line = np.linspace(a, b, 24)
-            layers["dirt"] = np.minimum(layers["dirt"], c.line(line) - width / 2 + c.noise(5, 2.0) * 0.15)
+            away = c.line(line)
+            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.15)
+            if int(a[0] * 7 + a[1] * 13) % 3:  # de meeste paadjes zijn met kinderkopjes gelegd
+                layers["cobble"] = np.minimum(layers["cobble"], away - 0.2)
         layers["dirt"] = np.minimum(layers["dirt"], c.mask(self.houses) - 0.42 + c.noise(9, 1.7) * 0.3)
         shade = np.clip(1 - c.mask(self.greens) / 1.7, 0, 1) * 0.85
         shade = np.maximum(shade, np.clip(1 - c.mask(self.houses) / 0.9, 0, 1) * 0.6)
@@ -508,7 +526,7 @@ class Map:
         from PIL import Image, ImageDraw
         c = 9
         colors = {"grass": (88, 104, 48), "dirt": (126, 100, 68), "road": (150, 130, 100), "water": (50, 90, 105), "cliff": (140, 135, 120),
-                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44), "sand": (214, 194, 148)}
+                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44), "sand": (214, 194, 148), "rail": (60, 56, 60)}
         image = Image.new("RGB", (self.w * c, self.h * c))
         draw = ImageDraw.Draw(image)
         for j in range(self.h):
@@ -846,7 +864,7 @@ def forest():
     m.entries(east=(110, 23), west=(1, 38))
     m.side("player", (13, 81), riflemen=[(21, 84), (22, 84), (23, 84), (21, 85), (22, 85), (23, 85)], bazookas=[(21, 86), (22, 86)], medics=[(23, 86)],
            halftracks=[(25, 82)], greyhounds=[(25, 79)])
-    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
+    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], flaks=[(82, 18), (95, 11)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
            posts=[(47, 57), (55, 59), (69, 51), (82, 13), (73, 50), (91, 29), (78, 12), (95, 28), (90, 76)], guns=[(74, 45), (84, 28), (94, 25), (76, 16), (92, 29), (81, 21), (98, 23), (57, 62)],
            panzers=[(89, 25), (95, 20), (72, 48), (84, 21), (91, 24), (70, 47), (49, 60)], scouts=[(93, 77), (50, 63)], mortars=[(91, 25), (84, 18), (96, 21)],
            soldiers=[(49, 58), (52, 58), (53, 60), (48, 61), (68, 49), (71, 46), (73, 47), (70, 50), (86, 27), (90, 31), (92, 27), (87, 31), (91, 32), (77, 14), (78, 17), (79, 20), (83, 24), (90, 23), (97, 26), (100, 25), (96, 33), (98, 30), (74, 49), (68, 52), (67, 47), (55, 62), (46, 60), (47, 62), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16), (90, 78), (94, 79), (92, 80), (21, 29), (24, 27), (25, 30)],
@@ -863,7 +881,73 @@ def forest():
     return m
 
 
-BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest)
+def station():
+    """Missie 6. Van west naar oost: de basis, het bezette Valcourt, het seinhuis en het station."""
+    m = Map("station", (176, 92), 66)
+    m.patch(16, 68, 9, 7)
+    m.patch(142, 32, 9.5, 3.6, "cobble")
+    m.patch(59, 58, 5.5, 4.5, "cobble")
+    m.patch(143, 41, 15, 2.6)
+    m.patch(126, 38.5, 7, 3)
+    m.patch(101, 44, 4.5, 3)
+    main = m.road([(21, 67), (36, 64), (48, 59), (59, 58), (71, 57), (84, 53), (97, 49), (112, 51), (125, 48), (131, 44), (131, 37), (134, 33), (142, 32)], 3.0)
+    bypass = m.road([(17, 63), (11, 52), (12, 35), (24, 25), (44, 23), (62, 27), (80, 25), (97, 28), (112, 28), (127, 30), (142, 32)], 2.6, "dirt")
+    m.road([(97, 49), (97, 38), (97, 28)], 2.6)
+    m.road([(36, 64), (46, 75), (63, 79), (84, 74), (100, 64), (112, 51)], 2.4, "dirt")
+    south = m.road([(59, 58), (60, 68), (63, 79), (62, 98)], 2.6)
+    lane = m.road([(59, 58), (57, 49), (58, 44)], 2.2, "dirt")
+    street = m.road([(142, 32), (155, 29), (166, 26), (180, 24)], 2.6)
+    north = m.road([(142, 32), (140, 21), (143, 10), (143, -4)], 2.6)
+    m.road([(125, 48), (144, 57), (160, 62), (180, 63)], 2.4, "dirt")
+    m.railway(40, 0, 176)
+    m.railway(42, 122, 166)
+    m.platform(39, 134, 3)
+    for kind, x, y in (("hill_3", 25, 45), ("hill_2", 48, 9), ("hill_1", 152, 73), ("hill_5", 164, 9), ("hill_6", 110, 74), ("hill_4", 82, 30), ("hill_2", 104, 11)):
+        m.hill(kind, x, y)
+    m.put("station", 138, 36, ("cobble",))
+    for kind, x, y in (("goods_shed", 123, 35), ("signal_box", 100, 42), ("semaphore", 105, 39), ("semaphore", 93, 39), ("semaphore", 120, 39), ("buffer_stop", 121, 42), ("buffer_stop", 166, 42),
+                       ("coal_heap", 155, 37), ("water_tower", 158, 37), ("boxcar", 123, 42), ("boxcar", 126, 42), ("tank_car", 140, 42), ("flatcar_shells", 143, 42), ("flatcar", 154, 42), ("boxcar", 160, 42)):
+        m.put(kind, x, y)
+    for x, y, amount in ((6, 78, 40000), (30, 78, 35000), (64, 62, 60000), (34, 31, 30000), (88, 66, 35000), (110, 57, 35000), (150, 14, 30000), (166, 50, 35000)):
+        m.supply(x, y, amount)
+    m.entries(east=(174, 25), north=(143, 1), southeast=(174, 63), south=(62, 89))
+    m.side("player", (13, 66), riflemen=[(22, 69), (23, 69), (24, 69), (22, 70), (23, 70), (24, 70), (22, 71), (23, 71)], bazookas=[(24, 71), (25, 70), (25, 71)], medics=[(26, 70)],
+           shermans=[(24, 66), (26, 67)], halftracks=[(25, 73)], greyhounds=[(27, 64)])
+    m.side("enemy", None, flaks=[(148, 36)],
+           bunkers=[(50, 54), (66, 53), (94, 45), (106, 44), (127, 45), (134, 45), (148, 33), (134, 28)],
+           posts=[(46, 57), (47, 63), (57, 69), (54, 50), (71, 60), (91, 47), (101, 50), (100, 37), (109, 47), (93, 36), (121, 45), (130, 47), (140, 45), (147, 45), (153, 39), (127, 33), (138, 28), (76, 23), (64, 30)],
+           guns=[(48, 61), (68, 60), (96, 51), (106, 48), (102, 35), (125, 50), (137, 47), (144, 45), (131, 28), (151, 38)],
+           panzers=[(56, 59), (62, 56), (103, 48), (99, 46), (136, 34), (150, 31), (146, 31), (132, 49)], scouts=[(60, 60), (158, 31), (88, 62)], mortars=[(63, 54), (103, 37), (144, 34), (140, 34)],
+           soldiers=[(45, 59), (45, 61), (49, 58), (49, 64), (52, 56), (53, 60), (56, 56), (60, 55), (62, 60), (56, 63), (61, 65), (58, 71), (69, 57), (71, 58), (56, 47), (60, 48),
+                     (92, 45), (93, 48), (98, 44), (99, 41), (102, 41), (103, 44), (104, 46), (100, 47), (107, 50), (109, 45), (95, 37), (99, 35), (104, 36), (94, 34),
+                     (75, 25), (78, 23), (63, 28), (65, 28), (87, 66), (90, 63), (109, 55), (113, 56),
+                     (123, 46), (129, 48), (132, 47), (136, 44), (138, 44), (142, 44), (149, 44), (135, 39), (137, 39), (141, 39), (144, 39), (147, 39), (150, 39), (139, 31), (141, 33), (145, 33), (147, 32), (129, 34), (128, 32), (148, 13), (149, 17)],
+           hard=[(47, 59), (70, 56), (102, 47), (94, 42), (131, 47), (139, 45), (148, 45), (153, 32), (133, 41), (146, 41)])
+    m.place(("norman_church", 61, 50), ("half_timbered_1", 52, 52), ("stone_house_1", 48, 51), ("half_timbered_2_y", 53, 62), ("stone_house_3", 50, 66), ("stone_house_2_y", 63, 66), ("half_timbered_1_y", 64, 70),
+            ("stone_farm_1", 71, 53), ("stone_house_1_y", 66, 48), ("stone_house_2", 53, 46), ("half_timbered_2", 45, 53), ("stone_house_3_y", 54, 67), ("stone_house_1", 72, 63), ("stone_barn", 41, 58), ("stone_house_2", 43, 65))
+    m.street(main, NORMAN, 0.2, 0.47, gap=(0, 1))
+    m.street(south, NORMAN, 0.08, 0.5, gap=(0, 2))
+    m.street(lane, NORMAN, 0.25, 0.95, gap=(0, 2))
+    m.street(street, BRICK, 0.2, 0.9, gap=(0, 2))
+    m.street(north, BRICK + ["school"], 0.18, 0.75, gap=(0, 2))
+    m.street(bypass, NORMAN, 0.42, 0.62, gap=(3, 7))
+    m.farm(134, 66, FARMS["long"])
+    m.farm(38, 46, NORMAN_FARM[1])
+    m.farm(166, 34, NORMAN_FARM[2])
+    m.farm(84, 82, NORMAN_FARM[1])
+    m.place(("windmill", 28, 14), ("hayrick", 42, 70), ("log_pile", 152, 45), ("cart", 134, 36), ("shed", 108, 36), ("log_pile", 117, 42), ("well", 57, 56), ("cart", 61, 53), ("hayrick", 78, 64), ("windmill", 118, 66))
+    for x, y, w, h, kind, turn in ((30, 54, 11, 7, "wheat", 0.4), (22, 36, 9, 6, "plough", 0.1), (38, 84, 12, 7, "wheat", 0.1), (78, 34, 13, 6, "plough", 0.05), (74, 69, 9, 7, "wheat", 0.2), (112, 34, 9, 5, "wheat", 0.05),
+                                   (22, 12, 12, 9, "plough", 0.2), (66, 14, 13, 9, "wheat", 0.1), (88, 15, 10, 8, "plough", 0.1), (122, 16, 13, 9, "wheat", 0.1), (158, 18, 10, 6, "wheat", 0.1), (84, 60, 7, 4, "wheat", -0.2),
+                                   (118, 60, 10, 7, "plough", 0.2), (120, 78, 12, 9, "wheat", 0.1), (142, 72, 10, 8, "plough", -0.15), (164, 74, 13, 9, "wheat", 0.1), (164, 56, 10, 6, "wheat", 0.1), (46, 34, 9, 6, "plough", 0), (98, 80, 10, 8, "plough", 0.1)):
+        m.field(x, y, w, h, kind, turn)
+    for x, y, rx, ry in ((6, 20, 6, 9), (4, 56, 4, 5), (74, 87, 7, 4), (134, 87, 10, 4), (110, 5, 9, 4), (28, 89, 9, 3), (42, 15, 5, 4), (170, 42, 4, 3), (88, 5, 8, 4), (156, 84, 8, 4), (84, 40, 4, 1), (110, 66, 4, 3)):
+        m.forest(x, y, rx, ry, 0.5)
+    m.roadside(0.07)
+    m.lone_trees(100)
+    return m
+
+
+BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station)
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)

@@ -6,6 +6,9 @@
 [ext_resource type="Resource" uid="uid://h1iok1mq5n1e" path="res://data/buildings/german_power_plant.tres" id="4_x"]
 [ext_resource type="Texture2D" uid="uid://6ke6k17i8oa3" path="res://assets/sprites/barracks_shadow.png" id="8_shadow"]
 [ext_resource type="Texture2D" uid="uid://o4k11481e8b1" path="res://assets/sprites/flag_german.png" id="30_motion"]
+[ext_resource type="Texture2D" path="res://assets/sprites/barracks_lights.png" id="32_lights"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_infantry.png" id="33_sentry"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_barracks_damaged.png" id="31_damaged"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
@@ -34,3 +37,8 @@ motion_frames = 16
 motion_speed = 14.0
 motion_anchor = Vector2(52, 14)
 motion_position = Vector2(51.2, -11.5)
+damaged_texture = ExtResource("31_damaged")
+lights_texture = ExtResource("32_lights")
+sentry_texture = ExtResource("33_sentry")
+sentry_from = Vector2(1.97, 0.25)
+sentry_to = Vector2(1.97, 1.8)

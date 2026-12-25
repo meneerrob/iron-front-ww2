@@ -5,10 +5,13 @@ Alle beelden zijn eigen werk en worden door scripts gemaakt. Wijzig dus het scri
 ## Opnieuw maken
 
 ```
-pip install bpy pillow numpy
+pip install bpy pillow numpy scipy
 python3 tools/art/render_all.py                 # alles
 python3 tools/art/render_all.py m4_sherman house   # alleen deze
 python3 tools/art/effects.py                    # explosies, rook, stof, kraters en ruis
+python3 tools/art/interface.py                  # panelen, knoppen en iconen
+python3 tools/art/interface.py title            # ook de titel (met Blender)
+python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 ```
 
 `bpy` is Blender als Python-pakket; Blender zelf hoeft niet geïnstalleerd te zijn.
@@ -17,10 +20,41 @@ python3 tools/art/effects.py                    # explosies, rook, stof, kraters
 |---|---|
 | `studio.py` | Camera, licht, materialen en bouwstenen voor modellen |
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
+| `countryside.py`, `village.py`, `normandy.py` | Huizen, boerderijen, kerken en bedrijven |
+| `homestead.py` | Spullen en slijtage rond huizen: bankjes, fietsen, brandhout, klimop, goten, losse stenen |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
+| `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
+| `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |
+| `damage.py` | Zwaarbeschadigde versie van elk gebouw: gat in het dak, granaatgat, kapotte ramen |
+| `trees.py` | Boomsoorten, struiken en heggen |
+| `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
-| `effects.py` | Effecten en terreinruis, zonder Blender |
+| `effects.py` | Effecten en terreinruis, zonder Blender. Met namen erachter alleen die: `effects.py blast fire` |
+| `portraits.py`, `faces.py` | Portretten van Walker en Riley; in `faces.py` staat wat hun gezichten onderscheidt |
+| `head_data.py` | Maakt `data/head.npz` uit het vrije basismodel van MakeHuman (CC0); alleen nodig bij een nieuwe vervorming |
+| `fluid.py` | Gassimulatie en belichting achter explosies, vuur, rook en stof |
+| `portraits.py` | Kapitein Walker en sergeant Riley; `FACES` bepaalt hun gezicht |
+
+## Slijtage en detail
+
+`studio.material()` maakt verf ouder: `chips` (afgebladderde randen), `streaks` (druipsporen), `dust` (stof op vlakke delen) en `mud` (modder onderaan). Houd de waarden laag; op spelgrootte telt vooral het verschil tussen lichte en donkere vlakken.
+
+Soldaten hebben een eigen icoon (`<naam>_icon.png`), van dichterbij dan in het spel.
+
+## Schade, wrakken en leven
+
+- `<gebouw>_damaged.png` heeft dezelfde maat en hetzelfde anker als het hele gebouw. Verander je een gebouw, maak dan ook de beschadigde versie opnieuw: `render_all.py barn barn_damaged`. Het spel wisselt onder de helft van de conditie (`DamageView`); roet, rook en vuur komen er nog overheen.
+- Lukt het uitsnijden bij een onderdeel niet, dan meldt het script `NIET GESNEDEN` en blijft dat onderdeel heel.
+- `<voertuig>_wreck.png` heeft 16 richtingen, met de losgeslagen koepel erbij.
+- `<gebouw>_lights.png` bevat alleen het licht, op zwart en op enkele grootte. `BuildingLife` telt het bij het beeld op zolang er genoeg stroom is.
+- Bomen en struiken bewegen met `wind.gdshader`. `sway` in `data/obstacles/` is de uitslag, `variants` zijn andere soorten op dezelfde plek.
+
+## Interface
+
+`tools/art/interface.py` maakt `assets/ui/`. Platen zijn negendelig: hoeken blijven even groot en het midden rekt mee. `UiStyle` legt ze op panelen en knoppen. `CardArt` tekent plaatjes met een achtergrond per soort, voor de bouwknoppen, het gebouwpaneel en de kaarten van geselecteerde units.
+
+Iconen zijn wit en krijgen hun kleur in het spel.
 
 ## Afspraken
 

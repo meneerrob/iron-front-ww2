@@ -131,6 +131,6 @@ Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook 
 - **`create_tutorial()`** met de stappen van de uitleg;
 - briefing, kaartje en slottekst.
 
-`MissionRunner` loopt dit na elke simulatietik na. `RadioPanel` toont de berichten, `TutorialPanel` de uitleg. `LandingSystem` laat boten aanleggen en units uitstappen. De kaartjes bij de briefing komen uit `tools/maps/make_briefing.py`; draai dat opnieuw als een kaart verandert.
+`MissionRunner` loopt dit na elke simulatietik na. `RadioPanel` toont de berichten, `TutorialPanel` de uitleg. `LandingSystem` laat boten aanleggen en units uitstappen. `TrainSystem` doet hetzelfde met treinen: het spoor vanaf het eindpunt tot de rand is bezet zolang de trein er is, dus routes lopen er vanzelf omheen. De kaartjes bij de briefing komen uit `tools/maps/make_briefing.py`; draai dat opnieuw als een kaart verandert.
 
 Missies zonder computerspeler sturen de vijand zelf: `EnemyWave` zet op een vast moment een groep neer en `Scenario.command_enemy()` geeft wie stilstaat een nieuw doel. `ZoneHold` telt hoe lang een partij een plek vasthoudt. `Scenario.get_status()` levert de teller voor `StatusPanel`.

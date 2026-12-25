@@ -3,6 +3,7 @@ extends MissionScenario
 ## Campagne, missie 5: zoek in het bos de houwitsers die op het dorp schoten.
 ## Zolang ze er staan, schieten ze ook op de speler.
 
+const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
 const HOWITZER: BuildingType = preload("res://data/buildings/german_howitzer.tres")
 const DUMP: BuildingType = preload("res://data/buildings/german_ammunition_depot.tres")
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
@@ -55,9 +56,11 @@ func get_date_line() -> String:
 	return "17 juni 1944, Bois de Sainte-Anne"
 
 
-## Vroege ochtend, met dichte mist tussen de stammen.
+## Vroege ochtend, met lage mist tussen de stammen en een dunne waas erboven.
 func get_mood() -> Mood:
-	return Mood.create(Color(0.93, 0.95, 0.93), 0.44, Color(0.8, 0.86, 0.82), 0.1)
+	var mood: Mood = Mood.create(Color(0.93, 0.95, 0.93), 0.14, Color(0.8, 0.86, 0.82), 0.1)
+	mood.ground_mist = 0.4
+	return mood
 
 
 func get_briefing() -> String:
@@ -80,7 +83,7 @@ func get_epilogue(has_won: bool) -> String:
 		return (
 			"Het is stil in het bos. Tussen de lege hulzen vindt Riley een vrachtbrief. Alle granaten "
 			+ "kwamen per spoor, van station Saint-Vaast. Walker vouwt het papier dubbel. 'Dan weten "
-			+ "we waar we heen moeten.'\n\nWordt vervolgd."
+			+ "we waar we heen moeten.'"
 		)
 	return "Granaten vallen tussen de bomen, tot er niemand meer is die terugschiet."
 
@@ -96,6 +99,7 @@ func get_start_credits() -> int:
 func create_buildings() -> Array[Building]:
 	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
 	_add_buildings(buildings, "howitzers", HOWITZER)
+	_add_buildings(buildings, "flaks", FLAK)
 	_add_buildings(buildings, "dumps", DUMP)
 	_add_buildings(buildings, "bunkers", BUNKER)
 	_add_buildings(buildings, "posts", GERMAN_POST)
@@ -180,9 +184,10 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			CAPTAIN,
 			"Mooi, de houtzagerij is van ons. Je krijgt luchtsteun: druk op F en wijs een plek aan. "
-			+ "Bommen vellen ook bomen, zo maak je zelf een weg.",
+			+ "Maar bij de kanonnen staat luchtafweer. Die moet eerst weg, over de grond.",
 			_is_clear.bind(SAWMILL), 1.0, _grant_air_support
 		),
+		warn_for_flak(),
 		say(SERGEANT, "Eén kanon minder! Hoor je dat? Precies, niks.", _is_gun_lost, 0.5),
 		say(
 			SERGEANT, "Hier is het. Vier kanonnen, bunkers, en ze weten dat we er zijn.",

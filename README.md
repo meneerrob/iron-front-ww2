@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.12 – De kanonnen in het bos.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.13 – Het station.
 
 ## Starten
 
@@ -67,4 +67,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.10](docs/testplan-0.10.md)
 - [Testplan 0.11](docs/testplan-0.11.md)
 - [Testplan 0.12](docs/testplan-0.12.md)
+- [Testplan 0.13](docs/testplan-0.13.md)
 - [Ideeën voor later](docs/ideas.md)

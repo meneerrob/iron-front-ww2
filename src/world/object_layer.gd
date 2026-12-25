@@ -13,6 +13,7 @@ var _unit_views: Dictionary[Unit, UnitView] = {}
 var _obstacle_views: Dictionary[Obstacle, ObstacleView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
+var _train_views: Dictionary[Train, TrainView] = {}
 var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
@@ -40,7 +41,9 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		return
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
-		view.shadow = _add_shadow(type.shadow_texture, type.shadow_anchor, obstacle.cell)
+		view.shadow = _add_shadow(
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+		)
 		# In een bos vallen veel schaduwen over elkaar heen.
 		view.shadow.modulate.a = FOREST_SHADOW if type.is_forest else 1.0
 	view.setup(obstacle)
@@ -94,6 +97,11 @@ func remove_building(building: Building) -> void:
 	_building_views.erase(building)
 
 
+func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
+	if _building_views.has(building):
+		_building_views[building].show_life(has_power, is_busy)
+
+
 func add_landing_craft(craft: LandingCraft) -> void:
 	var view: LandingCraftView = LandingCraftView.new()
 	view.setup(craft)
@@ -104,6 +112,18 @@ func add_landing_craft(craft: LandingCraft) -> void:
 func remove_landing_craft(craft: LandingCraft) -> void:
 	_craft_views[craft].queue_free()
 	_craft_views.erase(craft)
+
+
+func add_train(train: Train) -> void:
+	var view: TrainView = TrainView.new()
+	view.setup(train, _map.size.x, ground)
+	add_child(view)
+	_train_views[train] = view
+
+
+func remove_train(train: Train) -> void:
+	_train_views[train].remove()
+	_train_views.erase(train)
 
 
 func add_unit(unit: Unit) -> void:
@@ -132,6 +152,8 @@ func update(weight: float) -> void:
 	for view: SupplyPointView in _supply_views:
 		view.refresh()
 	for view: LandingCraftView in _craft_views.values():
+		view.refresh(weight)
+	for view: TrainView in _train_views.values():
 		view.refresh(weight)
 	_fade_trees()
 

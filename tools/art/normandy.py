@@ -3,8 +3,10 @@ import math
 import random
 
 from countryside import chimney, door, paints, thatched, tiled
-from scenery import window
+from homestead import firewood_side, ivy, life, weathered_wall
+from scenery import leaf_mats, window
 from studio import Kit, material
+from mathutils import noise
 from village import hipped, row_of_windows
 
 
@@ -32,6 +34,7 @@ def stone_walls(k, x0, x1, y0, y1, wall, ridge, m, mat="lime"):
     if ridge:
         mid = (y0 + y1) / 2
         k.loft([[(x, y0, wall - 0.01), (x, y1, wall - 0.01), (x, mid, ridge - 0.02)] for x in (x0, x1)], m[mat])
+    weathered_wall(k, x0, x1, y0, y1, wall, "lime" if mat == "lime" else "plaster", int(x0 * 41 + x1 * 17 + wall * 29))
     if mat != "lime":
         return
     for x, y in ((x0, y1), (x1, y1), (x1, y0)):
@@ -72,6 +75,8 @@ def stone_house(style=0):
     row_of_windows(k, m, (0.82,), x1, 0.14, 0.2, 0.28, "x", paint)
     for x in (x0 + 0.1, x1 - 0.1):
         chimney(k, x, 0.95, ridge - 0.18, ridge + 0.26, m, 0.09)
+    life(k, y1, ([("bench", 0.38), ("pots", 1.3)], [("bicycle", 0.34), ("wood", 1.26)], [("crates", 0.4), ("pots", 1.34)])[style], style + 5)
+    ivy(k, x0 + 0.1 if style else x1 - 0.1, y1, 0.88, 0.32, style + 21)
     return k
 
 
@@ -96,6 +101,9 @@ def stone_farm(style=0):
     k.box(0.3, 3.7, y1 + 0.02, y1 + 0.2, 0, 0.016, m["yard"], bevel=0)
     for x in (2.2, 3.05):
         k.tube((x, y1 + 0.1, 0), (x, y1 + 0.1, 0.17), 0.06, 0.06, m["timber"], 14, bevel=0.004)
+    life(k, y1, [("trough", 0.32), ("bench", 1.0), ("churns", 1.76), ("wheel", 3.3)], style + 4)
+    firewood_side(k, x1, 0.4, 6, 0.46)
+    ivy(k, 2.36, y1, 0.66, 0.24, style + 14)
     return k
 
 
@@ -138,6 +146,8 @@ def half_timbered(style=0):
     row_of_windows(k, m, (0.82,), x1 + 0.02, 0.22, 0.18, 0.25, "x", paint)
     for x in (0.6, 2.3):
         chimney(k, x, mid - 0.1, ridge - 0.3, ridge + 0.22, m, 0.09)
+    life(k, y1, [("bench", 0.92), ("bicycle", 1.72), ("pots", 2.42)], style + 6)
+    firewood_side(k, x1, 0.36, 5, 0.42)
     return k
 
 
@@ -153,6 +163,8 @@ def stone_barn():
     row_of_windows(k, m, (0.5, 2.24), y1, 0.3, 0.14, 0.14, "y")
     door(k, 0.76, 1.08, 0.46, "x", x1, m["timber"], m)
     k.ball((0.75, y1 + 0.16, 0.0), (0.3, 0.16), m["hay"], 0.8, 3)
+    life(k, y1, [("sacks", 1.9), ("tools", 2.44)], 7)
+    ivy(k, x1, y0 + 0.2, 0.62, 0.32, 17, "x")
     return k
 
 
@@ -177,6 +189,8 @@ def dovecote():
         for dz in (0, 0.13):
             k.tube((x, y, 0.8 + dz), (c + 0.6 * math.cos(t), c + 0.6 * math.sin(t), 0.8 + dz), 0.035, 0.035, m["char"], 8)
     door(k, c - 0.11, c + 0.11, 0.42, "y", c + 0.57, m["green"], m)
+    ivy(k, c - 0.36, c + 0.44, 0.9, 0.3, 12)
+    life(k, c + 0.56, [("wood", 1.16)], 2)
     return k
 
 
@@ -216,6 +230,9 @@ def norman_church():
     k.tube((b, mid - 0.07, top + 0.82), (b, mid + 0.07, top + 0.82), 0.012, 0.012, m["char"], 6)
     door(k, mid - 0.14, mid + 0.14, 0.56, "x", b, m["beam"], m)
     k.tube((b, mid, 1.24), (b + 0.02, mid, 1.24), 0.13, 0.13, m["white"], 20)
+    life(k, y1, [("bench", 1.16), ("pots", 0.5)], 5)
+    ivy(k, x0 + 0.08, y1, 0.8, 0.26, 19)
+    ivy(k, b, c + 0.1, 1.3, 0.32, 23, "x")
     return k
 
 
@@ -290,15 +307,60 @@ def beached_boat():
     k.tube((1.5, 0.5, 0.5), (0.95, 0.5, 0.82), 0.016, 0.014, m["timber"], 6)
     for x in (0.9, 1.9):
         k.box(x, x + 0.08, 0.1, 0.9, 0, 0.06, m["beam"])
+    net = material("fishing_net", (96, 112, 92), (74, 88, 72), scale=30, bump=1.0, bump_scale=60, dirt=0.3)
+    k.ball((2.05, 0.5, 0.36), (0.3, 0.2), net, 0.4, 3)
+    for i in range(7):
+        k.ball((1.8 + i * 0.09, 0.6 + 0.05 * math.sin(i * 2), 0.42), 0.026, m["faded"] if i % 2 else m["white"], 1, 2)
+    tyre = material("fender", (40, 38, 36), dirt=0.6)
+    for x in (1.1, 1.6):
+        k.tube((x, 0.86, 0.22), (x, 0.9, 0.22), 0.07, 0.07, tyre, 14, bevel=0.01)
+    life(k, 0.78, [("crates", 0.2)], 3)
     return k
+
+
+def _mound(k, sand, earth, turf):
+    """Aangeschoven grond met een grillige rand, die van zand naar gras verloopt."""
+    n, points, faces = 72, [], ([], [], [])
+    def level(x, y):
+        out = max(abs(x - 1), abs(y - 1), math.hypot(x - 1, y - 1) * 0.80)
+        rough = 0.55 * noise.noise((x * 2.3, y * 2.3, 4.0)) + 0.3 * noise.noise((x * 6, y * 6, 9.0))
+        return 0.30 - max(0.0, out - 0.70) * 1.12 + rough * 0.085, out + rough * 0.10
+    for j in range(n + 1):
+        for i in range(n + 1):
+            x, y = -0.03 + 2.06 * i / n, -0.03 + 2.06 * j / n
+            points.append((x, y, max(level(x, y)[0], -0.03)))
+    for j in range(n):
+        for i in range(n):
+            a = j * (n + 1) + i
+            face = (a, a + 1, a + n + 2, a + n + 1)
+            if max(points[v][2] for v in face) <= 0.0:
+                continue
+            edge = level(points[a][0], points[a][1])[1]
+            faces[0 if edge < 0.80 else 1 if edge < 0.87 else 2].append(face)
+    for part, mat in zip(faces, (sand, earth, turf)):
+        k.poly(points, part, mat, smooth=True)
+    # Graspollen over de rand breken de omtrek.
+    rng, blades = random.Random(3), []
+    for _ in range(900):
+        x, y = rng.uniform(0.0, 2.0), rng.uniform(0.0, 2.0)
+        z, edge = level(x, y)
+        if edge < 0.80 or z < 0.0:
+            continue
+        for _ in range(3):
+            dx, dy, h = rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(0.04, 0.09)
+            blades += [(x - 0.006, y, z), (x + 0.006, y, z), (x + dx, y + dy, z + h)]
+    k.poly(blades, [(i, i + 1, i + 2) for i in range(0, len(blades), 3)], turf)
 
 
 def bunker():
     """Betonnen kazemat, half in het duin (2x2)."""
     k, m = Kit("bunker"), mats()
+    m["concrete"] = material("bunker_concrete", (158, 153, 140), (128, 123, 110), scale=3.5, contrast=0.7, dirt=0.9, bump=0.5, bump_scale=22, chips=0.5, chip_size=0.012, streaks=0.75, streak_scale=7.0)
     sand = material("bank", (138, 116, 80), (108, 92, 62), scale=5, bump=0.8, bump_scale=30, dirt=0.3)
     net = material("net", (92, 98, 58), (112, 104, 66), scale=18, contrast=0.2, bump=1.0, bump_scale=36, dirt=0.4)
-    k.loft([[(-0.0, -0.0, 0), (2.0, 0.0, 0), (2.0, 2.0, 0), (0.0, 2.0, 0)], [(0.24, 0.24, 0.26), (1.8, 0.24, 0.26), (1.8, 1.8, 0.26), (0.24, 1.8, 0.26)]], sand)
+    turf = material("bunker_turf", (92, 100, 52), (74, 86, 42), scale=9, contrast=0.3, bump=0.9, bump_scale=60, dirt=0.3)
+    earth = material("bunker_earth", (118, 100, 66), (96, 82, 54), scale=7, bump=0.8, bump_scale=40, dirt=0.4)
+    _mound(k, sand, earth, turf)
     k.box(0.26, 1.74, 0.26, 1.74, 0, 0.62, m["concrete"], bevel=0.03)
     # Schietgat langs twee zijden.
     k.box(0.5, 1.5, 1.72, 1.75, 0.36, 0.52, m["char"], bevel=0.002)
@@ -311,6 +373,21 @@ def bunker():
     k.tube((1.74, 1.0, 0.44), (2.02, 1.0, 0.44), 0.028, 0.022, m["iron"], 10)
     k.tube((1.0, 1.74, 0.44), (1.0, 2.02, 0.44), 0.028, 0.022, m["iron"], 10)
     k.tube((0.6, 0.6, 0.95), (0.6, 0.6, 1.2), 0.04, 0.04, m["iron"], 10)
+    # Bekistingsnaden, inslagen, zandzakken en begroeiing over de rand.
+    rng = random.Random(8)
+    seam = material("concrete_seam", (112, 110, 102), (92, 92, 86), scale=8)
+    for z in (0.69, 0.77):
+        k.box(0.2, 1.84, 1.878, 1.882, z, z + 0.005, seam, bevel=0)
+        k.box(1.878, 1.882, 0.2, 1.84, z, z + 0.005, seam, bevel=0)
+    for _ in range(9):
+        a, z, r = rng.uniform(0.3, 1.7), rng.uniform(0.66, 0.8), rng.uniform(0.015, 0.035)
+        k.ball((a, 1.88, z) if rng.random() < 0.5 else (1.88, a, z), r, m["char"], 0.6, 2)
+    sack = material("sandbag", (170, 150, 108), (140, 122, 86), scale=8, bump=0.6, bump_scale=30, dirt=0.8)
+    for i in range(10):
+        for s in range(2):
+            k.ball((0.42 + i * 0.13 + s * 0.06, 1.92, 0.3 + s * 0.06), (0.078, 0.05), sack, 0.75, 2)
+            k.ball((1.92, 0.42 + i * 0.13 + s * 0.06, 0.3 + s * 0.06), (0.05, 0.078), sack, 0.75, 2)
+    k.leaves([(rng.uniform(0.2, 1.8), rng.choice((0.3, 1.82)), 0.86, 0.09) for _ in range(12)], 500, 0.024, leaf_mats("hedge")[:3], 3)
     return k
 
 

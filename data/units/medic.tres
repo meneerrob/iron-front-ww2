@@ -2,10 +2,7 @@
 
 [ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
 [ext_resource type="Texture2D" uid="uid://hdirjcv1mehf" path="res://assets/sprites/medic.png" id="2_texture"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
-atlas = ExtResource("2_texture")
-region = Rect2(230, 8, 112, 124)
+[ext_resource type="Texture2D" uid="uid://c3rt3u8wjq6nc" path="res://assets/sprites/medic_icon.png" id="9_icon"]
 
 [resource]
 script = ExtResource("1_type")
@@ -13,7 +10,7 @@ display_name = "Medic"
 category = 2
 cost = 250
 build_time = 6.0
-icon = SubResource("AtlasTexture_icon")
+icon = ExtResource("9_icon")
 speed = 2.3
 heal_rate = 6.0
 max_health = 55.0

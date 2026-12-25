@@ -194,6 +194,39 @@ def tree_fall():
     return unit(cracks) * 0.9 + unit(leaves) * 0.4 + thud
 
 
+def train_whistle():
+    """Stoomfluit: een paar tonen tegelijk met veel lucht, eerst lang en dan kort."""
+    seconds = 2.6
+    t = time(seconds)
+    gate = np.clip(np.minimum(t / 0.09, (1.45 - t) / 0.16), 0, 1) + np.clip(np.minimum((t - 1.7) / 0.07, (2.4 - t) / 0.22), 0, 1)
+    slide = 1 - 0.05 * np.exp(-t / 0.12) + 0.004 * np.sin(2 * np.pi * 5.5 * t)
+    chord = sum(np.sin(2 * np.pi * np.cumsum(f * slide) / RATE) * a for f, a in ((392, 1), (494, 0.8), (587, 0.7), (784, 0.3), (988, 0.18)))
+    air = unit(band(noise(seconds), 600, 4200))
+    return echo((unit(chord) + air * 0.3) * gate, ((0.18, 0.3), (0.41, 0.18)), 0.6)
+
+
+def train_arrival():
+    """Stoomtrein die steeds langzamer puffend binnenrijdt en piepend stopt."""
+    seconds = 11.0
+    t = time(seconds)
+    x = unit(band(noise(seconds), 40, 260)) * 0.22 * np.clip((10.4 - t) / 3, 0, 1) * np.clip(t / 2, 0, 1)
+    at, gap = 0.1, 0.15
+    while at < 9.8:
+        n = int(at * RATE)
+        p = time(0.26)
+        puff = unit(band(noise(0.26), 130, 1500)) * decay(p, 0.06, 0.012)
+        x[n:n + len(puff)] += puff[: len(x) - n] * min(1, 0.3 + at / 4) * (0.8 if int(at / gap) % 2 else 1)
+        gap = 0.15 + 0.5 * max(0, (at - 4) / 6) ** 1.6
+        at += gap
+    squeal = np.sin(2 * np.pi * np.cumsum(2350 + 60 * np.sin(2 * np.pi * 7 * t)) / RATE) + 0.5 * np.sin(2 * np.pi * 3120 * t)
+    return x + squeal * 0.05 * np.clip(np.minimum((t - 7.6) / 1.2, (10.3 - t) / 0.5), 0, 1)
+
+
+def train_steam():
+    t = time(2.4)
+    return unit(band(noise(2.4), 900, 7000)) * np.minimum(1, t / 0.08) * np.exp(-t / 0.8) + unit(band(noise(2.4), 90, 500)) * decay(t, 0.2) * 0.6
+
+
 def squelch():
     """Kraak en piep van een veldradio die aangaat."""
     t = time(0.42)
@@ -306,6 +339,9 @@ def main():
     save("ui_radio", squelch(), 0.45, 1.5)
     save("plane", plane(), 0.85, 1.5)
     save("tree_fall", tree_fall(), 0.75, 1.5)
+    save("train_whistle", train_whistle(), 0.7, 1.4)
+    save("train_arrival", train_arrival(), 0.75, 1.4)
+    save("train_steam", train_steam(), 0.55, 1.2)
 
 
 if __name__ == "__main__":

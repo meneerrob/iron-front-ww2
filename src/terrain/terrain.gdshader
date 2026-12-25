@@ -58,9 +58,16 @@ vec3 cobbles(vec2 cell, float grain, float medium) {
 void fragment() {
 	vec2 cell = vec2(world.x / 64.0 + world.y / 32.0, world.y / 32.0 - world.x / 64.0) * 0.5;
 
+	// Deze shader kleurt elke pixel van het beeld. Elke ruiswaarde kost rekenkracht,
+	// dus wordt van iedere meting zoveel mogelijk van de drie kanalen gebruikt.
+	vec3 middle = soft_noise(cell / 11.0);
+	vec3 near = soft_noise(cell / 6.0);
 	float large = soft_noise(cell / 30.0).r;
-	float medium = soft_noise(cell / 11.0).g;
-	float small = soft_noise(cell / 6.0).b;
+	float medium = middle.g;
+	float small = near.b;
+	// Bewegende lucht en golven: r verandert langzaam, g fijner.
+	vec2 drift = vec2(TIME * 0.012, TIME * 0.02);
+	vec3 air = soft_noise(world / vec2(900.0, 330.0) + drift);
 	float grain = fine_noise(cell / 4.3);
 	float blades = fine_noise(world / vec2(420.0, 1500.0));
 
@@ -74,7 +81,7 @@ void fragment() {
 	vec3 color = mix(rgb(74, 90, 40), rgb(98, 106, 50), clamp(large * 0.35 + 0.5, 0.0, 1.0));
 	color = mix(color, rgb(122, 114, 64), clamp(medium * 0.4 + large * 0.3 - 0.35, 0.0, 1.0));
 	color = mix(color, rgb(56, 72, 32), clamp(small * 0.5 - 0.35, 0.0, 1.0));
-	color = mix(color, rgb(104, 122, 48), clamp(soft_noise(cell / 19.0 + 0.7).r * 0.45 - 0.3, 0.0, 0.7));
+	color = mix(color, rgb(104, 122, 48), clamp(middle.r * 0.45 - 0.3, 0.0, 0.7));
 	color *= 1.0 + grain * 0.05 + blades * 0.06;
 
 	// Bosgrond: dode bladeren en naalden, met mos ertussen
@@ -86,7 +93,14 @@ void fragment() {
 	// Aarde
 	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));
 	dirt *= 1.0 + grain * 0.055 + small * 0.05;
-	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
+	float is_dirt = clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0);
+	color = mix(color, dirt, is_dirt * clamp(0.86 + small * 0.25, 0.0, 1.0));
+	// Bandenafdrukken: twee schuine rijen blokjes in een zacht spoor.
+	vec2 trail = vec2(dot(cell, vec2(0.83, 0.56)), dot(cell, vec2(-0.56, 0.83)) + wobble.x * 0.5);
+	float across = abs(fract(trail.y / 5.3) - 0.5) * 5.3;
+	float wheel = smoothstep(0.13, 0.09, abs(across - 0.26));
+	float tread = 0.55 + 0.45 * step(0.0, sin(trail.x * 58.0 + sign(across - 0.26) * (across - 0.26) * 40.0));
+	color *= 1.0 - 0.2 * wheel * tread * is_dirt * clamp(0.5 + medium * 0.6, 0.0, 1.0);
 
 	// Akkers: ploegvoren en rijen graan in de richting van het veld
 	vec4 fields = texture(paint_b, to_uv(cell + wobble * 0.05));
@@ -102,6 +116,8 @@ void fragment() {
 	float tram = abs(fract(across_field / 3.4) - 0.5) * 3.4;
 	wheat = mix(wheat, rgb(138, 108, 56), smoothstep(0.09, 0.03, abs(tram - 0.24)) * 0.6);
 	wheat *= 1.0 + grain * 0.09 + blades * 0.07 + clamp(medium, -1.5, 1.5) * 0.045;
+	// Windvlagen trekken als lichte banen over het graan.
+	wheat *= 1.0 + 0.07 * clamp(air.r, -1.0, 1.5);
 	float ripe = smoothstep(0.42, 0.58, fields.r);
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
@@ -128,6 +144,14 @@ void fragment() {
 	color *= 1.0 - rut * road * (1.0 - is_paved) * clamp(0.65 + small * 0.25, 0.0, 1.0) * 0.32;
 	color = mix(color, cobbles(cell, grain, medium), is_paved * clamp(0.94 + small * 0.12, 0.0, 1.0));
 
+	// Plassen in de laagste plekken van aarde en karrensporen, met een natte rand
+	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved);
+	float low = middle.b + 0.28 * near.r + 0.5 * rut * road;
+	low -= (1.0 - bare) * 4.0;
+	color *= 1.0 - 0.3 * smoothstep(0.95, 1.5, low);
+	vec3 sky = mix(rgb(96, 98, 88), rgb(158, 172, 176), clamp(0.5 + 0.35 * air.r, 0.0, 1.0));
+	color = mix(color, sky, smoothstep(1.5, 1.62, low) * 0.8);
+
 	// Gedempt licht onder bomen en tegen muren
 	color *= 1.0 - lanes.b * vec3(0.34, 0.26, 0.34);
 
@@ -137,14 +161,23 @@ void fragment() {
 	color = mix(color, sand * (1.0 + grain * 0.05), shore * (1.0 - is_beach));
 	// Nat zand langs de vloedlijn
 	color = mix(color, rgb(150, 128, 92) * (1.0 + grain * 0.04), smoothstep(0.08, 0.45, neat.b) * is_beach);
-	vec2 drift = vec2(TIME * 0.012, TIME * 0.02);
-	float ripple = soft_noise(world / vec2(900.0, 330.0) + drift).g;
-	ripple += 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;
-	vec3 water = mix(rgb(92, 104, 82), rgb(40, 74, 82), clamp((neat.b - 0.5) / 0.38, 0.0, 1.0));
-	water *= 1.0 + ripple * 0.045;
-	water = mix(water, rgb(178, 196, 192), clamp((ripple - 1.5) * 1.2, 0.0, 1.0) * 0.32);
+	float ripple = air.g + 0.6 * soft_noise(world / vec2(500.0, 190.0) - drift * 1.3 + 0.4).g;
+	float swell = air.r;
+	float chop = fine_noise(world / vec2(620.0, 210.0) + drift * vec2(-1.5, 0.8));
+	float deep = clamp((neat.b - 0.5) / 0.45, 0.0, 1.0);
+	vec3 water = mix(rgb(104, 108, 78), rgb(52, 84, 82), smoothstep(0.0, 0.42, deep));
+	water = mix(water, rgb(30, 60, 72), smoothstep(0.35, 1.0, deep));
+	water *= 1.0 + ripple * 0.05 + swell * 0.035 + chop * 0.03;
+	// Lucht die in brede banen weerspiegelt, met glinsteringen op de golfkoppen
+	water = mix(water, rgb(126, 148, 154), smoothstep(-0.6, 2.4, swell + ripple * 0.5) * 0.26 * smoothstep(0.05, 0.4, deep));
+	water = mix(water, rgb(226, 234, 226), smoothstep(2.1, 3.3, ripple + chop * 0.75) * 0.6);
+	// Schuim: een rand op de oever en een losse golf die naar de kant loopt
 	float edge = neat.b - 0.535 + ripple * 0.008 + sin(TIME * 0.9 + medium * 3.0) * 0.006;
-	water = mix(water, rgb(190, 194, 174), exp(-pow(edge / 0.014, 2.0)) * clamp(0.6 + ripple * 0.4, 0.0, 1.0) * 0.5);
+	float foam = exp(-pow(edge / 0.015, 2.0)) * clamp(0.65 + ripple * 0.4, 0.0, 1.0) * 0.6;
+	float roll = fract(TIME * 0.11 + medium * 0.22 + large * 0.15);
+	float wave = edge - 0.11 * (1.0 - roll);
+	foam += exp(-pow(wave / 0.011, 2.0)) * smoothstep(-0.3, 1.4, chop + ripple * 0.5) * 4.0 * roll * (1.0 - roll) * 0.45;
+	water = mix(water, rgb(208, 212, 196), clamp(foam, 0.0, 0.85));
 	color = mix(color, water, clamp((neat.b - 0.5) / 0.12 + 0.5, 0.0, 1.0));
 
 	COLOR = vec4(color, texture(TEXTURE, UV).a);

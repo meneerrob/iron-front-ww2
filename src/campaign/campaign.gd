@@ -7,7 +7,10 @@ static var path: String = "user://campaign.json"
 
 
 static func get_missions() -> Array[GDScript]:
-	return [BeachScenario, BridgeheadScenario, VillageScenario, LastStandScenario, ForestScenario]
+	return [
+		BeachScenario, BridgeheadScenario, VillageScenario, LastStandScenario, ForestScenario,
+		StationScenario,
+	]
 
 
 ## De eerste missie kan altijd; een volgende pas na winst.

@@ -10,10 +10,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, normandy, portraits, sails, scenery, soldiers, vehicles, village
+import aircraft, battle, buildings, countryside, forest, ground, normandy, portraits, railway, sails, damage, scenery, soldiers, trees, vehicles, village, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -112,7 +112,26 @@ def icon(name, body, turret=None):
     image.crop(image.getbbox()).save(OUTPUT / f"{name}_icon.png")
 
 
+def soldier_icon(name, side, weapon, angle, aim=False):
+    """Icoon van een soldaat: dichterbij dan in het spel, zonder schaduw."""
+    studio.reset(48)
+    kit = soldiers.soldier(side, weapon, 0.0, aim)
+    kit.root.rotation_euler.z = -math.radians(angle)
+    image = shot((96, 72), (40, 58), 5)
+    image = image.crop(image.getbbox())
+    # Staand vult een soldaat het liggende vak niet; knieën en laarzen vallen eraf.
+    if not aim:
+        image = image.crop((0, 0, image.width, round(image.height * 0.66)))
+    image.save(OUTPUT / f"{name}_icon.png")
+
+
+SOLDIER_ICONS = {
+    "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
+    "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
+    "german_mortar": ("de", "mortar", 20, True),
+}
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
+WRECK = ((184, 124), (80, 72))
 FARM = {
     "farmhouse": (countryside.farmhouse, (4, 2), 125), "barn": (countryside.barn, (3, 2), 115),
     "townhouse_1": (lambda: countryside.townhouse(0), (2, 2), 160), "townhouse_2": (lambda: countryside.townhouse(1), (2, 2), 160),
@@ -130,7 +149,7 @@ VILLAGE = {
     **{f"square_farm_{i + 1}": (lambda i=i: village.square_farm(i), (3, 3), 130) for i in range(2)},
     **{f"long_farm_{i + 1}": (lambda i=i: village.long_farm(i), (5, 2), 140) for i in range(2)},
     "hay_barn": (village.hay_barn, (3, 2), 110), "greenhouse": (village.greenhouse, (3, 1), 60),
-    "ruin": (countryside.ruin, (3, 2), 125),
+    "ruin": (lambda: battle.burnt_house(3, 2, 7, "brick"), (3, 2), 125),
     "water_tower": (village.water_tower, (2, 2), 235), "shed": (village.shed, (1, 1), 65), "well": (village.well, (1, 1), 65),
 }
 NORMANDY = {
@@ -158,7 +177,52 @@ def farm(name, turned):
         structure(name, build, (w, h), top, shadow)
 
 
-RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (2, 5), (4, 3)]
+# Wat kapot kan, heeft ook een beschadigde versie met dezelfde maat en hetzelfde anker.
+STURDY = ("ruin", "stone_wall", "hedgehog", "barbed_wire", "beached_boat", "fence", "greenhouse", "shed", "well")
+BASE = {"construction_yard": ((3, 3), 150), "power_plant": ((2, 2), 140), "supply_depot": ((3, 2), 60), "barracks": ((2, 2), 60), "war_factory": ((3, 3), 130)}
+
+
+def damaged_job(name, build, footprint, top, turned=False, seed=None):
+    """De seed hangt aan de naam, zodat elk gebouw zijn eigen schade houdt."""
+    def broken():
+        kit = damage.damaged(build(), footprint, sum(map(ord, seed or name)))
+        return countryside.swapped(kit) if turned else kit
+    size = footprint[::-1] if turned else footprint
+    return lambda: structure(f"{name}_damaged", broken, size, top, None)
+
+
+def lights(name):
+    """Licht achter de ramen en van de lampen, op zwart: het spel telt dit bij het beeld op."""
+    (w, h), top = BASE[name]
+    studio.reset(64)
+    getattr(buildings, name)()
+    studio.night()
+    image = shot(((w + h) * 64 + 48, (w + h) * 32 + top + 24), (h * 64 + 24, top), 1).convert("RGBA")
+    black = Image.new("RGBA", image.size, (0, 0, 0, 255))
+    black.alpha_composite(image)
+    # De ruit zelf zou wit uitslaan; warm geel is het felst.
+    limit = Image.new("RGB", image.size, (140, 90, 36))
+    ImageChops.darker(black.convert("RGB"), limit).save(OUTPUT / f"{name}_lights.png")
+
+
+def damaged_jobs():
+    jobs = {}
+    for name, (build, size, top) in {**FARM, "house": (scenery.house, (3, 2), 100), "goods_shed": (railway.goods_shed, (5, 3), 170)}.items():
+        if name in STURDY:
+            continue
+        jobs[f"{name}_damaged"] = damaged_job(name, build, size, top)
+        if name not in UNTURNED + ("goods_shed",):
+            jobs[f"{name}_y_damaged"] = damaged_job(f"{name}_y", build, size, top, True)
+    ammunition = {"ammunition_depot": ((3, 2), 60)}
+    for name, (size, top) in (BASE | ammunition).items():
+        build = getattr(battle if name in ammunition else buildings, name)
+        # Amerikaans en Duits krijgen dezelfde schade.
+        jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=f"german_{name}")
+        jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top))
+    return jobs
+
+
+RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (5, 3), (2, 5), (4, 3)]
 
 
 def flag_sheet(name, owner):
@@ -186,7 +250,13 @@ def german_job(job):
     buildings.side = "us"
 
 
+# De eerste vijf staan in de kaarten; de rest zijn varianten, zie ObstacleType.variants.
+TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple")
+
 JOBS = {
+    **damaged_jobs(),
+    **{f"{n}_lights": (lambda n=n: lights(n)) for n in BASE if n != "supply_depot"},
+    **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
     "stone_ruin_1": lambda: structure("stone_ruin_1", lambda: battle.stone_ruin(3, 2, 3), (3, 2), 140),
@@ -199,7 +269,8 @@ JOBS = {
     "german_crane": lambda: german_job(lambda: crane_sheet("german_crane")),
     "flag_us": lambda: flag_sheet("flag_us", "us"),
     "flag_german": lambda: flag_sheet("flag_german", "de"),
-    **{f"bush_{i}": (lambda i=i: structure(f"bush_{i}", lambda: battle.bush(i, ("hedge", "hedge", "tree")[i % 3]), (1, 1), 50, (40, 24))) for i in range(4)},
+    **{f"bush_{i}": (lambda i=i, a=a: structure(f"bush_{i}", lambda: trees.bush(i, *a), (1, 1), 50, (40, 24)))
+       for i, a in enumerate((("beech",), ("oak", (226, 220, 204)), ("lime",), ("beech", (150, 40, 44))))},
     "garden_1": lambda: structure("garden_1", lambda: battle.garden(1), (2, 2), 24, (30, 20)),
     "garden_2": lambda: structure("garden_2", lambda: battle.garden(7), (2, 2), 24, (30, 20)),
     "monument": lambda: structure("monument", battle.monument, (2, 2), 140),
@@ -215,9 +286,24 @@ JOBS = {
     "tent": lambda: structure("tent", forest.tent, (2, 2), 70, (70, 40)),
     "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
     "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
+    "flak_pit": lambda: structure("flak_pit", forest.flak_pit, (2, 2), 44, (44, 26)),
+    "flak_gun": lambda: turning("flak_gun", forest.flak, (150, 176), (75, 134), 32, ground=False),
     "howitzer_gun": lambda: turning("howitzer_gun", forest.howitzer, (240, 200), (120, 130), 32, ground=False),
+    **{f"locomotive_{side}": (lambda side=side, turn=turn: structure(f"locomotive_{side}", lambda: railway.turned(railway.locomotive(side), 5) if turn else railway.locomotive(side), (5, 1), 80, (70, 40)))
+       for side, turn in (("de", True), ("us", False))},
+    **{n: (lambda n=n, b=b: structure(n, b, (3, 1), 70, (70, 40))) for n, b in {
+        "boxcar": railway.boxcar, "flatcar": railway.flatcar, "flatcar_shells": lambda: railway.flatcar("shells"), "tank_car": railway.tank_car}.items()},
+    "rails": lambda: structure("rails", railway.rails, (4, 1), 20, None),
+    "platform": lambda: structure("platform", railway.platform, (6, 1), 20, None),
+    "station": lambda: structure("station", railway.station, (8, 3), 220, (160, 60)),
+    "signal_box": lambda: structure("signal_box", railway.signal_box, (2, 2), 180, (130, 50)),
+    "goods_shed": lambda: structure("goods_shed", railway.goods_shed, (5, 3), 170, (130, 50)),
+    "semaphore": lambda: structure("semaphore", railway.semaphore, (1, 1), 150, (110, 50)),
+    "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
+    "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
     "medic": lambda: infantry("medic", "us", "medic"),
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
+    **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
 
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
@@ -243,14 +329,13 @@ JOBS = {
     "foxhole": lambda: decal("foxhole", [buildings.foxhole, lambda: buildings.foxhole(True)], (72, 48), (36, 24)),
     "supply_point": lambda: structure("supply_point", buildings.supply_point, (2, 2), 30, (60, 30)),
     "house": lambda: structure("house", scenery.house, (3, 2), 100),
-    "hedge_x": lambda: structure("hedge_x", lambda: scenery.hedge(5, 1), (5, 1), 40, (60, 30)),
-    "hedge_y": lambda: structure("hedge_y", lambda: scenery.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
+    "hedge_x": lambda: structure("hedge_x", lambda: trees.hedge(5, 1), (5, 1), 40, (60, 30)),
+    "hedge_y": lambda: structure("hedge_y", lambda: trees.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
     **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
-    **{f"tree_{i}": (lambda i=i, b=b: structure(f"tree_{i}", lambda: shifted(b()), (1, 1), 150, (110, 40)))
-       for i, b in enumerate((lambda: scenery.tree(1), lambda: scenery.tree(2, "birch"), lambda: scenery.pine(3),
-                              lambda: scenery.tree(5), lambda: scenery.pine(8)))},
+    **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted(trees.SPECIES[n](i + 3)), (1, 1), 150, (110, 40)))
+       for i, n in enumerate(TREES)},
     "m4_sherman": lambda: tank("m4_sherman", vehicles.sherman_hull, vehicles.sherman_turret),
     "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
     "m8_greyhound": lambda: tank("m8_greyhound", vehicles.greyhound_hull, vehicles.greyhound_turret),
@@ -271,6 +356,7 @@ JOBS = {
     "german_rocket": lambda: infantry("german_rocket", "de", "bazooka"),
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
+    "ground_props": lambda: decal("ground_props", ground.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
         lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),

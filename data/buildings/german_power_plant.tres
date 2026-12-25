@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
 [ext_resource type="Resource" uid="uid://2sm4blffq2gq" path="res://data/buildings/german_construction_yard.tres" id="4_x"]
 [ext_resource type="Texture2D" uid="uid://w1sqgdbtf8hi" path="res://assets/sprites/power_plant_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/power_plant_lights.png" id="32_lights"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_power_plant_damaged.png" id="31_damaged"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
@@ -27,3 +29,5 @@ shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 160)
 smoke_points = PackedVector2Array(3, -111, -34, -92)
 smoke_size = 0.95
+damaged_texture = ExtResource("31_damaged")
+lights_texture = ExtResource("32_lights")

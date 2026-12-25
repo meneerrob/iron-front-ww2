@@ -221,9 +221,30 @@ def forest():
     sheet.save("forest")
 
 
+def station():
+    sheet = village_sheet("station")
+    sheet.ring(16, 67, 9, BLUE)
+    sheet.arrow([(30, 65), (40, 63), (47, 60)])
+    sheet.arrow([(74, 56), (84, 53), (92, 50)])
+    sheet.arrow([(108, 50), (118, 50), (127, 47)])
+    sheet.arrow([(174, 40), (164, 40), (154, 40)], RED)
+    sheet.ring(59, 58, 9, RED)
+    sheet.ring(101, 43, 6, RED)
+    sheet.ring(142, 37, 9, RED)
+    for x, y in ((51, 55), (107, 45), (128, 46)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 9, 55, BLUE)
+    sheet.label("Valcourt", 57, 42, RED)
+    sheet.label("Seinhuis", 104, 54, RED)
+    sheet.label("Station Saint-Vaast", 143, 22, RED)
+    sheet.label("Treinen", 170, 34, RED)
+    sheet.save("station")
+
+
 if __name__ == "__main__":
     beach()
     bridgehead()
     sainte_marguerite()
     last_stand()
     forest()
+    station()

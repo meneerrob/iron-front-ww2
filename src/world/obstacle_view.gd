@@ -28,9 +28,15 @@ func setup(obstacle: Obstacle) -> void:
 	position = StripSprites.get_corner(obstacle.cell)
 	if type.is_forest:
 		y_sort_enabled = true
-		_tree = StripSprites.add_whole(self, type.texture, type.anchor, type.footprint)
+		_tree = StripSprites.add_whole(
+			self, type.get_texture_at(obstacle.cell), type.anchor, type.footprint
+		)
+		_catch_wind(type)
 		return
-	StripSprites.add_to(self, type.texture, type.anchor, type.footprint, type.strip_depths)
+	StripSprites.add_to(
+		self, type.get_texture_at(obstacle.cell), type.anchor, type.footprint, type.strip_depths
+	)
+	_catch_wind(type)
 	if type.rubble_texture != null:
 		_add_growth(type.footprint)
 	if obstacle.combat.health < obstacle.get_max_health():
@@ -64,7 +70,8 @@ func show_damage() -> void:
 		return
 	if _damage == null:
 		_damage = DamageView.new()
-		_damage.setup(self, _obstacle.type.footprint, _obstacle.type.anchor.y)
+		var type: ObstacleType = _obstacle.type
+		_damage.setup(self, type.footprint, type.anchor.y, type.texture, type.damaged_texture)
 		add_child(_damage)
 	_damage.show_health(_obstacle.combat.health / _obstacle.get_max_health())
 
@@ -75,6 +82,15 @@ func remove() -> void:
 	if rotor_shadow != null:
 		rotor_shadow.queue_free()
 	queue_free()
+
+
+func _catch_wind(type: ObstacleType) -> void:
+	if type.sway <= 0.0:
+		return
+	for child: Node in get_children():
+		(child as Sprite2D).material = Wind.get_material(
+			type.sway, Wind.get_foot(type.anchor, type.footprint)
+		)
 
 
 ## Gras langs de twee muren die in beeld zijn. Steeds hetzelfde voor dezelfde plek.

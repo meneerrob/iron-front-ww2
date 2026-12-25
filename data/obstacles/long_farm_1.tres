@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://gabds20juuhi" path="res://assets/sprites/long_farm_1.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://hl7dnrtdmhga" path="res://assets/sprites/long_farm_1_shadow.png" id="3_shadow"]
 [ext_resource type="Texture2D" uid="uid://03sxc8ifk60l" path="res://assets/sprites/rubble_5x2_brick.png" id="9_rubble"]
+[ext_resource type="Texture2D" path="res://assets/sprites/long_farm_1_damaged.png" id="31_damaged"]
 
 [resource]
 script = ExtResource("1_type")
@@ -16,3 +17,4 @@ shadow_anchor = Vector2(152, 160)
 max_health = 1300.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(152, 30)
+damaged_texture = ExtResource("31_damaged")

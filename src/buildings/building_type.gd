@@ -15,11 +15,17 @@ extends ProductType
 @export var weapon: WeaponType
 ## Met dit gebouw kan een partij vliegtuigen oproepen.
 @export var gives_air_support: bool = false
+## Haalt vijandelijke vliegtuigen neer waarvan het doel binnen zoveel cellen ligt.
+@export var air_defense_range: float = 0.0
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
+## Uit bij de Construction Yard, zodat je nooit per ongeluk je basis kwijtraakt.
+@export var can_be_sold: bool = true
 
 @export_group("Weergave")
 @export var texture: Texture2D
+## Dezelfde afbeelding met ingestort dak, uit tools/art/damage.py. Mag leeg zijn.
+@export var damaged_texture: Texture2D
 ## Pixel in de texture die op de achterste hoek van de voetafdruk ligt.
 @export var anchor: Vector2 = Vector2.ZERO
 @export var shadow_texture: Texture2D
@@ -37,5 +43,17 @@ extends ProductType
 ## Draaipunt in een frame, en waar dat ligt vanaf de achterste hoek.
 @export var motion_anchor: Vector2 = Vector2.ZERO
 @export var motion_position: Vector2 = Vector2.ZERO
+
+@export_group("Leven")
+## Licht van ramen en lampen op zwart, even groot als texture op enkele grootte.
+@export var lights_texture: Texture2D
+## Waar tijdens de productie gelast wordt: cel vanaf de achterste hoek en hoogte in pixels.
+@export var weld_point: Vector3 = Vector3.ZERO
+## Wachtpost die tussen twee cellen vanaf de achterste hoek loopt. Mag leeg zijn.
+@export var sentry_texture: Texture2D
+@export var sentry_from: Vector2 = Vector2.ZERO
+@export var sentry_to: Vector2 = Vector2.ZERO
+
+@export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)

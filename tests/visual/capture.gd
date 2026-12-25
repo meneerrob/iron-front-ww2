@@ -44,6 +44,8 @@ func _run() -> void:
 	await _last_stand(game)
 	await game.start(ForestScenario.new())
 	await _forest(game)
+	await game.start(StationScenario.new())
+	await _station(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -291,8 +293,10 @@ func _forest(game: VisualScenario) -> void:
 	await game.screenshot("43-doel-kiezen")
 	await game.click(game.view_of(Vector2(38, 71)))
 	_expect(simulation.air.strikes.size() == 1, "vliegtuig onderweg")
+	var mist: GroundMist = game.main.get_node("GroundMist")
 	await game.wait(3.0)
 	await game.screenshot("44-luchtaanval")
+	_expect(mist.get_light_count() <= GroundMist.MAX_LIGHTS, "lichten in de mist")
 	await game.wait(4.0)
 	await game.screenshot("45-gevelde-bomen")
 	var felled: int = simulation.map.obstacles.filter(
@@ -303,6 +307,51 @@ func _forest(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("46-bos-%s" % place[0])
+
+	simulation.teams[player].air_wait = 0.0
+	camera.position = IsoMath.cell_to_screen(Vector2(84, 17))
+	await game.wait(0.3)
+	await game.key(KEY_F)
+	await game.wait(0.2)
+	await game.screenshot("47-luchtafweer-bereik")
+	await game.click(game.view_of(Vector2(84, 13)))
+	await game.wait(2.3)
+	await game.screenshot("48-luchtafweer-schiet")
+	await game.wait(0.8)
+	_expect(
+		simulation.air.strikes.is_empty() or simulation.air.strikes[-1].is_downed(),
+		"vliegtuig is neergehaald"
+	)
+	await game.screenshot("49-vliegtuig-valt")
+
+
+func _station(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	await game.screenshot("50-station-briefing")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	await game.wait(1.0)
+	await game.screenshot("51-station-basis")
+	var camera: Camera2D = game.main.get_node("Camera")
+	var cargo: Array[UnitType] = [TestScenario.GERMAN, TestScenario.GERMAN]
+	_expect(
+		simulation.trains.send(
+			Entity.Team.ENEMY, PackedStringArray(StationScenario.GERMAN_TRAIN),
+			StationScenario.TRAIN_STOP, cargo, StationScenario.SQUARE
+		), "trein vertrekt"
+	)
+	for place: Array in [["seinhuis", 101, 44, 8.5], ["station", 142, 39, 8.0]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(place[3])
+		await game.screenshot("52-%s" % place[0])
+	var train: Train = simulation.trains.trains[0]
+	_expect(train.position < 154.0, "trein is bij het station: %.1f" % train.position)
+	await game.wait(14.0)
+	_expect(simulation.trains.trains.is_empty() or train.is_moving(), "trein vertrekt weer")
+	await game.screenshot("53-station-leeg")
+	camera.position = IsoMath.cell_to_screen(Vector2(StationScenario.VILLAGE_SQUARE))
+	await game.wait(0.4)
+	await game.screenshot("54-dorp")
 
 
 func _press(parent: Node, text: String, is_start: bool = false) -> void:
