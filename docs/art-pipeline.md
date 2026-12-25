@@ -30,7 +30,9 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
-| `effects.py` | Effecten en terreinruis, zonder Blender |
+| `effects.py` | Effecten en terreinruis, zonder Blender. Met namen erachter alleen die: `effects.py blast fire` |
+| `fluid.py` | Gassimulatie en belichting achter explosies, vuur, rook en stof |
+| `portraits.py` | Kapitein Walker en sergeant Riley; `FACES` bepaalt hun gezicht |
 
 ## Slijtage en detail
 

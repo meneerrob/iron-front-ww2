@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Maakt explosie, rook, stof, mondingsvuur en de ruis voor het terrein.
-Vereist: pip install pillow numpy"""
+
+Vereist: pip install pillow numpy scipy. Met namen erachter worden alleen die gemaakt."""
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+from scipy import ndimage
+
+from fluid import Gas, picture
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 COLUMNS = 8
@@ -40,42 +45,52 @@ def ramp(value, stops):
     return np.stack([np.interp(value, x, [s[1][c] for s in stops]) for c in range(3)], -1).astype(np.float32)
 
 
-class Puffs:
-    """Tekent belichte wolkjes van achter naar voren."""
+def compose(size, ground, picture, fade=1.0, low=0):
+    """Zet een beeld van de gassimulatie midden in een vierkant; ground is de rij van de
+    grond en low het aantal rijen onder de grond in de simulatie."""
+    canvas = np.zeros((size, size, 4), np.float32)
+    h, w = picture.shape[:2]
+    top, left = int(ground + low - h), (size - w) // 2
+    y0, x0, y1, x1 = max(top, 0), max(left, 0), min(top + h, size), min(left + w, size)
+    canvas[y0:y1, x0:x1] = picture[y0 - top:y1 - top, x0 - left:x1 - left]
+    # Zachte rand, zodat niets op de kaderrand wordt afgesneden.
+    ramp_in = np.clip((np.arange(size) + 0.5) / (size * 0.06), 0, 1)
+    edge = np.minimum(ramp_in, ramp_in[::-1])
+    canvas[..., 3] *= fade * edge[None, :] * np.minimum(ramp_in, 1)[:, None]
+    return canvas
 
-    def __init__(self, size, seed):
-        self.size = size
-        self.y, self.x = (np.mgrid[0:size, 0:size] + 0.5 - size / 2).astype(np.float32)
-        self.noise = fbm(256, 4, 1.7, seed)
 
-    def draw(self, canvas, x, y, radius, color, alpha, glow, roll, heat=None):
-        if alpha <= 0.01 or radius < 1:
-            return
-        dx, dy = (self.x - x) / radius, (self.y - y) / radius
-        u, v = (dx * 34 + roll) % 256, (dy * 34 + roll * 1.7) % 256
-        i, j = u.astype(int) % 256, v.astype(int) % 256
-        fu, fv, i1, j1 = u - np.floor(u), v - np.floor(v), (i + 1) % 256, (j + 1) % 256
-        n = (self.noise[j, i] * (1 - fu) + self.noise[j, i1] * fu) * (1 - fv)
-        n += (self.noise[j1, i] * (1 - fu) + self.noise[j1, i1] * fu) * fv
-        d = np.sqrt(dx * dx + dy * dy) + n * 0.15
-        cover = np.clip((1 - d) * 2.0, 0, 1) ** 1.2 * alpha
-        height = np.sqrt(np.clip(1 - d * d, 0, 1))
-        light = np.clip(-0.62 * dx - 0.62 * dy + 0.5 * height + n * 0.1, -0.3, 1)
-        shade = (0.62 + 0.55 * light) * (1 - glow) + glow
-        if heat is not None:
-            # Het hart van elke wolk is heter dan de rand.
-            local = np.clip(heat * (0.55 + 0.6 * height + 0.22 * n), 0, 1)
-            color = ramp(local, HEAT)
-            glow = np.clip(local * 2.2 - 0.35, 0, 1)
-            shade = (0.62 + 0.55 * light) * (1 - glow) + glow
-        else:
-            color = color[None, None, :]
-        rgb = np.clip(color * shade[..., None], 0, 255)
-        a = cover[..., None]
-        old = canvas[..., 3:4]
-        out = a + old * (1 - a)
-        canvas[..., :3] = np.where(out > 0, (rgb * a + canvas[..., :3] * old * (1 - a)) / np.maximum(out, 1e-5), rgb)
-        canvas[..., 3:4] = out
+def over(canvas, layer):
+    a, old = layer[..., 3:4], canvas[..., 3:4]
+    out = a + old * (1 - a)
+    canvas[..., :3] = (layer[..., :3] * a + canvas[..., :3] * old * (1 - a)) / np.maximum(out, 1e-5)
+    canvas[..., 3:4] = out
+
+
+def glow(canvas, x, y, radius, strength):
+    """Witgele lichtbol van de eerste klap."""
+    size = canvas.shape[0]
+    gy, gx = np.mgrid[0:size, 0:size] + 0.5
+    d = np.hypot(gx - x, gy - y) / radius
+    value = np.clip(1 - d, 0, 1) ** 1.6 * strength
+    over(canvas, np.dstack([ramp(0.62 + 0.4 * value, HEAT), value]).astype(np.float32))
+
+
+def scraps(canvas, pieces):
+    """Brokken en vonken: (x, y, vx, vy, grootte, kleur, dekking, is_vonk)."""
+    size, big = canvas.shape[0], 4
+    image = Image.new("RGBA", (size * big, size * big))
+    pen = ImageDraw.Draw(image)
+    for i, (x, y, vx, vy, r, color, alpha, is_spark) in enumerate(pieces):
+        fill = (*(int(c) for c in color), int(255 * np.clip(alpha, 0, 1)))
+        if is_spark:
+            pen.line([(x * big, y * big), ((x - vx) * big, (y - vy) * big)], fill=fill, width=max(1, int(r * big)))
+            continue
+        rng = np.random.default_rng(i)
+        turn = rng.uniform(0, 6.3) + x * 0.05
+        corners = [(x + math.cos(turn + k * 1.05) * r * q, y + math.sin(turn + k * 1.05) * r * q) for k, q in enumerate(rng.uniform(0.6, 1.15, 6))]
+        pen.polygon([(cx * big, cy * big) for cx, cy in corners], fill=fill)
+    over(canvas, np.asarray(image.resize((size, size), Image.BOX)).astype(np.float32) * np.array([1, 1, 1, 1 / 255], np.float32))
 
 
 def save_sheet(name, frames):
@@ -90,123 +105,144 @@ def save_sheet(name, frames):
     Image.fromarray(sheet).save(OUTPUT / f"{name}.png")
 
 
-def explosion(size=224, frames=24):
-    rng, puffs, result = np.random.default_rng(11), Puffs(size, 5), []
-    parts = []
-    for i in range(46):
-        angle, speed = rng.uniform(0, 2 * math.pi), rng.uniform(0.15, 1) ** 0.7
-        parts.append({
-            "vx": math.cos(angle) * speed * 78, "vy": math.sin(angle) * speed * 44 - rng.uniform(6, 48),
-            "r": rng.uniform(15, 30), "grow": rng.uniform(1.2, 2.1), "cool": rng.uniform(0.7, 1.9),
-            "start": rng.uniform(0, 0.06), "depth": rng.random(), "roll": rng.uniform(0, 256)})
-    parts.sort(key=lambda p: p["depth"])
-    sparks = [(rng.uniform(0, 2 * math.pi), rng.uniform(70, 118)) for _ in range(26)]
-    for f in range(frames):
-        t = (f + 0.6) / frames
-        canvas = np.zeros((size, size, 4), np.float32)
-        for p in parts:
-            age = t - p["start"]
-            if age <= 0:
-                continue
-            travel = 1 - math.exp(-5.5 * age)
-            heat = math.exp(-p["cool"] * age * 2.3)
-            fade = min(1, (1 - t) * 1.5) * (0.35 + 0.65 * min(1, heat * 2.2))
-            puffs.draw(canvas, p["vx"] * travel, 26 + p["vy"] * travel - 34 * age, p["r"] * (0.45 + p["grow"] * travel),
-                       None, fade * 0.92, 0, p["roll"] + age * 26, heat)
-        if t < 0.42:
-            for angle, reach in sparks:
-                d = reach * (1 - math.exp(-7 * t))
-                x, y = math.cos(angle) * d, 20 + math.sin(angle) * d * 0.62 - 40 * t + 130 * t * t
-                puffs.draw(canvas, x, y, 2.6 * (1 - t), ramp(0.95 - t, HEAT), 1 - t * 2.2, 1, 0)
-        if f < 3:
-            puffs.draw(canvas, 0, 18, 46 + 26 * f, np.array([255, 246, 214], np.float32), 0.9 - 0.36 * f, 1, 3)
-        result.append(canvas)
-    save_sheet("explosion", result)
+def roughen(gas, strength):
+    """Uitzetten strijkt alles glad; deze ruis houdt kolken en donkere aders in het gas."""
+    gas.heat *= np.clip(1 + strength * 1.3 * gas.noise(1.15, 0.05), 0.2, 2)
+    gas.smoke *= np.clip(1 + strength * gas.noise(1.0, 0.06), 0.3, 1.6)
+    inside = np.clip(gas.smoke, 0, 1)
+    gas.speed += np.stack([gas.noise(1.2, 0.04) for _ in range(3)]) * inside * strength * 9
 
 
-def cloud(name, size, frames, color, count, spread, rise, strength, seed):
-    rng, puffs, result = np.random.default_rng(seed), Puffs(size, seed), []
-    parts = [(rng.normal(0, spread), rng.normal(0, spread * 0.6), rng.uniform(0.6, 1.1), rng.uniform(0, 256)) for _ in range(count)]
+def burst(name, size, frames, grid, start, scale, ground, swell, lift, jet, sparks, clods, seed, steps=1, dt=0.16):
+    """Ontploffing: heet gas dat uitzet, opstijgt en tot rook afkoelt."""
+    gas, rng, result = Gas(grid, seed), np.random.default_rng(seed), []
+    soft, fine = gas.noise(1.3, 0.03), gas.noise(1.0, 0.06)
+    seed_ball = ndimage.gaussian_filter(gas.ball((grid[0] / 2, grid[1] / 2, start), (start, start, start * 0.9), 0.4, soft), 0.8)
+    gas.smoke = seed_ball.copy()
+    gas.heat = seed_ball * np.clip(1.1 + 0.6 * soft + 0.4 * fine, 0.2, 2.2)
+    gas.speed += np.stack([gas.noise(1.4) for _ in range(3)]) * seed_ball * 9
+    gas.speed[2] += seed_ball * jet
+    hot = [(rng.uniform(0, 6.3), rng.uniform(0.45, 1.0), rng.uniform(0.8, 1.7)) for _ in range(sparks)]
+    loose = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.4), rng.uniform(1.4, 3.6), rng.uniform(0.7, 1.2)) for _ in range(clods)]
+    n = 0
     for f in range(frames):
+        for _ in range(steps):
+            push = None
+            if n < 12:
+                push = np.clip(gas.smoke, 0, 1) * np.clip(1 + 0.9 * gas.noise(1.2, 0.03), 0, 3) * swell * math.exp(-n * 0.36)
+                roughen(gas, 0.24)
+            gas.step(dt, lift, 0.36, 0.10, 5.0, 0.10, swell=push)
+            n += 1
         t = (f + 0.5) / frames
-        canvas = np.zeros((size, size, 4), np.float32)
-        for x, y, scale, roll in parts:
-            puffs.draw(canvas, x * (0.5 + 1.2 * t), size * 0.12 + y * (0.5 + t) - rise * t, size * (0.1 + 0.2 * t) * scale,
-                       np.array(color, np.float32), strength * min(1, t * 7) * (1 - t) ** 1.3, 0, roll + t * 20)
+        view = picture(gas, (88, 80, 73), 0.24, glow=1.1, scale=scale, heat_gain=0.78)
+        canvas = compose(size, ground, view, min(1, (1 - t) * 2.0) ** 1.2, 3 * scale)
+        pieces = []
+        for angle, reach, r in hot:
+            d = size * 0.52 * reach * (1 - math.exp(-5 * t))
+            x, y = size / 2 + math.cos(angle) * d, ground - 12 + math.sin(angle) * d * 0.7 - size * 0.12 * t + size * 0.7 * t * t
+            back = size * 0.075 * reach * math.exp(-5 * t)
+            pieces.append((x, y, math.cos(angle) * back, math.sin(angle) * back * 0.7, r, ramp(np.array(1.0 - t * 0.9), HEAT), (0.6 - t) * 4, True))
+        for side, up, r, tone in loose:
+            x, y = size / 2 + side * size * 0.52 * t, ground - up * size * 1.05 * t + size * 1.35 * t * t
+            if y < ground + 10:
+                pieces.append((x, y, 0, 0, r, np.array([52, 45, 37]) * tone, (0.85 - t) * 6, False))
+        scraps(canvas, pieces)
+        if f < 3:
+            glow(canvas, size / 2, ground - size * 0.1, size * (0.30 + 0.06 * f), 0.95 - 0.33 * f)
         result.append(canvas)
     save_sheet(name, result)
 
 
-def blast(size=320, frames=32):
-    """Grote ontploffing: vuurbal, zuil van rook en rondvliegend puin."""
-    rng, puffs, result, parts = np.random.default_rng(21), Puffs(size, 9), [], []
-    for i in range(66):
-        angle, speed = rng.uniform(0, 2 * math.pi), rng.uniform(0.1, 1) ** 0.7
-        up = rng.random() < 0.45
-        parts.append({
-            "vx": math.cos(angle) * speed * (44 if up else 104), "vy": -rng.uniform(40, 150) if up else math.sin(angle) * speed * 52 - rng.uniform(0, 26),
-            "r": rng.uniform(17, 36), "grow": rng.uniform(1.1, 2.0), "cool": rng.uniform(0.9, 2.3) * (0.8 if up else 1.15),
-            "start": rng.uniform(0, 0.09), "depth": rng.random(), "roll": rng.uniform(0, 256)})
-    parts.sort(key=lambda p: p["depth"])
-    bits = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.5), rng.uniform(1.6, 4.2), rng.random() < 0.4) for _ in range(44)]
-    for f in range(frames):
-        t = (f + 0.5) / frames
-        canvas = np.zeros((size, size, 4), np.float32)
-        for p in parts:
-            age = t - p["start"]
-            if age <= 0:
-                continue
-            travel = 1 - math.exp(-4.6 * age)
-            heat = math.exp(-p["cool"] * age * 2.5)
-            fade = min(1, (1 - t) * 1.6) * (0.42 + 0.58 * min(1, heat * 2.2))
-            puffs.draw(canvas, p["vx"] * travel, 78 + p["vy"] * travel - 42 * age, p["r"] * (0.4 + p["grow"] * travel),
-                       None, fade * 0.94, 0, p["roll"] + age * 22, heat)
-        for vx, vy, r, hot in bits:
-            x, y = vx * 170 * t, 78 - vy * 330 * t + 420 * t * t
-            if t < 0.75 and y < 96:
-                color = ramp(0.9 - t, HEAT) if hot else np.array([46, 40, 34], np.float32)
-                puffs.draw(canvas, x, y, r * (1 - 0.4 * t), color, min(1, (0.75 - t) * 5), 1 if hot else 0, 0)
-        if f < 3:
-            puffs.draw(canvas, 0, 64, 70 + 34 * f, np.array([255, 246, 214], np.float32), 0.92 - 0.34 * f, 1, 3)
-        result.append(canvas)
-    save_sheet("blast", result)
+def explosion():
+    burst("explosion", 224, 24, (118, 72, 110), 14, 1.85, 150, 8.0, 9, 14, 30, 0, 3)
 
 
-def earth_burst(size=176, frames=20):
-    """Inslag in de grond: een fontein van aarde met weinig vuur."""
-    rng, puffs, result = np.random.default_rng(5), Puffs(size, 12), []
-    jets = [(rng.normal(0, 0.42), rng.uniform(0.5, 1.25), rng.uniform(3.5, 8.5), rng.uniform(0, 256), rng.uniform(0.7, 1.2)) for _ in range(74)]
-    clods = [(rng.uniform(-1, 1), rng.uniform(0.6, 1.5), rng.uniform(1.2, 3.2)) for _ in range(34)]
+def blast():
+    """Grote ontploffing met een hoge rookzuil en rondvliegend puin."""
+    burst("blast", 320, 32, (144, 84, 146), 18, 2.1, 250, 8.4, 13, 26, 34, 34, 8)
+
+
+def earth_burst(size=176, frames=20, ground=148):
+    """Inslag in de grond: stralen aarde die een spoor van stof achterlaten."""
+    gas, rng, result = Gas((100, 56, 92), 5), np.random.default_rng(5), []
+    grid_scale, dt = 1.76, 0.05
+    jets = []
+    for i in range(30):
+        angle, lean = rng.uniform(0, 2 * math.pi), rng.uniform(0.02, 0.62) ** 0.8
+        power = rng.uniform(80, 160) * (1 - 0.35 * lean)
+        jets.append((math.cos(angle) * lean * power, math.sin(angle) * lean * power * 0.5, power * (1 - 0.45 * lean), rng.uniform(1.8, 3.6)))
+    clods = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.4), rng.uniform(0.9, 2.4), rng.uniform(0.7, 1.3)) for _ in range(46)]
+    foot = ndimage.gaussian_filter(gas.ball((50, 28, 5), (15, 13, 6), 0.4), 0.8)
     for f in range(frames):
+        if f < 7:
+            for part in range(4):
+                at = (f + part / 4) * dt * 1.9
+                for vx, vy, vz, r in jets:
+                    center = (50 + vx * at, 28 + vy * at, 5 + vz * at - 70 * at * at)
+                    d2 = sum((gas.grid[i] - center[i]) ** 2 for i in range(3))
+                    gas.smoke = np.maximum(gas.smoke, np.exp(-d2 / (r * (1 + 2.2 * at)) ** 2) * (1.25 - 1.2 * at))
+            gas.smoke = np.maximum(gas.smoke, foot * (1 - f / 9))
+        if f == 0:
+            gas.heat = foot * 0.9
+        roughen(gas, 0.16)
+        gas.step(0.16, 2, 1.8, 0.35, 3.0, 0.3, weight=1.6)
         t = (f + 0.5) / frames
-        canvas = np.zeros((size, size, 4), np.float32)
-        for vx, vy, r, roll, tone in jets:
-            x, y = vx * vy * 62 * (1 - math.exp(-5 * t)), 58 - vy * 98 * (1 - math.exp(-8 * t)) + 74 * t * t
-            y = min(y, 62)
-            puffs.draw(canvas, x, y, r * (0.7 + 2.1 * t), np.array([104, 84, 60], np.float32) * tone, min(1, (1 - t) * 1.5) * 0.85, 0, roll + t * 16)
-        for vx, vy, r in clods:
-            x, y = vx * 82 * t, 58 - vy * 235 * t + 260 * t * t
-            if y < 62 and t < 0.85:
-                puffs.draw(canvas, x, y, r, np.array([58, 46, 34], np.float32), 1, 0, 0)
-        if f < 4:
-            puffs.draw(canvas, 0, 50, 15 + 8 * f, None, 0.95 - 0.2 * f, 0, 3, 1 - 0.2 * f)
+        view = picture(gas, (142, 114, 80), 0.36, glow=1.0, scale=grid_scale)
+        canvas = compose(size, ground, view, min(1, (1 - t) * 1.7), 5)
+        pieces = []
+        for side, up, r, tone in clods:
+            cx, cy = size / 2 + side * 78 * t, ground - up * 225 * t + 250 * t * t
+            if cy < ground + 6:
+                pieces.append((cx, cy, 0, 0, r, np.array([70, 55, 39]) * tone, (0.9 - t) * 6, False))
+        scraps(canvas, pieces)
+        if f < 2:
+            glow(canvas, size / 2, ground - 12, 34, 0.8 - 0.4 * f)
         result.append(canvas)
     save_sheet("earth_burst", result)
 
 
-def fire(size=112, frames=24):
-    """Vlammen die naadloos herhalen."""
-    rng, puffs, result = np.random.default_rng(31), Puffs(size, 14), []
-    tongues = [(rng.normal(0, 13), rng.uniform(0, 1), rng.uniform(9, 17), rng.uniform(0, 256), rng.uniform(46, 74), rng.integers(1, 3)) for _ in range(34)]
+def fire(size=112, frames=24, blend=10):
+    """Vlammen die naadloos herhalen: het eind vloeit over in het begin."""
+    gas, views = Gas((64, 44, 74), 31), []
+    spots = [(23, 20, 5), (32, 24, 8), (41, 21, 5), (28, 15, 5), (36, 28, 6)]
+    for f in range(30 + frames + blend):
+        source = np.zeros(gas.shape, np.float32)
+        noise = gas.noise(1.0, 0.06)
+        for i, (x, y, r) in enumerate(spots):
+            pulse = 1 + 0.22 * math.sin(f * 0.8 + i * 2.1)
+            source = np.maximum(source, gas.ball((x, y, 6), (r * pulse, r * pulse, 5), 0.35, noise))
+        gas.heat = np.maximum(gas.heat, source * 1.15)
+        gas.smoke = np.maximum(gas.smoke, source * 0.5)
+        gas.step(0.16, 36, 0.80, 0.5, 4.0, 0.25, swell=source * 0.8)
+        if f >= 30:
+            views.append(compose(size, 98, picture(gas, (70, 60, 54), 0.05, glow=0.7, scale=1.7), 1, 7))
+    result = []
     for f in range(frames):
-        canvas = np.zeros((size, size, 4), np.float32)
-        for x, phase, r, roll, height, loops in sorted(tongues, key=lambda a: -((a[1] + f / frames * a[5]) % 1)):
-            age = (phase + f / frames * loops) % 1
-            sway = 5 * math.sin(2 * math.pi * (age + phase))
-            puffs.draw(canvas, x * (1 - 0.6 * age) + sway * age, 38 - height * age, r * (1 - 0.62 * age),
-                       None, min(1, age * 7) * (1 - age) ** 0.7 * 0.9, 0, roll + age * 20, 0.84 - 0.5 * age)
-        result.append(canvas)
+        frame = views[f].copy()
+        if f < blend:
+            w = (f + 0.5) / blend
+            late = views[f + frames]
+            a = frame[..., 3:] * w + late[..., 3:] * (1 - w)
+            frame[..., :3] = (frame[..., :3] * frame[..., 3:] * w + late[..., :3] * late[..., 3:] * (1 - w)) / np.maximum(a, 1e-4)
+            frame[..., 3:] = a
+        result.append(frame)
     save_sheet("fire", result)
+
+
+def cloud(name, size, frames, color, strength, seed):
+    """Eén opbollende rookwolk die oplost."""
+    gas, result = Gas((72, 48, 72), seed), []
+    ball = ndimage.gaussian_filter(gas.ball((36, 24, 26), (12, 12, 11), 0.4), 0.8)
+    gas.smoke, gas.heat = ball, ball * 0.5
+    gas.speed += np.stack([gas.noise(1.4) for _ in range(3)]) * ball * 5
+    for f in range(frames):
+        t = (f + 0.5) / frames
+        push = np.clip(gas.smoke, 0, 1) * np.clip(1 + 0.9 * gas.noise(1.2, 0.03), 0, 3) * 5.0 * math.exp(-f * 4.4 / frames)
+        roughen(gas, 0.22 * (1 - t))
+        gas.step(2.6 / frames, 7, 0.3, 0.2, 2.6, 0.2, swell=push)
+        gas_view = picture(gas, color, 0.24, glow=0, scale=size / 72)
+        result.append(compose(size, size, gas_view, strength * min(1, t * 7) * (1 - t) ** 1.2))
+    save_sheet(name, result)
 
 
 def debris(size=20, variants=8):
@@ -226,13 +262,16 @@ def debris(size=20, variants=8):
 
 
 def flash(size=64):
+    """Mondingsvuur: een heet hart met grillige, ongelijke tongen."""
     y, x = (np.mgrid[0:size, 0:size] + 0.5 - size / 2) / (size / 2)
-    r, angle = np.hypot(x, y), np.arctan2(y, x)
-    r = r * 1.25
-    star = np.clip(1 - r * (1.5 + 0.9 * np.cos(angle * 5 + 0.6)), 0, 1)
-    glow = np.clip(1 - r, 0, 1) ** 2.4
-    value = np.clip(star * 1.3 + glow, 0, 1)
-    rgb = ramp(0.55 + 0.45 * value, HEAT)
+    r, angle, rng = np.hypot(x, y), np.arctan2(y, x), np.random.default_rng(12)
+    reach = np.full_like(r, 0.30)
+    for i in range(9):
+        middle, width, length = i * 0.70 + rng.uniform(-0.2, 0.2), rng.uniform(0.13, 0.26), rng.uniform(0.35, 0.68)
+        away = np.angle(np.exp(1j * (angle - middle)))
+        reach = np.maximum(reach, 0.30 + length * np.exp(-(away / width) ** 2))
+    value = np.clip(np.clip(1 - r / reach, 0, 1) ** 0.8 * 1.25 + np.clip(1 - r, 0, 1) ** 2.6 * 0.55, 0, 1)
+    rgb = ramp(0.50 + 0.5 * value, HEAT)
     Image.fromarray(np.dstack([rgb, value * 255]).clip(0, 255).astype(np.uint8)).save(OUTPUT / "flash.png")
 
 
@@ -247,15 +286,17 @@ def craters(width=220, height=128, variants=4):
         def at(field, scale):
             return field[(cy * scale).astype(int) % 256, (cx * scale).astype(int) % 256]
         n, f = at(noise, 150), at(fine, 150)
-        r = np.hypot(cx, cy) / (0.27 * (1 + 0.09 * n))
-        level = -np.clip(1 - r ** 2, 0, 1) * 0.1 + 0.04 * np.exp(-((r - 1.12) / 0.2) ** 2) + 0.004 * f
+        r = np.hypot(cx, cy) / (0.25 * (1 + 0.055 * n))
+        angle = np.arctan2(cy, cx)
+        clumps = np.clip(f - 0.9, 0, 1.5) * np.exp(-((r - 1.2) / 0.35) ** 2)
+        level = -np.clip(1 - r ** 2, 0, 1) ** 0.8 * 0.12 + 0.045 * np.exp(-((r - 1.1) / 0.17) ** 2) + 0.004 * f + 0.010 * clumps
         dy, dx = np.gradient(level)
         light = np.clip(0.74 - dx * 30 - dy * 16, 0.25, 1.3)
-        soil = np.array([112, 90, 62]) * (1 - np.clip(1.15 - r, 0, 1) * 0.5)[..., None]
+        soil = np.array([112, 90, 62]) * (1 - np.clip(1.1 - r, 0, 1) * 0.68)[..., None]
         burnt = np.clip((r - 1.1) / 0.5, 0, 1)[..., None]
         color = (soil * (1 - burnt) + np.array([44, 38, 30]) * burnt) * light[..., None] * (1 + 0.07 * f[..., None])
-        rays = np.cos(np.arctan2(cy, cx) * 9 + n * 2) * 0.12
-        alpha = np.clip((1.75 + rays + 0.12 * n - r) / 0.75, 0, 1) ** 1.5
+        rays = 0.13 * np.cos(angle * 7 + i * 2) + 0.11 * np.cos(angle * 13 + i) + 0.08 * np.cos(angle * 23 + i * 5)
+        alpha = np.clip((1.72 + rays + 0.05 * n + 0.04 * f - r) / 0.72, 0, 1) ** 1.3
         sheet[:, i * width:(i + 1) * width] = np.dstack([color, alpha * 245]).clip(0, 255)
     Image.fromarray(sheet).save(OUTPUT / "crater.png")
 
@@ -279,18 +320,16 @@ def tile_mask():
     Image.fromarray(np.dstack([np.full((68, 132, 3), 255), inside * 255]).astype(np.uint8)).save(OUTPUT / "tile_mask.png")
 
 
+JOBS = {
+    "noise": terrain_noise, "explosion": explosion, "blast": blast, "earth_burst": earth_burst, "fire": fire,
+    "debris": debris, "apron": apron, "flash": flash, "craters": craters, "tile_mask": tile_mask,
+    "smoke_dark": lambda: cloud("smoke_dark", 128, 20, (66, 61, 58), 0.9, 6),
+    "smoke": lambda: cloud("smoke", 96, 16, (124, 118, 112), 0.8, 3),
+    "dust": lambda: cloud("dust", 64, 12, (196, 172, 132), 0.6, 8),
+}
+
+
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    terrain_noise()
-    explosion()
-    blast()
-    earth_burst()
-    fire()
-    debris()
-    apron()
-    cloud("smoke_dark", 128, 20, (52, 48, 46), 15, 13, 40, 0.8, 6)
-    cloud("smoke", 96, 16, (92, 87, 83), 12, 11, 24, 0.75, 3)
-    cloud("dust", 64, 12, (176, 154, 116), 11, 9, 9, 0.5, 8)
-    flash()
-    craters()
-    tile_mask()
+    for job in sys.argv[1:] or JOBS:
+        JOBS[job]()
