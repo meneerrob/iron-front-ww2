@@ -75,6 +75,7 @@ func _ready() -> void:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_atmosphere.setup(scenario.get_mood(), _camera)
+	_add_ground_mist()
 	_selection_input.setup(selection, simulation)
 	_command_input.setup(selection, simulation)
 	_building_placer.setup(simulation)
@@ -157,6 +158,17 @@ func _show_world() -> void:
 		_object_layer.add_landing_craft(craft)
 	for train: Train in simulation.trains.trains:
 		_object_layer.add_train(train)
+
+
+func _add_ground_mist() -> void:
+	var mood: Mood = scenario.get_mood()
+	if mood.ground_mist <= 0.0:
+		return
+	var mist: GroundMist = GroundMist.new()
+	mist.name = "GroundMist"
+	add_child(mist)
+	mist.setup(simulation.map.size, mood, _object_layer)
+	_effects.light_flashed.connect(mist.add_light)
 
 
 func _connect_simulation() -> void:

@@ -293,8 +293,10 @@ func _forest(game: VisualScenario) -> void:
 	await game.screenshot("43-doel-kiezen")
 	await game.click(game.view_of(Vector2(38, 71)))
 	_expect(simulation.air.strikes.size() == 1, "vliegtuig onderweg")
+	var mist: GroundMist = game.main.get_node("GroundMist")
 	await game.wait(3.0)
 	await game.screenshot("44-luchtaanval")
+	_expect(mist.get_light_count() <= GroundMist.MAX_LIGHTS, "lichten in de mist")
 	await game.wait(4.0)
 	await game.screenshot("45-gevelde-bomen")
 	var felled: int = simulation.map.obstacles.filter(

@@ -118,3 +118,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-24 | Zolang de vijand het seinhuis heeft, brengt een trein steeds nieuwe troepen; daarna moet het station standhouden tot de eigen trein er is | Keuze tussen eerst de aanvoer stoppen of meteen het station |
 | 2026-12-24 | Station en seinhuis zijn onverwoestbaar | Strategische plek; de volgende missie begint daar |
 | 2026-12-24 | Op spoor mag niet gebouwd worden; rijdende treinen zijn geen doelwit | Eenvoudig en duidelijk |
+| 2026-12-25 | Lage mist (`GroundMist`) bestaat uit één strook per rij cellen die meesorteert op diepte; lichtflitsen kleuren haar kort | Boomtoppen steken erbovenuit. Volumetrische mist van Godot werkt alleen in 3D met Forward+ |
