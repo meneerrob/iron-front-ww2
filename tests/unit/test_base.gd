@@ -49,6 +49,16 @@ func test_selling_returns_half_and_frees_the_ground() -> void:
 	check(not simulation.teams[PLAYER].buildings.has(power), "uit de lijst")
 
 
+func test_construction_yard_cannot_be_sold() -> void:
+	var simulation: Simulation = _create(0)
+	for type: BuildingType in [BaseScenario.CONSTRUCTION_YARD, BaseScenario.GERMAN_YARD]:
+		check(not type.can_be_sold, "niet te koop: %s" % type.resource_path)
+	var yard: Building = _add(simulation, BaseScenario.CONSTRUCTION_YARD, Vector2i(24, 24))
+	simulation.execute(SellCommand.new(yard))
+	check_equal(simulation.teams[PLAYER].credits, 0, "levert niets op")
+	check(simulation.teams[PLAYER].buildings.has(yard), "staat er nog")
+
+
 func test_new_units_go_to_the_rally_point() -> void:
 	var simulation: Simulation = _create(1000)
 	_add(simulation, POWER, Vector2i(14, 10))

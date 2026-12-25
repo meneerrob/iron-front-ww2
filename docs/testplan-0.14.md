@@ -1,6 +1,6 @@
 # Testplan Release 0.14 – Oppoetsbeurt
 
-Alleen beeld: spelregels en balans zijn niet veranderd.
+Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verkopen.
 
 ## Hoofdmenu
 
@@ -14,6 +14,8 @@ Alleen beeld: spelregels en balans zijn niet veranderd.
 - [ ] Het is meteen duidelijk wat nog op slot zit, wat gebouwd wordt en wat klaar is.
 - [ ] Geselecteerde units: soort, aantal en levensbalk kloppen, ook tijdens een gevecht.
 - [ ] Het bouwpaneel valt niet over de minimap.
+
+- [ ] De Construction Yard heeft geen verkoopknop; andere gebouwen wel.
 
 ## Eenheden en gebouwen
 

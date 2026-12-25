@@ -66,8 +66,7 @@ func refresh() -> void:
 	else:
 		_repair.text = "Repareren  $%d" % RepairSystem.get_repair_cost(_building)
 	_repair.disabled = not RepairSystem.can_repair(_building)
-	# De Construction Yard is niets waard; die verkoop je nooit per ongeluk.
-	_sell.disabled = _building.type.cost == 0
+	_sell.visible = _building.type.can_be_sold
 	_sell.text = "Verkopen  +$%d" % RepairSystem.get_sell_value(_building)
 
 

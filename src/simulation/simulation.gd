@@ -350,6 +350,8 @@ func _sell(building: Building) -> void:
 	var state: TeamState = teams[building.team]
 	if building.combat.is_dead() or not state.buildings.has(building):
 		return
+	if not building.type.can_be_sold:
+		return
 	var had_base: bool = state.has_base()
 	state.credits += RepairSystem.get_sell_value(building)
 	_remove_building(building, state)
