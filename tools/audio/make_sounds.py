@@ -183,6 +183,21 @@ def plane():
     return (unit(engine) * 0.8 + air * 0.5) * near
 
 
+def air_raid_siren():
+    """Handsirene in de verte: de toon draait twee keer op en weer uit."""
+    seconds = 6.5
+    t = time(seconds)
+    speed = np.clip(0.5 - 0.5 * np.cos(2 * np.pi * np.minimum(t, 5.6) / 2.8), 0, 1) ** 0.7
+    turn = 2 * np.pi * np.cumsum(210 + 270 * speed) / RATE
+    # Twee rotors met een verschil van een kleine terts.
+    horn = sum(np.sin(turn * step * n) / n ** 1.1 for step in (1.0, 1.2) for n in (1, 2, 3, 4, 5))
+    air = unit(band(noise(seconds), 400, 1800)) * 0.12
+    sound = band(np.tanh(unit(horn) * 1.6), 180, 2400) * (0.25 + 0.75 * speed) + air * speed
+    late = np.concatenate([np.zeros(int(0.23 * RATE)), sound])[:len(sound)]
+    fade = np.minimum(1, np.minimum(t / 0.3, (seconds - t) / 0.9))
+    return (sound + 0.35 * late) * fade
+
+
 def tree_fall():
     """Krakende stam, daarna de klap van de kruin."""
     seconds = 1.9
@@ -338,6 +353,7 @@ def main():
     save("shell_whistle", whistle(), 0.5, 1.4)
     save("ui_radio", squelch(), 0.45, 1.5)
     save("plane", plane(), 0.85, 1.5)
+    save("air_raid_siren", air_raid_siren(), 0.55, 1.3)
     save("tree_fall", tree_fall(), 0.75, 1.5)
     save("train_whistle", train_whistle(), 0.7, 1.4)
     save("train_arrival", train_arrival(), 0.75, 1.4)

@@ -49,7 +49,7 @@ func owns(type: ProductType) -> bool:
 
 ## Geschut alleen telt niet als basis.
 func has_base() -> bool:
-	return buildings.any(func(building: Building) -> bool: return building.type.weapon == null)
+	return buildings.any(func(building: Building) -> bool: return building.type.is_base())
 
 
 ## Het eerste gebouw dat deze categorie kan produceren, of null.

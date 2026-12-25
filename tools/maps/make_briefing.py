@@ -241,6 +241,31 @@ def station():
     sheet.save("station")
 
 
+def airfield():
+    sheet = village_sheet("airfield")
+    corners = [sheet.at(*p) for p in ((132, 37), (196, 37), (196, 81), (132, 81))]
+    sheet.draw.line(corners + corners[:2], fill=RED, width=4 * DRAW, joint="curve")
+    sheet.area(134, 55, 60, 7, (178, 172, 156))
+    sheet.area(139, 45, 50, 7, (178, 172, 156))
+    for x in (142, 151, 160, 169, 178):
+        sheet.area(x, 41, 6, 4, (92, 64, 48))
+    sheet.ring(26, 90, 10, BLUE)
+    sheet.arrow([(42, 87), (56, 79), (70, 73)])
+    sheet.arrow([(22, 74), (24, 54), (40, 34), (66, 24), (94, 22)])
+    sheet.arrow([(44, 95), (60, 103), (90, 105), (126, 100), (150, 95)])
+    sheet.arrow([(186, 52), (120, 52), (60, 52)], RED)
+    sheet.ring(84, 68, 9, RED)
+    sheet.ring(111, 15, 8, RED)
+    for x, y in ((126, 58), (161, 85)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 12, 104, BLUE)
+    sheet.label("Varencourt", 95, 79, RED)
+    sheet.label("Radarpost", 116, 2, RED)
+    sheet.label("Vliegveld", 164, 30, RED)
+    sheet.label("Bommen", 95, 42, RED)
+    sheet.save("airfield")
+
+
 def first_strike():
     sheet = Sheet("first_strike")
     sheet.ground()
@@ -266,3 +291,4 @@ if __name__ == "__main__":
     last_stand()
     forest()
     station()
+    airfield()

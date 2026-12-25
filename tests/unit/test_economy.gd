@@ -19,7 +19,7 @@ func test_faction_data_is_complete() -> void:
 	var products: Array[ProductType] = []
 	products.append_array(FACTION.buildings)
 	products.append_array(FACTION.units)
-	check_equal(products.size(), 18, "aantal producten")
+	check_equal(products.size(), 19, "aantal producten")
 	for product: ProductType in products:
 		check(product.category != ProductType.Category.NONE, "%s: categorie" % product.display_name)
 		check(product.icon != null, "%s: icoon" % product.display_name)

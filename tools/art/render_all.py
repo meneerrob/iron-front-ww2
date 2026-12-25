@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks
+import aircraft, airfield, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -220,19 +220,36 @@ def damaged_job(name, build, footprint, top, turned=False, seed=None):
     return lambda: structure(f"{name}_damaged", broken, size, top, None)
 
 
-SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190)}
+SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190), "radar_post": ((2, 2), 110)}
+# Vliegveld van missie 7: bouwfunctie, voetafdruk, hoogte en schaduw.
+FIELD = {
+    "hangar": (airfield.hangar, (6, 4), 180, (160, 60)), "control_tower": (airfield.control_tower, (3, 2), 270, (200, 60)),
+    "airfield_fence": (airfield.airfield_fence, (4, 1), 55, (50, 24)), "gate_post": (airfield.gate_post, (1, 1), 130, (90, 40)),
+    "radar_station": (airfield.radar_station, (3, 3), 170, (150, 50)), "searchlight": (airfield.searchlight, (1, 1), 60, (50, 24)),
+    "fuel_dump": (airfield.fuel_dump, (3, 2), 80, (70, 40)), "country_station": (airfield.country_station, (4, 2), 165, (130, 50)),
+}
 
 
 def base_building(name):
     """De bouwfunctie van een militair gebouw."""
+    if name == "radar_post":
+        return airfield.radar_post
     return getattr(support if name in SUPPORT else buildings if name in BASE else battle, name)
 
 
 def lights(name):
+    glow(name, base_building(name), *(BASE | SUPPORT)[name])
+
+
+def field_lights(name):
+    glow(name, *FIELD[name][:3])
+
+
+def glow(name, build, footprint, top):
     """Licht achter de ramen en van de lampen, op zwart: het spel telt dit bij het beeld op."""
-    (w, h), top = (BASE | SUPPORT)[name]
+    w, h = footprint
     studio.reset(64)
-    base_building(name)()
+    build()
     studio.night()
     image = shot(((w + h) * 64 + 48, (w + h) * 32 + top + 24), (h * 64 + 24, top), 1).convert("RGBA")
     black = Image.new("RGBA", image.size, (0, 0, 0, 255))
@@ -377,6 +394,17 @@ JOBS = {
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
+    **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
+    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station")},
+    "airfield_fence_y": lambda: structure("airfield_fence_y", lambda: countryside.swapped(airfield.airfield_fence()), (1, 4), 55, (50, 24)),
+    "country_station_damaged": damaged_job("country_station", airfield.country_station, (4, 2), 165),
+    "bofors": lambda: (turning("bofors", airfield.bofors, (150, 176), (75, 134), 32, ground=False), pit_icon()),
+    "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
+    "fuel_dump_wreck": lambda: structure("fuel_dump_wreck", airfield.fuel_wreck, (3, 2), 80, None),
+    "p47_landing": lambda: aircraft.draw_landing(sheet, shot),
+    **{f"{n}_parked": (lambda n=n, a=a: structure(f"{n}_parked", lambda: luftwaffe.parked(n), a[1], 110, (90, 40))) for n, a in luftwaffe.PARKING.items()},
+    **{f"{n}_wreck": (lambda n=n, a=a: structure(f"{n}_wreck", lambda: airfield.plane_wreck(n), a[1], 60, None)) for n, a in luftwaffe.PARKING.items()},
+    **{f"{n}_flying": (lambda n=n: luftwaffe.draw(f"{n}_flying", luftwaffe.PARKING[n][0], sheet, shot)) for n in ("ju87", "ju88")},
 
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
@@ -467,6 +495,17 @@ def nest_icon():
     gun.root.rotation_euler.z = -math.radians(62)
     image = shot((176, 144), (88, 60))
     image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
+
+
+def pit_icon():
+    """Luchtafweer in zijn stelling, voor het bouwmenu."""
+    studio.reset(40)
+    forest.flak_pit()
+    gun = airfield.bofors()
+    gun.root.location = studio.P(1.0, 1.0)
+    gun.root.rotation_euler.z = -math.radians(-20)
+    image = shot((320, 260), (160, 130))
+    image.crop(image.getbbox()).save(OUTPUT / "anti_air_icon.png")
 
 
 def post_icon():

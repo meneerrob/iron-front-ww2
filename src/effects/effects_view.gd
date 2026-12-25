@@ -33,6 +33,7 @@ var _layer: Node2D
 var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
 var _planes: Array[AirStrikeView] = []
+var _landings: Array[PlaneLandingView] = []
 
 
 ## Layer is de laag die op diepte sorteert, ground ligt daaronder.
@@ -49,9 +50,12 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.air.flak_fired.connect(_on_flak_fired)
 	simulation.air.strike_downed.connect(_on_strike_downed)
 	simulation.air.strike_crashed.connect(_on_strike_crashed)
+	simulation.air.landing_added.connect(_on_landing_added)
 	simulation.healing.unit_treated.connect(_on_unit_treated)
 	for strike: AirStrike in simulation.air.strikes:
 		_on_strike_added(strike)
+	for landing: PlaneLanding in simulation.air.landings:
+		_on_landing_added(landing)
 	for barrage: Barrage in simulation.barrages:
 		_on_barrage_added(barrage)
 
@@ -64,6 +68,12 @@ func update(weight: float) -> void:
 		if plane.strike.is_finished():
 			_planes.erase(plane)
 			plane.remove()
+	for view: PlaneLandingView in _landings:
+		var was_flying: bool = view.z_index > 0
+		view.refresh(weight * Simulation.TICK_SECONDS)
+		if was_flying and view.z_index == 0:
+			for i: int in range(3):
+				_after(i * 0.12, add_dust.bind(view.position))
 
 
 func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
@@ -83,6 +93,9 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 ## Munitie gaat het hardst de lucht in.
 func add_building_explosion(building: Building) -> void:
 	var is_munition: bool = building.type.resource_path.contains("ammunition")
+	if building.type.is_bystander:
+		_add_collapse(building.get_area(), 0.8)
+		return
 	_add_collapse(building.get_area(), 1.5 if is_munition else 1.0)
 	if is_munition:
 		for i: int in range(7):
@@ -175,6 +188,18 @@ func _on_strike_added(strike: AirStrike) -> void:
 	view.setup(strike, _ground)
 	_layer.add_child(view)
 	_planes.append(view)
+	if not strike.is_raid():
+		return
+	# De plekken waar straks bommen vallen, zijn vanaf de sirene te zien.
+	for i: int in range(strike.dropped, AirStrike.BOMBS):
+		_on_shell_announced(strike.get_impact(i), strike.get_impact_time(i) - strike.elapsed, 1.0)
+
+
+func _on_landing_added(landing: PlaneLanding) -> void:
+	var view: PlaneLandingView = PlaneLandingView.new()
+	view.setup(landing, _ground)
+	_layer.add_child(view)
+	_landings.append(view)
 
 
 ## Lichtspoor omhoog en een zwart wolkje vlak bij het vliegtuig.
@@ -215,11 +240,12 @@ func _on_strike_downed(strike: AirStrike) -> void:
 	hit.z_index = 4
 	_layer.add_child(hit)
 	for i: int in range(9):
-		_after(i * 0.11, _leave_smoke_trail.bind(plane))
+		_after(i * 0.11, _leave_smoke_trail.bind(weakref(plane)))
 
 
-func _leave_smoke_trail(plane: AirStrikeView) -> void:
-	if is_instance_valid(plane) and _planes.has(plane):
+func _leave_smoke_trail(reference: WeakRef) -> void:
+	var plane: AirStrikeView = reference.get_ref()
+	if plane != null and _planes.has(plane):
 		_add_flak_burst(plane.get_plane_position())
 
 
@@ -246,16 +272,16 @@ func _on_unit_treated(patient: Unit) -> void:
 
 
 ## Een donkere stip op de grond groeit tot de granaat inslaat.
-func _on_shell_announced(at: Vector2, seconds: float) -> void:
+func _on_shell_announced(at: Vector2, seconds: float, glow: float = 0.0) -> void:
 	var mark: ShellMark = ShellMark.new()
-	mark.setup(IsoMath.cell_to_screen(at), seconds)
+	mark.setup(IsoMath.cell_to_screen(at), seconds, glow)
 	_layer.add_child(mark)
 
 
 func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 	var place: Vector2 = IsoMath.cell_to_screen(at)
-	if weapon == AirSupport.BOMB:
-		_add_blast(place, 0.85)
+	if weapon == AirSupport.BOMB or weapon == AirSupport.RAID_BOMB:
+		_add_blast(place, 0.85 if weapon == AirSupport.BOMB else 0.7)
 	_add_explosion(place, 0.9)
 	_add_earth(place, 1.7)
 	_add_ring(place, 110.0)

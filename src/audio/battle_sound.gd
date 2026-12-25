@@ -27,6 +27,8 @@ const VOICES: int = 24
 const MAX_DISTANCE: float = 2600.0
 ## Dezelfde soort klinkt niet vaker dan dit, anders wordt het een brij.
 const MIN_INTERVAL: float = 0.05
+## Het geluid van een vliegtuig is na zoveel seconden op zijn hardst.
+const PLANE_LEAD: float = 3.2
 const ENGINE_SILENT_DB: float = -60.0
 
 var _simulation: Simulation
@@ -63,7 +65,12 @@ func setup(simulation: Simulation) -> void:
 		func(gun: Building) -> void: _play(Simulation.ARTILLERY.sounds, gun.position, 5.0)
 	)
 	simulation.air.strike_added.connect(
-		func(strike: AirStrike) -> void: _play(PLANE, strike.target, 4.0)
+		func(strike: AirStrike) -> void: _play_plane(strike)
+	)
+	simulation.air.landing_added.connect(
+		func(landing: PlaneLanding) -> void:
+			await get_tree().create_timer(-landing.elapsed - PLANE_LEAD, false).timeout
+			_play(PLANE, landing.touchdown, 4.0)
 	)
 	simulation.air.flak_fired.connect(
 		func(gun: Building, _strike: AirStrike) -> void: _play(FLAK, gun.position, 0.0)
@@ -134,6 +141,13 @@ func _on_train_added(train: Train) -> void:
 
 func _get_middle(train: Train) -> Vector2:
 	return Vector2(train.goal + train.get_length() * 0.5, train.row)
+
+
+## Een aangekondigde aanval is pas te horen als de vliegtuigen er bijna zijn.
+func _play_plane(strike: AirStrike) -> void:
+	if strike.elapsed < 0.0:
+		await get_tree().create_timer(-strike.elapsed, false).timeout
+	_play(PLANE, strike.target, 4.0)
 
 
 func _on_barrage_added(barrage: Barrage) -> void:

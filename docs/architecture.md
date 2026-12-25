@@ -72,7 +72,10 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
-- **Luchtaanval** (nu nergens in gebruik, bewaard voor latere missies)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
+- **Bombardement op de speler** (missie 7)**:** `AirSupport.send_raid` stuurt Duitse toestellen. Eigen luchtafweer (`air_defense_range`) schiet erop zodra ze binnen bereik vliegen. `AirSupport.land` laat aan het eind eigen vliegtuigen landen (`PlaneLanding`).
+- **Wat een tank platrijdt:** obstakels met `is_crushable`. `PathFinder` rekent er een omweg voor, `MovementSystem` meldt het en `Simulation` ruimt het hek op.
+- **Omstanders:** gebouwen met `is_bystander`, zoals geparkeerde vliegtuigen, tellen niet als basis.
+- **Luchtaanval van de speler** (nu nergens in gebruik, bewaard voor missie 8)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
 
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 

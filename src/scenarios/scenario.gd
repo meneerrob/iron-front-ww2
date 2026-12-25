@@ -73,7 +73,7 @@ func get_available_products() -> Array[String]:
 
 ## Bestandsnamen van wat pas in een latere missie beschikbaar komt.
 func get_later_products() -> Array[String]:
-	return []
+	return ["anti_air_gun"]
 
 
 ## Of een munitiedepot in dit gevecht luchtsteun geeft. Bewaard voor latere missies.

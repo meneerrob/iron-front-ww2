@@ -7,7 +7,7 @@ var _on_foot: bool
 var _grid: AStarGrid2D = AStarGrid2D.new()
 
 
-## Te voet gaan routes ook tussen bomen door.
+## Te voet gaan routes ook tussen bomen door; voertuigen gaan zo nodig door een hek.
 func _init(map: MapData, on_foot: bool = false) -> void:
 	_map = map
 	_on_foot = on_foot
@@ -44,5 +44,8 @@ func find_path(from: Vector2i, to: Vector2i, avoid: Array[Vector2i] = []) -> Arr
 
 func _update_area(area: Rect2i) -> void:
 	for cell: Vector2i in MapData.cells_in(area):
-		_grid.set_point_weight_scale(cell, _map.get_movement_cost(cell))
-		_grid.set_point_solid(cell, not _map.is_walkable(cell, _on_foot))
+		var is_fence: bool = not _on_foot and _map.is_crushable(cell)
+		_grid.set_point_weight_scale(
+			cell, MapData.CRUSH_COST if is_fence else _map.get_movement_cost(cell)
+		)
+		_grid.set_point_solid(cell, not is_fence and not _map.is_walkable(cell, _on_foot))

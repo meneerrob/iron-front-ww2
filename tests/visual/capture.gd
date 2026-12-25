@@ -46,6 +46,8 @@ func _run() -> void:
 	await _forest(game)
 	await game.start(StationScenario.new())
 	await _station(game)
+	await game.start(AirfieldScenario.new())
+	await _airfield(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -360,6 +362,56 @@ func _station(game: VisualScenario) -> void:
 	await game.wait(0.4)
 	await game.screenshot("54-dorp")
 	await _call_howitzers(game)
+
+
+func _airfield(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	await game.screenshot("60-vliegveld-briefing")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [["vliegveld", 160, 52], ["toren", 163, 65], ["radarpost", 111, 17], ["poort", 131, 58]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.6)
+		await game.screenshot("61-%s" % place[0])
+	var player: Entity.Team = Entity.Team.PLAYER
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	for place: Array in [["radar_post", 0], ["anti_air_gun", 5]]:
+		var type: BuildingType = load("res://data/buildings/%s.tres" % place[0])
+		var cell: Vector2i = near + Vector2i(place[1], 6)
+		_expect(simulation.add_building(Building.new(type, cell, player)), "%s past" % place[0])
+	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 6))
+	simulation.air.send_raid(Entity.Team.ENEMY, Vector2(near) + Vector2(8, 8), 2, Vector2.LEFT, 5.0)
+	await game.wait(1.5)
+	await game.screenshot("62-luchtalarm")
+	var is_downed: Callable = func() -> bool:
+		return simulation.air.strikes.any(func(strike: AirStrike) -> bool: return strike.is_downed())
+	# Op een traag scherm loopt het spel langzamer dan de klok.
+	for i: int in range(100):
+		if is_downed.call():
+			break
+		await game.wait(0.2)
+	_expect(is_downed.call(), "luchtafweer haalt een toestel neer")
+	await game.screenshot("63-aanval")
+	await game.wait(1.5)
+	await game.screenshot("64-na-de-aanval")
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		unit.combat.health = 0.0
+	AirfieldScenario._send_planes(simulation)
+	camera.position = IsoMath.cell_to_screen(Vector2(150, 58))
+	for i: int in range(150):
+		if simulation.air.landings[0].get_position().x > 140.0:
+			break
+		await game.wait(0.2)
+	await game.screenshot("65-landing")
+	for i: int in range(150):
+		if simulation.air.landings.all(func(plane: PlaneLanding) -> bool: return plane.is_halted()):
+			break
+		await game.wait(0.2)
+	_expect(simulation.air.landings.back().is_halted(), "de vliegtuigen staan stil")
+	camera.position = IsoMath.cell_to_screen(Vector2(175, 58))
+	await game.wait(0.5)
+	await game.screenshot("66-geland")
 
 
 ## Bouwt een hulppost en een Command Post en laat de houwitsers schieten.

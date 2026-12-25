@@ -228,6 +228,7 @@ func _connect_simulation() -> void:
 	simulation.team_defeated.connect(_on_team_defeated)
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
 	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
+	simulation.air.raid_announced.connect(_on_raid_announced)
 	simulation.trains.train_added.connect(_object_layer.add_train)
 	simulation.trains.train_removed.connect(_object_layer.remove_train)
 	_mission.objective_reached.connect(_on_objective_reached)
@@ -392,6 +393,15 @@ func _on_ambush_revealed(at: Vector2, is_spotted: bool) -> void:
 	UiSound.play(UiSound.ALERT)
 
 
+## De spatiebalk springt naar de plek waar de bommen gaan vallen.
+func _on_raid_announced(team: Entity.Team, at: Vector2, _seconds: float) -> void:
+	if team == PLAYER:
+		return
+	_last_alert = at
+	_minimap.ping(at)
+	UiSound.play(UiSound.SIREN)
+
+
 func _on_repair_requested(building: Building) -> void:
 	simulation.execute(RepairCommand.new(building))
 	UiSound.play(UiSound.CLICK)
@@ -415,6 +425,7 @@ func _forget_building(building: Building) -> void:
 
 func _on_building_destroyed(building: Building) -> void:
 	_effects.add_building_explosion(building)
+	_object_layer.add_building_wreck(building)
 	_forget_building(building)
 
 

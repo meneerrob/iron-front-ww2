@@ -51,13 +51,14 @@ func _init(map_data: MapData) -> void:
 	map = map_data
 	movement = MovementSystem.new(map, _grid)
 	combat = CombatSystem.new(movement, map)
+	movement.obstacle_crushed.connect(_crush)
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement, teams)
-	air = AirSupport.new(teams)
+	air = AirSupport.new(teams, _leave_runway)
 	artillery = ArtillerySupport.new(teams, bombard)
 
 
@@ -152,7 +153,7 @@ func tick() -> void:
 		entities.append_array(state.buildings)
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
-	air.tick(combat, TICK_SECONDS)
+	air.tick(combat, units, TICK_SECONDS)
 	artillery.tick(TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
@@ -235,7 +236,7 @@ func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool
 	var area: Rect2i = Rect2i(cell, type.footprint)
 	return teams[team].buildings.any(
 		func(building: Building) -> bool:
-			if building.type.weapon != null:
+			if not building.type.is_base():
 				return false
 			return building.get_area().grow(type.build_radius).intersects(area)
 	)
@@ -421,6 +422,23 @@ func _step_aside(unit: Unit) -> void:
 	var cells: Array[Vector2i] = find_free_cells(unit.get_cell(), 1, unit.is_on_foot())
 	if not cells.is_empty():
 		_move(MoveCommand.new([unit], cells[0]))
+
+
+## Wie op een landingsbaan staat, gaat naar de dichtstbijzijnde kant.
+func _leave_runway(unit: Unit, runway: Rect2i) -> void:
+	var cell: Vector2i = unit.get_cell()
+	var is_upper: bool = cell.y < runway.get_center().y
+	var side: Vector2i = Vector2i(cell.x, runway.position.y - 2 if is_upper else runway.end.y + 1)
+	for free: Vector2i in find_free_cells(side, 8, unit.is_on_foot()):
+		if not runway.has_point(free):
+			_move(MoveCommand.new([unit], free))
+			return
+
+
+## Een voertuig rijdt een hek plat. Het wordt aan het eind van de tik opgeruimd.
+func _crush(obstacle: Obstacle) -> void:
+	obstacle.combat.health = 0.0
+	combat.ruined.append(obstacle)
 
 
 ## Nieuwe units verschijnen aan de voorkant van het gebouw.
