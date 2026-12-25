@@ -1,0 +1,10 @@
+# Testplan 0.20 – Een groter strand
+
+- [ ] De briefing noemt de mortieren en de parachutisten, en het kaartje toont beide.
+- [ ] Na ruim twee minuten vallen er granaten; rode cirkels kondigen ze aan.
+- [ ] Na het veroveren van de mortierstelling in het noorden houdt dat op.
+- [ ] Bij de hoeve in het zuidoosten sluiten tien parachutisten zich aan.
+- [ ] Na Saint-Clair landt een tweede golf, en de Duitsers doen een aanval vanuit het oosten.
+- [ ] De missie is gewonnen na de commandopost, ook zonder de extra doelen.
+- [ ] Makkelijk is niet meer vanzelf gewonnen, maar blijft goed te doen.
+- [ ] Een opgeslagen spel van missie 1 uit een oudere versie wordt geweigerd; andere missies laden gewoon.

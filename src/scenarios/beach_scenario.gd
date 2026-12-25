@@ -1,25 +1,44 @@
 class_name BeachScenario
 extends MissionScenario
-## Campagne, missie 1: landing op het strand en opmars naar Saint-Clair. Leert de
-## besturing; er wordt niet gebouwd.
+## Campagne, missie 1: landing op het strand, opmars naar Saint-Clair en de
+## commandopost in het oosten. Leert de besturing; er wordt niet gebouwd. Twee extra
+## doelen helpen de speler: mortieren die zwijgen en parachutisten die meevechten.
 
 const MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
+const GERMAN_MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
 
-const BEACH: Rect2i = Rect2i(0, 0, 23, 74)
+const BEACH: Rect2i = Rect2i(0, 0, 23, 91)
 const EXIT: Rect2i = Rect2i(23, 22, 12, 16)
 const VILLAGE: Rect2i = Rect2i(41, 22, 18, 17)
 const COUNTER_START: Rect2i = Rect2i(58, 26, 10, 10)
 const COUNTER_GOAL: Vector2i = Vector2i(30, 31)
+const EAST_POST: Rect2i = Rect2i(83, 23, 16, 17)
+const MORTAR_AREA: Rect2i = Rect2i(66, 5, 14, 11)
+## De hoeve met de parachutisten, en de Duitsers eromheen.
+const SIEGE_FARM: Rect2i = Rect2i(74, 64, 18, 18)
+const VILLAGE_CENTER: Vector2i = Vector2i(48, 32)
 const RALLY: Vector2i = Vector2i(14, 31)
 ## Bij zo weinig units komt de versterking.
-const REINFORCE_BELOW: int = 7
+const REINFORCE_BELOW: int = 8
 const REINFORCE_BELOW_EASY: int = 10
+## Granaten uit de mortierstelling, per moeilijkheid.
+const FIRST_SALVO: float = 130.0
+const SALVOS: int = 30
+const SALVO_SECONDS: Array[float] = [60.0, 55.0, 40.0]
+const SALVO_SHELLS: Array[int] = [3, 3, 5]
+const SALVO_RADIUS: float = 3.5
+const SALVO_LENGTH: float = 4.0
+## Soldaten in de aanval vanuit de commandopost, nadat Saint-Clair is gevallen.
+const SECOND_ATTACK: Array[int] = [5, 7, 10]
+## Op Makkelijk blijft hier maar één op de vijf soldaten weg.
+const EASY_LEAVES_OUT: int = 5
 const SOLDIER_GROUPS: Array[String] = [
 	"beach", "exit_soldiers", "patrol", "village_soldiers", "farm_soldiers", "counter",
+	"mortar_soldiers", "siege_soldiers", "east_soldiers",
 ]
-const SCOUT_GROUPS: Array[String] = ["patrol_scouts", "village_scouts", "counter_scouts"]
+const SCOUT_GROUPS: Array[String] = ["patrol_scouts", "village_scouts", "counter_scouts", "east_scouts"]
 
 
 func get_key() -> String:
@@ -47,8 +66,10 @@ func get_briefing() -> String:
 	return (
 		"Kapitein Walker: 'Luitenant, dit is het. Fox Company landt als eerste op dit stuk strand. "
 		+ "De kliffen zijn niet te beklimmen; de enige uitweg is de doorgang bij de bunker. "
-		+ "Breek daar doorheen, volg de weg en verdrijf de Duitsers uit Saint-Clair en de hoeves "
-		+ "eromheen. Morgen moet daar een heel bataljon staan.'"
+		+ "Breek daar doorheen, bevrijd Saint-Clair en neem daarna hun commandopost in het oosten. "
+		+ "In het noorden staan MORTIEREN die op je blijven schieten tot je ze uitschakelt. En in een "
+		+ "hoeve in het zuidoosten zitten PARACHUTISTEN van ons vast. Haal ze eruit, dan vechten ze "
+		+ "met je mee.'"
 	)
 
 
@@ -82,7 +103,9 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Verdrijf de Duitsers van het strand", _is_clear.bind(BEACH)),
 		Objective.new("Neem de doorgang bij de bunker in", _is_clear.bind(EXIT)),
 		Objective.new("Bevrijd Saint-Clair", _is_clear.bind(VILLAGE)),
-		Objective.new("Zuiver de rest van het gebied", _is_everyone_gone),
+		Objective.new("Verover de commandopost in het oosten", _has_zone.bind(0)),
+		Objective.new("Extra: schakel de mortieren in het noorden uit", _has_zone.bind(1)),
+		Objective.new("Extra: bevrijd de parachutisten in het zuidoosten", _has_zone.bind(2)),
 	]
 
 
@@ -90,9 +113,13 @@ func create_buildings() -> Array[Building]:
 	var buildings: Array[Building] = []
 	_add_buildings(buildings, "exit_bunkers", BUNKER)
 	_add_buildings(buildings, "exit_posts", GERMAN_POST)
-	_add_buildings(buildings, "village_posts", GERMAN_POST)
+	for group: String in ["village_posts", "mortar_posts", "siege_posts", "east_posts"]:
+		_add_buildings(buildings, group, GERMAN_POST)
 	if difficulty != Difficulty.Level.EASY:
 		_add_buildings(buildings, "village_guns", GERMAN_GUN)
+		_add_buildings(buildings, "east_bunkers", BUNKER)
+	if difficulty == Difficulty.Level.HARD:
+		_add_buildings(buildings, "east_guns", GERMAN_GUN)
 	return buildings
 
 
@@ -101,10 +128,11 @@ func create_units() -> Array[Unit]:
 	for group: String in SOLDIER_GROUPS:
 		_add_units(units, "enemy", group, GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		_thin_out(units)
+		_thin_out(units, EASY_LEAVES_OUT)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
 		_arm_last_soldier(units)
+	_add_units(units, "enemy", "mortars", GERMAN_MORTAR)
 	for group: String in SCOUT_GROUPS:
 		_add_units(units, "enemy", group, SCOUT)
 	return units
@@ -117,6 +145,8 @@ func _arm_last_soldier(units: Array[Unit]) -> void:
 
 
 func start(simulation: Simulation) -> void:
+	for area: Rect2i in [EAST_POST, MORTAR_AREA, SIEGE_FARM]:
+		simulation.zones.append(ZoneHold.create(PLAYER, area, area, 1.0))
 	var cargos: Array[Array] = [
 		_repeat(RIFLEMAN, 7), _repeat(RIFLEMAN, 4) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2),
 		_repeat(GREYHOUND, 2),
@@ -129,7 +159,7 @@ func start(simulation: Simulation) -> void:
 
 
 func create_events() -> Array[MissionEvent]:
-	return [
+	var events: Array[MissionEvent] = [
 		say(SERGEANT, "Dertig seconden! Hoofden laag en blijf bij elkaar!", always, 0.5),
 		say(
 			SERGEANT, "Iedereen eruit! Verzamelen op het strand en wacht op mijn teken.",
@@ -155,14 +185,44 @@ func create_events() -> Array[MissionEvent]:
 			_is_clear.bind(EXIT), 14.0, _launch_counter_attack
 		),
 		say(
-			CAPTAIN, "Saint-Clair is van ons. Er zitten nog Duitsers in de hoeves. Jaag ze weg.",
-			_is_clear.bind(VILLAGE), 1.0
+			CAPTAIN,
+			"Saint-Clair is van ons. De tweede golf landt nu en komt naar het dorp. Daarna door naar "
+			+ "hun commandopost, over de weg naar het oosten.",
+			_is_clear.bind(VILLAGE), 1.0, _send_second_wave
+		),
+		say(
+			SERGEANT, "Ze willen het dorp terug! Er komt een groep over de oostelijke weg.",
+			_is_clear.bind(VILLAGE), 35.0, _launch_second_attack
+		),
+		say(
+			SERGEANT,
+			"Mortieren, uit het noorden! Weg uit de rode cirkels. Dit houdt pas op als we ze pakken.",
+			_is_under_fire, 0.2
+		),
+		say(
+			CAPTAIN, "De mortieren zwijgen. Goed werk, dat scheelt ons heel wat mannen.",
+			_has_zone.bind(1), 0.5
+		),
+		say(
+			SERGEANT, "Het zijn onze parachutisten! Ze zitten hier al sinds vannacht en willen mee.",
+			_has_zone.bind(2), 0.5, _free_paratroopers
 		),
 		say(
 			SERGEANT, "We verliezen te veel mannen! Er komt versterking aan op het strand.",
 			_needs_help.bind(_get_help_limit()), 0.0, _send_reinforcement
 		),
 	]
+	if difficulty != Difficulty.Level.HARD:
+		events.append(
+			say(
+				CAPTAIN, "Je hebt te weinig mensen over. Ik stuur alles wat ik nog heb.",
+				_needs_last_help, 0.0, _send_reinforcement
+			)
+		)
+	for i: int in range(SALVOS):
+		var at: float = FIRST_SALVO + i * SALVO_SECONDS[difficulty]
+		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _fire_salvo))
+	return events
 
 
 func create_tutorial() -> Array[TutorialStep]:
@@ -200,26 +260,68 @@ func create_tutorial() -> Array[TutorialStep]:
 
 
 func get_outcome(simulation: Simulation) -> Outcome:
-	if _is_everyone_gone(simulation):
+	var is_west_clear: bool = (
+		_is_clear(simulation, BEACH) and _is_clear(simulation, EXIT) and _is_clear(simulation, VILLAGE)
+	)
+	if is_west_clear and _has_zone(simulation, 0):
 		return Outcome.WON
 	var is_wiped_out: bool = simulation.get_team_units(PLAYER).is_empty()
 	return Outcome.LOST if is_wiped_out and not simulation.landing.has_cargo() else Outcome.OPEN
 
+
+## Zolang de Duitsers hun mortierstelling hebben, schieten ze op de grootste groep.
+func _fire_salvo(simulation: Simulation) -> void:
+	if _has_zone(simulation, 1) or simulation.get_team_units(PLAYER).is_empty():
+		return
+	simulation.bombard(
+		ENEMY, LastStandScenario.find_cluster(simulation), SALVO_RADIUS, SALVO_SHELLS[difficulty],
+		SALVO_LENGTH
+	)
+
+
+func _send_second_wave(simulation: Simulation) -> void:
+	var cargo: Array[UnitType] = []
+	cargo.assign(_repeat(RIFLEMAN, 7) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2))
+	var vehicles: Array[UnitType] = []
+	vehicles.assign(_repeat(GREYHOUND, 3 if difficulty == Difficulty.Level.EASY else 2))
+	var shores: Array[Vector2i] = layout.get_landing_cells()
+	simulation.landing.send(shores[0], cargo, VILLAGE_CENTER)
+	simulation.landing.send(shores[2], vehicles, VILLAGE_CENTER + Vector2i(0, 2), 1.5)
+
+
+func _launch_second_attack(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(_squad(SECOND_ATTACK[difficulty]) + _repeat(SCOUT, 1))
+	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), VILLAGE_CENTER)
+
+
+func _free_paratroopers(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(_repeat(RIFLEMAN, 7) + _repeat(BAZOOKA, 3))
+	var farm: Vector2i = layout.get_entry("paratroopers")
+	simulation.spawn_group(PLAYER, types, farm, farm + Vector2i(0, 2))
 
 
 func _send_reinforcement(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
 	cargo.assign(_repeat(RIFLEMAN, 5) + _repeat(BAZOOKA, 2) + _repeat(GREYHOUND, 2))
 	if difficulty != Difficulty.Level.HARD:
-		cargo.append_array(_repeat(RIFLEMAN, 4))
+		cargo.append_array(_repeat(RIFLEMAN, 5) + _repeat(MORTAR, 2))
 	var shore: Vector2i = layout.get_reinforcement_cell()
 	simulation.landing.send(shore, cargo, Vector2i(RALLY.x, shore.y))
 
 
+## Een gebied is veroverd, of er is nergens meer een vijand.
+static func _has_zone(simulation: Simulation, index: int) -> bool:
+	return simulation.zones[index].is_held() or _is_everyone_gone(simulation)
+
+
+static func _is_under_fire(simulation: Simulation) -> bool:
+	return not simulation.barrages.is_empty()
+
 
 static func _has_landed(simulation: Simulation) -> bool:
 	return not simulation.get_team_units(PLAYER).is_empty()
-
 
 
 
@@ -232,6 +334,15 @@ static func _needs_help(simulation: Simulation, limit: int) -> bool:
 	if simulation.landing.has_cargo():
 		return false
 	return simulation.get_team_units(PLAYER).size() < limit
+
+
+## Een laatste boot, als het na Saint-Clair misgaat en de tweede golf er al is.
+static func _needs_last_help(simulation: Simulation) -> bool:
+	return (
+		_is_clear(simulation, VILLAGE) and not simulation.landing.has_cargo()
+		and simulation.landing.crafts.is_empty()
+		and simulation.get_team_units(PLAYER).size() < REINFORCE_BELOW
+	)
 
 
 static func _launch_counter_attack(simulation: Simulation) -> void:
