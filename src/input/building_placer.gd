@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _type == null:
 		return
-	var area: Rect2i = Rect2i(_cell, _type.footprint)
+	var area: Rect2i = Rect2i(_cell, _type.get_size())
 	var is_near: bool = _simulation.is_near_base(Entity.Team.PLAYER, _type, _cell)
 	for cell: Vector2i in MapData.cells_in(area):
 		var is_valid: bool = is_near and _simulation.is_cell_buildable(cell)

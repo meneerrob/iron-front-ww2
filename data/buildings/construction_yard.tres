@@ -35,5 +35,5 @@ motion_anchor = Vector2(200, 225)
 motion_position = Vector2(105.6, 97.6)
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
-dressing = PackedInt32Array(5, 11, 4)
+yard = PackedInt32Array(5, 4, 11)
 has_ruts = true

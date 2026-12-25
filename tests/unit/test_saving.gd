@@ -146,3 +146,18 @@ func _write(path: String, content: String) -> void:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(content)
 	file.close()
+
+
+## Vóór 0.18.1 hadden gebouwen geen erf en konden ze strak achter elkaar staan.
+func test_old_saves_keep_buildings_without_yards() -> void:
+	var scenario: SkirmishScenario = SkirmishScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var state: Dictionary = SimulationWriter.new(simulation).write()
+	var yard: Building = simulation.teams[PLAYER].buildings[0]
+	for entry: Dictionary in state["entities"]:
+		entry.erase("has_yard")
+	var copy: Simulation = SimulationReader.new(state).create_simulation(scenario, load(CATALOG_PATH))
+	var restored: Building = copy.teams[PLAYER].buildings[0]
+	check_equal(restored.get_area(), Rect2i(yard.cell, yard.type.footprint), "geen erf")
+	check_equal(copy.map.get_occupant(yard.cell + Vector2i(0, 3)), null, "de grond ervoor blijft vrij")
+	check(yard.has_yard and not restored.has_yard, "alleen nieuwe gebouwen krijgen een erf")

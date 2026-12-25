@@ -63,7 +63,7 @@ func find_cell(type: BuildingType, front: Vector2) -> Vector2i:
 	var best: Vector2i = Vector2i.MIN
 	var best_score: float = INF
 	for cell: Vector2i in _get_candidates(type):
-		var area: Rect2i = Rect2i(cell, type.footprint)
+		var area: Rect2i = Rect2i(cell, type.get_size())
 		if not _simulation.can_place(_team, type, cell) or not _has_room(area):
 			continue
 		var score: float = _score(type, Vector2(area.position) + Vector2(area.size) * 0.5, front)
@@ -103,8 +103,8 @@ func _get_candidates(type: BuildingType) -> Array[Vector2i]:
 		if building.type.weapon != null:
 			continue
 		var reach: Rect2i = building.get_area().grow(mini(type.build_radius, MAX_DISTANCE))
-		reach.position -= type.footprint - Vector2i.ONE
-		reach.size += type.footprint - Vector2i.ONE
+		reach.position -= type.get_size() - Vector2i.ONE
+		reach.size += type.get_size() - Vector2i.ONE
 		for cell: Vector2i in MapData.cells_in(reach):
 			seen[cell] = true
 	var cells: Array[Vector2i] = []

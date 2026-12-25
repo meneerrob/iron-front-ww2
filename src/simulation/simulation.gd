@@ -222,7 +222,7 @@ func find_free_cells(
 
 
 func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
-	var area: Rect2i = Rect2i(cell, type.footprint)
+	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
 		and _is_free_of_units(area)
@@ -232,7 +232,7 @@ func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 
 ## Geschut telt niet mee als basis, anders kruipt een partij ermee over de kaart.
 func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
-	var area: Rect2i = Rect2i(cell, type.footprint)
+	var area: Rect2i = Rect2i(cell, type.get_size())
 	return teams[team].buildings.any(
 		func(building: Building) -> bool:
 			if building.type.weapon != null:
@@ -423,9 +423,9 @@ func _step_aside(unit: Unit) -> void:
 		_move(MoveCommand.new([unit], cells[0]))
 
 
-## Nieuwe units verschijnen aan de voorkant van het gebouw.
+## Nieuwe units verschijnen bij de voorste hoek van het gebouw, naast het erf.
 func _add_unit_at(team: Entity.Team, type: UnitType, building: Building) -> bool:
-	var exit: Vector2i = building.get_area().end
+	var exit: Vector2i = building.cell + building.type.footprint
 	var cells: Array[Vector2i] = find_free_cells(exit, 1)
 	if cells.is_empty():
 		return false

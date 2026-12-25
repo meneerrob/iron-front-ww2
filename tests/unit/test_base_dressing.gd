@@ -1,43 +1,44 @@
 extends "res://tests/test_case.gd"
-## Aankleding rond gebouwen: alleen op vrije grond en nooit in de weg.
+## Het erf hoort bij het gebouw: de grond is bezet, en bandensporen liggen op vrije grond.
 
 const BUILDINGS: String = "res://data/buildings/"
 const CATALOG: TerrainCatalog = preload("res://data/terrain/terrain_catalog.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
-const RIFLES: UnitType = preload("res://data/units/rifle_infantry.tres")
+const TURRET: BuildingType = preload("res://data/buildings/gun_turret.tres")
+const PLAYER: Entity.Team = Entity.Team.PLAYER
 const AT: Vector2i = Vector2i(8, 8)
 
 
-func test_dressing_stays_on_free_ground() -> void:
-	var map: MapData = _create_map(FACTORY)
-	map.fill_terrain(Rect2i(0, 0, 24, 8), TerrainCatalog.Id.WATER)
-	var planned: Dictionary[Vector2i, int] = BaseDressing.plan(map, FACTORY, AT)
-	check(not planned.is_empty(), "er staat iets")
-	for cell: Vector2i in planned:
-		check_equal(map.get_occupant(cell), null, "vrije cel %s" % cell)
-		check_equal(map.get_terrain_id(cell), TerrainCatalog.Id.GRASS, "geen water op %s" % cell)
-		check(planned[cell] < BaseDressing.FRAME_COUNT, "bestaand frame")
-
-
-func test_edge_of_the_map_is_safe() -> void:
-	var map: MapData = MapData.new(Vector2i(4, 4), CATALOG)
-	for cell: Vector2i in BaseDressing.plan(map, FACTORY, Vector2i.ZERO):
-		check(map.is_in_bounds(cell), "binnen de kaart: %s" % cell)
-
-
-func test_only_flat_things_lie_before_the_gate() -> void:
-	var planned: Dictionary[Vector2i, int] = BaseDressing.plan(_create_map(FACTORY), FACTORY, AT)
-	var gate: Vector2i = AT + Vector2i(FACTORY.footprint.x, 1)
-	check(planned.has(gate), "sporen voor de poort")
-	check(planned[gate] >= BaseDressing.FIRST_FLAT, "niets rechtop voor de poort")
-
-
-func test_same_place_looks_the_same() -> void:
-	var map: MapData = _create_map(BARRACKS)
-	check_equal(
-		BaseDressing.plan(map, BARRACKS, AT), BaseDressing.plan(map, BARRACKS, AT), "steeds gelijk"
+func test_yard_is_part_of_the_building() -> void:
+	var simulation: Simulation = _create_simulation()
+	var barracks: Building = Building.new(BARRACKS, AT)
+	check(simulation.add_building(barracks), "kazerne past")
+	var yard: Vector2i = AT + Vector2i(1, BARRACKS.footprint.y)
+	check_equal(simulation.map.get_occupant(yard), barracks, "erf is bezet")
+	check(simulation.map.is_walkable(yard + Vector2i.DOWN), "vlak voor het hek kun je lopen")
+	check(not simulation.can_place(PLAYER, BARRACKS, yard), "niet bouwen op een erf")
+	check(
+		simulation.can_place(PLAYER, BARRACKS, AT + Vector2i(BARRACKS.footprint.x, 0)),
+		"gebouwen mogen tegen elkaar"
 	)
+
+
+func test_building_itself_stays_in_place() -> void:
+	var barracks: Building = Building.new(BARRACKS, AT)
+	check_equal(barracks.position, Vector2(8.5, 8.5), "het midden verschuift niet")
+	check_equal(Building.new(TURRET, AT).get_area().size, Vector2i.ONE, "geschut heeft geen erf")
+
+
+func test_yard_fits_the_width() -> void:
+	for file: String in DirAccess.get_files_at(BUILDINGS):
+		var type: BuildingType = load(BUILDINGS + file.trim_suffix(".remap"))
+		if not type.has_yard():
+			continue
+		check_equal(type.yard.size(), type.footprint.x, "één vak per cel: %s" % file)
+		check(BaseDressing.FLOOR_WIDTHS.has(type.footprint.x), "er is grond voor %s" % file)
+		for frame: int in type.yard:
+			check(frame < BaseDressing.FRAME_COUNT, "bestaand frame")
 
 
 func test_both_sides_get_the_same() -> void:
@@ -45,29 +46,39 @@ func test_both_sides_get_the_same() -> void:
 		var path: String = BUILDINGS + file.trim_suffix(".remap")
 		var other: String = BUILDINGS + "german_" + path.get_file()
 		if ResourceLoader.exists(other):
-			check_equal(load(path).get("dressing"), load(other).get("dressing"), path)
+			check_equal(load(path).get("yard"), load(other).get("yard"), path)
 
 
-func test_dressing_gives_way() -> void:
-	var map: MapData = _create_map(BARRACKS)
+func test_ruts_stay_on_free_ground() -> void:
+	var map: MapData = MapData.new(Vector2i(24, 24), CATALOG)
+	var gate: Vector2i = AT + Vector2i(FACTORY.footprint.x, 1)
+	map.fill_terrain(Rect2i(gate + Vector2i(1, 0), Vector2i.ONE), TerrainCatalog.Id.WATER)
+	check_equal(BaseDressing.plan_ruts(map, FACTORY, AT), [gate] as Array[Vector2i], "tot het water")
+	check(BaseDressing.plan_ruts(map, FACTORY, Vector2i(21, 21)).is_empty(), "niet buiten de kaart")
+
+
+func test_dressing_comes_and_goes() -> void:
+	var map: MapData = MapData.new(Vector2i(24, 24), CATALOG)
 	var ground: Node2D = Node2D.new()
 	var dressing: BaseDressing = BaseDressing.new()
 	dressing.setup(map, ground)
-	var building: Building = Building.new(BARRACKS, AT, Entity.Team.PLAYER)
-	dressing.add(building, false)
-	var tent: Vector2i = AT + Vector2i(-1, BARRACKS.footprint.y)
-	check(dressing.has_item(tent), "tent naast de barakken")
-	check(map.is_walkable(tent), "de cel blijft gewoon begaanbaar")
-	dressing.update([Unit.new(RIFLES, Vector2(tent), Vector2.UP, Entity.Team.PLAYER)])
-	check(dressing.is_cleared(tent), "gaat opzij voor een soldaat")
-	map.occupy(Rect2i(tent, Vector2i.ONE), RefCounted.new())
-	dressing.update([])
-	check(not dressing.has_item(tent), "verdwijnt waar gebouwd wordt")
+	var factory: Building = Building.new(FACTORY, AT)
+	dressing.add(factory, false)
+	check(dressing.count_yard(factory) > FACTORY.footprint.x, "spullen en hek op het erf")
+	var gate: Vector2i = AT + Vector2i(FACTORY.footprint.x, 1)
+	check(dressing.has_rut(gate), "sporen voor de poort")
+	map.occupy(Rect2i(gate, Vector2i.ONE), RefCounted.new())
+	dressing.update()
+	check(not dressing.has_rut(gate), "sporen verdwijnen waar gebouwd wordt")
+	dressing.remove(factory)
+	check_equal(dressing.count_yard(factory), 0, "alles weg met het gebouw")
+	var old: Building = Building.new(BARRACKS, AT)
+	old.has_yard = false
+	dressing.add(old, false)
+	check_equal(dressing.count_yard(old), 0, "geen spullen zonder erf")
 	dressing.free()
 	ground.free()
 
 
-func _create_map(type: BuildingType) -> MapData:
-	var map: MapData = MapData.new(Vector2i(24, 24), CATALOG)
-	map.occupy(Rect2i(AT, type.footprint), RefCounted.new())
-	return map
+func _create_simulation() -> Simulation:
+	return Simulation.new(MapData.new(Vector2i(24, 24), CATALOG))

@@ -36,6 +36,5 @@ lights_texture = ExtResource("32_lights")
 weld_point = Vector3(1.95, 1.42, 15)
 weld_door_from = Vector3(2.236, 0.78, 3)
 weld_door_to = Vector3(2.236, 2.22, 43)
-dressing = PackedInt32Array(3, 2, 1)
+yard = PackedInt32Array(3, 2, 1)
 has_ruts = true
-has_fence = true
