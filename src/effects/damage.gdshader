@@ -4,6 +4,7 @@ shader_type canvas_item;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float damage : hint_range(0.0, 1.0) = 0.0;
 uniform float shift = 0.0;
+uniform bool has_holes = true;
 
 varying vec4 tint;
 
@@ -43,7 +44,7 @@ void fragment() {
 	float soot = smoothstep(1.4 - 2.3 * damage, 3.0 - 2.3 * damage, level + 0.9);
 	vec3 color = base.rgb * mix(vec3(1.0), vec3(0.42, 0.38, 0.36), soot * min(1.0, damage * 1.5));
 	// Gaten met een lichte breukrand en een zwartgeblakerde plek eromheen.
-	float hole = shell_holes(at, fine);
+	float hole = has_holes ? shell_holes(at, fine) : 100.0;
 	color *= mix(0.55, 1.0, smoothstep(0.0, 26.0, hole));
 	color = mix(color, base.rgb * 1.15 + 0.06, smoothstep(5.0, 2.0, abs(hole - 1.5)) * 0.42);
 	color = mix(color, vec3(0.07, 0.058, 0.05) * (0.85 + fine * 0.15), smoothstep(0.5, -2.5, hole));

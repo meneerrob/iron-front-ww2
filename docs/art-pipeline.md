@@ -24,6 +24,10 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `homestead.py` | Spullen en slijtage rond huizen: bankjes, fietsen, brandhout, klimop, goten, losse stenen |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
 | `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
+| `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |
+| `damage.py` | Zwaarbeschadigde versie van elk gebouw: gat in het dak, granaatgat, kapotte ramen |
+| `trees.py` | Boomsoorten, struiken en heggen |
+| `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender |
@@ -33,6 +37,14 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 `studio.material()` maakt verf ouder: `chips` (afgebladderde randen), `streaks` (druipsporen), `dust` (stof op vlakke delen) en `mud` (modder onderaan). Houd de waarden laag; op spelgrootte telt vooral het verschil tussen lichte en donkere vlakken.
 
 Soldaten hebben een eigen icoon (`<naam>_icon.png`), van dichterbij dan in het spel.
+
+## Schade, wrakken en leven
+
+- `<gebouw>_damaged.png` heeft dezelfde maat en hetzelfde anker als het hele gebouw. Verander je een gebouw, maak dan ook de beschadigde versie opnieuw: `render_all.py barn barn_damaged`. Het spel wisselt onder de helft van de conditie (`DamageView`); roet, rook en vuur komen er nog overheen.
+- Lukt het uitsnijden bij een onderdeel niet, dan meldt het script `NIET GESNEDEN` en blijft dat onderdeel heel.
+- `<voertuig>_wreck.png` heeft 16 richtingen, met de losgeslagen koepel erbij.
+- `<gebouw>_lights.png` bevat alleen het licht, op zwart en op enkele grootte. `BuildingLife` telt het bij het beeld op zolang er genoeg stroom is.
+- Bomen en struiken bewegen met `wind.gdshader`. `sway` in `data/obstacles/` is de uitslag, `variants` zijn andere soorten op dezelfde plek.
 
 ## Interface
 

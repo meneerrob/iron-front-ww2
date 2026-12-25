@@ -41,7 +41,9 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		return
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
-		view.shadow = _add_shadow(type.shadow_texture, type.shadow_anchor, obstacle.cell)
+		view.shadow = _add_shadow(
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+		)
 		# In een bos vallen veel schaduwen over elkaar heen.
 		view.shadow.modulate.a = FOREST_SHADOW if type.is_forest else 1.0
 	view.setup(obstacle)
@@ -93,6 +95,11 @@ func remove_building(building: Building) -> void:
 	_building_views[building].fade_apron()
 	_building_views[building].queue_free()
 	_building_views.erase(building)
+
+
+func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
+	if _building_views.has(building):
+		_building_views[building].show_life(has_power, is_busy)
 
 
 func add_landing_craft(craft: LandingCraft) -> void:

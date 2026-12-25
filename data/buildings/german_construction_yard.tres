@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://f0a8fgvi0gb5" path="res://assets/sprites/german_construction_yard.png" id="2_x"]
 [ext_resource type="Texture2D" uid="uid://7ce687csvelq" path="res://assets/sprites/construction_yard_shadow.png" id="8_shadow"]
 [ext_resource type="Texture2D" uid="uid://0c1ydt44ehfu" path="res://assets/sprites/german_crane.png" id="30_motion"]
+[ext_resource type="Texture2D" path="res://assets/sprites/construction_yard_lights.png" id="32_lights"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_construction_yard_damaged.png" id="31_damaged"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
@@ -31,3 +33,5 @@ motion_speed = 3.6
 motion_is_swinging = true
 motion_anchor = Vector2(200, 225)
 motion_position = Vector2(105.6, 97.6)
+damaged_texture = ExtResource("31_damaged")
+lights_texture = ExtResource("32_lights")

@@ -15,6 +15,7 @@ from studio import Kit, P, material, srgb
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "maps"))
 import hills
+import trees
 
 
 def leaf_mats(kind):
@@ -28,50 +29,12 @@ def leaf_mats(kind):
 
 
 def tree(seed=1, kind="tree"):
-    rng, k = random.Random(seed), Kit("tree", 1.25)
-    bark = material("bark", (92, 74, 54), (62, 48, 36), scale=12, bump=0.8, bump_scale=24, dirt=0.3)
-    height = rng.uniform(1.0, 1.25)
-    k.tube((0, 0, 0), (0.02, 0.01, height * 0.65), 0.055, 0.035, bark, 10)
-    for i in range(5):
-        t = i * 2.4 + rng.random()
-        k.tube((0.01, 0, height * 0.42), (0.2 * math.cos(t), 0.2 * math.sin(t), height * 0.75), 0.022, 0.01, bark, 6)
-    blobs = [(0, 0, height * 0.9, 0.3)]
-    for i in range(9):
-        t, r = i * 2.4 + rng.random(), rng.uniform(0.16, 0.27)
-        blobs.append((r * math.cos(t), r * math.sin(t), height * rng.uniform(0.66, 1.08), rng.uniform(0.15, 0.22)))
-    mats = leaf_mats(kind)
-    for x, y, z, r in blobs:
-        k.ball((x, y, z), r * 0.84, mats[3], detail=2)
-    k.leaves(blobs, 5200, 0.03, mats, seed)
-    return k
+    """Loofboom; "tree" kiest met de seed uit eik, beuk en linde."""
+    return trees.SPECIES[("oak", "beech", "lime")[seed % 3] if kind == "tree" else kind](seed)
 
 
 def pine(seed=1):
-    rng, k = random.Random(seed), Kit("pine", 1.15)
-    bark = material("bark", (92, 74, 54), (62, 48, 36), scale=12, bump=0.8, bump_scale=24, dirt=0.3)
-    height, mats, blobs = rng.uniform(1.5, 1.8), leaf_mats("pine"), []
-    k.tube((0, 0, 0), (0, 0, height), 0.045, 0.01, bark, 8)
-    for level in range(9):
-        f = level / 8
-        z, r = height * (0.2 + 0.78 * f), 0.32 * (1 - f) + 0.03
-        k.tube((0, 0, z - 0.08), (0, 0, z + 0.14), r * 0.8, 0.01, mats[3], 12)
-        n = max(3, int(12 * (1 - f)))
-        for i in range(n):
-            t = 2 * math.pi * i / n + level
-            blobs.append((r * 0.8 * math.cos(t), r * 0.8 * math.sin(t), z - 0.05, 0.09))
-    k.leaves(blobs, 5200, 0.028, mats, seed)
-    return k
-
-
-def hedge(w, h, seed=5):
-    rng, k, mats, blobs = random.Random(seed), Kit("hedge"), leaf_mats("hedge"), []
-    for i in range(int(13 * max(w, h))):
-        x, y = rng.uniform(0.28, w - 0.28), rng.uniform(0.28, h - 0.28)
-        blobs.append((x, y, rng.uniform(0.14, 0.32), rng.uniform(0.14, 0.2)))
-    for x, y, z, r in blobs:
-        k.ball((x, y, z), r * 0.85, mats[3], detail=2)
-    k.leaves(blobs, 5200 * max(w, h) // 2, 0.028, mats, seed)
-    return k
+    return trees.SPECIES["pine" if seed % 3 == 1 else "spruce"](seed)
 
 
 def ground_mix():
@@ -347,22 +310,71 @@ def house():
 
 
 def bridge(length=6, width=2):
-    """Houten brug langs de x-as, vlak genoeg om eroverheen te lopen."""
+    """Houten brug op stenen pijlers, langs de x-as. Het dek is vlak; alleen achteraan
+    staat een leuning, want troepen worden altijd over de brug heen getekend."""
     k, rng = Kit("bridge"), random.Random(8)
-    deck = material("deck", (146, 118, 82), (104, 82, 56), scale=5, contrast=0.8, bump=0.5, dirt=0.7)
-    beam = material("beam", (104, 80, 54), (78, 58, 40), scale=6, bump=0.5, dirt=0.7)
-    for y in (0.1, width / 2, width - 0.1):
-        k.box(0, length, y - 0.06, y + 0.06, -0.16, -0.04, beam)
-    n = int(length / 0.125)
+    decks = [material(f"deck{i}", a, b, scale=5, contrast=0.8, bump=0.6, bump_scale=22, dirt=0.7, dust=0.25) for i, (a, b) in enumerate(
+        (((146, 120, 86), (108, 86, 60)), ((130, 108, 80), (96, 78, 56)), ((160, 134, 98), (120, 98, 68))))]
+    beam = material("beam", (104, 82, 58), (76, 58, 42), scale=6, bump=0.5, dirt=0.7, streaks=0.4)
+    iron = material("bridge_iron", (62, 56, 52), (92, 66, 48), scale=9, metallic=0.4, roughness=0.6)
+    stone = [material(f"pier{i}", a, b, scale=6, contrast=0.8, bump=0.8, bump_scale=14, dirt=0.8, dirt_color=(60, 62, 40)) for i, (a, b) in enumerate(
+        (((158, 150, 128), (126, 118, 98)), ((140, 132, 112), (112, 104, 86)), ((172, 164, 140), (140, 132, 110))))]
+    dark = material("bridge_gap", (30, 26, 22), dirt=0, bump=0)
+    # De eerste en laatste cel liggen op de oever; daar steekt niets onder de grond uit.
+    # Landhoofden en pijlers van gestapelde steen, met een punt tegen de stroom in.
+    for x0, x1 in ((0.75, 1.05), (length - 1.05, length - 0.75)):
+        for row in range(3):
+            for i in range(int(width / 0.22) + 1):
+                y = min(width - 0.05, i * 0.22 + (0.11 if row % 2 else 0) - 0.05)
+                k.box(x0 + rng.uniform(0, 0.02), x1, y, y + 0.21, -0.36 + row * 0.11, -0.255 + row * 0.11, rng.choice(stone), bevel=0.02)
+        for y0, y1, top in ((-0.12, 0.12, 0.2), (width - 0.12, width + 0.1, 0.09)):
+            k.box(x0, x1, y0, y1, -0.4, top - 0.05, rng.choice(stone), bevel=0.02)
+            k.box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, top - 0.05, top, stone[2], bevel=0.015)
+    for x in (length / 3, 2 * length / 3):
+        for row in range(3):
+            z = -0.45 + row * 0.13
+            for i in range(8):
+                y = 0.05 + i * (width - 0.1) / 8
+                k.box(x - 0.14, x + 0.14, y, y + (width - 0.1) / 8 - 0.008, z, z + 0.122, rng.choice(stone), bevel=0.02)
+            k.loft([[(x - 0.14, width - 0.06, h), (x + 0.14, width - 0.06, h), (x, width + 0.18, h)] for h in (z, z + 0.122)], rng.choice(stone), bevel=0.015)
+    for y in (0.14, 0.55, width / 2, width - 0.55, width - 0.1):
+        k.box(0.9, length - 0.9, y - 0.05, y + 0.05, -0.18, -0.05, beam)
+    k.box(0.9, length - 0.9, 0.1, width - 0.1, -0.2, -0.19, dark, bevel=0)
+    n = int(length / 0.115)
     for i in range(n):
         x = i * length / n
-        k.box(x + 0.006, x + length / n - 0.006, 0.02 + rng.uniform(-0.03, 0.03), width - 0.02 + rng.uniform(-0.03, 0.03),
-              -0.045, rng.uniform(-0.006, 0.006), deck, bevel=0.006)
-    for y in (0.05, width - 0.05):
-        k.box(0.05, length - 0.05, y - 0.045, y + 0.045, 0.0, 0.07, beam)
-    for x in (1.2, length / 2, length - 1.2):
-        for y in (0.03, width - 0.03):
-            k.tube((x, y, -0.5), (x, y, 0.02), 0.07, 0.07, beam, 12)
+        a, b = 0.03 + rng.uniform(-0.05, 0.03), width - 0.02 + rng.uniform(-0.05, 0.05)
+        if i in (17, 33):  # gerepareerd met een lichtere plank
+            mat = decks[2]
+        else:
+            mat = rng.choice(decks[:2] + decks)
+        plank = k.box(x + 0.005, x + length / n - 0.005, a, b, -0.045, rng.uniform(-0.006, 0.006), mat, bevel=0.005)
+        plank.rotation_euler.z = rng.uniform(-0.003, 0.003)
+        for y in (0.14, 0.55, width - 0.55, width - 0.1):
+            k.ball((x + length / n / 2, y, 0.004), 0.007, iron, 0.5, 1)
+    # Twee rijstroken van lange planken, waar de wielen lopen.
+    for lane in (0.52, width - 0.52):
+        for j in range(4):
+            y, x = lane - 0.2 + j * 0.1, rng.uniform(-0.6, 0)
+            while x < length:
+                end = min(length - 0.02, x + rng.uniform(1.1, 1.7))
+                if end > 0.05:
+                    k.box(max(0.02, x), end - 0.008, y + 0.004, y + 0.096, 0.004, rng.uniform(0.016, 0.024), rng.choice(decks), bevel=0.004)
+                x = end + 0.001 if end < length - 0.03 else length
+    # Schampbalk vooraan en een leuning met schoren achteraan.
+    k.box(0.3, length - 0.3, width - 0.09, width, 0.0, 0.075, beam, bevel=0.012)
+    k.box(0.3, length - 0.3, 0.0, 0.08, 0.0, 0.07, beam, bevel=0.012)
+    posts = [1.1 + i * (length - 2.2) / 5 for i in range(6)]
+    for x in posts:
+        k.box(x - 0.03, x + 0.03, 0.0, 0.06, -0.1, 0.33, beam, bevel=0.008)
+        k.tube((x, -0.1, -0.06), (x, 0.02, 0.22), 0.018, 0.016, beam, 6)
+        k.box(x - 0.035, x + 0.035, width - 0.01, width + 0.015, -0.1, 0.07, iron, bevel=0.004)
+    for z in (0.17, 0.3):
+        for a, b in zip(posts, posts[1:]):
+            if (z, a) == (0.17, posts[2]):
+                k.tube((a, 0.03, z), (a + 0.4, 0.06, 0.03), 0.017, 0.015, beam, 6)  # afgebroken ligger
+                continue
+            k.box(a - 0.03, b + 0.03, 0.012, 0.048, z + rng.uniform(-0.008, 0.008), z + 0.045, beam, bevel=0.006)
     return k
 
 

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.14 – Oppoetsbeurt
+- **Huidige release:** 0.14.2 – Oppoetsbeurt
 
 ## Commando's
 
@@ -124,3 +124,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Missie 6 ligt van west naar oost: basis, bezet dorp Valcourt, seinhuis, station; om het dorp heen mag | Langere missie, en het station ligt achter het seinhuis |
 | 2026-12-25 | Panelen, knoppen, iconen en de titel zijn getekende platen uit `tools/art/interface.py`; `UiStyle` is de enige plek die ze gebruikt | Vlakke knoppen pasten niet bij het landschap; zo blijft alles één stijl |
 | 2026-12-25 | Geselecteerde units staan per soort op een kaart met plaatje, aantal en levensbalk (`UnitCard`) | In één oogopslag zien wat er is geselecteerd en hoe het ervoor staat |
+| 2026-12-25 | Onder de helft van zijn conditie krijgt een gebouw een eigen beschadigd beeld (`<naam>_damaged`), met dezelfde maat als het hele | Schade is in één oogopslag te zien, en diepte en selectie blijven kloppen |
+| 2026-12-25 | Wind, boomsoorten, grondversiering en leven in de basis (`Wind`, `GroundProps`, `BuildingLife`) zijn alleen beeld | De simulatie en het opgeslagen spel veranderen er niet door |

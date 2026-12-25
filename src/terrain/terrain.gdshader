@@ -86,7 +86,14 @@ void fragment() {
 	// Aarde
 	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));
 	dirt *= 1.0 + grain * 0.055 + small * 0.05;
-	color = mix(color, dirt, clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0) * clamp(0.86 + small * 0.25, 0.0, 1.0));
+	float is_dirt = clamp((rough.r - 0.5) / 0.35 + 0.5, 0.0, 1.0);
+	color = mix(color, dirt, is_dirt * clamp(0.86 + small * 0.25, 0.0, 1.0));
+	// Bandenafdrukken: twee schuine rijen blokjes in een zacht spoor.
+	vec2 trail = vec2(dot(cell, vec2(0.83, 0.56)), dot(cell, vec2(-0.56, 0.83)) + wobble.x * 0.5);
+	float across = abs(fract(trail.y / 5.3) - 0.5) * 5.3;
+	float wheel = smoothstep(0.13, 0.09, abs(across - 0.26));
+	float tread = 0.55 + 0.45 * step(0.0, sin(trail.x * 58.0 + sign(across - 0.26) * (across - 0.26) * 40.0));
+	color *= 1.0 - 0.2 * wheel * tread * is_dirt * clamp(0.5 + medium * 0.6, 0.0, 1.0);
 
 	// Akkers: ploegvoren en rijen graan in de richting van het veld
 	vec4 fields = texture(paint_b, to_uv(cell + wobble * 0.05));
@@ -102,6 +109,8 @@ void fragment() {
 	float tram = abs(fract(across_field / 3.4) - 0.5) * 3.4;
 	wheat = mix(wheat, rgb(138, 108, 56), smoothstep(0.09, 0.03, abs(tram - 0.24)) * 0.6);
 	wheat *= 1.0 + grain * 0.09 + blades * 0.07 + clamp(medium, -1.5, 1.5) * 0.045;
+	// Windvlagen trekken als lichte banen over het graan.
+	wheat *= 1.0 + 0.07 * clamp(soft_noise(cell / 9.0 - vec2(TIME * 0.05, TIME * 0.03)).g, -1.0, 1.5);
 	float ripe = smoothstep(0.42, 0.58, fields.r);
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
@@ -127,6 +136,14 @@ void fragment() {
 	float is_paved = clamp((fields.a - 0.5) / 0.3 + 0.5, 0.0, 1.0);
 	color *= 1.0 - rut * road * (1.0 - is_paved) * clamp(0.65 + small * 0.25, 0.0, 1.0) * 0.32;
 	color = mix(color, cobbles(cell, grain, medium), is_paved * clamp(0.94 + small * 0.12, 0.0, 1.0));
+
+	// Plassen in de laagste plekken van aarde en karrensporen, met een natte rand
+	float bare = max(is_dirt * (1.0 - is_beach) * (1.0 - road), road * 0.8) * (1.0 - is_paved);
+	float low = soft_noise(cell / 14.0 + 0.41).b + 0.28 * soft_noise(cell / 5.0).r + 0.5 * rut * road;
+	low -= (1.0 - bare) * 4.0;
+	color *= 1.0 - 0.3 * smoothstep(0.95, 1.5, low);
+	vec3 sky = mix(rgb(96, 98, 88), rgb(158, 172, 176), clamp(0.5 + 0.35 * soft_noise(world / vec2(620.0, 260.0) + TIME * 0.006).g, 0.0, 1.0));
+	color = mix(color, sky, smoothstep(1.5, 1.62, low) * 0.8);
 
 	// Gedempt licht onder bomen en tegen muren
 	color *= 1.0 - lanes.b * vec3(0.34, 0.26, 0.34);

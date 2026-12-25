@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://bnxtqokpbaof" path="res://data/weapons/mg34.tres" id="3_weapon"]
 [ext_resource type="Texture2D" uid="uid://gf430ocdkwce" path="res://assets/sprites/sdkfz_222_turret.png" id="4_turret"]
 [ext_resource type="Texture2D" uid="uid://cg03wveu7o0u" path="res://assets/sprites/sdkfz_222_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sdkfz_222_wreck.png" id="30_wreck"]
 
 [resource]
 script = ExtResource("1_type")
@@ -30,3 +31,4 @@ direction_count = 32
 turret_direction_count = 32
 turret_anchor = Vector2(78, 84)
 track_width = 0.3
+wreck_texture = ExtResource("30_wreck")

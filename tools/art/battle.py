@@ -5,31 +5,135 @@ import random
 import buildings
 from countryside import chimney, paints
 from normandy import mats as norman_mats
+from homestead import ivy
 from scenery import leaf_mats
 from studio import Kit, material
 
 
 def rubble_mats(style):
+    """Materialen van een huis: brokken, dakpannen, muur en binnenkant."""
     m = paints() | norman_mats()
+    m["ash"] = material("ash", (74, 66, 58), (48, 43, 38), scale=5, contrast=0.9, dirt=0, bump=0.9, bump_scale=14)
+    m["iron"] = material("old_iron", (74, 62, 54), (48, 44, 42), scale=8, contrast=0.8, metallic=0.4, roughness=0.6)
+    m["board"] = material("board", (134, 104, 70), (92, 70, 48), scale=8, contrast=0.8, dirt=0.6)
+    m["cloth"] = material("mattress", (176, 166, 142), (136, 124, 100), scale=5, contrast=0.8, bump=0.8, bump_scale=10)
     if style == "stone":
+        m["inner"] = material("inner_stone", (186, 174, 140), (150, 136, 104), scale=3, contrast=0.9, dirt=0.8, streaks=0.6, streak_scale=8)
         return m, (m["lime"], m["quoin"], m["stone"]), m["slate"], m["lime"]
-    return m, (m["brick"], m["brick2"], m["stone"]), m["red"], m["brick"]
+    m["inner"] = material("inner_brick", (160, 170, 142), (124, 132, 108), scale=3, contrast=0.9, dirt=0.8, streaks=0.6, streak_scale=8)
+    return m, (m["brick"], m["brick2"], m["brick"], m["stone"]), m["red"], m["brick"]
+
+
+def ground_dust(k, w, h, rng, style):
+    """Grillige vlek stof en gruis onder en rond het puin."""
+    dust = material(f"rubble_dust_{style}", (150, 138, 114) if style == "stone" else (138, 108, 86), (104, 92, 74), scale=6, contrast=0.8, dirt=0.4, bump=0.9, bump_scale=16)
+    points, n = [(w / 2, h / 2, 0.012)], 48
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        # Superellips, dus een rechthoek met ronde hoeken.
+        c, s = math.cos(t), math.sin(t)
+        r = (abs(c) ** 4 + abs(s) ** 4) ** -0.25 * rng.uniform(0.88, 1.01)
+        points.append((w / 2 + c * r * (w / 2 - 0.06), h / 2 + s * r * (h / 2 - 0.06), 0.006))
+    k.poly(points, [(0, i + 1, (i + 1) % n + 1) for i in range(n)], dust)
+    return dust
 
 
 def scatter(k, rng, w, h, count, pieces, char, mound):
     """Brokken steen, dakresten en balken, hoger naar het midden."""
     for _ in range(count):
-        x, y = rng.uniform(0.12, w - 0.12), rng.uniform(0.12, h - 0.12)
-        s = rng.uniform(0.018, 0.062)
+        x, y = rng.uniform(0.1, w - 0.1), rng.uniform(0.1, h - 0.1)
+        # Veel gruis en hier en daar een groot brok.
+        s = 0.012 + 0.052 * rng.random() ** 2.4
         far = max(abs(x - w / 2) / (w / 2), abs(y - h / 2) / (h / 2))
         z = mound * max(0, 1 - far) + rng.uniform(0, 0.02)
-        block = k.box(-s, s, -s * 0.7, s * 0.7, 0, s * 1.1, rng.choice(pieces), bevel=0.006)
+        block = k.box(-s, s, -s * 0.6, s * 0.6, 0, s * rng.uniform(0.5, 1.1), rng.choice(pieces), bevel=0.005)
         block.location = (x, -y, z)
-        block.rotation_euler = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), rng.uniform(0, 3.1))
+        block.rotation_euler = (rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), rng.uniform(0, 3.1))
     for _ in range(int(3 + w * h)):
-        x, y, t, n = rng.uniform(0.3, w - 0.3), rng.uniform(0.3, h - 0.3), rng.uniform(0, 6.3), rng.uniform(0.2, 0.42)
+        x, y, t, n = rng.uniform(0.3, w - 0.3), rng.uniform(0.3, h - 0.3), rng.uniform(0, 6.3), rng.uniform(0.15, 0.36)
         dx, dy = math.cos(t) * n, math.sin(t) * n
-        k.tube((x - dx, y - dy, 0.03), (x + dx, y + dy, rng.uniform(0.05, 0.16)), 0.026, 0.022, char, 7)
+        k.tube((x - dx, y - dy, mound * 0.5), (x + dx, y + dy, mound * 0.5 + rng.uniform(0.02, 0.14)), 0.022, 0.017, char, 6)
+
+
+def planks(k, m, rng, w, h, count, z):
+    """Losse planken en latten, gebroken en deels verkoold."""
+    for _ in range(count):
+        n, wide = rng.uniform(0.1, 0.32), rng.uniform(0.018, 0.034)
+        board = k.box(-n, n, -wide, wide, 0, 0.014, rng.choice((m["board"], m["board"], m["char"])), bevel=0.002)
+        board.location = (rng.uniform(0.35, w - 0.35), -rng.uniform(0.35, h - 0.35), z * rng.uniform(0.7, 1.1))
+        board.rotation_euler = (rng.uniform(-0.3, 0.3), rng.uniform(-0.35, 0.35), rng.uniform(0, 3.1))
+
+
+def fallen_wall(k, m, rng, x, y, z, w, h, wall, tilt=0.25):
+    """Stuk muur dat in één brok is omgevallen."""
+    lift, turn = rng.uniform(-tilt, tilt), rng.uniform(0, 3.1)
+    for j in range(max(1, int(h / 0.05))):
+        shift = rng.uniform(0, 0.05)
+        course = k.box(-w / 2 + shift, w / 2 - rng.uniform(0, 0.06), j * 0.05 - h / 2, j * 0.05 - h / 2 + 0.047, 0, 0.07, wall, bevel=0.005)
+        course.location = (x, -y, z)
+        course.rotation_euler = (lift, rng.uniform(-0.03, 0.03), turn)
+
+
+def tiles_heap(k, rng, x, y, z, roof, count=34, spread=0.24):
+    """Hoopje dakpannen of leien."""
+    for _ in range(count):
+        a, r = rng.uniform(0, 6.3), abs(rng.gauss(0, spread))
+        tile = k.box(-0.032, 0.032, -0.024, 0.024, 0, 0.009, roof, bevel=0.002)
+        tile.location = (x + r * math.cos(a), -(y + r * math.sin(a)), z + max(0.0, 0.08 - r * 0.3) + rng.uniform(0, 0.02))
+        tile.rotation_euler = (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0, 3.1))
+
+
+def bed(k, m, x, y, z, turn=0.3):
+    """IJzeren ledikant tussen het puin."""
+    parts = [k.box(-0.24, 0.24, -0.11, 0.11, 0.07, 0.11, m["cloth"], bevel=0.02)]
+    for a, top in ((-0.25, 0.24), (0.25, 0.17)):
+        parts += [k.tube((a, b, 0), (a, b, top), 0.011, 0.011, m["iron"], 6) for b in (-0.11, -0.04, 0.04, 0.11)]
+        parts.append(k.tube((a, -0.11, top), (a, 0.11, top), 0.012, 0.012, m["iron"], 6))
+    for part in parts:
+        part.location = (x, -y, z)
+        part.rotation_euler = (0.08, -0.12, turn)
+
+
+def stove(k, m, x, y, z):
+    """Omgevallen potkachel met pijp."""
+    k.tube((x, y, z), (x + 0.03, y + 0.02, z + 0.2), 0.07, 0.06, m["iron"], 14, bevel=0.01)
+    k.tube((x + 0.03, y + 0.02, z + 0.2), (x + 0.04, y + 0.03, z + 0.22), 0.075, 0.07, m["iron"], 14)
+    k.tube((x + 0.05, y, z + 0.18), (x + 0.3, y + 0.12, z + 0.03), 0.022, 0.022, m["iron"], 8)
+
+
+def broken_wall(k, m, rng, along, a0, a1, at, heights, wall, inside=1, openings=()):
+    """Muur die in lagen steen is afgebrokkeld. Heights is de hoogte op gelijke afstanden,
+    inside de kant (1 of -1) waar nog stucwerk zit, openings zijn ramen (begin, eind, onder, boven)."""
+    def put(b0, b1, near, far, z0, z1, mat, bevel=0.003):
+        k.box(*((b0, b1, near, far) if along == "x" else (near, far, b0, b1)), z0, z1, mat, bevel=bevel)
+    n = max(2, round((a1 - a0) / 0.075))
+    step, wander, course = (a1 - a0) / n, 0.0, 0.052
+    for i in range(n):
+        f = i / (n - 1) * (len(heights) - 1)
+        j = min(int(f), len(heights) - 2)
+        wander = max(-0.12, min(0.12, wander + rng.uniform(-0.06, 0.06)))
+        z = round((heights[j] + (heights[j + 1] - heights[j]) * (f - j) + wander) / course) * course
+        a = a0 + step * i
+        gap = next((o for o in openings if o[0] < a + step / 2 < o[1]), None)
+        for low, high in (((0, z),) if gap is None else ((0, min(z, gap[2])), (gap[3], z))):
+            if high - low < 0.04:
+                continue
+            put(a, a + step + 0.001, at - 0.055, at + 0.055, low, high, wall)
+            plaster = min(high, z - rng.uniform(0.06, 0.24))
+            if plaster - low > 0.05 and rng.random() < 0.86:
+                near = at + inside * 0.055
+                put(a, a + step + 0.001, min(near, near + inside * 0.012), max(near, near + inside * 0.012), low, plaster, m["inner"], 0)
+        # Losse stenen op de afgebroken rand, soms geblakerd.
+        if z > 0.1 and rng.random() < 0.6:
+            put(a + 0.012, a + step * rng.uniform(0.6, 0.95), at - 0.04, at + rng.uniform(0.01, 0.045), z, z + course * 0.9, m["char"] if rng.random() < 0.35 else wall)
+        elif z > 0.45:
+            put(a, a + step, at - 0.057, at + 0.057, z - 0.05, z + 0.003, m["char"], 0.002)
+    for b0, b1, low, high in openings:
+        put(b0 - 0.03, b1 + 0.03, at - 0.075, at + 0.075, low - 0.035, low, m["quoin"])
+        put(b0 - 0.05, b1 + 0.05, at - 0.062, at + 0.062, high, high + 0.045, m["quoin"])
+        # Kapot raam: een half kozijn en een scherf.
+        put(b0, b0 + 0.018, at - 0.02, at + 0.02, low, high, m["white"], 0.002)
+        put(b0, b0 + (b1 - b0) * 0.6, at - 0.015, at + 0.015, (low + high) / 2 - 0.008, (low + high) / 2 + 0.008, m["white"], 0.002)
 
 
 def rubble(w, h, style="stone"):
@@ -37,62 +141,76 @@ def rubble(w, h, style="stone"):
     rng = random.Random(w * 31 + h * 7 + len(style))
     m, pieces, roof, wall = rubble_mats(style)
     k = Kit("rubble")
-    ash = material("ash", (74, 66, 58), (48, 43, 38), scale=5, contrast=0.9, dirt=0, bump=0.9, bump_scale=14)
-    dust = material("rubble_dust", (150, 138, 114) if style == "stone" else (134, 98, 78), (104, 92, 74), scale=6, contrast=0.8, dirt=0.4, bump=0.9, bump_scale=16)
-    k.ball((w / 2, h / 2, -0.03), (w * 0.44, h * 0.44), dust, 0.12, 4)
+    dust = ground_dust(k, w, h, rng, style)
+    k.ball((w / 2, h / 2, -0.03), (w * 0.4, h * 0.4), dust, 0.11, 4)
     for _ in range(int(w * h * 1.5)):
-        k.ball((rng.uniform(0.45, w - 0.45), rng.uniform(0.45, h - 0.45), -0.02), rng.uniform(0.16, 0.34), rng.choice([dust, ash]), 0.34, 3)
-    # Resten van de muren, nergens hoger dan een kniehoge drempel.
-    for along, length, at in (("x", w, 0.2), ("x", w, h - 0.2), ("y", h, 0.2), ("y", h, w - 0.2)):
-        a, level = 0.2, rng.uniform(0.04, 0.2)
-        while a < length - 0.25:
-            level = min(0.24, max(0.0, level + rng.uniform(-0.09, 0.09)))
-            if level > 0.05:
-                b = min(a + 0.1, length - 0.2)
-                k.box(*((a, b, at - 0.05, at + 0.05) if along == "x" else (at - 0.05, at + 0.05, a, b)), 0, level, wall, bevel=0)
-            a += 0.098
-    scatter(k, rng, w, h, int(75 * w * h), [*pieces, *pieces, roof, roof, ash], m["char"], 0.13)
+        k.ball((rng.uniform(0.5, w - 0.5), rng.uniform(0.5, h - 0.5), -0.03), rng.uniform(0.16, 0.36), rng.choice([dust, dust, m["ash"]]), 0.34, 3)
+    # Resten van de muren, nergens hoger dan een kniehoge drempel en met grote gaten.
+    for along, length, at, inside in (("x", w, 0.2, 1), ("x", w, h - 0.2, -1), ("y", h, 0.2, 1), ("y", h, w - 0.2, -1)):
+        heights = [rng.choice((-0.1, -0.1, 0.0, 0.06, 0.14, 0.26)) for _ in range(length * 2 + 1)]
+        broken_wall(k, m, rng, along, 0.2, length - 0.2, at, heights, wall, inside)
+    for _ in range(int(w * h * 0.6)):
+        fallen_wall(k, m, rng, rng.uniform(0.6, w - 0.6), rng.uniform(0.6, h - 0.6), 0.05, rng.uniform(0.2, 0.42), rng.uniform(0.14, 0.26), wall)
+    for _ in range(int(w * h * 0.5) + 1):
+        tiles_heap(k, rng, rng.uniform(0.5, w - 0.5), rng.uniform(0.5, h - 0.5), 0.06, roof)
+    scatter(k, rng, w, h, int(80 * w * h), [*pieces, *pieces, roof, m["inner"], m["ash"]], m["char"], 0.1)
+    planks(k, m, rng, w, h, int(w * h * 1.6), 0.13)
+    if w * h > 4:
+        bed(k, m, w * 0.62, h * 0.4, 0.07, 0.5)
+    else:
+        stove(k, m, w * 0.6, h * 0.45, 0.06)
+    return k
+
+
+def burnt_house(w, h, seed, style):
+    """Uitgebrand huis: de achtermuren staan nog, met resten van vloer en huisraad."""
+    rng = random.Random(seed)
+    m, pieces, roof, wall = rubble_mats(style)
+    k = Kit("ruin")
+    dust = ground_dust(k, w, h, rng, style)
+    e, right, front = 0.24, w - 0.24, h - 0.24
+    k.box(e, right, e, front, 0, 0.022, m["ash"])
+    for i in range(int((right - e) / 0.075)):  # wat over is van de houten vloer
+        x = e + 0.06 + i * 0.075
+        if rng.random() < 0.6:
+            y0, y1 = rng.uniform(e + 0.05, h * 0.4), rng.uniform(h * 0.5, front - 0.05)
+            k.box(x, x + 0.07, y0, y1, 0.02, 0.036, m["char"] if rng.random() < 0.4 else m["board"], bevel=0.002)
+    k.ball((w * 0.55, h * 0.52, -0.02), (w * 0.3, h * 0.3), dust, 0.16, 3)
+    spots = [0.62 + i * 0.78 for i in range(w) if 0.62 + i * 0.78 < w - 0.55]
+    broken_wall(k, m, rng, "x", e, right, e, [0.95, 1.2, 1.0, 0.62, 0.9, 0.7, 0.4][: 2 * w + 1], wall, 1, [(x, x + 0.2, 0.3, 0.6) for x in spots])
+    broken_wall(k, m, rng, "y", e, front, e, [0.95, 1.4, 1.5, 0.75][: h + 2], wall, 1, [(h * 0.62, h * 0.62 + 0.18, 0.3, 0.6)])
+    broken_wall(k, m, rng, "x", e, right, front, [0.62, 0.36, 0.1, 0.0, 0.26, 0.46][: 2 * w], wall, -1)
+    broken_wall(k, m, rng, "y", e, front, right, [0.38, 0.52, 0.1, 0.44][: h + 2], wall, -1)
+    # Aanzet van de verdieping: balken uit de achtermuur en een hoekje vloer.
+    for i in range(int((right - e) / 0.2)):
+        x = e + 0.12 + i * 0.2
+        if rng.random() < 0.7:
+            k.box(x, x + 0.04, e, e + rng.uniform(0.12, 0.5 if i < 3 else 0.24), 0.68, 0.73, m["char"], bevel=0.004)
+    for i in range(5):
+        k.box(e + 0.05, e + rng.uniform(0.4, 0.75), e + 0.06 + i * 0.07, e + 0.125 + i * 0.07, 0.73, 0.746, m["board"], bevel=0.002)
+    chimney(k, 0.42, h / 2, 0, 1.75, m, 0.12)
+    k.box(0.53, 0.56, h / 2 - 0.09, h / 2 + 0.09, 0.03, 0.22, m["char"], bevel=0.01)
+    for _ in range(3 + w):
+        a = (rng.uniform(0.35, w - 0.6), 0.32, rng.uniform(0.55, 0.9))
+        b = (a[0] + rng.uniform(-0.3, 0.6), rng.uniform(h * 0.55, h - 0.35), rng.uniform(0.05, 0.2))
+        k.tube(a, b, 0.026, 0.02, m["char"], 7)
+    fallen_wall(k, m, rng, w * 0.66, h * 0.62, 0.08, 0.5, 0.3, wall)
+    tiles_heap(k, rng, w * 0.5, h * 0.72, 0.03, roof, 60, 0.3)
+    tiles_heap(k, rng, w * 0.8, h * 0.4, 0.05, roof, 40)
+    scatter(k, rng, w, h, int(60 * w * h), [*pieces, *pieces, roof, m["inner"]], m["char"], 0.12)
+    planks(k, m, rng, w, h, 4 + w * 2, 0.12)
+    bed(k, m, w * 0.62, h * 0.32, 0.05, -0.25)
+    stove(k, m, 0.72, h * 0.72, 0.04)
+    # Onkruid neemt de plek al over.
+    ivy(k, right - 0.3, front + 0.06, 0.34, 0.4, seed)
+    weeds = [(rng.uniform(0.2, w - 0.2), h - 0.14 + rng.uniform(-0.04, 0.05), 0.03, 0.05) for _ in range(5 + w)]
+    weeds += [(w - 0.14 + rng.uniform(-0.04, 0.05), rng.uniform(0.2, h - 0.2), 0.03, 0.05) for _ in range(3 + h)]
+    k.leaves(weeds, 40 * len(weeds), 0.02, leaf_mats("hedge"), seed)
     return k
 
 
 def stone_ruin(w=3, h=2, seed=3):
-    """Uitgebrand huis van kalksteen; de achtermuren staan nog."""
-    rng = random.Random(seed)
-    m, pieces, roof, wall = rubble_mats("stone")
-    k = Kit("ruin")
-
-    def broken(along, a0, a1, at, heights):
-        n = len(heights) * 6
-        step = (a1 - a0) / n
-        for i in range(n):
-            f = i / 6
-            j = min(int(f), len(heights) - 1)
-            z = heights[j] + (heights[min(j + 1, len(heights) - 1)] - heights[j]) * (f - int(f)) + rng.uniform(-0.05, 0.05)
-            if z > 0.06:
-                a = a0 + step * i
-                k.box(*((a, a + step + 0.002, at - 0.055, at + 0.055) if along == "x" else (at - 0.055, at + 0.055, a, a + step + 0.002)), 0, z, wall, bevel=0)
-                if z > 0.5:
-                    k.box(*((a, a + step, at - 0.057, at + 0.057) if along == "x" else (at - 0.057, at + 0.057, a, a + step)), z - 0.09, z + 0.004, m["char"], bevel=0.004)
-    ash = material("ash", (74, 66, 58), (48, 43, 38), scale=5, contrast=0.9, dirt=0, bump=0.9, bump_scale=14)
-    k.box(0.24, w - 0.24, 0.24, h - 0.24, 0, 0.02, ash)
-    k.ball((w / 2, h / 2, -0.02), (w * 0.36, h * 0.36), ash, 0.16, 3)
-    top = [0.85, 1.15, 0.95, 0.55, 0.8, 0.65, 0.35]
-    broken("x", 0.24, w - 0.24, 0.24, top[: 2 * w + 1])
-    broken("y", 0.24, h - 0.24, 0.24, [0.85, 1.35, 1.45, 0.7][: h + 2])
-    broken("x", 0.24, w - 0.24, h - 0.24, [0.6, 0.35, 0.12, 0.06, 0.25, 0.42][: 2 * w])
-    broken("y", 0.24, h - 0.24, w - 0.24, [0.35, 0.5, 0.12, 0.4][: h + 2])
-    for i in range(w):
-        x = 0.62 + i * 0.82
-        if x < w - 0.4:
-            k.box(x, x + 0.18, 0.18, 0.31, 0.3, 0.58, m["char"], bevel=0.004)
-            k.box(x - 0.03, x + 0.21, 0.29, 0.31, 0.26, 0.3, m["quoin"], bevel=0.004)
-    chimney(k, 0.42, h / 2, 0, 1.75, m, 0.12)
-    for _ in range(3 + w):
-        a = (rng.uniform(0.35, w - 0.6), 0.32, rng.uniform(0.6, 0.95))
-        b = (a[0] + rng.uniform(-0.3, 0.6), rng.uniform(h * 0.55, h - 0.35), rng.uniform(0.05, 0.2))
-        k.tube(a, b, 0.034, 0.028, m["char"], 7)
-    scatter(k, rng, w, h, int(55 * w * h), [*pieces, roof, roof], m["char"], 0.16)
-    return k
+    return burnt_house(w, h, seed, "stone")
 
 
 def shell(k, m, x, y, z, r=0.035, length=0.22):

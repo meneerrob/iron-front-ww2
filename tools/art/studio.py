@@ -83,6 +83,23 @@ def render(path) -> None:
     bpy.ops.render.render(write_still=True)
 
 
+def night(lit=("lit",), panes=("pane",)):
+    """Alleen het eigen licht van een gebouw blijft over, om bij het beeld op te tellen."""
+    scene = bpy.context.scene
+    bpy.data.lights["sun"].energy = 0
+    scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
+    for names, color, strength in ((lit, (1.0, 0.62, 0.24, 1), 7.0), (panes, (1.0, 0.66, 0.32, 1), 1.1)):
+        for mat in (bpy.data.materials.get(name) for name in names):
+            if mat is None:
+                continue
+            shader = mat.node_tree.nodes["Principled BSDF"]
+            for socket in ("Base Color", "Emission Color"):
+                for link in list(shader.inputs[socket].links):
+                    mat.node_tree.links.remove(link)
+                shader.inputs[socket].default_value = color
+            shader.inputs["Emission Strength"].default_value = strength
+
+
 def add_ground(is_catcher=True):
     mesh = bpy.data.meshes.new("ground")
     s = 30

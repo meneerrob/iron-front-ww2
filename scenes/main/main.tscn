@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://2ym3f4gjbirg" path="res://src/main.gd" id="1_main"]
 [ext_resource type="Script" uid="uid://6po6ajnsx33f" path="res://src/ui/build_info_label.gd" id="2_build"]
 [ext_resource type="Script" uid="uid://wcw0ds43lhol" path="res://src/world/terrain_layer.gd" id="3_terrain"]
+[ext_resource type="Script" path="res://src/terrain/ground_props.gd" id="60_props"]
 [ext_resource type="Script" uid="uid://y3qhbp13ejd3" path="res://src/world/cell_highlight.gd" id="4_highlight"]
 [ext_resource type="Script" uid="uid://o24gltbr6xvr" path="res://src/input/cell_cursor.gd" id="5_cursor"]
 [ext_resource type="Script" uid="uid://pkxjj4dhfh6k" path="res://src/ui/cell_info_label.gd" id="6_info"]
@@ -62,6 +63,9 @@ script = ExtResource("23_tracks")
 
 [node name="GroundDetails" type="Node2D" parent="World"]
 script = ExtResource("22_details")
+
+[node name="GroundProps" type="Node2D" parent="World"]
+script = ExtResource("60_props")
 
 [node name="GroundLayer" type="Node2D" parent="World"]
 

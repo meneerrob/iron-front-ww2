@@ -6,6 +6,7 @@
 [ext_resource type="Resource" uid="uid://h1iok1mq5n1e" path="res://data/buildings/german_power_plant.tres" id="4_x"]
 [ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="5_x"]
 [ext_resource type="Texture2D" uid="uid://2uaq2od3jecj" path="res://assets/sprites/supply_depot_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_supply_depot_damaged.png" id="31_damaged"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
@@ -28,3 +29,4 @@ texture = ExtResource("2_x")
 anchor = Vector2(152, 60)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 80)
+damaged_texture = ExtResource("31_damaged")

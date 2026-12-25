@@ -16,6 +16,7 @@ var _building: Building
 var _turret: Sprite2D
 var _health_bar: HealthBar
 var _damage: DamageView
+var _life: BuildingLife
 ## Terugslag van het geschut, van 1 naar 0.
 var _recoil: float = 0.0
 
@@ -36,8 +37,11 @@ func setup(building: Building) -> void:
 		add_child(_turret)
 	_add_moving_parts(type)
 	_damage = DamageView.new()
-	_damage.setup(self, type.footprint, type.anchor.y)
+	_damage.setup(self, type.footprint, type.anchor.y, type.texture, type.damaged_texture)
 	add_child(_damage)
+	_life = BuildingLife.new()
+	add_child(_life)
+	_life.setup(self, type)
 	_health_bar = HealthBar.new()
 	_health_bar.setup_for(building, 40.0 + 24.0 * type.footprint.x)
 	_health_bar.position = Vector2(center.x, -type.anchor.y * 0.7)
@@ -79,6 +83,11 @@ func refresh() -> void:
 	var health: float = _building.combat.health / _building.type.max_health
 	_damage.show_health(health)
 	_health_bar.update(health, false)
+
+
+func show_life(has_power: bool, is_busy: bool) -> void:
+	var health: float = _building.combat.health / _building.type.max_health
+	_life.show_state(has_power, is_busy, DamageView.is_broken_at(health))
 
 
 func _add_moving_parts(type: BuildingType) -> void:

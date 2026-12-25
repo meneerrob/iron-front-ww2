@@ -28,6 +28,15 @@ Vooral beeld. Enige andere wijziging: de Construction Yard is niet meer te verko
 - [ ] Huizen, boerderijen, kerken, molen en station passen bij de nieuwe eenheden en basisgebouwen.
 - [ ] Spullen voor de gevels zitten het klikken en lopen niet in de weg.
 
+## Schade, natuur en leven (0.14.2)
+
+- [ ] Een gebouw onder de helft van zijn conditie heeft gaten in het dak en kapotte ramen; na repareren is het weer heel.
+- [ ] Een vernietigd voertuig laat een herkenbaar wrak achter dat na een tijdje verdwijnt.
+- [ ] Bomen en struiken bewegen licht; in de bosmissie blijft het spel vloeiend.
+- [ ] Riet, moestuinen en bloemen lijken niet op iets dat je kunt aanklikken of dat in de weg staat.
+- [ ] In de basis brandt licht, wordt gelast tijdens het bouwen van voertuigen en loopt een wachtpost bij de Barracks. Bij te weinig stroom gaat het licht uit.
+- [ ] De wachtpost is niet te verwarren met eigen infanterie.
+
 ## Vragen
 
 - Is iets te druk of juist nog te kaal?

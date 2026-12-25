@@ -27,7 +27,7 @@ def grove(number):
         plant = pine(number * 11 + i) if kind == "pine" else tree(number * 11 + i, kind)
         plant.root.location = P(x, y)
         plant.root.rotation_euler.z = rng.uniform(0, 6.3)
-        plant.root.scale *= rng.uniform(0.76, 0.94)
+        plant.root.scale *= rng.uniform(0.94, 1.12)
         kit.objects += plant.objects
     undergrowth(kit, rng, 2, 2, 12)
     return kit
@@ -35,7 +35,7 @@ def grove(number):
 
 def undergrowth(kit, rng, w, h, count):
     blobs = [(rng.uniform(0.2, w - 0.2), rng.uniform(0.2, h - 0.2), rng.uniform(0.02, 0.07), rng.uniform(0.06, 0.13)) for _ in range(count)]
-    kit.leaves(blobs, 190 * count, 0.03, leaf_mats("birch" if count % 2 else "tree"), 3)
+    kit.leaves(blobs, 420 * count, 0.02, leaf_mats("birch" if count % 2 else "tree"), 3)
 
 
 def fallen(number, w=2, h=2):

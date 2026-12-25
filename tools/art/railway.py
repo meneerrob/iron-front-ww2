@@ -9,6 +9,7 @@ import random
 from countryside import chimney, door, tiled
 from homestead import firewood_side, ivy, life
 from normandy import dormer, mats, row_of_windows, stone_walls
+from scenery import leaf_mats
 from studio import Kit, P, material
 from vehicles import star
 
@@ -18,20 +19,89 @@ LOCOMOTIVE, WAGON = 5, 3  # lengte in cellen
 
 def paints(side="de"):
     return {
-        "black": material(f"{side}_loco", *(((46, 47, 50), (34, 35, 38)) if side == "de" else ((74, 80, 66), (56, 62, 50))), scale=1.6, wear=0.35, dirt=0.6, roughness=0.55),
-        "red": material("wheel_red", (150, 44, 36), (118, 36, 30), scale=4, dirt=0.6),
+        "black": material(f"{side}_loco", *(((46, 47, 50), (34, 35, 38)) if side == "de" else ((74, 80, 66), (56, 62, 50))), scale=1.6, wear=0.35, dirt=0.7, roughness=0.55, chips=0.5, streaks=0.5, streak_scale=2.5, dust=0.28),
+        "red": material("wheel_red", (150, 48, 38), (104, 38, 32), scale=4, dirt=0.8, chips=0.4),
         "steel": material("rod", (150, 150, 146), metallic=0.8, roughness=0.3, dirt=0.3),
         "dark": material("under", (40, 38, 36), dirt=0.7),
         "glass": material("lamp", (240, 226, 180), roughness=0.2, dirt=0),
         "window": material("glass_dark", (44, 54, 62), roughness=0.1, dirt=0.1, bump=0),
         "coal": material("coal", (34, 33, 34), (22, 22, 24), scale=9, bump=1.0, bump_scale=9, dirt=0),
         "white": material("rail_white", (222, 220, 206), dirt=0.3),
-        "brown": material("wagon_brown", (118, 64, 46), (92, 50, 38), scale=1.4, wear=0.3, dirt=0.75),
-        "grey": material("wagon_grey", (112, 114, 112), (90, 92, 92), scale=1.4, wear=0.3, dirt=0.75),
+        "brown": material("wagon_brown", (118, 64, 46), (92, 50, 38), scale=1.4, wear=0.3, dirt=0.8, chips=0.6, streaks=0.6, streak_scale=3.0, dust=0.3),
+        "grey": material("wagon_grey", (112, 114, 112), (90, 92, 92), scale=1.4, wear=0.3, dirt=0.8, chips=0.6, streaks=0.6, streak_scale=3.0, dust=0.3),
         "plank": material("wagon_floor", (128, 98, 64), (98, 74, 48), scale=6, dirt=0.6),
         "canvas": material("tarp", (108, 108, 80), (86, 88, 64), scale=2, dirt=0.5, bump=0.5, bump_scale=8),
         "brass": material("brass", (176, 138, 66), metallic=0.8, roughness=0.35),
+        "roof": material("wagon_roof", (98, 100, 98), (74, 76, 76), scale=1.1, contrast=0.8, dirt=0.8, chips=0.4, dust=0.4, mud=None),
+        "rust": material("rail_rust", (128, 80, 52), (84, 58, 44), scale=5, contrast=0.8, dirt=0.6),
+        "crate": material("crate_wood", (156, 124, 82), (122, 94, 60), scale=5, contrast=0.8, dirt=0.7, chips=0.4, dust=0.2),
+        "crate2": material("crate_green", (98, 104, 66), (76, 82, 52), scale=4, contrast=0.7, dirt=0.7, chips=0.5, dust=0.25),
+        "rope": material("rope", (178, 160, 120), scale=12, dirt=0.5),
+        "leaf": material("camo_leaf", (86, 104, 44), (62, 80, 32), scale=9, dirt=0.3),
+        "leaf2": material("camo_leaf2", (116, 120, 58), (88, 96, 44), scale=9, dirt=0.3),
+        "sand": material("sandbag", (170, 152, 112), (138, 120, 84), scale=4, bump=0.8, dirt=0.6),
+        "shadow": material("gap", (18, 17, 16), dirt=0, bump=0),
     }
+
+
+def rivets(k, m, start, end, count, radius=0.035, mat="black"):
+    for i in range(count):
+        t = i / max(1, count - 1)
+        k.ball(tuple(a + (b - a) * t for a, b in zip(start, end)), radius, m[mat], 0.8, 1)
+
+
+def ladder(k, m, x, y, z0, z1, width=0.4, mat="dark"):
+    """Laddertje langs de zijkant."""
+    for s in (-1, 1):
+        k.tube((x + s * width / 2, y, z0), (x + s * width / 2, y, z1), 0.026, 0.026, m[mat], 6)
+    n = max(2, int((z1 - z0) / 0.3))
+    for i in range(n):
+        z = z0 + (i + 0.5) * (z1 - z0) / n
+        k.tube((x - width / 2, y, z), (x + width / 2, y, z), 0.022, 0.022, m[mat], 5)
+
+
+def pipe(k, m, points, radius=0.035, mat="steel"):
+    for a, b in zip(points, points[1:]):
+        k.tube(a, b, radius, radius, m[mat], 8)
+        k.ball(b, radius * 1.05, m[mat], 1, 2)
+
+
+def big_crate(k, m, x0, x1, y0, y1, z, h, mat="crate"):
+    """Kist van losse planken met klampen, hoeken en een sjabloon."""
+    k.box(x0 + 0.03, x1 - 0.03, y0 + 0.03, y1 - 0.03, z, z + h - 0.02, m["shadow"], bevel=0)
+    n = max(3, round(h / 0.24))
+    for i in range(n):
+        a = z + i * h / n
+        k.box(x0, x1, y0, y1, a + 0.012, a + h / n - 0.012, m[mat], bevel=0.012)
+    boards = max(3, round((y1 - y0) / 0.26))
+    for i in range(boards):
+        a = y0 + i * (y1 - y0) / boards
+        k.box(x0 - 0.01, x1 + 0.01, a + 0.012, a + (y1 - y0) / boards - 0.012, z + h - 0.03, z + h + 0.015, m[mat], bevel=0.01)
+    for x in (x0 + 0.12, x1 - 0.24):
+        k.box(x, x + 0.13, y0 - 0.04, y1 + 0.04, z, z + h + 0.05, m[mat], bevel=0.012)
+    for x in (x0, x1):
+        for y in (y0, y1):
+            k.box(x - 0.045, x + 0.045, y - 0.045, y + 0.045, z, z + h + 0.03, m["dark"], bevel=0.01)
+
+
+def tarpaulin(k, m, x0, x1, half, z, h, seed=1):
+    """Dekzeil over lading, met plooien en touwen."""
+    rng, rings = random.Random(seed), []
+    bumps = [(rng.uniform(x0, x1), rng.uniform(-0.6, 0.6), rng.uniform(0.6, 1.0)) for _ in range(5)]
+    for i in range(25):
+        x = x0 + (x1 - x0) * i / 24
+        end = min(1.0, 5 * min(i, 24 - i) / 24 + 0.35)
+        ring = []
+        for j in range(21):
+            t = math.pi * j / 20
+            y = -math.cos(t) * half * (1 + 0.03 * math.sin(i * 2.1 + j))
+            lift = max(0.55, *(b * math.exp(-((x - a) ** 2 + (y - c) ** 2) * 1.4) for a, c, b in bumps))
+            ring.append((x, y, z + h * end * lift * min(1.0, math.sin(t) * 2.4) + 0.03 * math.sin(i * 1.7 + j * 1.3) * math.sin(t)))
+        rings.append(ring)
+    k.loft(rings, m["canvas"], smooth=True)
+    for i in (5, 10, 15, 20):
+        for a, b in zip(rings[i], rings[i][1:]):
+            k.tube((a[0], a[1], a[2] + 0.02), (b[0], b[1], b[2] + 0.02), 0.03, 0.03, m["rope"], 5)
 
 
 def wheel(k, m, x, side, radius, spokes=0, rim="red"):
@@ -52,7 +122,15 @@ def underframe(k, m, half, axles, body):
             wheel(k, m, x, side, 0.48, 0, "dark")
             k.box(x - 0.24, x + 0.24, side * 0.96 - 0.07, side * 0.96 + 0.07, 0.36, 0.95, m["dark"], bevel=0.03)
             k.tube((x - 0.55, side * 0.98, 0.86), (x + 0.55, side * 0.98, 0.86), 0.07, 0.07, m["dark"], 8)
+    # Luchtketel, remstangen en veren.
+    k.tube((-1.6, 0.55, 0.72), (0.2, 0.55, 0.72), 0.26, 0.26, m["dark"], 14, bevel=0.04)
+    k.tube((-half + 1, -0.6, 0.7), (half - 1, -0.6, 0.7), 0.04, 0.04, m["rust"], 6)
+    for x in axles:
+        for side in (-1, 1):
+            for i in range(3):
+                k.box(x - 0.5 + i * 0.12, x + 0.5 - i * 0.12, side * 1.0 - 0.06, side * 1.0 + 0.06, 0.9 - i * 0.05, 0.94 - i * 0.05, m["steel"], bevel=0.006)
     for end in (-1, 1):
+        k.tube((end * half, 0, 1.0), (end * (half + 0.3), 0, 0.85), 0.06, 0.06, m["steel"], 8)
         for side in (-1, 1):
             k.tube((end * half, side * 0.75, 1.08), (end * (half + 0.42), side * 0.75, 1.08), 0.09, 0.09, m["dark"], 10)
             k.tube((end * (half + 0.4), side * 0.75, 1.08), (end * (half + 0.47), side * 0.75, 1.08), 0.25, 0.25, m["dark"], 18)
@@ -120,6 +198,53 @@ def locomotive(side="de"):
     for s in (-1, 1):
         k.tube((-13.3, s * 0.8, 1.15), (-13.75, s * 0.8, 1.15), 0.1, 0.1, m["dark"], 10)
         k.tube((-13.7, s * 0.8, 1.15), (-13.78, s * 0.8, 1.15), 0.27, 0.27, m["dark"], 18)
+    # Klinknagels, leidingen, handgrepen, luchtpomp, bel en gereedschap.
+    for s in (-1, 1):
+        for x in (1.05, 2.85, 4.65, 6.45, 8.25):
+            for t in (0.25, 0.6, 0.95):
+                a = math.pi / 2 - s * (math.pi / 2 - t)
+                k.ball((x, 0.935 * math.cos(a), 2.55 + 0.935 * math.sin(a)), 0.045, m["black"], 1, 1)
+        rivets(k, m, (9.7, s * 1.4, 1.95), (12.0, s * 1.4, 1.95), 9)
+        rivets(k, m, (9.7, s * 1.4, 2.95), (12.0, s * 1.4, 2.95), 9)
+        rivets(k, m, (-3.0, s * 1.36, 1.6), (-0.7, s * 1.36, 1.6), 9)
+        rivets(k, m, (-3.0, s * 1.36, 3.22), (-0.7, s * 1.36, 3.22), 9)
+        k.box(-2.62, -1.18, s * 1.375 - 0.03, s * 1.375 + 0.03, 2.38, 2.46, m["steel"], bevel=0.01)
+        k.box(-1.93, -1.87, s * 1.375 - 0.02, s * 1.375 + 0.02, 2.45, 3.1, m["black"], bevel=0.005)
+        for x in (-3.0, -0.72):
+            k.tube((x, s * 1.42, 1.5), (x, s * 1.42, 3.0), 0.03, 0.03, m["brass"], 6)
+        ladder(k, m, -0.95, s * 1.3, 0.5, 1.5, 0.45)
+        ladder(k, m, -4.95, s * 1.38, 0.9, 2.9, 0.45)
+        pipe(k, m, [(0.2, s * 0.9, 2.0), (4.4, s * 0.94, 1.96), (5.0, s * 0.95, 2.3), (9.0, s * 0.95, 2.3)], 0.045)
+        pipe(k, m, [(3.0, s * 0.3, 3.45), (3.0, s * 0.8, 3.05), (3.3, s * 1.0, 2.4), (3.3, s * 1.05, 1.8)], 0.04, "brass")
+        pipe(k, m, [(9.4, s * 0.92, 2.9), (9.9, s * 1.05, 2.2), (10.4, s * 1.08, 1.55)], 0.11, "black")
+        k.box(8.6, 9.3, s * 1.2 - 0.2, s * 1.2 + 0.2, 1.8, 2.05, m["dark"], bevel=0.03)
+        for x in (0.3, 2.15, 4.0, 5.85, 7.7):
+            k.ball((x, s * 0.99, 0.6), 0.13, m["steel"], 1, 2)
+            k.box(x + 0.72, x + 0.82, s * 0.8 - 0.06, s * 0.8 + 0.06, 0.3, 0.95, m["dark"], bevel=0.02)
+        k.tube((-5.2, s * 1.4, 2.98), (-13.0, s * 1.4, 2.98), 0.035, 0.035, m["steel"], 6)
+        for i in range(8):
+            rivets(k, m, (-13.0 + i * 1.12, s * 1.37, 2.35), (-13.0 + i * 1.12, s * 1.37, 2.85), 3)
+        k.tube((-9.0, s * 1.05, 0.72), (-8.4, s * 1.05, 0.72), 0.2, 0.2, m["dark"], 14, bevel=0.02)
+    for x in (6.9, 7.25):
+        k.tube((x, 1.12, 1.85), (x, 1.12, 2.5), 0.15, 0.15, m["dark"], 12, bevel=0.03)
+    k.tube((-0.9, 0, 3.4), (-0.9, 0, 3.8), 0.05, 0.05, m["brass"], 8)
+    k.ball((9.55, 0, 3.62), (0.14, 0.14), m["brass"], 1.1, 3)
+    for y in (-0.45, 0.45):
+        k.box(-2.3, -1.5, y - 0.28, y + 0.28, 3.84, 3.9, m["black"], bevel=0.02)
+    k.tube((11.1, 0, 3.92), (11.1, 0, 3.99), 0.38, 0.38, m["dark"], 20)
+    for i in range(10):
+        t = 2 * math.pi * i / 10
+        k.ball((12.72, 0.62 * math.cos(t), 2.55 + 0.62 * math.sin(t)), 0.05, m["steel"], 1, 1)
+    k.tube((-11.6, 0, 3.08), (-11.6, 0, 3.2), 0.34, 0.34, m["dark"], 16, bevel=0.02)
+    k.box(-5.2, -4.8, -1.2, 1.2, 2.95, 3.12, m["plank"], bevel=0.02)
+    k.tube((-10.4, -1.05, 3.05), (-6.2, -1.05, 3.12), 0.04, 0.04, m["plank"], 6)
+    k.tube((-13.35, -0.3, 1.0), (-13.5, -0.3, 0.55), 0.05, 0.05, m["dark"], 8)
+    if side == "de":
+        # Takken tegen vliegtuigen.
+        spots = [(-2.4, -0.7, 3.75, 0.4), (-1.2, 0.5, 3.8, 0.42), (-12.4, 0.6, 3.1, 0.4), (-11.0, -0.8, 3.05, 0.34), (6.9, -0.3, 3.4, 0.32), (0.4, 0.4, 3.35, 0.34)]
+        k.leaves(spots, 130 * len(spots), 0.11, [m["leaf"], m["leaf2"], m["leaf"]], 4)
+    else:
+        k.box(9.7, 9.95, -0.4, 0.4, 3.35, 3.4, m["black"], bevel=0.02)
     return place(k, LOCOMOTIVE)
 
 
@@ -131,7 +256,19 @@ def boxcar():
     underframe(k, m, HALF, (-5.2, 5.2), "brown")
     k.box(-HALF, HALF, -1.32, 1.32, 1.2, 3.45, m["brown"], bevel=0.02)
     rings = [[(x, 1.42 * math.cos(math.pi * i / 14), 3.42 + 0.5 * math.sin(math.pi * i / 14)) for i in range(15)] for x in (-HALF - 0.08, HALF + 0.08)]
-    k.loft(rings, m["grey"], smooth=True)
+    k.loft(rings, m["roof"], smooth=True)
+    for i in range(13):
+        # Naden van de dakplaten, met ventilatoren ertussen.
+        x = -HALF + 0.3 + i * (2 * HALF - 0.6) / 12
+        arc = [(x, 1.43 * math.cos(math.pi * j / 14), 3.425 + 0.505 * math.sin(math.pi * j / 14)) for j in range(15)]
+        for a, b in zip(arc, arc[1:]):
+            k.tube(a, b, 0.035, 0.035, m["roof"], 6)
+    for x in (-5.0, -1.7, 1.7, 5.0):
+        k.tube((x, 0, 3.9), (x, 0, 4.08), 0.13, 0.13, m["roof"], 12)
+        k.tube((x, 0, 4.08), (x, 0, 4.16), 0.26, 0.2, m["roof"], 14, bevel=0.02)
+    k.box(-HALF + 0.2, HALF - 0.2, 0.42, 0.72, 3.88, 3.93, m["plank"], bevel=0.01)
+    for x, y in ((-6.2, -0.5), (-3.2, 0.2), (3.3, -0.4)):  # opgelapte plekken
+        k.box(x - 0.45, x + 0.45, y - 0.28, y + 0.28, 3.84, 3.93, m["rust"], bevel=0.02)
     for s in (-1, 1):
         for i in range(17):
             x = -HALF + 0.12 + i * (2 * HALF - 0.24) / 16
@@ -141,6 +278,26 @@ def boxcar():
         k.box(-1.2, 1.2, s * 1.46 - 0.012, s * 1.46 + 0.012, 2.2, 2.3, m["dark"], bevel=0.004)
         for x in (-5.4, 4.9):
             k.box(x - 0.4, x + 0.4, s * 1.36 - 0.02, s * 1.36 + 0.02, 2.75, 3.15, m["dark"], bevel=0.01)
+        # Losse planken, deur met beslag, ladder, remstangen en krijtstrepen.
+        for i in range(9):
+            z = 1.42 + i * 0.22
+            k.box(-HALF + 0.05, HALF - 0.05, s * 1.322 - 0.006, s * 1.322 + 0.006, z, z + 0.018, m["shadow"], bevel=0)
+        for i in range(8):
+            x = -1.2 + i * 0.34
+            k.box(x, x + 0.02, s * 1.452 - 0.004, s * 1.452 + 0.004, 1.3, 3.25, m["shadow"], bevel=0)
+        for z in (1.6, 2.95):
+            k.box(-1.3, 1.3, s * 1.46 - 0.02, s * 1.46 + 0.02, z, z + 0.09, m["dark"], bevel=0.008)
+        k.tube((0.9, s * 1.5, 2.0), (0.9, s * 1.5, 2.55), 0.035, 0.035, m["steel"], 6)
+        for x in (-1.0, 0.9):
+            k.tube((x, s * 1.46, 3.42), (x, s * 1.46, 3.3), 0.09, 0.09, m["steel"], 10)
+        ladder(k, m, 6.9, s * 1.44, 1.0, 3.5, 0.5)
+        k.box(-1.0, 1.0, s * 1.3 - 0.14, s * 1.3 + 0.14, 0.62, 0.68, m["plank"], bevel=0.01)
+        for x in (-0.9, 0.9):
+            k.tube((x, s * 1.25, 0.66), (x, s * 1.1, 1.2), 0.03, 0.03, m["dark"], 6)
+        for i, (x, z, w) in enumerate(((2.2, 1.7, 0.5), (2.3, 1.55, 0.7), (-6.6, 2.0, 0.4), (3.4, 2.3, 0.35))):
+            k.box(x, x + w, s * 1.385 - 0.004, s * 1.385 + 0.004, z, z + 0.05, m["white"], bevel=0)
+        for i in range(5):
+            k.box(-5.75 + i * 0.16, -5.69 + i * 0.16, s * 1.39 - 0.01, s * 1.39 + 0.01, 2.78, 3.12, m["shadow"], bevel=0)
         k.box(-4.6, -3.2, s * 1.385 - 0.008, s * 1.385 + 0.008, 1.75, 1.95, m["white"], bevel=0.002)
     return place(k, WAGON)
 
@@ -154,21 +311,38 @@ def flatcar(load="crates"):
         for i in range(6):
             x = -6.5 + i * 2.6
             k.box(x - 0.07, x + 0.07, s * 1.38 - 0.05, s * 1.38 + 0.05, 1.2, 2.1, m["dark"], bevel=0.01)
+        rivets(k, m, (-HALF + 0.2, s * 1.37, 1.27), (HALF - 0.2, s * 1.37, 1.27), 26, 0.035, "grey")
+        k.box(-1.2, -0.2, s * 1.375 - 0.005, s * 1.375 + 0.005, 1.2, 1.33, m["white"], bevel=0)
+    for i in range(38):
+        x = -HALF + 0.1 + i * 0.4
+        k.box(x, x + 0.03, -1.3, 1.3, 1.362, 1.366, m["shadow"], bevel=0)
     if load == "crates":
-        rng = random.Random(6)
-        for x0, w, h in ((-6.9, 2.2, 1.3), (-4.4, 1.7, 0.9), (-2.4, 2.4, 1.6), (4.5, 2.4, 1.1)):
-            k.box(x0, x0 + w, -1.05, 1.05, 1.36, 1.36 + h, m["plank"], bevel=0.03)
-            for d in (0.15, w - 0.3):
-                k.box(x0 + d, x0 + d + 0.16, -1.09, 1.09, 1.36, 1.4 + h, m["brown"], bevel=0.01)
-        k.ball((2.2, 0, 1.4), (1.9, 1.15), m["canvas"], 1.1, 4)
+        for x0, w, h, half, mat in ((-7.1, 2.1, 1.3, 1.05, "crate"), (-4.8, 1.5, 0.8, 0.95, "crate2"), (-3.0, 2.2, 1.5, 1.05, "crate"), (4.7, 2.3, 1.0, 1.05, "crate2")):
+            big_crate(k, m, x0, x0 + w, -half, half, 1.36, h, mat)
+        big_crate(k, m, -6.6, -5.5, -0.5, 0.6, 2.72, 0.55, "crate2")
+        big_crate(k, m, -4.6, -3.7, -0.7, 0.1, 2.2, 0.5)
+        big_crate(k, m, 5.2, 6.2, -0.8, 0.1, 2.4, 0.5)
+        tarpaulin(k, m, -0.5, 4.4, 1.15, 1.36, 1.5, 2)
+        for x in (-6.0, -1.9, 5.9):  # sjorbanden
+            top = 2.74 if x < 0 else 2.42
+            pipe(k, m, [(x, -1.35, 1.4), (x, -1.08, top), (x, 1.08, top), (x, 1.35, 1.4)], 0.032, "rope")
+        for x, y in ((-3.5, 0.6), (-3.15, 0.75)):
+            k.tube((x, y, 1.36), (x, y, 1.95), 0.17, 0.17, m["grey"], 12, bevel=0.02)
     else:
-        # Granaten in houten rekken.
+        # Granaten in houten rekken, met riemen en wiggen.
         for x in (-5.6, -3.4, -1.2, 1.0, 3.2, 5.4):
+            for d in (-0.6, 0.15):
+                k.box(x + d - 0.07, x + d + 0.07, -1.2, 1.2, 1.36, 1.5, m["crate"], bevel=0.01)
+                k.box(x + d - 0.05, x + d + 0.05, -1.0, 1.0, 1.8, 1.88, m["crate"], bevel=0.01)
             for row, n in enumerate((4, 3)):
                 for i in range(n):
                     y, z = (i - (n - 1) / 2) * 0.55, 1.6 + row * 0.46
-                    k.tube((x - 0.9, y, z), (x + 0.35, y, z), 0.23, 0.23, m["grey"], 14)
-                    k.tube((x + 0.35, y, z), (x + 0.95, y, z), 0.23, 0.03, m["dark"], 14)
+                    k.tube((x - 0.9, y, z), (x + 0.35, y, z), 0.23, 0.23, m["crate2"], 16)
+                    k.tube((x - 0.74, y, z), (x - 0.68, y, z), 0.242, 0.242, m["brass"], 16)
+                    k.tube((x + 0.2, y, z), (x + 0.27, y, z), 0.238, 0.238, m["red"], 16)
+                    k.tube((x + 0.35, y, z), (x + 0.95, y, z), 0.23, 0.05, m["dark"], 16)
+                    k.tube((x + 0.95, y, z), (x + 1.02, y, z), 0.05, 0.03, m["brass"], 8)
+            pipe(k, m, [(x - 0.2, -1.34, 1.42), (x - 0.2, -0.85, 2.3), (x - 0.2, 0.85, 2.3), (x - 0.2, 1.34, 1.42)], 0.028, "rope")
     return place(k, WAGON)
 
 
@@ -181,8 +355,27 @@ def tank_car():
     k.tube((0, 0, 3.3), (0, 0, 3.75), 0.42, 0.42, m["grey"], 18, bevel=0.04)
     for x in (-5.4, 5.4):
         k.box(x - 0.5, x + 0.5, -0.95, 0.95, 1.2, 1.6, m["dark"], bevel=0.03)
-    k.box(-1.4, 1.4, -0.42, 0.42, 3.47, 3.52, m["plank"], bevel=0.005)
+    for i in range(9):
+        k.box(-1.4 + i * 0.315, -1.16 + i * 0.315, -0.5, 0.5, 3.47, 3.52, m["plank"], bevel=0.005)
+    for x in (-6.8, -3.0, 0.0, 3.0, 6.8):  # lasnaden met klinknagels
+        for i in range(11):
+            t = math.pi * i / 10
+            k.ball((x, 1.125 * math.cos(t), 2.35 + 1.125 * math.sin(t)), 0.04, m["grey"], 1, 1)
+    k.tube((0, 0, 3.75), (0, 0, 3.82), 0.36, 0.34, m["dark"], 18, bevel=0.02)
+    pipe(k, m, [(0.0, 0.2, 1.3), (0.0, 0.9, 1.05), (0.0, 1.2, 1.0)], 0.09, "rust")
+    for x, w in ((-0.7, 0.5), (0.55, 0.6), (3.2, 0.4)):  # gemorste olie langs de zijkant
+        for s in (-1, 1):
+            arc = [(x, s * 1.127 * math.sin(t), 2.35 + 1.127 * math.cos(t)) for t in (0.35 + i * 0.14 for i in range(int(10 * w * 1.6)))]
+            for i, (a, b) in enumerate(zip(arc, arc[1:])):
+                k.tube(a, b, 0.09 * w * (1 - i / len(arc)) + 0.01, 0.09 * w * (1 - (i + 1) / len(arc)) + 0.01, m["dark"], 6)
+    for end in (-1, 1):
+        for y in (-0.8, 0.8):
+            k.tube((end * 7.35, y, 1.2), (end * 7.35, y, 2.6), 0.035, 0.035, m["dark"], 6)
+        k.tube((end * 7.35, -0.8, 2.6), (end * 7.35, 0.8, 2.6), 0.035, 0.035, m["dark"], 6)
     for s in (-1, 1):
+        k.box(-3.6, -2.2, s * 1.14 - 0.01, s * 1.14 + 0.01, 2.2, 2.5, m["white"], bevel=0)
+        k.box(2.4, 2.85, s * 1.14 - 0.012, s * 1.14 + 0.012, 2.15, 2.55, m["red"], bevel=0)
+        k.tube((-5.0, s * 1.02, 2.95), (5.0, s * 1.02, 2.95), 0.035, 0.035, m["dark"], 6)
         k.tube((-0.5, s * 1.18, 1.3), (-0.5, s * 0.55, 3.5), 0.035, 0.035, m["dark"], 6)
         k.tube((0.0, s * 1.18, 1.3), (0.0, s * 0.55, 3.5), 0.035, 0.035, m["dark"], 6)
     return place(k, WAGON)
@@ -217,10 +410,21 @@ def rails(length=4):
 def platform(length=6):
     """Perron met een lichte rand; laag genoeg om op te lopen."""
     k, m = Kit("platform"), mats()
-    pave = material("paving", (150, 144, 130), (128, 122, 110), scale=5, contrast=0.6, dirt=0.6, bump=0.5, bump_scale=16)
-    k.box(0, length, 0.02, 0.98, -0.02, 0.05, pave, bevel=0)
+    pave = [material(f"paving{i}", a, b, scale=5, contrast=0.6, dirt=0.7, bump=0.5, bump_scale=16) for i, (a, b) in enumerate(
+        (((150, 144, 130), (128, 122, 110)), ((138, 132, 118), (116, 110, 98)), ((158, 150, 134), (138, 130, 116))))]
+    joint = material("paving_joint", (92, 88, 70), (76, 80, 52), scale=7, dirt=0.4)
+    rng = random.Random(4)
+    k.box(0, length, 0.02, 0.98, -0.02, 0.043, joint, bevel=0)
+    for row in range(4):  # tegels in halfsteensverband, sommige gebarsten of verzakt
+        for i in range(length * 4 + 1):
+            x0, x1 = max(0.0, (i - 0.5 * (row % 2)) * 0.25 + 0.004), min(length, (i + 1 - 0.5 * (row % 2)) * 0.25 - 0.004)
+            if x1 - x0 > 0.03:
+                k.box(x0, x1, 0.024 + row * 0.208, 0.226 + row * 0.208, 0, 0.049 + rng.uniform(-0.003, 0.003), rng.choice(pave), bevel=0.003)
     for i in range(length * 2):
-        k.box(i * 0.5 + 0.006, i * 0.5 + 0.494, 0.86, 0.99, 0.045, 0.065, m["quoin"], bevel=0.004)
+        k.box(i * 0.5 + 0.006, i * 0.5 + 0.494, 0.86, 0.99, 0.045, 0.065 + rng.uniform(-0.002, 0.002), m["quoin"], bevel=0.004)
+        k.box(i * 0.5 + 0.02, i * 0.5 + 0.48, 0.872, 0.888, 0.064, 0.0665, m["white"], bevel=0)
+    weeds = [(rng.uniform(0.1, length - 0.1), rng.choice((0.02, 0.23, 0.44, 0.65)), 0.045, 0.028) for _ in range(length * 3)]
+    k.leaves(weeds, 14 * len(weeds), 0.014, leaf_mats("hedge"), 3)
     return k
 
 

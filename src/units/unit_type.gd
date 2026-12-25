@@ -34,6 +34,8 @@ extends ProductType
 @export var turret_texture: Texture2D
 @export var turret_direction_count: int = 32
 @export var turret_anchor: Vector2 = Vector2.ZERO
+## Uitgebrand voertuig, zie Wreck. Leeg voor infanterie.
+@export var wreck_texture: Texture2D
 ## Pixel binnen een frame die op de grondpositie van de unit ligt.
 @export var anchor: Vector2 = Vector2.ZERO
 ## Klikbaar gebied ten opzichte van de grondpositie, in pixels.

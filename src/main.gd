@@ -28,6 +28,7 @@ var _had_warning: bool = false
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
 @onready var _track_marks: TrackMarks = $World/TrackMarks
 @onready var _ground_details: GroundDetails = $World/GroundDetails
+@onready var _ground_props: GroundProps = $World/GroundProps
 @onready var _object_layer: ObjectLayer = $World/ObjectLayer
 @onready var _cell_highlight: CellHighlight = $World/CellHighlight
 @onready var _order_marker: OrderMarker = $World/OrderMarker
@@ -117,6 +118,7 @@ func _process(delta: float) -> void:
 		_saver.advance(Simulation.TICK_SECONDS)
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
+	_show_base_life()
 	_effects.update(weight)
 	_track_marks.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
@@ -141,10 +143,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_camera.center_on(_last_alert)
 
 
+## Licht brandt alleen met genoeg stroom, en gelast wordt er alleen tijdens productie.
+func _show_base_life() -> void:
+	for state: TeamState in simulation.teams.values():
+		for building: Building in state.buildings:
+			var is_busy: bool = false
+			if building.type.produces != ProductType.Category.NONE:
+				var queue: ProductionQueue = simulation.production.get_queue(
+					building.team, building.type.produces
+				)
+				is_busy = queue.get_current() != null and not queue.is_ready
+			_object_layer.show_building_life(building, not state.has_low_power(), is_busy)
+
+
 func _show_world() -> void:
 	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint())
 	_ground_details.setup(simulation.map)
+	_ground_props.setup(simulation.map)
 	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
 		_object_layer.add_obstacle(obstacle)
 	for point: SupplyPoint in simulation.supply_points:

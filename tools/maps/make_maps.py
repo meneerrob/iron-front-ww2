@@ -475,7 +475,10 @@ class Map:
         # Paadjes naar de deur en kale grond rond elk gebouw binden alles aan elkaar.
         for (a, b), width in self.paths:
             line = np.linspace(a, b, 24)
-            layers["dirt"] = np.minimum(layers["dirt"], c.line(line) - width / 2 + c.noise(5, 2.0) * 0.15)
+            away = c.line(line)
+            layers["dirt"] = np.minimum(layers["dirt"], away - width / 2 + c.noise(5, 2.0) * 0.15)
+            if int(a[0] * 7 + a[1] * 13) % 3:  # de meeste paadjes zijn met kinderkopjes gelegd
+                layers["cobble"] = np.minimum(layers["cobble"], away - 0.2)
         layers["dirt"] = np.minimum(layers["dirt"], c.mask(self.houses) - 0.42 + c.noise(9, 1.7) * 0.3)
         shade = np.clip(1 - c.mask(self.greens) / 1.7, 0, 1) * 0.85
         shade = np.maximum(shade, np.clip(1 - c.mask(self.houses) / 0.9, 0, 1) * 0.6)

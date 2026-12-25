@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
 [ext_resource type="Resource" uid="uid://6l64mk0r2vla" path="res://data/buildings/barracks.tres" id="4_x"]
 [ext_resource type="Texture2D" uid="uid://kkb4m1mn6hib" path="res://assets/sprites/ammunition_depot_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ammunition_depot_damaged.png" id="31_damaged"]
 
 [resource]
 script = ExtResource("1_x")
@@ -22,3 +23,4 @@ anchor = Vector2(152, 60)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 80)
 gives_air_support = true
+damaged_texture = ExtResource("31_damaged")

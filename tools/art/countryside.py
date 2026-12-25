@@ -328,44 +328,6 @@ def windmill():
     return k
 
 
-def ruin():
-    """Kapotgeschoten huis (3x2)."""
-    k, m, rng = Kit("ruin"), paints(), random.Random(7)
-    x0, x1, y0, y1 = 0.25, 2.75, 0.25, 1.75
-
-    def broken(along, a0, a1, at, heights):
-        n = len(heights) * 5
-        w = (a1 - a0) / n
-        for i in range(n):
-            f = i / 5
-            j = min(int(f), len(heights) - 2) if len(heights) > 1 else 0
-            z = heights[j] + (heights[min(j + 1, len(heights) - 1)] - heights[j]) * min(1, f - j) + rng.uniform(-0.05, 0.05)
-            a = a0 + w * i
-            if z < 0.06:
-                continue
-            if along == "x":
-                k.box(a, a + w + 0.002, at - 0.05, at + 0.05, 0, z, m["brick"], bevel=0.006)
-            else:
-                k.box(at - 0.05, at + 0.05, a, a + w + 0.002, 0, z, m["brick"], bevel=0.006)
-    broken("x", x0, x1, y0, [0.7, 1.05, 0.9, 0.5, 0.75, 0.6])
-    broken("y", y0, y1, x0, [0.7, 1.2, 1.25, 0.6])
-    broken("x", x0, x1, y1, [0.5, 0.3, 0.12, 0.05, 0.3, 0.5])
-    broken("y", y0, y1, x1, [0.65, 0.4, 0.1, 0.45])
-    k.box(0.9, 1.12, y0 - 0.02, y0 + 0.07, 0.32, 0.58, m["char"])
-    k.box(1.9, 2.1, y0 - 0.02, y0 + 0.07, 0.3, 0.5, m["char"])
-    chimney(k, 0.5, 0.95, 0, 1.5, m, 0.11)
-    for a, b in (((0.4, 0.5, 0.95), (1.9, 1.3, 0.06)), ((0.9, 0.35, 0.9), (1.3, 1.6, 0.1)), ((2.0, 0.4, 0.6), (2.5, 1.5, 0.08)),
-                 ((1.4, 0.7, 0.05), (2.4, 0.95, 0.24))):
-        k.tube(a, b, 0.032, 0.028, m["char"], 7)
-    for _ in range(130):
-        x, y = rng.uniform(0.2, 2.85), rng.uniform(0.35, 1.95)
-        s = rng.uniform(0.02, 0.07)
-        pile = 0.16 * max(0, 1 - math.hypot(x - 1.5, (y - 1.2) * 1.4))
-        k.box(x - s, x + s, y - s * 0.7, y + s * 0.7, pile, pile + s, rng.choice([m["brick"], m["brick2"], m["stone"], m["red"]]), bevel=0.006)
-    k.ball((1.5, 1.15, -0.1), (0.8, 0.5), m["brick2"], 0.5, 3)
-    return k
-
-
 def fence(length=4):
     """Houten weidehek langs x."""
     k, m, rng = Kit("fence"), paints(), random.Random(3)

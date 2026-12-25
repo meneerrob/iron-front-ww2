@@ -6,6 +6,8 @@
 [ext_resource type="Resource" uid="uid://gfi1i82h47h4" path="res://data/buildings/german_supply_depot.tres" id="4_x"]
 [ext_resource type="Resource" uid="uid://558yn852rxf3" path="res://data/buildings/german_barracks.tres" id="5_x"]
 [ext_resource type="Texture2D" uid="uid://irfqbsbpunc4" path="res://assets/sprites/war_factory_shadow.png" id="8_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/war_factory_lights.png" id="32_lights"]
+[ext_resource type="Texture2D" path="res://assets/sprites/german_war_factory_damaged.png" id="31_damaged"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
@@ -29,3 +31,6 @@ shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(216, 150)
 smoke_points = PackedVector2Array(0, -108)
 smoke_size = 0.8
+damaged_texture = ExtResource("31_damaged")
+lights_texture = ExtResource("32_lights")
+weld_point = Vector3(2.66, 0.36, 24)
