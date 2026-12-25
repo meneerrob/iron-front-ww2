@@ -8,3 +8,8 @@
 - [ ] De missie is gewonnen na de commandopost, ook zonder de extra doelen.
 - [ ] Makkelijk is niet meer vanzelf gewonnen, maar blijft goed te doen.
 - [ ] Een opgeslagen spel van missie 1 uit een oudere versie wordt geweigerd; andere missies laden gewoon.
+
+## 0.20.1
+
+- [ ] Missie 7 op Makkelijk: meer soldaten op het vliegveld en in Varencourt, en grotere tegenaanvallen.
+- [ ] Gemiddeld en Moeilijk zijn in missie 7 niet veranderd.
