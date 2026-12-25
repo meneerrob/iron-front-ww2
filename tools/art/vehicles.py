@@ -774,6 +774,166 @@ def halftrack_turret():
     return k
 
 
+def luchs_hull():
+    """Panzer II Luchs: lage verkenningstank met grote, overlappende loopwielen."""
+    m, k = paints("de"), Kit("hull", METERS)
+    for side in (-1, 1):
+        add_track(k, m, side, 0.76, 1.16, 2.25, 0.95, 5, 0.37, 0.33)
+        # Binnenste rij wielen, zichtbaar tussen de buitenste.
+        for i in range(4):
+            x = -2.25 * 0.72 + 2.25 * 1.42 * (i + 0.5) / 4
+            k.tube((x, side * 1.0, 0.47), (x, side * 1.15, 0.47), 0.36, 0.36, m["rubber"], 22, bevel=0.015)
+            k.tube((x, side * 1.14, 0.47), (x, side * 1.17, 0.47), 0.27, 0.25, m["body"], 20)
+        k.box(-2.25, 2.1, side * 0.98 - 0.24, side * 0.98 + 0.24, 0.98, 1.02, m["body"], bevel=0.01)
+        cross(k, m, -0.35, 1.06, 1.26, side)
+    k.box(-2.05, 1.95, -0.76, 0.76, 0.42, 1.0, m["dark"])
+    k.profile([(-2.25, 0.96), (-2.12, 1.5), (0.95, 1.54), (1.18, 1.16), (2.15, 0.96)], -1.06, 1.06, m["body"], bevel=0.03)
+    k.box(1.0, 1.08, -0.98, 0.98, 1.18, 1.48, m["body"], bevel=0.02)
+    for y in (-0.5, 0.5):
+        k.box(1.08, 1.13, y - 0.2, y + 0.2, 1.28, 1.38, m["black"], bevel=0.01)
+        k.box(0.5, 0.88, y - 0.21, y + 0.21, 1.52, 1.58, m["light"], bevel=0.02)
+        handle(k, m, (0.68, y - 0.09, 1.58), (0.68, y + 0.09, 1.58), (0, 0, 0.07))
+    # Motordek met roosters, uitlaat dwars achterop.
+    k.box(-2.02, -0.95, -0.8, 0.8, 1.5, 1.56, m["dark"])
+    for y in (-0.4, 0.4):
+        for i in range(6):
+            k.box(-1.92 + i * 0.16, -1.84 + i * 0.16, y - 0.3, y + 0.3, 1.55, 1.6, m["body"], bevel=0.006)
+    k.tube((-2.3, -0.6, 1.22), (-2.3, 0.6, 1.22), 0.13, 0.13, m["steel"], 16, bevel=0.02)
+    for side in (-1, 1):
+        bolts(k, m, (-2.05, side * 1.07, 1.05), (1.05, side * 1.07, 1.05), 13, 0.03)
+        bolts(k, m, (-2.0, side * 1.07, 1.46), (0.85, side * 1.07, 1.46), 11, 0.028)
+        seam(k, m, (0.35, side * 1.065, 1.04), (0.35, side * 1.065, 1.5), 0.016)
+        lamp(k, m, 1.72, side * 0.86, 1.2, 0.1)
+        k.box(2.08, 2.14, side * 0.98 - 0.24, side * 0.98 + 0.24, 0.84, 1.02, m["light"], bevel=0.015)
+        k.box(-2.28, -2.23, side * 0.82 - 0.06, side * 0.82 + 0.06, 1.3, 1.39, m["red"])
+        k.tube((2.02, side * 0.4, 0.62), (2.18, side * 0.4, 0.62), 0.08, 0.08, m["steel"], 10)
+    spare_links(k, m, 1.42, -0.42, 1.12, 5, 1.0)
+    shovel(k, m, -0.85, 0.94, 1.57, 0.95)
+    cable(k, m, [(-1.95, -0.95, 1.53), (-0.9, -0.96, 1.55), (0.3, -0.93, 1.57), (0.8, -0.8, 1.57)])
+    jerrycan(k, m, -1.5, 0.93, 1.54)
+    jerrycan(k, m, -1.25, 0.93, 1.54)
+    k.box(-0.78, -0.35, -0.98, -0.72, 1.53, 1.72, m["wood"], bevel=0.02)
+    bedroll(k, m, (-2.02, -0.5, 1.7), (-2.02, 0.5, 1.7), 0.13)
+    bedroll(k, m, (-1.78, -0.42, 1.69), (-1.78, 0.36, 1.69), 0.11, "tarp")
+    branches(k, m, [(1.62, 0.42, 1.1, 0.14), (-1.6, -0.62, 1.62, 0.15)], 6)
+    return k
+
+
+def luchs_turret():
+    """Kleine zeshoekige koepel met een snelvuurkanon van 2 cm."""
+    m, k = paints("de"), Kit("turret", METERS)
+    low = [(0.8, -0.5), (0.8, 0.5), (0.3, 0.86), (-0.62, 0.8), (-0.92, 0.46), (-0.92, -0.46), (-0.62, -0.8), (0.3, -0.86)]
+    k.loft([[(x, y, 1.54) for x, y in low], [(x * 0.84, y * 0.74, 2.12) for x, y in low]], m["body"], bevel=0.025)
+    k.box(0.66, 0.9, -0.36, 0.36, 1.62, 2.02, m["dark"], bevel=0.05)
+    k.tube((0.86, -0.06, 1.84), (1.2, -0.06, 1.85), 0.1, 0.07, m["body"], 14, bevel=0.015)
+    k.tube((1.15, -0.06, 1.85), (2.05, -0.06, 1.87), 0.05, 0.038, m["steel"], 12)
+    k.tube((2.02, -0.06, 1.87), (2.2, -0.06, 1.873), 0.066, 0.066, m["steel"], 12, bevel=0.012)
+    k.tube((0.86, 0.2, 1.82), (1.32, 0.2, 1.83), 0.03, 0.024, m["steel"], 10)
+    k.tube((-0.28, 0.12, 2.1), (-0.28, 0.12, 2.24), 0.33, 0.31, m["body"], bevel=0.025)
+    k.tube((-0.28, 0.12, 2.24), (-0.28, 0.12, 2.26), 0.24, 0.24, m["black"])
+    for i in range(6):
+        t = 2 * math.pi * i / 6 + 0.3
+        x, y = -0.28 + 0.31 * math.cos(t), 0.12 + 0.31 * math.sin(t)
+        k.box(x - 0.05, x + 0.05, y - 0.05, y + 0.05, 2.15, 2.25, m["dark"], bevel=0.01)
+    k.tube((-0.6, 0.12, 2.26), (-0.72, 0.12, 2.52), 0.24, 0.24, m["light"], 16)
+    crew(k, "de", -0.28, 0.12, 1.98)
+    for side in (-1, 1):
+        bolts(k, m, (-0.55, side * 0.79, 1.6), (0.25, side * 0.84, 1.6), 6, 0.028)
+        k.box(-0.2, 0.08, side * 0.75 - 0.03, side * 0.75 + 0.03, 1.8, 1.9, m["black"], bevel=0.01)
+        for i in range(3):  # rookbussen
+            k.tube((0.46 + i * 0.09, side * 0.66, 1.98), (0.54 + i * 0.09, side * 0.8, 2.12), 0.04, 0.04, m["dark"], 8)
+    k.box(-1.22, -0.84, -0.42, 0.42, 1.66, 1.96, m["body"], bevel=0.04)
+    bedroll(k, m, (-1.05, -0.36, 2.05), (-1.05, 0.36, 2.05), 0.1, "tarp")
+    k.tube((-0.55, -0.45, 2.1), (-0.78, -0.47, 3.2), 0.012, 0.006, m["steel"], 6)
+    k.box(0.2, 0.32, -0.36, -0.24, 2.1, 2.2, m["dark"], bevel=0.015)
+    branches(k, m, [(-1.0, -0.42, 1.98, 0.12)], 4)
+    return k
+
+
+def sdkfz_251_hull():
+    """Sd.Kfz. 251: halftrack met schuine pantserplaten, wielen voor en rupsen achter."""
+    m, k = paints("de"), Kit("hull", METERS * 1.04)
+    for side in (-1, 1):
+        wheel(k, m, 1.95, side, 0.7, 0.98, 0.46)
+    rear = Kit("rear", 1.0)
+    for side in (-1, 1):
+        add_track(rear, m, side, 0.66, 1.02, 1.62, 0.86, 5, 0.29, 0.27)
+        for i in range(4):
+            x = -1.62 * 0.72 + 1.62 * 1.42 * (i + 0.5) / 4
+            rear.tube((x, side * 0.88, 0.39), (x, side * 1.01, 0.39), 0.28, 0.28, m["rubber"], 20, bevel=0.012)
+            rear.tube((x, side * 1.0, 0.39), (x, side * 1.03, 0.39), 0.2, 0.18, m["body"], 18)
+    rear.root.parent = k.root
+    rear.root.location = (-0.98, 0, 0)
+    k.objects += rear.objects
+    k.box(-2.6, 2.4, -0.6, 0.6, 0.5, 0.88, m["dark"])
+
+    # De zijkant knikt: onder naar buiten, boven weer naar binnen.
+    def section(x, low, middle, top, z0, z1, z2):
+        return [(x, -low, z0), (x, -middle, z1), (x, -top, z2), (x, top, z2), (x, middle, z1), (x, low, z0)]
+    k.loft([section(0.72, 0.8, 1.0, 0.72, 0.84, 1.12, 1.56), section(1.35, 0.66, 0.78, 0.56, 0.84, 1.1, 1.44),
+            section(2.5, 0.36, 0.44, 0.3, 0.74, 1.02, 1.24), section(2.72, 0.32, 0.36, 0.28, 0.8, 0.92, 1.0)], m["body"], bevel=0.02)
+    # Laadbak: open bovenkant met een rand, dus wanden los.
+    for side in (-1, 1):
+        for y0, y1, z0, z1, mat in ((0.8, 1.02, 0.84, 1.14, "body"), (1.02, 0.78, 1.14, 1.68, "body")):
+            for thick, color in ((0.0, mat), (0.05, "dark")):
+                k.poly([(-2.5, side * (y0 - thick), z0), (0.78, side * (y0 - thick), z0), (0.78, side * (y1 - thick), z1), (-2.5, side * (y1 - thick), z1)],
+                       [(0, 1, 2, 3)], m[color])
+        k.box(-2.5, 0.78, side * 0.755 - 0.035, side * 0.755 + 0.035, 1.66, 1.7, m["light"], bevel=0.01)
+        b0, b1 = sorted((side * 0.42, side * 0.74))
+        k.box(-2.35, -0.2, b0, b1, 1.02, 1.12, m["wood"], bevel=0.015)
+        for i in range(3):
+            pack(k, m, -2.05 + i * 0.7, side * 0.55, 1.12, 0.3, ("tarp", "canvas", "tarp")[i])
+        # Spatborden met staaklichten, bergkisten boven de rupsen en kruisen.
+        y0, y1 = sorted((side * 0.52, side * 1.0))
+        k.profile([(1.36, 0.88), (1.6, 1.04), (2.3, 1.04), (2.56, 0.8), (2.52, 0.76), (2.27, 0.98), (1.63, 0.98), (1.4, 0.82)], y0, y1, m["body"], bevel=0.012)
+        k.tube((2.4, side * 0.92, 0.95), (2.4, side * 0.98, 1.5), 0.014, 0.014, m["steel"], 5)
+        k.ball((2.4, side * 0.98, 1.51), 0.045, m["white"], 1, 2)
+        lamp(k, m, 2.45, side * 0.68, 1.14, 0.1)
+        for x0, x1 in ((-2.35, -1.5), (-1.42, -0.5), (-0.42, 0.5)):
+            k.box(x0, x1, side * 1.04 - 0.1, side * 1.04 + 0.1, 0.9, 1.14, m["body"], bevel=0.025)
+            k.box((x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, side * 1.145 - 0.01, side * 1.145 + 0.01, 1.02, 1.08, m["steel"], bevel=0)
+        cross(k, m, -1.05, 0.93, 1.4, side)
+        bolts(k, m, (-2.4, side * 0.99, 1.2), (0.7, side * 0.99, 1.2), 13, 0.028)
+        bolts(k, m, (-2.4, side * 0.82, 1.6), (0.7, side * 0.82, 1.6), 13, 0.026)
+        k.box(0.95, 1.18, side * 0.84 - 0.02, side * 0.84 + 0.02, 1.3, 1.37, m["black"], bevel=0)
+        k.box(-2.7, -2.64, side * 0.6 - 0.06, side * 0.6 + 0.06, 1.0, 1.09, m["red"])
+    k.box(-2.5, 0.78, -0.8, 0.8, 0.84, 0.9, m["dark"])
+    # Schuine achterkant met dubbele deur.
+    k.poly([(-2.5, -0.8, 0.84), (-2.5, 0.8, 0.84), (-2.72, 1.0, 1.14), (-2.5, 0.76, 1.68), (-2.5, -0.76, 1.68), (-2.72, -1.0, 1.14)],
+           [(0, 1, 2, 3, 4, 5)], m["body"])
+    seam(k, m, (-2.62, 0, 0.92), (-2.6, 0, 1.66), 0.018)
+    for y in (-0.12, 0.12):
+        handle(k, m, (-2.66, y, 1.2), (-2.66, y, 1.36), (-0.06, 0, 0))
+    # Cabinedak, motorroosters en gereedschap.
+    k.box(0.1, 0.78, -0.76, 0.76, 1.64, 1.7, m["body"], bevel=0.015)
+    k.box(0.7, 0.8, -0.72, 0.72, 1.4, 1.66, m["body"], bevel=0.02)
+    for y in (-0.38, 0.38):
+        k.box(0.79, 0.83, y - 0.17, y + 0.17, 1.5, 1.6, m["black"], bevel=0.01)
+        k.box(1.5, 2.1, y * 0.55 - 0.13, y * 0.55 + 0.13, 1.36, 1.41, m["light"], bevel=0.012)
+    k.tube((2.68, -0.5, 0.74), (2.68, 0.5, 0.74), 0.07, 0.07, m["steel"], 12)
+    shovel(k, m, -0.35, 1.17, 1.18, 0.95)
+    jerrycan(k, m, -2.62, -0.62, 1.1)
+    bedroll(k, m, (-2.66, -0.5, 1.72), (-2.66, 0.5, 1.72), 0.12, "canvas", 3)
+    k.box(-1.5, -0.95, -0.2, 0.2, 0.9, 1.14, m["wood"], bevel=0.02)
+    k.tube((-0.1, 0.72, 1.68), (-0.25, 0.74, 2.75), 0.014, 0.006, m["steel"], 6)
+    branches(k, m, [(1.85, 0.14, 1.36, 0.16), (-2.3, 0.72, 1.7, 0.14)], 12)
+    return k
+
+
+def sdkfz_251_turret():
+    """Schutter met een MG 42 achter een schild, op het cabinedak."""
+    m, k = paints("de"), Kit("turret", METERS * 1.04)
+    k.tube((0.1, 0, 1.68), (0.1, 0, 1.98), 0.05, 0.04, m["steel"], 10)
+    machine_gun(k, m, 0.2, 2.06, 0.0, 1.5, 0.042)
+    # Schuin schild in twee helften, met een spleet voor de loop.
+    for side in (-1, 1):
+        for x, mat in ((0.0, "body"), (-0.03, "dark")):
+            k.poly([(0.5 + x, side * 0.07, 1.74), (0.36 + x, side * 0.52, 1.74), (0.24 + x, side * 0.44, 2.34), (0.4 + x, side * 0.07, 2.34)], [(0, 1, 2, 3)], m[mat])
+        k.box(0.33, 0.37, side * 0.3 - 0.06, side * 0.3 + 0.06, 1.98, 2.04, m["light"], bevel=0.005)
+    crew(k, "de", -0.42, 0.0, 1.5)
+    return k
+
+
 def crew(k, side, x, y, z):
     """Bovenlijf van een schutter in de koepel."""
     folds = dict(roughness=0.95, dirt=0.85, bump=0.9, bump_scale=8, contrast=0.8, dust=0.25)

@@ -288,6 +288,7 @@ func _play(
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var enemy: AiProfile = scenario.create_enemy_profile()
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy)
+	simulation.barrage_added.connect(_dodge.bind(simulation))
 	var player: AiPlayer = null
 	if profile != null:
 		player = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)
@@ -347,9 +348,10 @@ func _create_player_profile() -> AiProfile:
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
-	if _script in [ForestScenario, StationScenario]:
+	var is_free_battle: bool = _script in [SkirmishScenario, FirstStrikeScenario]
+	if is_free_battle or _script in [ForestScenario, StationScenario]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
-	if _script == StationScenario:
+	if is_free_battle or _script == StationScenario:
 		order.append(load("res://data/buildings/command_post.tres"))
 	profile.build_order = order
 	profile.power_plant = order[0]
@@ -358,6 +360,10 @@ func _create_player_profile() -> AiProfile:
 	profile.mortar = load("res://data/units/mortar_infantry.tres")
 	profile.scout = load("res://data/units/m8_greyhound.tres")
 	profile.tank = TestScenario.SHERMAN
+	profile.rocket = TestScenario.BAZOOKA
+	profile.light_tank = TestScenario.STUART if is_free_battle else null
+	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
+	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.
 		profile.tank = null

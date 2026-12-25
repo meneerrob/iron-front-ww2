@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.15.3 – Steun
+- **Huidige release:** 0.16.0 – Gelijke strijd
 
 ## Commando's
 
@@ -139,3 +139,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Gebouwen worden gerenderd boven een onzichtbare bodem met minder hemellicht, en hun schaduwbestand is donkerder tegen de muur (`ground_light`, `CONTACT`) | Meer diepte zonder extra rekenwerk tijdens het spelen |
 | 2026-12-25 | Hooi, riet en korenschoven bestaan uit duizenden losse halmen (`tools/art/hay.py`) | Gladde vormen oogden flets; één plek voor alle stro en riet |
 | 2026-12-25 | Missie 3, 4 en 5 zijn iets zwaarder op Gemiddeld en Moeilijk; Makkelijk blijft gelijk | Wens van Rob |
+| 2026-12-25 | Elke Amerikaanse eenheid en elk gebouw heeft een Duitse tegenhanger met dezelfde prijs, bouwtijd en conditie (`test_equal_sides.gd`) | Wens van Rob: beide partijen hetzelfde, elk in de eigen historische uitvoering |
+| 2026-12-25 | Panzer II Luchs tegenover de Stuart, Sd.Kfz. 251 tegenover de M3 Halftrack; de wapens hebben een eigen naam maar dezelfde waarden | Beide reden in 1944 in Normandië; eerlijk te balanceren |
+| 2026-12-25 | De computer schiet zijn houwitsers alleen op doelen die zijn gebouwen of aanvallers kunnen zien, en niet vlak bij eigen troepen (`ArtilleryPlanner`) | Zelfde kennis als de speler |
+| 2026-12-25 | In de missies bouwt de vijand nog steeds niet meer dan voorheen; de nieuwe eenheden vervangen daar vooral een deel van zijn troepen (`_squad`, `_scouts`) | Keuze van Rob: elke missie houdt haar eigen opzet |

@@ -104,9 +104,16 @@ func create_units() -> Array[Unit]:
 		_thin_out(units)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
+		_arm_last_soldier(units)
 	for group: String in SCOUT_GROUPS:
 		_add_units(units, "enemy", group, SCOUT)
 	return units
+
+
+## In deze eerste missie heeft alleen op Moeilijk één soldaat een Panzerschreck.
+func _arm_last_soldier(units: Array[Unit]) -> void:
+	var last: Unit = units.back()
+	units[-1] = Unit.new(ROCKET, last.get_cell(), Vector2.LEFT, ENEMY)
 
 
 func start(simulation: Simulation) -> void:

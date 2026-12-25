@@ -6,6 +6,7 @@ const CAPTAIN: RadioMessage.Speaker = RadioMessage.Speaker.CAPTAIN
 const SERGEANT: RadioMessage.Speaker = RadioMessage.Speaker.SERGEANT
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
+const SOLDIERS_PER_ROCKET: int = 5
 
 
 func get_later_products() -> Array[String]:
@@ -63,6 +64,28 @@ static func count_all(simulation: Simulation, team: Entity.Team) -> int:
 func _add_buildings(buildings: Array[Building], group: String, type: BuildingType) -> void:
 	for cell: Vector2i in layout.get_cells("enemy", group):
 		buildings.append(Building.new(type, cell, ENEMY))
+
+
+## Duitse infanterie. Op Gemiddeld en Moeilijk heeft één op de vijf een Panzerschreck.
+func _squad(count: int) -> Array:
+	var rockets: int = 0 if difficulty == Difficulty.Level.EASY else count / SOLDIERS_PER_ROCKET
+	return _repeat(GERMAN, count - rockets) + _repeat(ROCKET, rockets)
+
+
+## Verkenning: vanaf de tweede is het op Gemiddeld en Moeilijk een lichte tank.
+func _scouts(count: int) -> Array:
+	var tanks: int = 0 if difficulty == Difficulty.Level.EASY else maxi(0, count - 1)
+	return _repeat(SCOUT, count - tanks) + _repeat(LUCHS, tanks)
+
+
+## Vijandelijke halftracks in dit gebied laten hun soldaten uitstappen zodra ze
+## een doel zien of stilstaan.
+func _drop_passengers(simulation: Simulation, area: Rect2i) -> void:
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if unit.passengers.is_empty() or unit.is_unloading or not area.has_point(unit.get_cell()):
+			continue
+		if unit.combat.target != null or unit.movement.is_idle():
+			simulation.execute(UnloadCommand.new([unit]))
 
 
 static func _repeat(type: UnitType, count: int) -> Array:
