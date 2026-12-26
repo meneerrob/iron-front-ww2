@@ -27,3 +27,8 @@
 - [ ] Zonder genoeg stroom werkt de radar niet.
 
 De andere missies en vrij gevecht zijn niet veranderd.
+
+## 0.24.1: gebouwen in de grond
+
+- [ ] Geen enkel gebouw staat nog op een rechte plaat: de basis, het dorp en het vliegveld, op gras, zand en sneeuw.
+- [ ] Beschadigde gebouwen hebben dezelfde grond als de hele; er verspringt niets als een gebouw beschadigd raakt.

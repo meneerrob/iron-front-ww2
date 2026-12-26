@@ -23,7 +23,9 @@ def floor(width):
             f, inward = i / steps, rng.uniform(0, 0.03)
             x, y = ax + (bx - ax) * f, ay + (by - ay) * f
             rim.append((x + (inward if x < x0 + 0.01 else -inward if x > x1 - 0.01 else 0), y - (inward if y > y1 - 0.01 else 0), 0.003))
-    k.poly(rim, [tuple(range(len(rim)))], earth)
+    ground = k.poly(rim, [tuple(range(len(rim)))], earth)
+    # Drie kanten doven grillig uit, zie grounding.py; aan de vierde staat het gebouw.
+    ground["edge"] = [x0, x1, y0 - 0.6, y1, 0.07, 0.16]
     for _ in range(width * 2):
         patch(k, m["mud"], rng, rng.uniform(0.12, 0.26), rng.uniform(0.08, 0.16), 0.005, rng.uniform(x0 + 0.28, x1 - 0.28), rng.uniform(-0.25, 0.28), 0.4)
     for y in (-0.06, 0.2):  # kruiwagen- en karrensporen

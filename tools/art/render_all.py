@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -25,6 +25,12 @@ CONTACT = 0.6
 LANDSCAPE = (
     "tree", "bush", "grove", "hedge_", "garden", "fallen", "rubble", "hill", "bluff", "cliff", "bridge",
     "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
+)
+# Deze staan al in de grond, of zijn te klein voor aarde langs de voet.
+SETTLED = (
+    "gun_", "flak_pit", "howitzer_pit", "castle", "wall_tower", "gate_tower", "stone_wall", "fence", "airfield_fence", "monument", "bunker", "ruin", "stone_ruin", "tent",
+    "cart", "signpost", "log_pile", "lookout_tower", "semaphore", "buffer_stop", "gate_post", "searchlight", "bf109", "ju87", "ju88", "p47",
+    "hedgehog", "barbed_wire", "beached_boat", "hayrick", "stooks", "well", "fuel_dump_wreck",
 )
 # Alleen begroeiing krijgt met sneeuw een eigen schaduw: die is haar blad kwijt.
 BARE = ("tree", "bush", "grove", "hedge_")
@@ -53,9 +59,12 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
+    if not name.startswith(LANDSCAPE + SETTLED):
+        grounding.settle(kit, footprint)
     if is_winter:
         snow.cover()
         shadow = shadow if name.startswith(BARE) else None
+    grounding.soften(kit)
     is_grounded = not name.startswith(LANDSCAPE)
     soil = studio.ground_light() if is_grounded else None
     shot(size, anchor).save(OUTPUT / f"{name}.png")
@@ -133,9 +142,10 @@ def decal(name, builds, size, anchor, has_shadow=True):
         studio.reset(32)
         if has_shadow:
             studio.add_ground()
-        build()
+        kit = build()
         if is_winter:
             snow.cover()
+        grounding.soften(kit)
         frames.append(shot(size, anchor))
     sheet(name, frames)
 
@@ -408,7 +418,7 @@ JOBS = {
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
     **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
-    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station", "castle", "wall_tower", "gate_tower")},
+    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station", "gun_", "flak_pit", "howitzer_pit", "castle", "wall_tower", "gate_tower")},
     "castle_wall_y": lambda: structure("castle_wall_y", lambda: countryside.swapped(castle.castle_wall()), (1, 4), 115, (110, 40)),
     "castle_wall_rubble": lambda: structure("castle_wall_rubble", castle.wall_rubble, (4, 1), 40, None),
     "castle_wall_y_rubble": lambda: structure("castle_wall_y_rubble", lambda: countryside.swapped(castle.wall_rubble()), (1, 4), 40, None),
