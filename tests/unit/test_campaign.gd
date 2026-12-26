@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
-const LANDED: int = 18
+const LANDED: int = 21
 
 
 func test_everything_on_the_beach_fits_and_can_be_reached() -> void:
@@ -48,6 +48,23 @@ func test_landing_craft_bring_everyone_ashore_and_leave() -> void:
 	var landed: int = simulation.get_team_units(PLAYER).size()
 	check(landed > LANDED - 5, "bijna iedereen leeft nog: %d" % landed)
 	check(simulation.landing.crafts.is_empty(), "boten zijn weer weg")
+
+
+func test_a_medic_lands_but_cannot_win_alone() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	_advance(simulation, null, 20 * 15)
+	var fighters: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return unit.type.weapon != null
+	)
+	check_equal(
+		simulation.get_team_units(PLAYER).size() - fighters.size(), 1, "één hospik aan land"
+	)
+	for unit: Unit in fighters:
+		unit.combat.health = 0.0
+	simulation.tick()
+	check_equal(
+		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen een hospik over"
+	)
 
 
 func test_the_beach_is_won_when_every_enemy_is_gone() -> void:

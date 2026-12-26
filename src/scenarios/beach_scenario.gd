@@ -7,6 +7,7 @@ extends MissionScenario
 const MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
 const GERMAN_MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
+const MEDIC: UnitType = preload("res://data/units/medic.tres")
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
 
 const BEACH: Rect2i = Rect2i(0, 0, 23, 91)
@@ -149,7 +150,7 @@ func start(simulation: Simulation) -> void:
 		simulation.zones.append(ZoneHold.create(PLAYER, area, area, 1.0))
 	var cargos: Array[Array] = [
 		_repeat(RIFLEMAN, 7), _repeat(RIFLEMAN, 4) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2),
-		_repeat(GREYHOUND, 2),
+		_repeat(GREYHOUND, 2) + _repeat(MORTAR, 2) + _repeat(MEDIC, 1),
 	]
 	var shores: Array[Vector2i] = layout.get_landing_cells()
 	for i: int in range(shores.size()):
@@ -173,7 +174,7 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			SERGEANT,
 			"Strand is schoon! De bunker is taai, luitenant. Mortieren schieten verder dan hij, "
-			+ "en bazooka's kraken het beton.",
+			+ "en bazooka's kraken het beton. Laat gewonden eerst bij de hospik uitrusten.",
 			_is_clear.bind(BEACH), 1.0
 		),
 		say(
@@ -265,7 +266,10 @@ func get_outcome(simulation: Simulation) -> Outcome:
 	)
 	if is_west_clear and _has_zone(simulation, 0):
 		return Outcome.WON
-	var is_wiped_out: bool = simulation.get_team_units(PLAYER).is_empty()
+	# Een hospik alleen kan de missie niet meer winnen.
+	var is_wiped_out: bool = not simulation.get_team_units(PLAYER).any(
+		func(unit: Unit) -> bool: return unit.type.weapon != null
+	)
 	return Outcome.LOST if is_wiped_out and not simulation.landing.has_cargo() else Outcome.OPEN
 
 
@@ -281,7 +285,7 @@ func _fire_salvo(simulation: Simulation) -> void:
 
 func _send_second_wave(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
-	cargo.assign(_repeat(RIFLEMAN, 7) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2))
+	cargo.assign(_repeat(RIFLEMAN, 7) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2) + _repeat(MEDIC, 1))
 	var vehicles: Array[UnitType] = []
 	vehicles.assign(_repeat(GREYHOUND, 3 if difficulty == Difficulty.Level.EASY else 2))
 	var shores: Array[Vector2i] = layout.get_landing_cells()
@@ -304,7 +308,7 @@ func _free_paratroopers(simulation: Simulation) -> void:
 
 func _send_reinforcement(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
-	cargo.assign(_repeat(RIFLEMAN, 5) + _repeat(BAZOOKA, 2) + _repeat(GREYHOUND, 2))
+	cargo.assign(_repeat(RIFLEMAN, 5) + _repeat(BAZOOKA, 2) + _repeat(GREYHOUND, 2) + _repeat(MEDIC, 1))
 	if difficulty != Difficulty.Level.HARD:
 		cargo.append_array(_repeat(RIFLEMAN, 5) + _repeat(MORTAR, 2))
 	var shore: Vector2i = layout.get_reinforcement_cell()
