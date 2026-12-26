@@ -9,6 +9,8 @@
 - [ ] Na de bevrijding van Montreval komt er een peloton, en komen de aanvallen uit het kasteel.
 - [ ] Zonder brandstofopslag rijden er veel minder tanks mee.
 - [ ] De tankcolonne is op de open plek in het noorden te verrassen.
+- [ ] Het kasteel staat mooi in het landschap, zonder plaat eronder. Er staat een ruime muur omheen met vier poorten en hoektorens, en binnen de muur is er overal verdediging.
+- [ ] De muur is op bevel, met tanks of met bommen, kapot te schieten; daarna kan iedereen door het gat.
 - [ ] Bij het kasteel komt er twee keer een reserve naar buiten.
 - [ ] Hoe zwaar is de missie op Makkelijk en Gemiddeld, vergeleken met missie 7? Hoe lang duurt ze?
 

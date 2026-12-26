@@ -62,8 +62,8 @@ const COLUMN_TANKS: Array[int] = [2, 3, 4]
 const DEFENCE_REACH: Array[float] = [22.0, 26.0, 30.0]
 ## Reserves die uit het kasteel komen zodra het park wordt aangevallen, en zoveel seconden
 ## daarna nog eens.
-const RESERVE_SOLDIERS: Array[int] = [10, 14, 18]
-const RESERVE_PANZERS: Array[int] = [2, 4, 5]
+const RESERVE_SOLDIERS: Array[int] = [13, 15, 18]
+const RESERVE_PANZERS: Array[int] = [3, 4, 5]
 const SECOND_RESERVE: float = 75.0
 
 

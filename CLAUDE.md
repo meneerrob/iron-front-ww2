@@ -183,3 +183,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | De Radar Post vraagt een Ammunition Depot in plaats van een Command Post, en meldt in missie 8 waar en wanneer de volgende aanval komt | In missie 8 is er geen Command Post: de houwitsers hebben er geen bereik |
 | 2026-12-26 | Wie het park van het kasteel binnenkomt, krijgt twee keer een reserve op zich af; zolang komen er geen aanvallen op de basis | Het kasteel moet het zwaarste gevecht van de missie zijn |
 | 2026-12-26 | `Unit.tag` is een groepsnaam waar een missie units later aan herkent; hij staat in het opgeslagen spel | De tankcolonne moet te volgen zijn tussen gewone tanks |
+| 2026-12-26 | Om het kasteel staat ruim een muur met vier poorten (`castle_wall`); de muur kan kapot, de torens niet. Er staat verdediging bij elke poort | Wens van Rob |
+| 2026-12-26 | Kasteel en kasteelmuur krijgen geen spiegelbeeld buiten de kaart (`is_landmark`) | Een tweede muur achter de rand viel op |
