@@ -295,6 +295,9 @@ func _on_shell_announced(at: Vector2, seconds: float, glow: float = 0.0) -> void
 
 func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 	var place: Vector2 = IsoMath.cell_to_screen(at)
+	if weapon == AirSupport.STRAFE:
+		_add_bullets(place)
+		return
 	if weapon == AirSupport.BOMB or weapon == AirSupport.RAID_BOMB:
 		_add_blast(place, 0.85 if weapon == AirSupport.BOMB else 0.7)
 	_add_explosion(place, 0.9)
@@ -304,6 +307,15 @@ func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 	_add_debris(place, 8, 280.0)
 	_add_crater(place, randf_range(0.9, 1.25))
 	ground_shaken.emit(place, 0.45)
+
+
+## Opspattende grond waar de kogels van een vliegtuig inslaan.
+func _add_bullets(place: Vector2) -> void:
+	_add_earth(place + _get_scatter(14.0), 0.62)
+	_add_flash(place, 45.0, 0.08, 0.35)
+	if randf() < 0.3:
+		_add_debris(place, 2, 150.0)
+		_add_crater(place, randf_range(0.2, 0.3))
 
 
 func _on_projectile_launched(projectile: Projectile) -> void:

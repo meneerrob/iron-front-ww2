@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/buildings/building_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p47_parked.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p47_parked_shadow.png" id="3_s"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p47_wreck.png" id="4_w"]
+[ext_resource type="Script" path="res://src/economy/product_type.gd" id="5_p"]
+[ext_resource type="Resource" path="res://data/buildings/supply_depot.tres" id="6_b"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "P-47 Thunderbolt"
+category = 1
+cost = 1500
+build_time = 25.0
+prerequisites = Array[ExtResource("5_p")]([ExtResource("6_b")])
+can_be_sold = false
+is_aircraft = true
+build_radius = 80
+is_bystander = true
+footprint = Vector2i(3, 3)
+max_health = 320.0
+texture = ExtResource("2_t")
+icon = ExtResource("2_t")
+anchor = Vector2(216, 110)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(216, 130)
+wreck_texture = ExtResource("4_w")
+wreck_anchor = Vector2(216, 60)

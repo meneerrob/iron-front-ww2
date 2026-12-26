@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/radar_post_damaged.png" id="4_d"]
 [ext_resource type="Texture2D" path="res://assets/sprites/radar_post_lights.png" id="5_l"]
 [ext_resource type="Script" path="res://src/economy/product_type.gd" id="6_p"]
-[ext_resource type="Resource" path="res://data/buildings/command_post.tres" id="7_b"]
+[ext_resource type="Resource" path="res://data/buildings/ammunition_depot.tres" id="7_b"]
 [ext_resource type="Texture2D" path="res://assets/sprites/radar_dish.png" id="8_m"]
 
 [resource]
@@ -20,6 +20,7 @@ icon = ExtResource("2_t")
 footprint = Vector2i(2, 2)
 max_health = 500.0
 power = -30
+detects_attacks = true
 texture = ExtResource("2_t")
 anchor = Vector2(152, 110)
 shadow_texture = ExtResource("3_s")

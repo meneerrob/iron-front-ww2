@@ -74,6 +74,7 @@ Iconen zijn wit en krijgen hun kleur in het spel.
 - Infanterie: stand 0 staat, 1 tot en met 12 loopt, 13 richt, 14 vuurt en 15 tot en met 17 valt.
 - Schaduwen van gebouwen en obstakels zijn losse bestanden in de grondlaag, zodat ze nooit over een ander object vallen. Bij units zit de schaduw in de sprite.
 - Gebouwen staan bij het renderen op een onzichtbare bodem (`studio.ground_light`), zodat muren onderaan en onder de dakrand donkerder worden. In het schaduwbestand zit ook de schaduw van alleen de lucht: donker tegen de muur en snel lichter. Landschap en treinen (`LANDSCAPE` in `render_all.py`) houden het gewone licht.
+- Een gebouw staat nooit op een rechte plaat. `tools/art/grounding.py` maakt de rand van beton, aarde en stoep grillig en laat hem uitdoven, en legt aarde, stenen en gras tegen de muren. Dat gaat vanzelf voor elk gebouw via `structure` in `render_all.py`; wat het niet nodig heeft, staat daar in `SETTLED`.
 - Verandert een deur of komt er een huis bij, draai dan `tools/art/doors.py` en daarna `tools/maps/make_maps.py`; de paadjes op de kaart beginnen bij de deuren in `tools/maps/doors.json`.
 - De koepel is apart gerenderd, zonder schaduw.
 
@@ -90,6 +91,8 @@ Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools
 `tools/art/village.py` bevat de overige huizen, boerderijen en bedrijven. Een cijfer achter de naam is een andere combinatie van muren, dak en verf.
 
 `tools/art/airfield.py` bevat alles van het vliegveld: hangar, toren, hek, zoeklicht, radar, station, luchtafweer en de eigen radarpost. De Duitse vliegtuigen staan in `tools/art/luftwaffe.py`: geparkeerd, vliegend en als wrak. Het beton van de baan komt uit de shader; `paint_d` geeft aan waar het ligt en waar de witte strepen lopen.
+
+`tools/art/snow.py` legt sneeuw op elk model, op alles wat naar boven kijkt en niet onder een afdak staat. Loofbomen verliezen hun bladeren. `render_all.py --snow [namen]` schrijft die beelden naar `assets/sprites/snow/`, met dezelfde maat en hetzelfde anker. Komt er een gebouw of boom bij die in de winter te zien is, maak dan ook die versie. Het kasteel staat in `tools/art/castle.py`.
 
 De wieken van de molen (`windmill_sails.png`) komen uit `tools/art/sails.py`. `Rotor` draait dat platte vooraanzicht en legt het met een `Transform2D` in het juiste vlak, en nog een keer als schaduw op de grond.
 

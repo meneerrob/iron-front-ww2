@@ -110,6 +110,7 @@ func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 	_apply(unit.movement, entry["movement"], SimulationWriter.MOVEMENT_FIELDS)
 	unit.movement.path.assign(entry["path"])
 	unit.is_unloading = entry["is_unloading"]
+	unit.tag = entry.get("tag", "")
 	for data: Dictionary in entry["passengers"]:
 		var passenger: Unit = _create_entity(data, simulation) as Unit
 		_apply(passenger.combat, data["combat"], SimulationWriter.COMBAT_FIELDS)

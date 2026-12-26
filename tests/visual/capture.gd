@@ -48,6 +48,8 @@ func _run() -> void:
 	await _station(game)
 	await game.start(AirfieldScenario.new())
 	await _airfield(game)
+	await game.start(CastleScenario.new())
+	await _castle(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -455,6 +457,45 @@ func _airfield(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(175, 58))
 	await game.wait(0.5)
 	await game.screenshot("66-geland")
+
+
+## Sneeuw, de eigen Thunderbolts en beide soorten aanval, met de muis en het toetsenbord.
+func _castle(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	await game.screenshot("70-kasteel-briefing")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [["vliegveld", 34, 52], ["basis", 94, 54], ["montreval", 125, 60], ["ondiepte", 151, 101], ["kasteel", 203, 58]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.6)
+		await game.screenshot("71-%s" % place[0])
+	var target: Vector2 = Vector2(112, 40)
+	var soldiers: Array[Unit] = []
+	for i: int in range(6):
+		var soldier: Unit = Unit.new(CastleScenario.GERMAN, target + Vector2(0, i - 3), Vector2.LEFT, Entity.Team.ENEMY)
+		if simulation.add_unit(soldier):
+			soldiers.append(soldier)
+	var planes: Array[Building] = simulation.teams[Entity.Team.PLAYER].get_aircraft()
+	for with_guns: bool in [true, false]:
+		camera.position = IsoMath.cell_to_screen(target)
+		simulation.teams[Entity.Team.PLAYER].air_wait = 0.0
+		await game.wait(0.3)
+		game.key(KEY_G if with_guns else KEY_F)
+		await game.wait(0.3)
+		await game.screenshot("72-kiezen-%s" % ("boordwapens" if with_guns else "bommen"))
+		game.click(root.get_visible_rect().size * 0.5, MOUSE_BUTTON_LEFT)
+		for i: int in range(100):
+			if not simulation.air.strikes.is_empty() and simulation.air.strikes[0].dropped > 3:
+				break
+			await game.wait(0.1)
+		_expect(not simulation.air.strikes.is_empty(), "vliegtuig is onderweg")
+		if not simulation.air.strikes.is_empty():
+			_expect(simulation.air.strikes[0].is_strafing == with_guns, "goede lading")
+		await game.screenshot("73-%s" % ("boordwapens" if with_guns else "bommen"))
+		await game.wait(4.0)
+	_expect(soldiers.filter(func(unit: Unit) -> bool: return unit.combat.is_dead()).size() > 2, "soldaten geraakt")
+	_expect(simulation.teams[Entity.Team.PLAYER].get_aircraft().size() == planes.size(), "alle toestellen terug")
 
 
 ## Stuurt een vrachtwagen weg en zet hem met de muis weer aan het werk. Toont ook of

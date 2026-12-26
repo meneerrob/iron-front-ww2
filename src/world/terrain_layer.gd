@@ -28,6 +28,7 @@ func show_map(
 		layers = [create_terrain_map(map), create_field_map(map), create_lane_map(map), create_path_map()]
 	shader_material.set_shader_parameter("map_size", Vector2(map.size))
 	shader_material.set_shader_parameter("waves", CALM_WAVES if has_calm_water else 1.0)
+	shader_material.set_shader_parameter("snow", 1.0 if Season.is_winter else 0.0)
 	shader_material.set_shader_parameter("is_painted", not paint.is_empty())
 	shader_material.set_shader_parameter("paint_a", layers[0])
 	shader_material.set_shader_parameter("paint_b", layers[1])

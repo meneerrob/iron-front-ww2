@@ -4,6 +4,7 @@ Alleen het Balkenkreuz als kenteken, zie de besluiten in CLAUDE.md.
 """
 import math
 
+import aircraft
 import studio
 from aircraft import FRAMES, METERS, ellipse
 from studio import Kit, material
@@ -286,6 +287,7 @@ def junkers(spin=None):
 PARKING = {
     "bf109": (messerschmitt, (2, 2), (1.0, 1.12), 1.78, 11),
     "ju87": (stuka, (3, 3), (1.5, 1.72), 2.34, 9),
+    "p47": (lambda: aircraft.grounded(PARKED), (3, 3), (1.5, 1.72), 2.37, 9),
     "ju88": (junkers, (4, 3), (2.0, 1.85), 2.42, 8),
 }
 

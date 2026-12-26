@@ -109,7 +109,9 @@ static func _is_free(map: MapData, cell: Vector2i) -> bool:
 func _create_yard(building: Building) -> Array[Sprite2D]:
 	var type: BuildingType = building.type
 	var first: Vector2 = Vector2(building.cell) + Vector2(0.0, type.footprint.y)
-	var floor_sprite: Sprite2D = Art.create_sheet_sprite(FLOOR, FLOOR_WIDTHS.size(), FLOOR_ANCHOR)
+	var floor_sprite: Sprite2D = Art.create_sheet_sprite(
+		Season.dress(FLOOR), FLOOR_WIDTHS.size(), FLOOR_ANCHOR
+	)
 	floor_sprite.frame = maxi(0, FLOOR_WIDTHS.find(type.footprint.x))
 	floor_sprite.position = IsoMath.cell_to_screen(first)
 	_ground.add_child(floor_sprite)
@@ -125,7 +127,7 @@ func _create_yard(building: Building) -> Array[Sprite2D]:
 
 
 func _create(frame: int, at: Vector2) -> Sprite2D:
-	var sprite: Sprite2D = Art.create_sheet_sprite(TEXTURE, FRAME_COUNT, ANCHOR)
+	var sprite: Sprite2D = Art.create_sheet_sprite(Season.dress(TEXTURE), FRAME_COUNT, ANCHOR)
 	sprite.frame = frame
 	sprite.position = IsoMath.cell_to_screen(at)
 	(_ground if frame >= FIRST_FLAT else self).add_child(sprite)

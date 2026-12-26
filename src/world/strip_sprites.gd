@@ -8,6 +8,7 @@ static func add_to(
 	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i,
 	depths: PackedFloat32Array = PackedFloat32Array()
 ) -> void:
+	texture = Season.dress(texture)
 	if footprint == Vector2i.ONE:
 		# Beide stroken sorteren op dezelfde hoogte, dus één sprite is genoeg.
 		var sprite: Sprite2D = _create(texture, anchor, footprint, 0, depths)
@@ -24,7 +25,7 @@ static func add_whole(
 	parent: Node2D, texture: Texture2D, anchor: Vector2, footprint: Vector2i
 ) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = texture
+	sprite.texture = Season.dress(texture)
 	sprite.centered = false
 	sprite.scale = Vector2.ONE * Art.SCALE
 	sprite.position.y = (footprint.x + footprint.y) * IsoMath.HALF_TILE.y * 0.5
@@ -36,7 +37,7 @@ static func add_whole(
 ## Losse schaduw voor de grondlaag. Schaduwen zijn op enkele grootte gerenderd.
 static func create_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = texture
+	sprite.texture = Season.dress(texture)
 	sprite.centered = false
 	sprite.offset = -anchor
 	sprite.position = get_corner(cell)

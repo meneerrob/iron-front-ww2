@@ -87,7 +87,11 @@ func setup(simulation: Simulation) -> void:
 		func(train: Train) -> void: _play(TRAIN_STEAM, _get_middle(train), 0.0)
 	)
 	simulation.combat.shell_landed.connect(
-		func(at: Vector2, _weapon: WeaponType) -> void: _play(LARGE, at, -2.0)
+		func(at: Vector2, weapon: WeaponType) -> void:
+			if weapon == AirSupport.STRAFE:
+				_play(weapon.sounds, at, 2.0)
+			else:
+				_play(LARGE, at, -2.0)
 	)
 
 

@@ -63,6 +63,23 @@ def thunderbolt(spin=0.0, is_turning=True):
     return kit
 
 
+def landing_gear(kit):
+    steel, dark = material("steel", (62, 62, 62)), material("p47_dark", (44, 44, 42), roughness=0.5)
+    for side in (-1, 1):
+        kit.tube((0.9, side * 2.3, -0.2), (1.0, side * 2.3, -1.9), 0.07, 0.06, steel, 8)
+        kit.tube((1.0, side * 2.3 - 0.13, -1.95), (1.0, side * 2.3 + 0.13, -1.95), 0.42, 0.42, dark, 20, bevel=0.04)
+    kit.tube((-4.3, 0, 0.0), (-4.4, 0, -0.5), 0.05, 0.05, steel, 6)
+    kit.tube((-4.4, -0.07, -0.55), (-4.4, 0.07, -0.55), 0.18, 0.18, dark, 14)
+
+
+def grounded(scale):
+    """Met stilstaande schroef op zijn wielen, om te parkeren."""
+    kit = thunderbolt(0.4, False)
+    landing_gear(kit)
+    kit.root.scale = (scale, scale, scale)
+    return kit
+
+
 def draw(sheet, shot):
     frames = []
     for i in range(FRAMES):
@@ -80,11 +97,6 @@ def draw_landing(sheet, shot):
         studio.reset(24)
         # Het laatste beeld heeft een stilstaande schroef.
         kit = thunderbolt(i * math.pi / 2 / FRAMES, i < FRAMES)
-        steel, dark = material("steel", (62, 62, 62)), material("p47_dark", (44, 44, 42), roughness=0.5)
-        for side in (-1, 1):
-            kit.tube((0.9, side * 2.3, -0.2), (1.0, side * 2.3, -1.9), 0.07, 0.06, steel, 8)
-            kit.tube((1.0, side * 2.3 - 0.13, -1.95), (1.0, side * 2.3 + 0.13, -1.95), 0.42, 0.42, dark, 20, bevel=0.04)
-        kit.tube((-4.3, 0, 0.0), (-4.4, 0, -0.5), 0.05, 0.05, steel, 6)
-        kit.tube((-4.4, -0.07, -0.55), (-4.4, 0.07, -0.55), 0.18, 0.18, dark, 14)
+        landing_gear(kit)
         frames.append(shot(SIZE, ANCHOR))
     sheet("p47_landing", frames)

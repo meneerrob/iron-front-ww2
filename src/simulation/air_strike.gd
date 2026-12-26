@@ -1,6 +1,7 @@
 class_name AirStrike
 extends RefCounted
-## Eén vliegtuig dat over een plek vliegt en een rij bommen laat vallen.
+## Eén vliegtuig dat over een plek vliegt en een rij bommen laat vallen, of met zijn
+## boordwapens een strook grond beschiet.
 
 enum Kind { P47, JU87, JU88 }
 
@@ -13,6 +14,10 @@ const ARRIVAL: float = 3.2
 const BOMBS: int = 6
 ## Afstand tussen twee bommen, in cellen.
 const SPACING: float = 1.35
+## Boordwapens: treffers om en om links en rechts van de vliegrichting.
+const BURSTS: int = 20
+const BURST_SPACING: float = 0.5
+const BURST_OFFSET: float = 0.6
 ## Seconden van treffer tot de grond.
 const FALL_SECONDS: float = 1.1
 ## Een bommenwerper vliegt na zijn aanval nog zo lang door, tot hij uit beeld is.
@@ -22,6 +27,7 @@ var team: Entity.Team
 var target: Vector2
 var plane: Kind = Kind.P47
 var heading: Vector2 = HEADING
+var is_strafing: bool = false
 ## Begint bij een aangekondigde aanval onder nul.
 var elapsed: float = 0.0
 var dropped: int = 0
@@ -31,10 +37,11 @@ var exit_seconds: float = ARRIVAL
 var downed_at: float = -1.0
 
 
-static func create(owner: Entity.Team, at: Vector2) -> AirStrike:
+static func create(owner: Entity.Team, at: Vector2, with_guns: bool = false) -> AirStrike:
 	var strike: AirStrike = AirStrike.new()
 	strike.team = owner
 	strike.target = at
+	strike.is_strafing = with_guns
 	return strike
 
 
@@ -50,11 +57,11 @@ static func create_raid(
 	return strike
 
 
-## Geeft de plekken waar deze tik een bom inslaat.
+## Geeft de plekken waar deze tik een bom of kogels inslaan.
 func advance(delta: float) -> Array[Vector2]:
 	elapsed += delta
 	var hits: Array[Vector2] = []
-	while not is_downed() and dropped < BOMBS and elapsed >= get_impact_time(dropped):
+	while is_threat() and elapsed >= get_impact_time(dropped):
 		hits.append(get_impact(dropped))
 		dropped += 1
 	return hits
@@ -64,12 +71,20 @@ func is_raid() -> bool:
 	return plane != Kind.P47
 
 
+## Aantal inslagen van de hele aanval.
+func get_count() -> int:
+	return BURSTS if is_strafing else BOMBS
+
+
 func get_impact(index: int) -> Vector2:
-	return target + heading * SPACING * (index - (BOMBS - 1) * 0.5)
+	var place: Vector2 = target + heading * _get_distance(index)
+	if is_strafing:
+		place += heading.orthogonal() * BURST_OFFSET * (1.0 if index % 2 == 0 else -1.0)
+	return place
 
 
 func get_impact_time(index: int) -> float:
-	return ARRIVAL + SPACING * (index - (BOMBS - 1) * 0.5) / SPEED
+	return ARRIVAL + _get_distance(index) / SPEED
 
 
 ## Seconden tot de eerste bom.
@@ -77,9 +92,9 @@ func get_seconds_left() -> float:
 	return get_impact_time(0) - elapsed
 
 
-## Of er nog bommen gaan vallen.
+## Of er nog iets gaat inslaan.
 func is_threat() -> bool:
-	return not is_downed() and dropped < BOMBS
+	return not is_downed() and dropped < get_count()
 
 
 ## Plek op de grond onder het vliegtuig. Extra is de tijd sinds de laatste tik.
@@ -100,3 +115,8 @@ func is_finished() -> bool:
 	if is_downed():
 		return elapsed >= downed_at + FALL_SECONDS
 	return elapsed >= ARRIVAL + exit_seconds
+
+
+## Afstand tot het doel langs de vliegrichting, in cellen.
+func _get_distance(index: int) -> float:
+	return (BURST_SPACING if is_strafing else SPACING) * (index - (get_count() - 1) * 0.5)

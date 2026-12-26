@@ -49,6 +49,9 @@ func setup(map: MapData) -> void:
 		var frames: Array[int] = choose(map, cell, random.randf())
 		var pick: int = random.randi()
 		var offset: Vector2 = Vector2(random.randf_range(-0.3, 0.3), random.randf_range(-0.3, 0.3))
+		# In de sneeuw staat alleen het dorre riet er nog.
+		if Season.is_winter and frames != REEDS:
+			continue
 		if not frames.is_empty():
 			_add(frames[pick % frames.size()], Vector2(cell) + offset, random.randf_range(0.8, 1.1))
 	_dig_pits(map)
