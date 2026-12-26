@@ -15,6 +15,8 @@ signal obstacle_destroyed(obstacle: Obstacle)
 signal barrage_added(barrage: Barrage)
 ## Een houwitser schiet over de kaart. De inslagen komen als Barrage.
 signal gun_fired(gun: Building)
+## Een brug is opgeblazen. Area zijn de cellen boven het water.
+signal bridge_blown(area: Rect2i)
 ## Een partij heeft geen gebouwen meer over, afgezien van geschut.
 signal team_defeated(team: Entity.Team)
 
@@ -39,6 +41,7 @@ var transport: TransportSystem
 var healing: HealSystem
 var air: AirSupport
 var artillery: ArtillerySupport
+var blown_bridges: Array[Rect2i] = []
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -171,6 +174,16 @@ func get_seconds() -> float:
 func bombard(team: Entity.Team, center: Vector2, radius: float, count: int, seconds: float) -> void:
 	var number: int = combat.tick_count * 31 + barrages.size()
 	add_barrage(Barrage.create(team, center, radius, count, seconds, number))
+
+
+## Blaast een brug op. Wie er nog op staat, overleeft het niet.
+func blow_bridge(area: Rect2i) -> void:
+	for unit: Unit in units:
+		if area.has_point(unit.movement.cell) or area.has_point(unit.get_cell()):
+			unit.combat.health = 0.0
+	map.remove_bridge(area)
+	blown_bridges.append(area)
+	bridge_blown.emit(area)
 
 
 func add_barrage(barrage: Barrage) -> void:

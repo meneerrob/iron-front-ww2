@@ -61,6 +61,7 @@ func setup(simulation: Simulation) -> void:
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
 	simulation.barrage_added.connect(_on_barrage_added)
+	simulation.bridge_blown.connect(_on_bridge_blown)
 	simulation.gun_fired.connect(
 		func(gun: Building) -> void: _play(Simulation.ARTILLERY.sounds, gun.position, 5.0)
 	)
@@ -122,6 +123,11 @@ func _on_unit_died(unit: Unit) -> void:
 func _on_building_destroyed(building: Building) -> void:
 	_play(LARGE, building.position, 2.0)
 	_play(COLLAPSE, building.position, 0.0)
+
+
+func _on_bridge_blown(area: Rect2i) -> void:
+	_play(LARGE, area.get_center(), 5.0)
+	_play(COLLAPSE, area.get_center(), 3.0)
 
 
 func _on_obstacle_destroyed(obstacle: Obstacle) -> void:

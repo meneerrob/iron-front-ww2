@@ -3,6 +3,8 @@ extends Node2D
 ## Bevat alles wat op diepte sorteert: obstakels, gebouwen, voorraden en units.
 
 const APRON: Texture2D = preload("res://assets/sprites/apron.png")
+const BRIDGE: Texture2D = preload("res://assets/sprites/bridge.png")
+const BROKEN_BRIDGE: Texture2D = preload("res://assets/sprites/bridge_broken.png")
 
 const FOREST_SHADOW: float = 0.62
 ## Buiten de kaart is alles iets donkerder, net als de grond.
@@ -16,6 +18,8 @@ var _obstacle_views: Dictionary[Obstacle, ObstacleView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
 var _train_views: Dictionary[Train, TrainView] = {}
+## De bruggen die langs x lopen, per achterste cel.
+var _bridges: Dictionary[Vector2i, Sprite2D] = {}
 var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
@@ -39,7 +43,9 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		_add_rubble(obstacle)
 		return
 	if type.is_flat:
-		_add_flat(obstacle)
+		var flat: Sprite2D = _add_flat(obstacle)
+		if type.texture == BRIDGE:
+			_bridges[obstacle.cell] = flat
 		return
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
@@ -227,6 +233,13 @@ func _is_deep_in_forest(obstacle: Obstacle) -> bool:
 	return MapData.cells_in(obstacle.get_area().grow(1)).all(
 		func(cell: Vector2i) -> bool: return not _map.is_in_bounds(cell) or _map.is_forest(cell)
 	)
+
+
+## De kapotte brug heeft dezelfde maat als de hele. Area zijn de cellen boven het water.
+func break_bridge(area: Rect2i) -> void:
+	for cell: Vector2i in _bridges:
+		if area.grow(1).has_point(cell):
+			_bridges[cell].texture = BROKEN_BRIDGE
 
 
 func _add_flat(obstacle: Obstacle) -> Sprite2D:

@@ -1,7 +1,8 @@
 class_name LastStandScenario
 extends MissionScenario
 ## Campagne, missie 4: verdedig Sainte-Marguerite tegen aanvalsgolven. Wie het
-## plein te lang aan de vijand laat, verliest.
+## plein te lang aan de vijand laat, verliest. Twee extra doelen maken het lichter: de
+## oostelijke brug opblazen en de waarnemers van de artillerie uitschakelen.
 
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const TRUCK: UnitType = preload("res://data/units/supply_truck.tres")
@@ -17,9 +18,16 @@ const PRESENT: Dictionary[String, BuildingType] = {
 }
 
 const CREDITS: int = 3000
-const SQUARE: Rect2i = Rect2i(38, 30, 11, 11)
+const SQUARE: Rect2i = Rect2i(52, 46, 11, 11)
 ## Vlak voor het monument, want dat staat in het midden.
-const SQUARE_CENTER: Vector2i = Vector2i(43, 36)
+const SQUARE_CENTER: Vector2i = Vector2i(57, 52)
+## De cellen van de oostelijke brug boven het water, en het gebied eromheen.
+const BRIDGE: Rect2i = Rect2i(84, 50, 4, 2)
+const BRIDGE_AREA: Rect2i = Rect2i(79, 45, 14, 12)
+const BRIDGE_SECONDS: float = 120.0
+## Tijd om van de brug af te komen.
+const FUSE_SECONDS: float = 7.0
+const OBSERVER_AREA: Rect2i = Rect2i(64, 5, 17, 14)
 ## Zo lang heeft de speler om het plein terug te nemen.
 const LOSE_SECONDS: float = 45.0
 const PREPARATION: float = 75.0
@@ -78,7 +86,9 @@ func get_briefing() -> String:
 		+ "rivier in het oosten en uit het zuiden. Je hebt ruim een minuut. Let op: ze hebben "
 		+ "artillerie. Die schiet op de plek waar je de meeste troepen bij elkaar zet. Zie je rode "
 		+ "cirkels op de grond, haal je mensen daar dan weg. Verdeel je troepen, houd je "
-		+ "munitiedepot heel en geef het plein niet op.'"
+		+ "munitiedepot heel en geef het plein niet op. Heb je mensen "
+		+ "over? Houd dan de oostelijke BRUG bezet, dan blaast de genie hem op. En in het "
+		+ "noordoosten zitten hun WAARNEMERS. Zonder hen schiet de artillerie half zo vaak.'"
 	)
 
 
@@ -104,7 +114,7 @@ func get_start_credits() -> int:
 
 
 func get_start_cell() -> Vector2:
-	return Vector2(41.0, 36.0)
+	return Vector2(55.0, 52.0)
 
 
 func create_buildings() -> Array[Building]:
@@ -112,6 +122,7 @@ func create_buildings() -> Array[Building]:
 	for group: String in PRESENT:
 		for cell: Vector2i in layout.get_cells("player", group):
 			buildings.append(Building.new(PRESENT[group], cell))
+	_add_buildings(buildings, "observer_posts", GERMAN_POST)
 	return buildings
 
 
@@ -120,11 +131,14 @@ func create_units() -> Array[Unit]:
 	_add_units(units, "player", "mortars", US_MORTAR)
 	_add_units(units, "player", "greyhounds", GREYHOUND)
 	_add_units(units, "player", "trucks", TRUCK)
+	_add_units(units, "enemy", "observers", GERMAN)
 	return units
 
 
 func start(simulation: Simulation) -> void:
 	simulation.zones.append(ZoneHold.create(ENEMY, SQUARE, SQUARE, LOSE_SECONDS))
+	simulation.zones.append(ZoneHold.create(PLAYER, BRIDGE_AREA, BRIDGE_AREA, BRIDGE_SECONDS))
+	simulation.zones.append(ZoneHold.create(PLAYER, OBSERVER_AREA, OBSERVER_AREA, 1.0))
 
 
 func create_objectives() -> Array[Objective]:
@@ -134,6 +148,11 @@ func create_objectives() -> Array[Objective]:
 			"Houd stand tot de versterking er is", _is_time.bind(_get_wave_time(RELIEF_WAVE))
 		),
 		Objective.new("Sla alle %d aanvallen af en houd het plein" % STRENGTH.size(), _is_over),
+		Objective.new(
+			"Extra: houd de oostelijke brug %d minuten bezet" % roundi(BRIDGE_SECONDS / 60.0),
+			_is_zone_held.bind(1)
+		),
+		Objective.new("Extra: schakel de waarnemers in het noordoosten uit", _is_zone_held.bind(2)),
 	]
 
 
@@ -164,10 +183,19 @@ func create_events() -> Array[MissionEvent]:
 			_is_time.bind(_get_wave_time(STRENGTH.size() - 1) - 10.0)
 		),
 		say(SERGEANT, "Ze staan op het plein! Gooi ze eraf!", _is_square_taken),
+		say(SERGEANT, "De lont brandt! Iedereen weg van de brug!", _is_zone_held.bind(1), 0.0, _clear_bridge),
+		say(
+			CAPTAIN, "Die brug is weg. Wie uit het oosten komt, moet nu omlopen langs het zuiden.",
+			_is_zone_held.bind(1), FUSE_SECONDS, _blow_bridge
+		),
+		say(
+			SERGEANT, "Geen verrekijkers meer in het noordoosten. Hun artillerie schiet nu half blind.",
+			_is_zone_held.bind(2), 0.5
+		),
 	]
 	for index: int in BARRAGE_WAVES:
 		events.append(
-			MissionEvent.new(_is_time.bind(_get_barrage_time(index)), 0.0, null, _start_barrage)
+			MissionEvent.new(_is_time.bind(_get_barrage_time(index)), 0.0, null, _start_barrage.bind(index))
 		)
 	for wave: EnemyWave in get_waves():
 		events.append(
@@ -194,9 +222,12 @@ func get_status(simulation: Simulation) -> MissionStatus:
 		)
 	var next: int = _get_next_wave(simulation)
 	if next == STRENGTH.size():
-		return MissionStatus.new("LAATSTE AANVAL", "Nog %d vijanden" % count_all(simulation, ENEMY))
+		return MissionStatus.new("LAATSTE AANVAL", "Nog %d vijanden" % _count_attackers(simulation))
 	var left: String = _format(_get_wave_time(next) - simulation.get_seconds())
-	return MissionStatus.new("AANVAL %d / %d" % [next + 1, STRENGTH.size()], "Over %s" % left)
+	var text: String = "Over %s" % left
+	if simulation.zones.size() > 1 and simulation.zones[1].is_running():
+		text += ", brug nog %d s" % simulation.zones[1].get_seconds_left()
+	return MissionStatus.new("AANVAL %d / %d" % [next + 1, STRENGTH.size()], text)
 
 
 func get_outcome(simulation: Simulation) -> Outcome:
@@ -212,6 +243,8 @@ func command_enemy(simulation: Simulation) -> void:
 	for unit: Unit in simulation.get_team_units(ENEMY):
 		if not _is_waiting(unit) or SQUARE.has_point(unit.get_cell()):
 			continue
+		if OBSERVER_AREA.has_point(unit.get_cell()):
+			continue
 		if unit.position.distance_to(SQUARE_CENTER) > NEAR_SQUARE:
 			marching.append(unit)
 		else:
@@ -220,9 +253,9 @@ func command_enemy(simulation: Simulation) -> void:
 		simulation.execute(AttackMoveCommand.new(marching, SQUARE_CENTER))
 
 
-## Makkelijk ongeveer de helft van de tabel, moeilijk bijna anderhalf keer zoveel.
+## Makkelijk ruim twee derde van de tabel, moeilijk bijna anderhalf keer zoveel.
 func _get_types(strength: Vector4i) -> Array[UnitType]:
-	var factor: float = [0.55, 1.1, 1.4][difficulty]
+	var factor: float = [0.7, 1.1, 1.4][difficulty]
 	var types: Array[UnitType] = []
 	types.assign(
 		_squad(roundi(strength.x * factor)) + _scouts(roundi(strength.y * factor))
@@ -233,7 +266,10 @@ func _get_types(strength: Vector4i) -> Array[UnitType]:
 
 
 ## Artillerie op de plek waar de speler zijn troepen het dichtst bij elkaar heeft.
-func _start_barrage(simulation: Simulation) -> void:
+func _start_barrage(simulation: Simulation, wave: int) -> void:
+	# Zonder waarnemers valt om en om een beschieting weg.
+	if _is_zone_held(simulation, 2) and BARRAGE_WAVES.find(wave) % 2 == 1:
+		return
 	var shells: int = roundi(BARRAGE_SHELLS * [0.6, 1.15, 1.6][difficulty])
 	var place: Vector2 = find_cluster(simulation)
 	simulation.bombard(ENEMY, place, BARRAGE_RADIUS, shells, BARRAGE_SECONDS)
@@ -275,7 +311,25 @@ static func _get_next_wave(simulation: Simulation) -> int:
 ## Even wachten na de laatste golf, zodat die ook echt op de kaart staat.
 static func _is_over(simulation: Simulation) -> bool:
 	var last: float = _get_wave_time(STRENGTH.size() - 1) + 1.0
-	return simulation.get_seconds() >= last and _is_everyone_gone(simulation)
+	return simulation.get_seconds() >= last and _count_attackers(simulation) == 0
+
+
+## De waarnemers blijven op hun plek en tellen niet mee.
+static func _count_attackers(simulation: Simulation) -> int:
+	return count_all(simulation, ENEMY) - count_in(simulation, ENEMY, OBSERVER_AREA)
+
+
+## Stuurt eigen troepen van de brug af, naar de kant van het dorp.
+func _clear_bridge(simulation: Simulation) -> void:
+	var units: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return BRIDGE.grow(1).has_point(unit.get_cell())
+	)
+	if not units.is_empty():
+		simulation.execute(MoveCommand.new(units, BRIDGE.position + Vector2i(-6, 0)))
+
+
+func _blow_bridge(simulation: Simulation) -> void:
+	simulation.blow_bridge(BRIDGE)
 
 
 static func _is_square_taken(simulation: Simulation) -> bool:

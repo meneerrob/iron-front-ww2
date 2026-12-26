@@ -99,6 +99,10 @@ static func _is_clear(simulation: Simulation, area: Rect2i) -> bool:
 	return count_in(simulation, ENEMY, area) == 0
 
 
+static func _is_zone_held(simulation: Simulation, index: int) -> bool:
+	return index < simulation.zones.size() and simulation.zones[index].is_held()
+
+
 static func _is_everyone_gone(simulation: Simulation) -> bool:
 	return count_all(simulation, ENEMY) == 0
 

@@ -785,30 +785,36 @@ def bridgehead():
 
 
 def village_region(m, supplies):
-    """Sainte-Marguerite: kronkelende wegen die op het plein samenkomen, een rivier in het oosten."""
+    """Sainte-Marguerite: kronkelende wegen die op het plein samenkomen, een rivier in het oosten,
+    een kruispunt met een gehucht in het noorden en hoeves aan de overkant van het water."""
     m.patch(34, 49, 8.5, 7)
     m.patch(15, 73, 9, 7.5)
     west = m.road([(-4, 47), (9, 43), (20, 46), (31, 43.5), (42, 45.5), (52, 43), (63, 45)])
-    east = m.road([(63, 45), (73, 47), (81, 44.5), (86, 44.5), (96, 44.5), (102, 42), (110, 44)])
-    north = m.road([(60, -4), (64, 9), (59, 20), (64, 31), (63, 45)])
+    east = m.road([(63, 45), (73, 47), (81, 44.5), (86, 44.5), (96, 44.5), (103, 42), (112, 44), (122, 43.5), (134, 46), (150, 44)])
+    north = m.road([(61, -36), (58, -24), (62, -13.5), (60, -3), (64, 9), (59, 20), (64, 31), (63, 45)])
     south = m.road([(63, 45), (60, 55), (64, 65), (61, 75), (64, 85), (60, 96)])
-    low = m.road([(-4, 72), (8, 77), (24, 75), (36, 77), (49, 73), (61, 75), (73, 77), (82, 74.5), (87, 74.5), (97, 74.5), (110, 78)])
+    low = m.road([(-4, 72), (8, 77), (24, 75), (36, 77), (49, 73), (61, 75), (73, 77), (82, 74.5), (87, 74.5), (97, 74.5), (109, 77.5), (121, 75), (134, 78), (150, 75)])
+    high = m.road([(-6, -11), (9, -15), (21, -12), (36, -15), (50, -12), (62, -13.5), (74, -15), (81, -13.5), (91, -13.5), (103, -15), (113, -10), (119, -2)])
+    m.road([(119, -2), (124, 9), (118, 21), (123, 33), (122, 43.5), (118, 58), (121, 75), (118, 98)], 1.8, "dirt")
+    m.road([(21, -12), (24, 2), (21, 14), (18, 27), (21, 38), (20, 46)], 1.8, "dirt")
     m.road([(23, 75), (21, 66), (25, 56), (31, 49), (33, 44)], 1.8, "dirt")
     m.patch(63.5, 45, 7.5, 6, "cobble", 0.3)
-    m.river([(88, -5), (92, 9), (88, 22), (91, 32), (91.5, 38), (91.5, 51), (88, 61), (91.5, 69), (91.5, 80), (94, 96)])
+    m.river([(82, -36), (87, -25), (85.5, -18), (85.5, -9), (89, 0), (92, 9), (88, 22), (91, 32), (91.5, 38), (91.5, 51), (88, 61), (91.5, 69), (91.5, 80), (94, 96)])
+    if m.origin[1] < -20:
+        m.bridge(84, -14)
     m.bridge(90, 44)
     m.bridge(90, 74)
-    for kind, x, y in (("hill_1", 36, 21), ("hill_3", 43, 60), ("hill_2", 69, 80), ("hill_4", 76, 8), ("hill_5", 7, 33)):
+    for kind, x, y in (("hill_1", 36, 21), ("hill_3", 43, 60), ("hill_2", 69, 80), ("hill_4", 76, 8), ("hill_5", 7, 33), ("hill_2", 34, -27), ("hill_1", 104, 28), ("hill_4", 131, 58), ("hill_3", 128, -20), ("hill_6", 104, 52)):
         m.hill(kind, x, y)
-    for (x, y), amount in zip(((8, 80), (30, 55), (23, 27), (77, 65), (99, 13)), supplies):
+    for (x, y), amount in zip(((8, 80), (30, 55), (23, 27), (77, 65), (99, 13), (44, -21), (131, 32), (108, 66)), supplies):
         inside = 2 <= x - m.origin[0] < m.w - 4 and 2 <= y - m.origin[1] < m.h - 4
-        if inside:
+        if inside and amount:
             m.supply(x, y, amount)
-    return west, east, north, south, low
+    return west, east, north, south, low, high
 
 
 def village_life(m, roads, damage=0.0):
-    west, east, north, south, low = roads
+    west, east, north, south, low, high = roads
     m.reserve(58, 41, 4, 9)
     m.reserve(62, 40, 7, 4)
     m.reserve(64, 46, 5, 5)
@@ -817,28 +823,42 @@ def village_life(m, roads, damage=0.0):
     for road, a, b, axis in ((west, 44, 58, 0), (east, 69, 87, 0), (north, 20, 40, 1), (south, 50, 70, 1)):
         m.street(road, NORMAN, *m.span(road, a, b, axis), gap=(1, 2), damage=damage)
     m.street(low, NORMAN, *m.span(low, 40, 58), gap=(3, 6), damage=damage / 2)
+    m.street(high, NORMAN, *m.span(high, 46, 78), gap=(2, 4))
+    m.street(east, NORMAN, *m.span(east, 100, 116), gap=(2, 5), damage=damage / 2)
+    m.street(low, NORMAN, *m.span(low, 104, 126), gap=(4, 7))
     m.farm(38, 66, NORMAN_FARM[1])
     m.farm(79, 27, NORMAN_FARM[2])
     m.farm(12, 17, NORMAN_FARM[2])
     m.farm(53, 82, NORMAN_FARM[1])
+    # Hier wacht het verzet.
+    m.farm(131, 13, NORMAN_FARM[1], 5.5)
+    m.farm(10, -22, NORMAN_FARM[1])
+    m.farm(134, 86, NORMAN_FARM[2])
+    m.farm(110, 88, NORMAN_FARM[1])
     for x, y, w, h, kind, a in ((46, 33, 12, 10, "wheat", 0.15), (30, 35, 11, 10, "plough", -0.2), (45, 53, 10, 9, "wheat", 0.2), (53, 66, 9, 10, "plough", -0.1),
                                 (77, 70, 11, 6, "wheat", 0.1), (80, 58, 12, 8, "plough", -0.15), (10, 57, 14, 9, "wheat", 0.12), (47, 12, 14, 10, "plough", 0.2),
                                 (30, 13, 13, 12, "wheat", -0.12), (72, 13, 10, 10, "wheat", 0.1), (32, 84, 15, 10, "wheat", 0.1), (100, 31, 9, 14, "plough", 0.12),
-                                (99, 60, 9, 14, "wheat", -0.1), (72, 87, 9, 8, "plough", 0), (17, 38, 10, 6, "plough", 0.1)):
+                                (99, 60, 9, 14, "wheat", -0.1), (72, 87, 9, 8, "plough", 0), (17, 38, 10, 6, "plough", 0.1),
+                                (8, -4, 12, 9, "wheat", 0.1), (34, -5, 13, 9, "wheat", -0.1), (48, -2, 10, 9, "plough", 0.15), (74, -4, 12, 9, "wheat", 0.12), (74, -23, 12, 8, "plough", -0.1), (22, -21, 9, 9, "plough", 0.1),
+                                (102, -5, 13, 9, "wheat", 0.1), (100, -23, 13, 8, "wheat", -0.12), (116, -20, 11, 10, "plough", 0.1), (134, -4, 13, 11, "wheat", 0.1), (110, 14, 9, 10, "plough", 0.1), (133, 22, 11, 7, "wheat", 0.1),
+                                (113, 35, 11, 7, "wheat", -0.1), (134, 38, 13, 8, "plough", 0.1), (111, 54, 10, 10, "plough", 0.12), (128, 67, 12, 8, "wheat", 0.1), (134, 53, 9, 7, "wheat", -0.1), (127, 85, 8, 8, "plough", 0.1)):
         m.field(x, y, w, h, kind, a)
     for x, y, rx, ry in ((4, 5, 5, 5), (18, 5, 5, 4), (38, 3, 4, 3), (54, 23, 4, 4), (71, 21, 4, 3), (84, 19, 4, 5), (102, 23, 3, 4), (4, 28, 5, 4), (28, 67, 4, 4),
-                         (45, 88, 4, 4), (83, 87, 5, 5), (101, 86, 6, 5), (101, 4, 5, 4), (82, 3, 5, 3), (17, 89, 5, 3), (85, 36, 3, 4), (72, 33, 3, 3)):
+                         (45, 88, 4, 4), (83, 87, 5, 5), (101, 86, 6, 5), (101, 4, 5, 4), (82, 3, 5, 3), (17, 89, 5, 3), (85, 36, 3, 4), (72, 33, 3, 3),
+                         (3, -23, 4, 4), (30, -23, 4, 4), (46, -26, 6, 3), (68, -24, 4, 3), (94, -20, 4, 6), (110, -25, 6, 3), (140, -16, 4, 7), (124, -9, 3, 3), (96, 3, 4, 4), (112, 3, 4, 4), (141, 10, 4, 6),
+                         (104, 36, 4, 3), (128, 27, 3, 3), (141, 30, 4, 4), (99, 53, 3, 4), (139, 62, 5, 5), (112, 68, 3, 2), (99, 67, 3, 3), (140, 72, 4, 3), (127, 48, 4, 2), (103, 85, 4, 4), (10, 6, 4, 3)):
         m.forest(x, y, rx, ry)
     m.riverside()
     m.roadside()
-    m.lone_trees(34)
+    m.lone_trees(m.w * m.h // 290)
 
 
 def sainte_marguerite():
-    """Missie 3: basis in het zuidwesten, zwaar verdedigd dorp."""
-    m = Map("sainte_marguerite", (106, 92), 63)
-    roads = village_region(m, (45000, 40000, 35000, 35000, 40000))
-    m.entries(north=(60, 1), west=(1, 45), northwest=(22, 1))
+    """Missie 3: basis in het zuidwesten, zwaar verdedigd dorp. In het noorden het kruispunt waar
+    verse troepen langskomen, in het oosten een hoeve met het verzet."""
+    m = Map("sainte_marguerite", (144, 120), 63, (0, -28))
+    roads = village_region(m, (45000, 40000, 35000, 35000, 40000, 35000, 35000, 0))
+    m.entries(north=(59, -26), west=(1, 45), northwest=(22, -26), resistance=(130, 15))
     m.side("player", (14, 72), riflemen=[(21, 69), (22, 69), (23, 69), (21, 70), (22, 70), (23, 70)], bazookas=[(21, 71), (22, 71), (23, 71)],
            greyhounds=[(24, 76)], shermans=[(26, 73), (26, 77)])
     m.side("enemy", None,
@@ -849,6 +869,8 @@ def sainte_marguerite():
            mortars=[(55, 45), (63, 56), (69, 46), (63, 38), (59, 43), (53, 45)],
            soldiers=[(44, 45), (46, 45), (47, 46), (43, 50), (50, 43), (52, 43), (62, 64), (63, 65), (64, 64), (60, 60), (59, 44), (60, 48), (64, 43),
                      (66, 47), (63, 50), (62, 40), (70, 46), (75, 46), (62, 29), (61, 27), (78, 46), (58, 55), (48, 45), (51, 44), (61, 61), (62, 58), (60, 46), (66, 43), (67, 45), (62, 52)],
+           crossroads_posts=[(65, -17)], crossroads_soldiers=[(60, -17), (57, -11), (64, -10), (67, -12), (60, -9)], crossroads_scouts=[(56, -15)],
+           farm_soldiers=[(125, 12), (126, 16), (129, 19), (121, 8)],
            supply_posts=[(33, 53)], supply_soldiers=[(28, 58), (32, 58), (29, 53), (26, 29), (22, 30), (27, 26)],
            hard=[(47, 44), (55, 43), (60, 54), (65, 47), (61, 43), (74, 47), (62, 62), (45, 52)])
     village_life(m, roads)
@@ -857,13 +879,14 @@ def sainte_marguerite():
 
 def last_stand():
     """Missie 4: het midden van hetzelfde dorp, gehavend en van de speler. De vijand komt van alle kanten."""
-    m = Map("last_stand", (80, 74), 63, (20, 10))
-    roads = village_region(m, (0, 20000, 20000, 20000, 0))
-    m.entries(north=(61, 11), east=(98, 44), southeast=(98, 74), south=(62, 82), northwest=(42, 11), west=(21, 45))
+    m = Map("last_stand", (112, 100), 63, (6, -6))
+    roads = village_region(m, (0, 20000, 20000, 20000, 0, 0, 0, 20000))
+    m.entries(north=(61, -4), east=(116, 44), southeast=(116, 76), south=(62, 92), northwest=(23, -4), west=(8, 44))
     m.side("player", (32, 47), power=[(38, 48), (38, 51)], depots=[(32, 51)], barracks=[(35, 51)], ammunition=[(28, 48)], posts=[(64, 35), (74, 44)], guns=[(73, 48)],
            riflemen=[(60, 42), (61, 42), (64, 42), (65, 42), (67, 44), (67, 45), (66, 47), (60, 47)], bazookas=[(64, 41), (68, 44), (68, 46)],
            mortars=[(60, 45), (61, 46)], shermans=[(65, 44), (61, 48)], greyhounds=[(58, 45)], trucks=[(34, 56)])
-    m.side("enemy", None)
+    # Zij wijzen de artillerie haar doelen aan.
+    m.side("enemy", None, observer_posts=[(79, 6)], observers=[(82, 3), (81, 6), (74, 4)])
     village_life(m, roads, 0.45)
     return m
 

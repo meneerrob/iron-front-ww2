@@ -116,10 +116,15 @@ func add_obstacle_destruction(obstacle: Obstacle) -> void:
 		add_dust(at)
 
 
-func _add_collapse(area: Rect2i, size: float) -> void:
+func add_bridge_explosion(area: Rect2i) -> void:
+	_add_collapse(area, 1.0, false)
+
+
+## Op het water blijven geen kraters achter.
+func _add_collapse(area: Rect2i, size: float, leaves_marks: bool = true) -> void:
 	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
 	var middle: Vector2 = IsoMath.cell_to_screen(center)
-	_add_blast(middle, size)
+	_add_blast(middle, size, leaves_marks)
 	_add_debris(middle, 22, 380.0 * size)
 	ground_shaken.emit(middle, size)
 	var cells: Array[Vector2i] = MapData.cells_in(area)
@@ -129,7 +134,8 @@ func _add_collapse(area: Rect2i, size: float) -> void:
 		var wait: float = 0.1 + i * 0.08
 		_after(wait, _add_explosion.bind(at, randf_range(0.7, 1.2)))
 		_after(wait + 0.1, _add_smoke.bind(at + Vector2(0.0, -20.0), 2.4))
-		_after(wait, _add_crater.bind(at, randf_range(0.8, 1.2)))
+		if leaves_marks:
+			_after(wait, _add_crater.bind(at, randf_range(0.8, 1.2)))
 		_after(wait + 0.2, add_dust.bind(at + _get_scatter(40.0)))
 
 
@@ -359,7 +365,7 @@ func _add_explosion(at: Vector2, size: float) -> void:
 	_add_flash(at, 150.0 * size, 0.18, 0.65)
 
 
-func _add_blast(at: Vector2, size: float) -> void:
+func _add_blast(at: Vector2, size: float, leaves_mark: bool = true) -> void:
 	var effect: SheetEffect = SheetEffect.new()
 	effect.setup(BLAST, BLAST_FRAMES, 2.4)
 	effect.position = at + Vector2(0.0, 40.0)
@@ -369,7 +375,8 @@ func _add_blast(at: Vector2, size: float) -> void:
 	_layer.add_child(effect)
 	_add_flash(at, 380.0 * size, 0.35, 1.0)
 	_add_ring(at, 170.0 * size)
-	_add_scorch(at, size * 1.3)
+	if leaves_mark:
+		_add_scorch(at, size * 1.3)
 
 
 func _add_earth(at: Vector2, size: float) -> void:

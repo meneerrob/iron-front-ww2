@@ -221,7 +221,9 @@ func _village(game: VisualScenario) -> void:
 	await game.wait(2.0)
 	await game.screenshot("34-dorp-basis")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["plein", 63, 45], ["west", 46, 45], ["noord", 63, 30]]:
+	for place: Array in [
+		["plein", 63, 73], ["west", 46, 73], ["noord", 63, 58], ["kruispunt", 62, 15], ["verzet", 130, 41],
+	]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("35-dorp-%s" % place[0])
@@ -244,13 +246,13 @@ func _last_stand(game: VisualScenario) -> void:
 		unit.combat.health = 0.0
 	await game.wait(0.3)
 	simulation.spawn_group(
-		Entity.Team.ENEMY, [LastStandScenario.PANZER] as Array[UnitType], Vector2i(43, 35),
-		Vector2i(43, 36)
+		Entity.Team.ENEMY, [LastStandScenario.PANZER] as Array[UnitType], Vector2i(57, 51),
+		Vector2i(57, 52)
 	)
 	await game.wait(1.5)
 	_expect(simulation.zones[0].is_running(), "vijand bezet het plein")
 	await game.screenshot("37-plein-bezet")
-	simulation.bombard(Entity.Team.ENEMY, Vector2(43, 30), 6.0, 24, 3.0)
+	simulation.bombard(Entity.Team.ENEMY, Vector2(57, 46), 6.0, 24, 3.0)
 	await game.wait(3.2)
 	await game.screenshot("38-artillerie")
 	var damaged: int = simulation.map.obstacles.filter(
@@ -259,6 +261,15 @@ func _last_stand(game: VisualScenario) -> void:
 	_expect(damaged > 0, "huizen zijn beschadigd: %d" % damaged)
 	await game.wait(3.0)
 	await game.screenshot("39-na-artillerie")
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(LastStandScenario.BRIDGE.get_center()))
+	await game.wait(0.4)
+	await game.screenshot("39-brug-heel")
+	simulation.blow_bridge(LastStandScenario.BRIDGE)
+	await game.wait(0.4)
+	await game.screenshot("39-brug-ontploft")
+	await game.wait(6.0)
+	await game.screenshot("39-brug-weg")
 
 
 func _forest(game: VisualScenario) -> void:
