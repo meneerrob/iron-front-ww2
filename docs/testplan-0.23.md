@@ -18,3 +18,13 @@
 - [ ] Is Makkelijk goed te doen? Treinen en aanvallen brengen daar iets meer soldaten.
 
 Een opgeslagen spel van missie 5 of 6 uit een oudere versie wordt geweigerd; andere missies laden gewoon.
+
+## 0.23.1
+
+Opstoppingen, in elke missie en in vrij gevecht.
+
+- [ ] Stuur een groep tanks met een aanvalsbevel over een brug naar de vijand. De voorste rijdt door of gaat opzij, en de rest schiet mee.
+- [ ] Hetzelfde in een smalle dorpsstraat.
+- [ ] Geen enkele tank rijdt ver om omdat een andere tank stilstaat.
+- [ ] Een geparkeerde tank gaat een stukje opzij voor een tank of vrachtwagen die erlangs moet.
+- [ ] De vijand kan dit ook. Voelt missie 4 op Gemiddeld nog goed?

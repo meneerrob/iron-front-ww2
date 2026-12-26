@@ -132,7 +132,7 @@ func _engage(entity: Entity, delta: float) -> void:
 			combat.clear_target()
 		return
 
-	if combat.is_pursuing:
+	if combat.is_pursuing and not (entity as Unit).movement.is_making_way:
 		_movement.halt(entity as Unit)
 		combat.pursuit_cell = Vector2i.MIN
 	var is_aimed: bool = _aim(entity, combat.target.position - entity.position, delta)

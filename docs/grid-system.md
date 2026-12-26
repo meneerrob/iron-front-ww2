@@ -53,6 +53,7 @@ Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met d
 - Een unit reserveert zijn volgende cel. Is die bezet, dan probeert hij achtereenvolgens:
   1. wachten, als de ander nog onderweg is;
   2. van doel wisselen met een groepsgenoot die al is aangekomen;
-  3. een route om stilstaande units heen;
-  4. van plaats wisselen, als laatste redmiddel in een smalle doorgang.
+  3. een route om stilstaande units heen, hooguit `MAX_DETOUR` cellen langer;
+  4. een bondgenoot laten opschuiven als er een voertuig bij betrokken is (`GiveWay`): eerst opzij, en wie aanvalt desnoods verder naar voren, al vurend en met zijn doel binnen bereik;
+  5. van plaats wisselen, als laatste redmiddel in een smalle doorgang.
 - Een onbereikbaar doel wordt de dichtstbijzijnde plek die wel bereikbaar is.

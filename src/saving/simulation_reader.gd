@@ -163,7 +163,9 @@ func _restore_team(simulation: Simulation, team: Entity.Team) -> void:
 
 func _apply(to: Object, values: Dictionary, fields: Array[String]) -> void:
 	for field: String in fields:
-		to.set(field, values[field])
+		# Een spel uit een oudere versie kent nieuwe velden nog niet.
+		if values.has(field):
+			to.set(field, values[field])
 
 
 func _load_type(path: String) -> Resource:

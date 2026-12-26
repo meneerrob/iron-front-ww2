@@ -18,6 +18,8 @@ var order_id: int = 0
 var needs_path: bool = false
 var avoid_units: bool = false
 var wait_ticks: int = 0
+## Schuift op voor een bondgenoot. Een aanvaller blijft dan niet staan om te vuren.
+var is_making_way: bool = false
 
 
 func _init(start: Vector2i) -> void:

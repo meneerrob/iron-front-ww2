@@ -10,7 +10,7 @@ const COMBAT_FIELDS: Array[String] = [
 ]
 const MOVEMENT_FIELDS: Array[String] = [
 	"cell", "next_cell", "is_stepping", "step_cost", "has_target", "target", "order_id",
-	"needs_path", "avoid_units", "wait_ticks",
+	"needs_path", "avoid_units", "wait_ticks", "is_making_way",
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
