@@ -50,6 +50,11 @@ func setup(simulation: Simulation, camera: RtsCamera) -> void:
 	_origin = SIZE * 0.5 - IsoMath.cell_to_screen((map_size - Vector2.ONE) * 0.5) * _scale
 
 
+## Na een verandering in het terrein, zoals een opgeblazen brug.
+func refresh_terrain() -> void:
+	_terrain = create_terrain_texture(_simulation.map)
+
+
 ## Laat een plek een paar seconden knipperen.
 func ping(cell: Vector2) -> void:
 	_pings[cell] = PING_SECONDS

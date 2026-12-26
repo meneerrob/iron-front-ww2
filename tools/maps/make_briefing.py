@@ -181,30 +181,34 @@ def village_sheet(name):
 
 def sainte_marguerite():
     sheet = village_sheet("sainte_marguerite")
-    sheet.ring(15, 73, 8, BLUE)
-    sheet.arrow([(24, 72), (24, 46), (39, 45)])
-    sheet.arrow([(27, 75), (61, 75), (62, 70)])
-    for x, y in ((46, 44), (61, 66), (62, 35)):
+    sheet.ring(15, 101, 9, BLUE)
+    sheet.arrow([(24, 98), (22, 76), (39, 73)])
+    sheet.arrow([(28, 103), (60, 103), (62, 98)])
+    sheet.arrow([(20, 88), (20, 60), (24, 30), (30, 16), (48, 15)])
+    for x, y in ((46, 72), (61, 94), (62, 63)):
         sheet.cross(x, y)
-    sheet.ring(63, 45, 9, RED)
-    sheet.label("Jouw basis", 9, 61, BLUE)
-    sheet.label("Sainte-Marguerite", 72, 30, RED)
-    sheet.label("Bunkers", 41, 38, RED)
+    sheet.ring(63, 73, 10, RED)
+    sheet.ring(62, 14, 8, RED)
+    sheet.ring(131, 41, 8, BLUE)
+    sheet.label("Jouw basis", 9, 86, BLUE)
+    sheet.label("Sainte-Marguerite", 84, 62, RED)
+    sheet.label("Kruispunt", 66, 0, RED)
+    sheet.label("Verzet", 134, 28, BLUE)
     sheet.save("sainte_marguerite")
 
 
 def last_stand():
     sheet = village_sheet("last_stand")
-    for line in ([(41, 1), (43, 14), (43, 23)], [(78, 34), (62, 35), (55, 35)], [(78, 64), (60, 64), (47, 48)], [(43, 73), (43, 58)], [(22, 2), (33, 17)]):
+    for line in ([(55, 3), (58, 20), (56, 38)], [(110, 50), (92, 50), (70, 51)], [(110, 82), (88, 81), (61, 64)], [(56, 96), (56, 74)], [(17, 3), (15, 26), (28, 40)]):
         sheet.arrow(line, RED)
-    sheet.ring(43, 35, 7, BLUE)
-    sheet.ring(14, 39, 6, BLUE)
-    for x, y in ((38, 30), (49, 40), (41, 42)):
-        sheet.cross(x, y)
-    sheet.label("Het plein", 34, 27, BLUE)
-    sheet.label("Jouw basis", 7, 31, BLUE)
-    sheet.label("Artillerie", 58, 42, RED)
-    sheet.label("Tanks", 52, 10, RED)
+    sheet.ring(57, 51, 7, BLUE)
+    sheet.ring(28, 55, 7, BLUE)
+    sheet.ring(74, 11, 6, RED)
+    sheet.cross(86, 51, BLUE)
+    sheet.label("Het plein", 47, 42, BLUE)
+    sheet.label("Jouw basis", 18, 45, BLUE)
+    sheet.label("Brug", 92, 43, BLUE)
+    sheet.label("Waarnemers", 74, -4, RED)
     sheet.save("last_stand")
 
 

@@ -186,6 +186,8 @@ func _show_world() -> void:
 	_crops.setup(simulation.map, scenario.get_paint(), _object_layer)
 	_outskirts.setup(simulation.map, _terrain_layer.material, scenario.get_mood())
 	_outskirts.add_scenery(obstacles, _object_layer)
+	for bridge: Rect2i in simulation.blown_bridges:
+		_object_layer.break_bridge(bridge)
 	for point: SupplyPoint in simulation.supply_points:
 		_object_layer.add_supply_point(point)
 	for state: TeamState in simulation.teams.values():
@@ -222,6 +224,7 @@ func _connect_simulation() -> void:
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.building_sold.connect(_on_building_sold)
 	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
+	simulation.bridge_blown.connect(_on_bridge_blown)
 	simulation.combat.shot_fired.connect(
 		func(shooter: Entity, _target: Entity) -> void: _object_layer.show_shot(shooter)
 	)
@@ -439,6 +442,13 @@ func _on_building_destroyed(building: Building) -> void:
 func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
 	_effects.add_obstacle_destruction(obstacle)
 	_object_layer.remove_obstacle(obstacle)
+
+
+func _on_bridge_blown(area: Rect2i) -> void:
+	_effects.add_bridge_explosion(area)
+	_object_layer.break_bridge(area)
+	_minimap.refresh_terrain()
+	_minimap.ping(Vector2(area.get_center()))
 
 
 func _on_entity_damaged(victim: Entity) -> void:
