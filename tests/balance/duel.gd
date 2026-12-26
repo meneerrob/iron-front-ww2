@@ -250,9 +250,9 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 		goal = CastleScenario.TOWN_SQUARE
 		area = CastleScenario.TOWN_SURROUNDINGS
 	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
-		func(building: Building) -> bool: return building.cell.x > 165 or building.cell.y < 40 or building.cell.y > 80
+		func(building: Building) -> bool: return building.cell.x > 185 or building.cell.y < 40 or building.cell.y > 80
 	):
-		area = Rect2i(139, 44, 26, 30)
+		area = Rect2i(159, 44, 26, 30)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)

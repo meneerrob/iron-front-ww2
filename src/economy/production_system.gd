@@ -35,11 +35,21 @@ func is_unlocked(team: Entity.Team, type: ProductType) -> bool:
 	return state.get_producer(type.category) != null and type.prerequisites.all(state.owns)
 
 
+## Of een partij hier al het hoogste aantal van heeft, met wat in aanbouw is erbij.
+func is_at_limit(team: Entity.Team, type: ProductType) -> bool:
+	var building: BuildingType = type as BuildingType
+	if building == null or building.max_owned == 0:
+		return false
+	return _teams[team].count(type) + get_queue(team, type.category).count(type) >= building.max_owned
+
+
 ## Betaalt direct. Geeft false als het niet kan.
 func enqueue(team: Entity.Team, type: ProductType) -> bool:
 	var state: TeamState = _teams[team]
 	var queue: ProductionQueue = get_queue(team, type.category)
 	var limit: int = 1 if type.category == ProductType.Category.BUILDING else MAX_QUEUED
+	if is_at_limit(team, type):
+		return false
 	if not is_unlocked(team, type) or state.credits < type.cost or queue.items.size() >= limit:
 		return false
 	state.credits -= type.cost

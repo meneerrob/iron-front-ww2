@@ -144,6 +144,9 @@ func _refresh_support() -> void:
 	var has_air: bool = simulation.air.is_available(PLAYER)
 	var cooldown: float = simulation.air.get_cooldown(PLAYER)
 	_strafe_panel.refresh(has_air, state.air_wait, cooldown)
+	# Alleen op de bovenste knop, want de twee delen één wachttijd.
+	var planes: int = state.count_aircraft()
+	_air_panel.set_note("" if planes == 0 else "Toestellen: %d, wachttijd %d s" % [planes, cooldown])
 	if _air_panel.refresh(has_air, state.air_wait, cooldown):
 		_alert_label.alert("Luchtsteun gereed")
 	var has_guns: bool = simulation.artillery.is_available(PLAYER)
