@@ -6,7 +6,6 @@ signal product_chosen(type: ProductType)
 signal product_cancelled(type: ProductType)
 
 const WIDTH: float = 326.0
-const COLUMNS: int = 3
 const SECTIONS: Dictionary[ProductType.Category, String] = {
 	ProductType.Category.BUILDING: "Gebouwen",
 	ProductType.Category.INFANTRY: "Infanterie",
@@ -26,7 +25,7 @@ var _power: Label
 var _power_bar: ProgressBar
 var _power_icon: TextureRect
 var _shortage: Label
-var _buttons: Array[ProductButton] = []
+var _sections: Array[BuildSection] = []
 
 
 func setup(faction: Faction) -> void:
@@ -51,26 +50,20 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	_power_icon.modulate = color
 	_power_bar.max_value = maxf(state.power_produced, 1.0)
 	_power_bar.value = state.power_used
-	for button: ProductButton in _buttons:
-		button.refresh(simulation, team)
+	for section: BuildSection in _sections:
+		section.refresh(simulation, team)
 
 
 func _add_section(
 	column: VBoxContainer, category: ProductType.Category, products: Array[ProductType]
 ) -> void:
 	column.add_child(UiStyle.create_header(SECTIONS[category], ICONS[category]))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 5)
-	column.add_child(grid)
-	for product: ProductType in products:
-		var button: ProductButton = ProductButton.new()
-		button.setup(product)
-		button.chosen.connect(product_chosen.emit)
-		button.cancelled.connect(product_cancelled.emit)
-		grid.add_child(button)
-		_buttons.append(button)
+	var section: BuildSection = BuildSection.new()
+	section.setup(products)
+	section.product_chosen.connect(product_chosen.emit)
+	section.product_cancelled.connect(product_cancelled.emit)
+	column.add_child(section)
+	_sections.append(section)
 
 
 ## Verdiept vak met geld links en stroom rechts.

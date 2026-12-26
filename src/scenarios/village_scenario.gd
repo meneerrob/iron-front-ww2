@@ -63,8 +63,8 @@ func get_briefing() -> String:
 	)
 
 
-func get_briefing_map() -> Texture2D:
-	return preload("res://assets/sprites/briefing_sainte_marguerite.png")
+func get_briefing_name() -> String:
+	return "sainte_marguerite"
 
 
 func get_epilogue(has_won: bool) -> String:
@@ -201,7 +201,7 @@ func _create_raid(index: int) -> EnemyWave:
 		soldiers += 3
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, soldiers) + _repeat(SCOUT, mini(2, (index + 1) / 2))
+		_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
 		+ _repeat(PANZER, maxi(0, index - 2) / 2)
 	)
 	var entry: String = "west" if index % 2 == 0 else "northwest"
@@ -212,7 +212,7 @@ func _refill(simulation: Simulation, index: int) -> void:
 	if _is_clear(simulation, VILLAGE):
 		return
 	var types: Array[UnitType] = []
-	types.assign(_repeat(GERMAN, 2 + int(difficulty)) + _repeat(PANZER, index % 2))
+	types.assign(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 
 
@@ -220,7 +220,7 @@ func _launch_counter_attack(simulation: Simulation) -> void:
 	var strength: int = 2 + int(difficulty)
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, 4 + 3 * strength + 2 * int(difficulty)) + _repeat(SCOUT, strength) + _repeat(PANZER, strength)
+		_squad(4 + 3 * strength + 2 * int(difficulty)) + _scouts(strength) + _repeat(PANZER, strength)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 

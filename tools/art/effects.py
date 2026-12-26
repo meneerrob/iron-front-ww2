@@ -113,53 +113,120 @@ def roughen(gas, strength):
     gas.speed += np.stack([gas.noise(1.2, 0.04) for _ in range(3)]) * inside * strength * 9
 
 
-def burst(name, size, frames, grid, start, scale, ground, swell, lift, jet, sparks, clods, seed, steps=1, dt=0.16):
-    """Ontploffing: heet gas dat uitzet, opstijgt en tot rook afkoelt."""
+def spikes(canvas, x, y, reach, strength, rng):
+    """Witheet hart met scherpe, ongelijke stralen: de flits van de inslag zelf."""
+    size = canvas.shape[0]
+    gy, gx = np.mgrid[0:size, 0:size] + 0.5
+    r, angle = np.hypot(gx - x, (gy - y) * 1.15) / reach, np.arctan2(gy - y, gx - x)
+    edge = np.full_like(r, 0.24)
+    for i in range(15):
+        middle, width, length = rng.uniform(-math.pi, math.pi), rng.uniform(0.035, 0.11), rng.uniform(0.3, 0.76)
+        length *= 1.0 if math.sin(middle) < 0.25 else 0.45
+        edge = np.maximum(edge, 0.24 + length * np.exp(-np.abs(np.angle(np.exp(1j * (angle - middle))) / width)))
+    value = np.clip(1 - r / edge, 0, 1) ** 0.7
+    halo = np.clip(1 - r, 0, 1) ** 2.4 * 0.5
+    cover = np.clip(value * 1.5 + halo, 0, 1) * strength
+    over(canvas, np.dstack([ramp(0.62 + 0.45 * value + 0.1 * halo, HEAT), cover]).astype(np.float32))
+
+
+def burst(name, size, frames, grid, scale, ground, power, jets, foot, lift, cooling, fading, sparks, clods, seed, steps=1, tone=(74, 66, 58), linger=1.7, rise=1.0):
+    """Ontploffing: stralen gloeiend gas schieten naar buiten, het vuur dooft snel en
+    er blijft een donkere rookzuil over die opstijgt."""
     gas, rng, result = Gas(grid, seed), np.random.default_rng(seed), []
-    soft, fine = gas.noise(1.3, 0.03), gas.noise(1.0, 0.06)
-    seed_ball = ndimage.gaussian_filter(gas.ball((grid[0] / 2, grid[1] / 2, start), (start, start, start * 0.9), 0.4, soft), 0.8)
-    gas.smoke = seed_ball.copy()
-    gas.heat = seed_ball * np.clip(1.1 + 0.6 * soft + 0.4 * fine, 0.2, 2.2)
-    gas.speed += np.stack([gas.noise(1.4) for _ in range(3)]) * seed_ball * 9
-    gas.speed[2] += seed_ball * jet
-    hot = [(rng.uniform(0, 6.3), rng.uniform(0.45, 1.0), rng.uniform(0.8, 1.7)) for _ in range(sparks)]
-    loose = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.4), rng.uniform(1.4, 3.6), rng.uniform(0.7, 1.2)) for _ in range(clods)]
+    cx, cy = grid[0] / 2, grid[1] / 2
+    rays = []
+    for _ in range(jets):
+        angle, lean = rng.uniform(0, 2 * math.pi), rng.uniform(0.05, 1.0) ** 0.6
+        speed = power * rng.uniform(0.45, 1.0) * (1.12 - 0.3 * lean)
+        rays.append((math.cos(angle) * lean * speed, math.sin(angle) * lean * speed * 0.6, speed * math.sqrt(max(0.06, 1 - lean * lean)), rng.uniform(1.7, 3.6) * foot / 9))
+    start = ndimage.gaussian_filter(gas.ball((cx, cy, foot * 0.8), (foot, foot * 0.9, foot * 0.85), 0.5), 0.8)
+    hot = [(rng.uniform(-math.pi, 0.4), rng.uniform(0.45, 1.0), rng.uniform(0.7, 1.5)) for _ in range(sparks)]
+    loose = [(rng.uniform(-1, 1), rng.uniform(0.5, 1.4), rng.uniform(1.0, 3.0), rng.uniform(0.7, 1.2)) for _ in range(clods)]
     n = 0
     for f in range(frames):
-        for _ in range(steps):
-            push = None
-            if n < 12:
-                push = np.clip(gas.smoke, 0, 1) * np.clip(1 + 0.9 * gas.noise(1.2, 0.03), 0, 3) * swell * math.exp(-n * 0.36)
-                roughen(gas, 0.24)
-            gas.step(dt, lift, 0.36, 0.10, 5.0, 0.10, swell=push)
+        for part in range(steps):
+            at = (f + part / steps) / 6
+            if at < 1:
+                mottle = np.clip(1 + 0.45 * gas.noise(1.1, 0.05), 0.2, 1.7)
+                for vx, vy, vz, r in rays:
+                    for back in (0.0, 0.06, 0.12):
+                        q = max(0.0, 1 - (1 - max(0.0, at - back)) ** 2.2)
+                        center = (cx + vx * q, cy + vy * q, foot * 0.6 + vz * q - power * 0.16 * q * q)
+                        d2 = sum((gas.grid[i] - center[i]) ** 2 for i in range(3))
+                        blob = np.exp(-d2 / (r * (1 + 1.1 * at)) ** 2)
+                        gas.smoke = np.maximum(gas.smoke, blob * (0.55 + 0.45 * at))
+                        gas.heat = np.maximum(gas.heat, blob * max(0.0, 1.5 - 1.15 * at) * mottle)
+                gas.smoke = np.maximum(gas.smoke, start * (0.7 + 0.2 * at))
+                gas.heat = np.maximum(gas.heat, start * max(0.0, 1.5 - 1.0 * at) * mottle)
+                gas.speed[2] += start * power * 0.10 * rise
+            if n < 22 * steps:
+                roughen(gas, 0.30 / steps)
+            gas.step(0.16 / steps, lift, cooling, fading, 5.0, 0.16)
+            # Rook die blijft stijgen, ook als het vuur gedoofd is.
+            gas.speed[2] += np.clip(gas.smoke, 0, 1) * 0.16 * lift / 12 / steps
             n += 1
         t = (f + 0.5) / frames
-        view = picture(gas, (88, 80, 73), 0.24, glow=1.1, scale=scale, heat_gain=0.78)
-        canvas = compose(size, ground, view, min(1, (1 - t) * 2.0) ** 1.2, 3 * scale)
+        view = picture(gas, tone, 0.30, glow=1.4, scale=scale, heat_gain=0.95)
+        canvas = compose(size, ground, view, min(1, (1 - t) * linger) ** 1.1, 3 * scale)
         pieces = []
         for angle, reach, r in hot:
-            d = size * 0.52 * reach * (1 - math.exp(-5 * t))
-            x, y = size / 2 + math.cos(angle) * d, ground - 12 + math.sin(angle) * d * 0.7 - size * 0.12 * t + size * 0.7 * t * t
-            back = size * 0.075 * reach * math.exp(-5 * t)
-            pieces.append((x, y, math.cos(angle) * back, math.sin(angle) * back * 0.7, r, ramp(np.array(1.0 - t * 0.9), HEAT), (0.6 - t) * 4, True))
-        for side, up, r, tone in loose:
-            x, y = size / 2 + side * size * 0.52 * t, ground - up * size * 1.05 * t + size * 1.35 * t * t
+            d = size * 0.50 * reach * (1 - math.exp(-6 * t))
+            x, y = size / 2 + math.cos(angle) * d, ground - 8 + math.sin(angle) * d * 0.85 + size * 0.9 * t * t
+            back = size * 0.10 * reach * math.exp(-6 * t)
+            if y < ground + 8:
+                pieces.append((x, y, math.cos(angle) * back, math.sin(angle) * back * 0.85 + size * 0.03 * t, r, ramp(np.array(1.0 - t * 0.9), HEAT), (0.6 - t) * 4, True))
+        for side, up, r, shade in loose:
+            x, y = size / 2 + side * size * 0.50 * t * 1.3, ground - up * size * 1.25 * t + size * 1.7 * t * t
             if y < ground + 10:
-                pieces.append((x, y, 0, 0, r, np.array([52, 45, 37]) * tone, (0.85 - t) * 6, False))
+                pieces.append((x, y, 0, 0, r, np.array([58, 48, 36]) * shade, (0.8 - t) * 6, False))
         scraps(canvas, pieces)
         if f < 3:
-            glow(canvas, size / 2, ground - size * 0.1, size * (0.30 + 0.06 * f), 0.95 - 0.33 * f)
+            spikes(canvas, size / 2, ground - size * 0.05, size * (0.40, 0.50, 0.42)[f], (1.0, 0.85, 0.35)[f], np.random.default_rng(seed + 50))
         result.append(canvas)
     save_sheet(name, result)
 
 
 def explosion():
-    burst("explosion", 224, 24, (118, 72, 110), 14, 1.85, 150, 8.0, 9, 14, 30, 0, 3)
+    """Treffer van een granaat: korte, felle uitschieters en daarna donkere rook."""
+    burst("explosion", 224, 24, (112, 64, 108), 1.9, 176, 46, 24, 8, 24, 0.85, 0.20, 34, 16, 3)
 
 
 def blast():
     """Grote ontploffing met een hoge rookzuil en rondvliegend puin."""
-    burst("blast", 320, 32, (144, 84, 146), 18, 2.1, 250, 8.4, 13, 26, 34, 34, 8)
+    burst("blast", 320, 40, (136, 72, 146), 2.15, 278, 58, 30, 12, 42, 0.55, 0.08, 40, 40, 8, tone=(70, 63, 57), linger=2.6, rise=2.2)
+
+
+def dust_ring(size=256):
+    """Ring van opgejaagd stof over de grond; het spel laat haar uitdijen."""
+    y, x = (np.mgrid[0:size // 2, 0:size] + 0.5).astype(float)
+    x, y = (x - size / 2) / (size / 2), (y - size / 4) / (size / 4)
+    noise, fine = fbm(256, 3, 1.3, 61), fbm(256, 12, 0.9, 62)
+    r, angle = np.hypot(x, y), (np.arctan2(y, x) / (2 * math.pi) * 256).astype(int) % 256
+    lane = (r * 50).astype(int) % 256
+    wave = noise[lane, angle]
+    value = np.exp(-((r - 0.74 - 0.045 * wave) / (0.10 + 0.03 * fine[0, angle])) ** 2) * np.clip(0.62 + 0.3 * fine[lane, angle], 0, 1)
+    value *= np.clip((1 - r) / 0.1, 0, 1)
+    Image.fromarray(np.dstack([np.broadcast_to([206, 184, 146], (*r.shape, 3)), value * 215]).clip(0, 255).astype(np.uint8)).save(OUTPUT / "dust_ring.png")
+
+
+def scorch(width=256, height=128, variants=4):
+    """Verschroeide grond na een ontploffing: roet met uitwaaierende vegen."""
+    y, x = np.mgrid[0:height, 0:width] + 0.5
+    x, y = (x - width / 2) / (width / 2), (y - height / 2) / (height / 2)
+    r, angle = np.hypot(x, y), np.arctan2(y, x)
+    sheet = np.zeros((height, width * COLUMNS, 4), np.uint8)
+    for i in range(variants):
+        rng = np.random.default_rng(70 + i)
+        noise, fine = fbm(256, 3, 1.3, 71 + i)[:height, :width], fbm(256, 18, 0.8, 81 + i)[:height, :width]
+        reach = np.full_like(r, 0.42)
+        for _ in range(26):
+            middle, spread, length = rng.uniform(-math.pi, math.pi), rng.uniform(0.03, 0.13), rng.uniform(0.1, 0.5)
+            reach = np.maximum(reach, 0.42 + length * np.exp(-(np.angle(np.exp(1j * (angle - middle))) / spread) ** 2))
+        value = np.clip(1 - r / reach + 0.10 * noise, 0, 1) ** 0.75 * np.clip(0.85 + 0.22 * fine, 0, 1)
+        ash = np.clip(fine - 0.9, 0, 1)[..., None] * 40
+        color = np.array([30, 25, 20]) + ash
+        sheet[:, i * width:(i + 1) * width] = np.dstack([np.broadcast_to(color, (height, width, 3)), np.clip(value * 1.25, 0, 0.86) * 255]).clip(0, 255)
+    Image.fromarray(sheet).save(OUTPUT / "scorch.png")
 
 
 def earth_burst(size=176, frames=20, ground=148):
@@ -275,7 +342,7 @@ def flash(size=64):
     Image.fromarray(np.dstack([rgb, value * 255]).clip(0, 255).astype(np.uint8)).save(OUTPUT / "flash.png")
 
 
-def craters(width=220, height=128, variants=4):
+def craters(name="crater", earth=(112, 90, 62), burnt_earth=(44, 38, 30), pit=0.68, reach=1.72, width=220, height=128, variants=4):
     """Kraters als belicht hoogteveld in celruimte, met een verschroeide rand."""
     y, x = np.mgrid[0:height, 0:width] + 0.5
     x, y = (x - 110) / 2, (y - 80) / 2
@@ -292,13 +359,13 @@ def craters(width=220, height=128, variants=4):
         level = -np.clip(1 - r ** 2, 0, 1) ** 0.8 * 0.12 + 0.045 * np.exp(-((r - 1.1) / 0.17) ** 2) + 0.004 * f + 0.010 * clumps
         dy, dx = np.gradient(level)
         light = np.clip(0.74 - dx * 30 - dy * 16, 0.25, 1.3)
-        soil = np.array([112, 90, 62]) * (1 - np.clip(1.1 - r, 0, 1) * 0.68)[..., None]
+        soil = np.array(earth) * (1 - np.clip(1.1 - r, 0, 1) * pit)[..., None]
         burnt = np.clip((r - 1.1) / 0.5, 0, 1)[..., None]
-        color = (soil * (1 - burnt) + np.array([44, 38, 30]) * burnt) * light[..., None] * (1 + 0.07 * f[..., None])
+        color = (soil * (1 - burnt) + np.array(burnt_earth) * burnt) * light[..., None] * (1 + 0.07 * f[..., None])
         rays = 0.13 * np.cos(angle * 7 + i * 2) + 0.11 * np.cos(angle * 13 + i) + 0.08 * np.cos(angle * 23 + i * 5)
-        alpha = np.clip((1.72 + rays + 0.05 * n + 0.04 * f - r) / 0.72, 0, 1) ** 1.3
+        alpha = np.clip((reach + rays + 0.05 * n + 0.04 * f - r) / 0.72, 0, 1) ** 1.3
         sheet[:, i * width:(i + 1) * width] = np.dstack([color, alpha * 245]).clip(0, 255)
-    Image.fromarray(sheet).save(OUTPUT / "crater.png")
+    Image.fromarray(sheet).save(OUTPUT / f"{name}.png")
 
 
 def apron(size=512):
@@ -322,7 +389,8 @@ def tile_mask():
 
 JOBS = {
     "noise": terrain_noise, "explosion": explosion, "blast": blast, "earth_burst": earth_burst, "fire": fire,
-    "debris": debris, "apron": apron, "flash": flash, "craters": craters, "tile_mask": tile_mask,
+    "dust_ring": dust_ring, "scorch": scorch, "debris": debris, "apron": apron, "flash": flash, "craters": craters,
+    "sand_crater": lambda: craters("sand_crater", (196, 172, 126), (150, 128, 92), 0.62, 1.9), "tile_mask": tile_mask,
     "smoke_dark": lambda: cloud("smoke_dark", 128, 20, (66, 61, 58), 0.9, 6),
     "smoke": lambda: cloud("smoke", 96, 16, (124, 118, 112), 0.8, 3),
     "dust": lambda: cloud("dust", 64, 12, (196, 172, 132), 0.6, 8),

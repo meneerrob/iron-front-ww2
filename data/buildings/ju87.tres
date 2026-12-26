@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/buildings/building_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ju87_parked.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ju87_parked_shadow.png" id="3_s"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ju87_wreck.png" id="4_w"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Junkers Ju 87 Stuka"
+can_be_sold = false
+is_bystander = true
+footprint = Vector2i(3, 3)
+max_health = 320.0
+texture = ExtResource("2_t")
+icon = ExtResource("2_t")
+anchor = Vector2(216, 110)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(216, 130)
+wreck_texture = ExtResource("4_w")
+wreck_anchor = Vector2(216, 60)

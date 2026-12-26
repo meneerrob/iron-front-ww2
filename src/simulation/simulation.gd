@@ -51,13 +51,14 @@ func _init(map_data: MapData) -> void:
 	map = map_data
 	movement = MovementSystem.new(map, _grid)
 	combat = CombatSystem.new(movement, map)
+	movement.obstacle_crushed.connect(_crush)
 	production = ProductionSystem.new(teams, _spawn_unit)
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement, teams)
-	air = AirSupport.new(teams)
+	air = AirSupport.new(teams, _leave_runway)
 	artillery = ArtillerySupport.new(teams, bombard)
 
 
@@ -152,7 +153,7 @@ func tick() -> void:
 		entities.append_array(state.buildings)
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
-	air.tick(combat, TICK_SECONDS)
+	air.tick(combat, units, TICK_SECONDS)
 	artillery.tick(TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
@@ -177,7 +178,7 @@ func add_barrage(barrage: Barrage) -> void:
 	barrage_added.emit(barrage)
 
 
-## Laat een groep op de kaart verschijnen en oprukken.
+## Laat een groep op de kaart verschijnen en oprukken. Wie in een voertuig past, rijdt mee.
 func spawn_group(
 	team: Entity.Team, types: Array[UnitType], entry: Vector2i, goal: Vector2i
 ) -> void:
@@ -188,8 +189,20 @@ func spawn_group(
 		var unit: Unit = Unit.new(types[i], cells[i], facing, team)
 		if add_unit(unit):
 			group.append(unit)
+	_fill_transports(group)
 	if not group.is_empty():
 		execute(AttackMoveCommand.new(group, goal))
+
+
+## Zet soldaten meteen in de voertuigen van hun groep.
+func _fill_transports(group: Array[Unit]) -> void:
+	for vehicle: Unit in group.duplicate():
+		for unit: Unit in group.duplicate():
+			if vehicle.passengers.size() >= vehicle.type.seats:
+				break
+			if unit.type.weapon != null and TransportSystem.can_board(unit, vehicle):
+				transport.take_aboard(unit, vehicle)
+				group.erase(unit)
 
 
 func get_team_units(team: Entity.Team) -> Array[Unit]:
@@ -210,7 +223,7 @@ func find_free_cells(
 
 
 func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
-	var area: Rect2i = Rect2i(cell, type.footprint)
+	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
 		and _is_free_of_units(area)
@@ -220,10 +233,10 @@ func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 
 ## Geschut telt niet mee als basis, anders kruipt een partij ermee over de kaart.
 func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
-	var area: Rect2i = Rect2i(cell, type.footprint)
+	var area: Rect2i = Rect2i(cell, type.get_size())
 	return teams[team].buildings.any(
 		func(building: Building) -> bool:
-			if building.type.weapon != null:
+			if not building.type.is_base():
 				return false
 			return building.get_area().grow(type.build_radius).intersects(area)
 	)
@@ -324,7 +337,7 @@ func _harvest(command: HarvestCommand) -> void:
 		elif command.source != null:
 			harvest.start(unit, command.source)
 		else:
-			harvest.return_to_depot(unit)
+			harvest.return_to_depot(unit, command.depot)
 	if not others.is_empty() and command.source != null:
 		_move(MoveCommand.new(others, command.source.cell))
 
@@ -411,9 +424,26 @@ func _step_aside(unit: Unit) -> void:
 		_move(MoveCommand.new([unit], cells[0]))
 
 
-## Nieuwe units verschijnen aan de voorkant van het gebouw.
+## Wie op een landingsbaan staat, gaat naar de dichtstbijzijnde kant.
+func _leave_runway(unit: Unit, runway: Rect2i) -> void:
+	var cell: Vector2i = unit.get_cell()
+	var is_upper: bool = cell.y < runway.get_center().y
+	var side: Vector2i = Vector2i(cell.x, runway.position.y - 2 if is_upper else runway.end.y + 1)
+	for free: Vector2i in find_free_cells(side, 8, unit.is_on_foot()):
+		if not runway.has_point(free):
+			_move(MoveCommand.new([unit], free))
+			return
+
+
+## Een voertuig rijdt een hek plat. Het wordt aan het eind van de tik opgeruimd.
+func _crush(obstacle: Obstacle) -> void:
+	obstacle.combat.health = 0.0
+	combat.ruined.append(obstacle)
+
+
+## Nieuwe units verschijnen bij de voorste hoek van het gebouw, naast het erf.
 func _add_unit_at(team: Entity.Team, type: UnitType, building: Building) -> bool:
-	var exit: Vector2i = building.get_area().end
+	var exit: Vector2i = building.cell + building.type.footprint
 	var cells: Array[Vector2i] = find_free_cells(exit, 1)
 	if cells.is_empty():
 		return false

@@ -13,7 +13,8 @@ const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
-const ROCKET: UnitType = preload("res://data/units/german_rocket.tres")
+const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
+const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
 const CREDITS: int = 4500
@@ -79,8 +80,8 @@ func get_briefing() -> String:
 	)
 
 
-func get_briefing_map() -> Texture2D:
-	return preload("res://assets/sprites/briefing_forest.png")
+func get_briefing_name() -> String:
+	return "forest"
 
 
 func get_epilogue(has_won: bool) -> String:
@@ -95,7 +96,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["command_post"]
+	return ["command_post", "anti_air_gun"]
 
 
 func get_start_credits() -> int:
@@ -226,6 +227,7 @@ func get_outcome(simulation: Simulation) -> Outcome:
 
 
 func command_enemy(simulation: Simulation) -> void:
+	_drop_passengers(simulation, HOME_AREA)
 	for unit: Unit in simulation.get_team_units(ENEMY):
 		if unit.combat.is_hidden or not _is_waiting(unit):
 			continue
@@ -273,7 +275,8 @@ func _create_raid(index: int) -> EnemyWave:
 		soldiers += 2
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, soldiers) + _repeat(SCOUT, mini(2, (index + 1) / 2))
+		_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
+		+ _repeat(GERMAN_HALFTRACK, 0 if difficulty == Difficulty.Level.EASY else index / 3 % 2)
 		+ _repeat(PANZER, maxi(0, index - 2) / 2)
 	)
 	return EnemyWave.new(FIRST_RAID + index * RAID_INTERVAL, ["west"] as Array[String], types)
@@ -297,7 +300,10 @@ func _refill(simulation: Simulation, index: int) -> void:
 	if _count_buildings(simulation) == 0:
 		return
 	var types: Array[UnitType] = []
-	types.assign(_repeat(GERMAN, 3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2))
+	types.assign(
+		_squad(3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2)
+		+ _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
+	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), Vector2i(91, 21))
 
 

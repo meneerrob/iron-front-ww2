@@ -46,6 +46,8 @@ func _run() -> void:
 	await _forest(game)
 	await game.start(StationScenario.new())
 	await _station(game)
+	await game.start(AirfieldScenario.new())
+	await _airfield(game)
 	if _failures == 0:
 		print("BEELD GESLAAGD")
 	quit(0 if _failures == 0 else 1)
@@ -160,10 +162,22 @@ func _beach(game: VisualScenario) -> void:
 	var camera: Camera2D = game.main.get_node("Camera")
 	for place: Array in [
 		["bunker", 28, 30], ["saint-clair", 50, 31], ["hoeve", 40, 13], ["strand-zuid", 18, 60],
+		["mortieren", 73, 11], ["commandopost", 90, 31], ["parachutisten", 83, 73],
 	]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("28-%s" % place[0])
+	var ship: SupportPanel = ui.get_node("ArtilleryPanel")
+	_expect(ship.visible and _is_on_screen(ship), "knop van het schip: %s" % ship.get_global_rect())
+	camera.position = IsoMath.cell_to_screen(Vector2(27, 27))
+	await game.wait(0.4)
+	await game.key(KEY_H)
+	await game.wait(0.2)
+	await game.screenshot("28-schip-kiezen")
+	await game.click(game.view_of(Vector2(27, 27)))
+	_expect(not simulation.artillery.is_ready(Entity.Team.PLAYER), "het schip schiet")
+	await game.wait(3.6)
+	await game.screenshot("28-schip")
 	await _press(tutorial, "Overslaan")
 	_expect(not tutorial.visible, "uitleg is overgeslagen")
 	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
@@ -360,6 +374,87 @@ func _station(game: VisualScenario) -> void:
 	await game.wait(0.4)
 	await game.screenshot("54-dorp")
 	await _call_howitzers(game)
+
+
+func _airfield(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	await game.screenshot("60-vliegveld-briefing")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	var camera: Camera2D = game.main.get_node("Camera")
+	for place: Array in [["vliegveld", 160, 52], ["toren", 163, 65], ["radarpost", 111, 17], ["poort", 131, 58]]:
+		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
+		await game.wait(0.6)
+		await game.screenshot("61-%s" % place[0])
+	var player: Entity.Team = Entity.Team.PLAYER
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	for place: Array in [["radar_post", 0], ["anti_air_gun", 5]]:
+		var type: BuildingType = load("res://data/buildings/%s.tres" % place[0])
+		var cell: Vector2i = near + Vector2i(place[1], 6)
+		_expect(simulation.add_building(Building.new(type, cell, player)), "%s past" % place[0])
+	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 6))
+	simulation.air.send_raid(Entity.Team.ENEMY, Vector2(near) + Vector2(8, 8), 2, Vector2.LEFT, 5.0)
+	await game.wait(1.5)
+	await game.screenshot("62-luchtalarm")
+	var is_downed: Callable = func() -> bool:
+		return simulation.air.strikes.any(func(strike: AirStrike) -> bool: return strike.is_downed())
+	# Op een traag scherm loopt het spel langzamer dan de klok.
+	for i: int in range(100):
+		if is_downed.call():
+			break
+		await game.wait(0.2)
+	_expect(is_downed.call(), "luchtafweer haalt een toestel neer")
+	await game.screenshot("63-aanval")
+	await game.wait(1.5)
+	await game.screenshot("64-na-de-aanval")
+	await _truck_orders(game)
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		unit.combat.health = 0.0
+	AirfieldScenario._send_planes(simulation)
+	camera.position = IsoMath.cell_to_screen(Vector2(150, 58))
+	for i: int in range(150):
+		if simulation.air.landings[0].get_position().x > 140.0:
+			break
+		await game.wait(0.2)
+	await game.screenshot("65-landing")
+	for i: int in range(150):
+		if simulation.air.landings.all(func(plane: PlaneLanding) -> bool: return plane.is_halted()):
+			break
+		await game.wait(0.2)
+	_expect(simulation.air.landings.back().is_halted(), "de vliegtuigen staan stil")
+	camera.position = IsoMath.cell_to_screen(Vector2(175, 58))
+	await game.wait(0.5)
+	await game.screenshot("66-geland")
+
+
+## Stuurt een vrachtwagen weg en zet hem met de muis weer aan het werk. Toont ook of
+## de aankondiging van de radar naast het bouwmenu blijft.
+func _truck_orders(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var near: Vector2i = simulation.teams[Entity.Team.PLAYER].buildings[0].cell
+	var depot: Building = Building.new(load("res://data/buildings/supply_depot.tres"), near + Vector2i(5, 0))
+	_expect(simulation.add_building(depot), "depot past")
+	var truck: Unit = Unit.new(
+		load("res://data/units/supply_truck.tres"), Vector2(near) + Vector2(4, 5), Vector2.RIGHT
+	)
+	_expect(simulation.add_unit(truck), "vrachtwagen past")
+	simulation.execute(MoveCommand.new([truck], near + Vector2i(6, 6)))
+	game.main.get_node("Camera").position = IsoMath.cell_to_screen(depot.position)
+	game.main.selection.replace([truck] as Array[Unit])
+	await game.wait(1.0)
+	_expect(truck.harvest.step == HarvestState.Step.PAUSED, "vrachtwagen wacht")
+	var status: StatusPanel = game.main.get_node("UI/StatusPanel")
+	simulation.zones[1].elapsed = simulation.zones[1].required
+	await game.wait(0.3)
+	var menu: Control = game.main.get_node("UI/BuildPanel")
+	_expect(
+		status.visible and not status.get_global_rect().intersects(menu.get_global_rect()),
+		"radar naast het bouwmenu: %s" % status.get_global_rect()
+	)
+	await game.screenshot("61-vrachtwagen-wacht")
+	await game.click(game.view_of(Vector2(depot.cell)) + Vector2(0, -20), MOUSE_BUTTON_RIGHT)
+	_expect(truck.harvest.step == HarvestState.Step.TO_DEPOT, "klik op het dak zet hem aan het werk")
+	simulation.zones[1].elapsed = 0.0
 
 
 ## Bouwt een hulppost en een Command Post en laat de houwitsers schieten.
@@ -629,7 +724,8 @@ func _check_menu(game: VisualScenario) -> void:
 		if not area.encloses(button.get_global_rect()):
 			_expect(false, "knop valt buiten het menu: %s" % button.type.display_name)
 		for line: String in button.get_name_lines():
-			if button.get_text_width(line) > button.size.x - 4:
+			# Wat nog op slot zit, staat er klein en zonder naam.
+			if not button.is_locked() and button.get_text_width(line) > button.size.x - 4:
 				_expect(false, "tekst past niet op de knop: %s" % line)
 
 

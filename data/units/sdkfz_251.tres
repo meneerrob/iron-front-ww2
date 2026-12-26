@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sdkfz_251_hull.png" id="2_texture"]
+[ext_resource type="Resource" path="res://data/weapons/mg42_mounted.tres" id="3_weapon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sdkfz_251_turret.png" id="4_turret"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sdkfz_251_icon.png" id="9_icon"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sdkfz_251_wreck.png" id="30_wreck"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Sd.Kfz. 251"
+category = 3
+cost = 450
+build_time = 7.0
+icon = ExtResource("9_icon")
+speed = 4.4
+sight = 10.0
+seats = 8
+max_health = 240.0
+armor = 1
+weapon = ExtResource("3_weapon")
+can_fire_while_moving = true
+turret_speed = 220.0
+texture = ExtResource("2_texture")
+turret_texture = ExtResource("4_turret")
+anchor = Vector2(56, 58)
+body_rect = Rect2(-38, -36, 76, 54)
+ring_radius = 40.0
+muzzle_height = 41.0
+muzzle_length = 0.36
+direction_count = 32
+turret_direction_count = 32
+turret_anchor = Vector2(78, 84)
+track_width = 0.36
+wreck_texture = ExtResource("30_wreck")

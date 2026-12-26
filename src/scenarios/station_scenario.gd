@@ -10,7 +10,8 @@ const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
-const ROCKET: UnitType = preload("res://data/units/german_rocket.tres")
+const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
+const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 
 const CREDITS: int = 5000
 const HOME_AREA: Rect2i = Rect2i(0, 54, 34, 32)
@@ -75,8 +76,8 @@ func get_briefing() -> String:
 	)
 
 
-func get_briefing_map() -> Texture2D:
-	return preload("res://assets/sprites/briefing_station.png")
+func get_briefing_name() -> String:
+	return "station"
 
 
 func get_epilogue(has_won: bool) -> String:
@@ -91,7 +92,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return []
+	return ["anti_air_gun"]
 
 
 ## Met een Command Post schieten de houwitsers uit missie 5 mee.
@@ -247,6 +248,8 @@ func get_outcome(simulation: Simulation) -> Outcome:
 ## Wie bij de basis van de speler of na een tegenaanval stilvalt, zoekt een nieuw doel.
 func command_enemy(simulation: Simulation) -> void:
 	var is_lost: bool = _is_station_taken(simulation)
+	_drop_passengers(simulation, HOME_AREA)
+	_drop_passengers(simulation, STATION_SURROUNDINGS)
 	for unit: Unit in simulation.get_team_units(ENEMY):
 		if not _is_waiting(unit):
 			continue
@@ -262,9 +265,9 @@ func _get_counter_attacks() -> Array[EnemyWave]:
 			entries.assign(COUNTER_ENTRIES[i])
 			var types: Array[UnitType] = []
 			types.assign(
-				_repeat(GERMAN, [4, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT, 1)
+				_repeat(GERMAN, [4, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT if i % 2 == 0 or difficulty == Difficulty.Level.EASY else GERMAN_HALFTRACK, 1)
 				+ _repeat(PANZER, [0, 1, 2][difficulty] + i / 2)
-				+ _repeat(ROCKET, int(difficulty))
+				+ _repeat(ROCKET, int(difficulty)) + _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
 			)
 			_counter_attacks.append(EnemyWave.new(COUNTER_ATTACKS[i], entries, types))
 	return _counter_attacks
@@ -279,7 +282,7 @@ func _get_cargo(index: int) -> Array[UnitType]:
 	var types: Array[UnitType] = []
 	var soldiers: int = [3, 5, 7][difficulty] + index / 2
 	types.assign(
-		_repeat(GERMAN, soldiers) + _repeat(SCOUT, mini(2, index / 2))
+		_repeat(GERMAN, soldiers) + _scouts(mini(2, index / 2))
 		+ _repeat(PANZER, mini(2, index / 3)) + _repeat(ROCKET, int(difficulty))
 	)
 	return types
@@ -291,7 +294,7 @@ func _send_raid(simulation: Simulation, index: int) -> void:
 		return
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, [2, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
+		_squad([2, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
 		+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
 	)
 	simulation.spawn_group(ENEMY, types, VILLAGE_SQUARE, get_home())

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/airfield_fence_y.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/airfield_fence_y_shadow.png" id="3_s"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Hek van het vliegveld"
+footprint = Vector2i(1, 4)
+texture = ExtResource("2_t")
+anchor = Vector2(280, 55)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(280, 67)
+max_health = 120.0
+is_crushable = true

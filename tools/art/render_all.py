@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, battle, buildings, countryside, forest, ground, hayrick, normandy, portraits, railway, sails, damage, scenery, soldiers, support, trees, vehicles, village, wrecks
+import aircraft, airfield, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -120,11 +120,12 @@ def infantry(name, side, weapon):
     sheet(name, frames)
 
 
-def decal(name, builds, size, anchor):
+def decal(name, builds, size, anchor, has_shadow=True):
     frames = []
     for build in builds:
         studio.reset(32)
-        studio.add_ground()
+        if has_shadow:
+            studio.add_ground()
         build()
         frames.append(shot(size, anchor))
     sheet(name, frames)
@@ -156,7 +157,7 @@ def soldier_icon(name, side, weapon, angle, aim=False):
 SOLDIER_ICONS = {
     "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
     "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
-    "german_mortar": ("de", "mortar", 20, True),
+    "german_mortar": ("de", "mortar", 20, True), "german_medic": ("de", "medic", 62),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
 WRECK = ((184, 124), (80, 72))
@@ -219,19 +220,36 @@ def damaged_job(name, build, footprint, top, turned=False, seed=None):
     return lambda: structure(f"{name}_damaged", broken, size, top, None)
 
 
-SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190)}
+SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190), "radar_post": ((2, 2), 110)}
+# Vliegveld van missie 7: bouwfunctie, voetafdruk, hoogte en schaduw.
+FIELD = {
+    "hangar": (airfield.hangar, (6, 4), 180, (160, 60)), "control_tower": (airfield.control_tower, (3, 2), 270, (200, 60)),
+    "airfield_fence": (airfield.airfield_fence, (4, 1), 55, (50, 24)), "gate_post": (airfield.gate_post, (1, 1), 130, (90, 40)),
+    "radar_station": (airfield.radar_station, (3, 3), 170, (150, 50)), "searchlight": (airfield.searchlight, (1, 1), 60, (50, 24)),
+    "fuel_dump": (airfield.fuel_dump, (3, 2), 80, (70, 40)), "country_station": (airfield.country_station, (4, 2), 165, (130, 50)),
+}
 
 
 def base_building(name):
     """De bouwfunctie van een militair gebouw."""
+    if name == "radar_post":
+        return airfield.radar_post
     return getattr(support if name in SUPPORT else buildings if name in BASE else battle, name)
 
 
 def lights(name):
+    glow(name, base_building(name), *(BASE | SUPPORT)[name])
+
+
+def field_lights(name):
+    glow(name, *FIELD[name][:3])
+
+
+def glow(name, build, footprint, top):
     """Licht achter de ramen en van de lampen, op zwart: het spel telt dit bij het beeld op."""
-    (w, h), top = (BASE | SUPPORT)[name]
+    w, h = footprint
     studio.reset(64)
-    base_building(name)()
+    build()
     studio.night()
     image = shot(((w + h) * 64 + 48, (w + h) * 32 + top + 24), (h * 64 + 24, top), 1).convert("RGBA")
     black = Image.new("RGBA", image.size, (0, 0, 0, 255))
@@ -254,8 +272,6 @@ def damaged_jobs():
         build = base_building(name)
         # Amerikaans en Duits krijgen dezelfde schade.
         jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=f"german_{name}")
-        if name == "command_post":  # die heeft de vijand niet
-            continue
         jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top))
     return jobs
 
@@ -289,16 +305,45 @@ def german_job(job):
 
 
 # De eerste vijf staan in de kaarten; de rest zijn varianten, zie ObstacleType.variants.
-TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple")
+TREES = ("oak", "birch", "spruce", "beech", "pine", "lime", "poplar", "apple", *wildwood.SPECIES)
+
+# Varianten van ruïnes: bouwfunctie, maat zonder draaien, startgetal, stijl, gedraaid en hoogte.
+RUINS = {
+    "stone_ruin_1_stairs": (ruins.staircase, (3, 2), 3, "stone", False, 140),
+    "stone_ruin_1_roof": (ruins.open_roof, (3, 2), 5, "stone", False, 140),
+    "stone_ruin_1_barn": (ruins.burnt_barn, (3, 2), 4, "stone", False, 140),
+    "stone_ruin_1_y_stairs": (ruins.staircase, (3, 2), 8, "stone", True, 140),
+    "stone_ruin_1_y_roof": (ruins.open_roof, (3, 2), 6, "stone", True, 140),
+    "stone_ruin_1_y_barn": (ruins.burnt_barn, (3, 2), 9, "stone", True, 140),
+    "stone_ruin_2_chapel": (ruins.chapel, (2, 2), 3, "stone", False, 140),
+    "stone_ruin_2_hearth": (ruins.hearth, (2, 2), 4, "stone", False, 140),
+    "stone_ruin_2_y_roof": (ruins.open_roof, (2, 2), 7, "stone", True, 140),
+    "stone_ruin_2_y_hearth": (ruins.hearth, (2, 2), 12, "stone", True, 140),
+    "ruin_stairs": (ruins.staircase, (3, 2), 11, "brick", False, 125),
+    "ruin_roof": (ruins.open_roof, (3, 2), 12, "brick", False, 125),
+    "ruin_y_stairs": (ruins.staircase, (3, 2), 13, "brick", True, 125),
+    "ruin_y_roof": (ruins.open_roof, (3, 2), 14, "brick", True, 125),
+}
+
+
+def ruin(name, build, size, seed, style, is_turned, top):
+    w, h = size
+    if is_turned:
+        structure(name, lambda: countryside.swapped(build(w, h, seed, style)), (h, w), top)
+    else:
+        structure(name, lambda: build(w, h, seed, style), size, top)
+
 
 JOBS = {
     **damaged_jobs(),
     **{f"{n}_lights": (lambda n=n: lights(n)) for n in BASE | SUPPORT if n != "supply_depot"},
     **{n: (lambda n=n, size=size, top=top: structure(n, base_building(n), size, top)) for n, (size, top) in SUPPORT.items()},
     "german_first_aid_post": lambda: german_job(lambda: structure("german_first_aid_post", support.first_aid_post, (2, 2), 90, None)),
+    "german_command_post": lambda: german_job(lambda: structure("german_command_post", support.command_post, (2, 2), 190, None)),
     **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
+    **{name: (lambda name=name, a=a: ruin(name, *a)) for name, a in RUINS.items()},
     "stone_ruin_1": lambda: structure("stone_ruin_1", lambda: battle.stone_ruin(3, 2, 3), (3, 2), 140),
     "stone_ruin_1_y": lambda: structure("stone_ruin_1_y", lambda: countryside.swapped(battle.stone_ruin(3, 2, 3)), (2, 3), 140),
     "stone_ruin_2": lambda: structure("stone_ruin_2", lambda: battle.stone_ruin(2, 2, 8), (2, 2), 140),
@@ -311,6 +356,9 @@ JOBS = {
     "flag_german": lambda: flag_sheet("flag_german", "de"),
     **{f"bush_{i}": (lambda i=i, a=a: structure(f"bush_{i}", lambda: trees.bush(i, *a), (1, 1), 50, (40, 24)))
        for i, a in enumerate((("beech",), ("oak", (226, 220, 204)), ("lime",), ("beech", (150, 40, 44))))},
+    # Alleen varianten, zie ObstacleType.variants.
+    **{f"bush_{n}": (lambda i=i, n=n: structure(f"bush_{n}", lambda: wildwood.BUSHES[n](i + 21), (1, 1), 50, (40, 24)))
+       for i, n in enumerate(wildwood.BUSHES)},
     "garden_1": lambda: structure("garden_1", lambda: battle.garden(1), (2, 2), 24, (30, 20)),
     "garden_2": lambda: structure("garden_2", lambda: battle.garden(7), (2, 2), 24, (30, 20)),
     "monument": lambda: structure("monument", battle.monument, (2, 2), 140),
@@ -342,9 +390,20 @@ JOBS = {
     "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
     "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
     "medic": lambda: infantry("medic", "us", "medic"),
+    "german_medic": lambda: infantry("german_medic", "de", "medic"),
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
+    **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
+    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station")},
+    "airfield_fence_y": lambda: structure("airfield_fence_y", lambda: countryside.swapped(airfield.airfield_fence()), (1, 4), 55, (50, 24)),
+    "bofors": lambda: (turning("bofors", airfield.bofors, (150, 176), (75, 134), 32, ground=False), pit_icon()),
+    "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
+    "fuel_dump_wreck": lambda: structure("fuel_dump_wreck", airfield.fuel_wreck, (3, 2), 80, None),
+    "p47_landing": lambda: aircraft.draw_landing(sheet, shot),
+    **{f"{n}_parked": (lambda n=n, a=a: structure(f"{n}_parked", lambda: luftwaffe.parked(n), a[1], 110, (90, 40))) for n, a in luftwaffe.PARKING.items()},
+    **{f"{n}_wreck": (lambda n=n, a=a: structure(f"{n}_wreck", lambda: airfield.plane_wreck(n), a[1], 60, None)) for n, a in luftwaffe.PARKING.items()},
+    **{f"{n}_flying": (lambda n=n: luftwaffe.draw(f"{n}_flying", luftwaffe.PARKING[n][0], sheet, shot)) for n in ("ju87", "ju88")},
 
     **{n: (lambda n=n: farm(n, False)) for n in FARM},
     **{f"{n}_y": (lambda n=n: farm(n, True)) for n in FARM if n not in UNTURNED},
@@ -374,13 +433,15 @@ JOBS = {
     **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
-    **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted(trees.SPECIES[n](i + 3)), (1, 1), 150, (110, 40)))
+    **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted((trees.SPECIES | wildwood.SPECIES)[n](i + 3)), (1, 1), 150, (110, 40)))
        for i, n in enumerate(TREES)},
     "m4_sherman": lambda: tank("m4_sherman", vehicles.sherman_hull, vehicles.sherman_turret),
     "m5_stuart": lambda: tank("m5_stuart", vehicles.stuart_hull, vehicles.stuart_turret),
     "m8_greyhound": lambda: tank("m8_greyhound", vehicles.greyhound_hull, vehicles.greyhound_turret),
     "sdkfz_222": lambda: tank("sdkfz_222", vehicles.scout_hull, vehicles.scout_turret),
     "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
+    "panzer_ii_luchs": lambda: tank("panzer_ii_luchs", vehicles.luchs_hull, vehicles.luchs_turret),
+    "sdkfz_251": lambda: tank("sdkfz_251", vehicles.sdkfz_251_hull, vehicles.sdkfz_251_turret),
     "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
     "german_construction_yard": lambda: german("construction_yard", (3, 3), 150),
     "german_power_plant": lambda: german("power_plant", (2, 2), 140),
@@ -396,7 +457,10 @@ JOBS = {
     "german_rocket": lambda: infantry("german_rocket", "de", "bazooka"),
     "mortar_infantry": lambda: infantry("mortar_infantry", "us", "mortar"),
     "german_mortar": lambda: infantry("german_mortar", "de", "mortar"),
-    "ground_props": lambda: decal("ground_props", ground.FRAMES, ground.SIZE, ground.ANCHOR),
+    "crops": lambda: decal("crops", crops.FRAMES, crops.SIZE, crops.ANCHOR, False),
+    "base_camp": lambda: decal("base_camp", base_camp.FRAMES, base_camp.SIZE, base_camp.ANCHOR),
+    "yard": lambda: decal("yard", yard.FRAMES, yard.SIZE, yard.ANCHOR),
+    "ground_props": lambda: decal("ground_props", ground.FRAMES + shore.FRAMES, ground.SIZE, ground.ANCHOR),
     "details": lambda: decal("details", [
         lambda: scenery.tuft(1), lambda: scenery.tuft(2), lambda: scenery.tuft(3, True),
         lambda: scenery.tuft(4, False, (226, 214, 120)), lambda: scenery.tuft(5, False, (190, 70, 58)),
@@ -431,6 +495,17 @@ def nest_icon():
     gun.root.rotation_euler.z = -math.radians(62)
     image = shot((176, 144), (88, 60))
     image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
+
+
+def pit_icon():
+    """Luchtafweer in zijn stelling, voor het bouwmenu."""
+    studio.reset(40)
+    forest.flak_pit()
+    gun = airfield.bofors()
+    gun.root.location = studio.P(1.0, 1.0)
+    gun.root.rotation_euler.z = -math.radians(-20)
+    image = shot((320, 260), (160, 130))
+    image.crop(image.getbbox()).save(OUTPUT / "anti_air_icon.png")
 
 
 def post_icon():

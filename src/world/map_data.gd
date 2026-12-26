@@ -7,6 +7,8 @@ signal area_changed(area: Rect2i)
 
 ## Tussen bomen gaat lopen langzamer.
 const FOREST_COST: float = 1.35
+## Een voertuig rijdt liever om dan dwars door een hek.
+const CRUSH_COST: float = 20.0
 
 var size: Vector2i
 var catalog: TerrainCatalog
@@ -67,6 +69,12 @@ func is_walkable(cell: Vector2i, on_foot: bool = false) -> bool:
 func is_forest(cell: Vector2i) -> bool:
 	var obstacle: Obstacle = _occupant_by_cell.get(cell) as Obstacle
 	return obstacle != null and obstacle.type.is_forest
+
+
+## Of een voertuig hier dwars doorheen kan.
+func is_crushable(cell: Vector2i) -> bool:
+	var obstacle: Obstacle = _occupant_by_cell.get(cell) as Obstacle
+	return obstacle != null and obstacle.type.is_crushable
 
 
 func get_movement_cost(cell: Vector2i) -> float:

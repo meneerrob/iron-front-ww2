@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://sp5og1ynq4ce" path="res://assets/sprites/grove_4.png" id="2_texture"]
 [ext_resource type="Texture2D" uid="uid://4747p1m15ip2" path="res://assets/sprites/grove_4_shadow.png" id="3_shadow"]
 [ext_resource type="Texture2D" uid="uid://3q1670o1fwnk" path="res://assets/sprites/fallen_1.png" id="9_rubble"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grove_8.png" id="40_look"]
+[ext_resource type="Texture2D" path="res://assets/sprites/grove_8_shadow.png" id="50_look"]
 
 [resource]
 script = ExtResource("1_type")
@@ -18,3 +20,5 @@ max_health = 110.0
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(152, 30)
 sway = 5.0
+variants = Array[Texture2D]([ExtResource("40_look")])
+variant_shadows = Array[Texture2D]([ExtResource("50_look")])

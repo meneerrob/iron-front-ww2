@@ -5,6 +5,8 @@ extends Node2D
 const APRON: Texture2D = preload("res://assets/sprites/apron.png")
 
 const FOREST_SHADOW: float = 0.62
+## Buiten de kaart is alles iets donkerder, net als de grond.
+const BACKDROP_LIGHT: float = 0.75
 
 ## Laag onder alle objecten, voor schaduwen en platte elementen.
 @export var ground: Node2D
@@ -18,10 +20,13 @@ var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
 var _map: MapData
+var _dressing: BaseDressing = BaseDressing.new()
 
 
 func setup(map: MapData) -> void:
 	_map = map
+	add_child(_dressing)
+	_dressing.setup(map, ground)
 
 
 func _init() -> void:
@@ -34,10 +39,7 @@ func add_obstacle(obstacle: Obstacle) -> void:
 		_add_rubble(obstacle)
 		return
 	if type.is_flat:
-		var sprite: Sprite2D = Art.create_sheet_sprite(type.texture, 1, type.anchor)
-		sprite.hframes = 1
-		sprite.position = StripSprites.get_corner(obstacle.cell)
-		ground.add_child(sprite)
+		_add_flat(obstacle)
 		return
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
@@ -51,6 +53,23 @@ func add_obstacle(obstacle: Obstacle) -> void:
 	if type.rotor_texture != null:
 		view.rotor_shadow = _add_rotor(type, view)
 	_obstacle_views[obstacle] = view
+
+
+## Landschap buiten de kaart: niemand komt er en er gebeurt niets mee.
+func add_backdrop(obstacle: Obstacle, visibility: float) -> void:
+	var type: ObstacleType = obstacle.type
+	if type.is_flat:
+		_add_flat(obstacle).modulate.a = visibility
+		return
+	if type.shadow_texture != null:
+		var shadow: Sprite2D = _add_shadow(
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+		)
+		shadow.modulate.a = visibility * (FOREST_SHADOW if type.is_forest else 1.0)
+	var view: ObstacleView = ObstacleView.new()
+	view.setup(obstacle)
+	view.modulate = Color(BACKDROP_LIGHT, BACKDROP_LIGHT, BACKDROP_LIGHT, visibility)
+	add_child(view)
 
 
 ## Laat na schade of verwoesting zien hoe een obstakel eraan toe is.
@@ -83,9 +102,12 @@ func add_building(building: Building, is_animated: bool) -> void:
 	var view: BuildingView = BuildingView.new()
 	view.setup(building)
 	view.apron = _add_apron(building.get_area())
+	# Geparkeerde toestellen staan op beton, niet op kale grond.
+	view.apron.visible = not building.type.is_bystander
 	view.shadow = _add_shadow(building.type.shadow_texture, building.type.shadow_anchor, building.cell)
 	add_child(view)
 	_building_views[building] = view
+	_dressing.add(building, is_animated)
 	if is_animated:
 		view.play_construction()
 
@@ -95,6 +117,13 @@ func remove_building(building: Building) -> void:
 	_building_views[building].fade_apron()
 	_building_views[building].queue_free()
 	_building_views.erase(building)
+	_dressing.remove(building)
+
+
+## Een uitgebrand toestel blijft liggen; units kunnen erlangs.
+func add_building_wreck(building: Building) -> void:
+	if building.type.wreck_texture != null:
+		_add_remains(building.type.wreck_texture, building.type.wreck_anchor, building.cell)
 
 
 func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
@@ -156,6 +185,7 @@ func update(weight: float) -> void:
 	for view: TrainView in _train_views.values():
 		view.refresh(weight)
 	_fade_trees()
+	_dressing.update()
 
 
 ## Terugslag en mondingsvuur horen bij de schutter.
@@ -199,6 +229,14 @@ func _is_deep_in_forest(obstacle: Obstacle) -> bool:
 	)
 
 
+func _add_flat(obstacle: Obstacle) -> Sprite2D:
+	var sprite: Sprite2D = Art.create_sheet_sprite(obstacle.type.texture, 1, obstacle.type.anchor)
+	sprite.hframes = 1
+	sprite.position = StripSprites.get_corner(obstacle.cell)
+	ground.add_child(sprite)
+	return sprite
+
+
 func _add_rotor(type: ObstacleType, view: Node2D) -> Node2D:
 	var shadow_parent: Node2D = Node2D.new()
 	shadow_parent.position = view.position
@@ -213,9 +251,13 @@ func _add_rubble(obstacle: Obstacle) -> void:
 	var type: ObstacleType = obstacle.type
 	if type.rubble_texture == null:
 		return
-	var sprite: Sprite2D = Art.create_sheet_sprite(type.rubble_texture, 1, type.rubble_anchor)
+	_add_remains(type.rubble_texture, type.rubble_anchor, obstacle.cell)
+
+
+func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
+	var sprite: Sprite2D = Art.create_sheet_sprite(texture, 1, anchor)
 	sprite.hframes = 1
-	sprite.position = StripSprites.get_corner(obstacle.cell)
+	sprite.position = StripSprites.get_corner(cell)
 	ground.add_child(sprite)
 
 

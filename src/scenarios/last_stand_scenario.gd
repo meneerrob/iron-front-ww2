@@ -82,8 +82,8 @@ func get_briefing() -> String:
 	)
 
 
-func get_briefing_map() -> Texture2D:
-	return preload("res://assets/sprites/briefing_last_stand.png")
+func get_briefing_name() -> String:
+	return "last_stand"
 
 
 func get_epilogue(has_won: bool) -> String:
@@ -225,7 +225,7 @@ func _get_types(strength: Vector4i) -> Array[UnitType]:
 	var factor: float = [0.55, 1.1, 1.4][difficulty]
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN, roundi(strength.x * factor)) + _repeat(SCOUT, roundi(strength.y * factor))
+		_squad(roundi(strength.x * factor)) + _scouts(roundi(strength.y * factor))
 		+ _repeat(GERMAN_MORTAR, roundi(strength.z * factor))
 		+ _repeat(PANZER, roundi(strength.w * factor))
 	)

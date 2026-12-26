@@ -31,3 +31,4 @@ smoke_points = PackedVector2Array(3, -111, -34, -92)
 smoke_size = 0.95
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
+yard = PackedInt32Array(4, 2)

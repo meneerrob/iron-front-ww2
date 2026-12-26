@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BuildingType" format=3]
+
+[ext_resource type="Script" path="res://src/buildings/building_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/radar_post.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/radar_post_shadow.png" id="3_s"]
+[ext_resource type="Texture2D" path="res://assets/sprites/radar_post_damaged.png" id="4_d"]
+[ext_resource type="Texture2D" path="res://assets/sprites/radar_post_lights.png" id="5_l"]
+[ext_resource type="Script" path="res://src/economy/product_type.gd" id="6_p"]
+[ext_resource type="Resource" path="res://data/buildings/command_post.tres" id="7_b"]
+[ext_resource type="Texture2D" path="res://assets/sprites/radar_dish.png" id="8_m"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Radar Post"
+category = 1
+cost = 1200
+build_time = 16.0
+prerequisites = Array[ExtResource("6_p")]([ExtResource("7_b")])
+icon = ExtResource("2_t")
+footprint = Vector2i(2, 2)
+max_health = 500.0
+power = -30
+texture = ExtResource("2_t")
+anchor = Vector2(152, 110)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(152, 130)
+damaged_texture = ExtResource("4_d")
+lights_texture = ExtResource("5_l")
+motion_texture = ExtResource("8_m")
+motion_frames = 32
+motion_speed = 5.0
+motion_anchor = Vector2(60, 76)
+motion_position = Vector2(11.2, -18.0)
+yard = PackedInt32Array(8, 15)

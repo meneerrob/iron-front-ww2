@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
-const LANDED: int = 18
+const LANDED: int = 21
 
 
 func test_everything_on_the_beach_fits_and_can_be_reached() -> void:
@@ -50,6 +50,39 @@ func test_landing_craft_bring_everyone_ashore_and_leave() -> void:
 	check(simulation.landing.crafts.is_empty(), "boten zijn weer weg")
 
 
+func test_a_medic_lands_but_cannot_win_alone() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	_advance(simulation, null, 20 * 15)
+	var fighters: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return unit.type.weapon != null
+	)
+	check_equal(
+		simulation.get_team_units(PLAYER).size() - fighters.size(), 1, "één hospik aan land"
+	)
+	for unit: Unit in fighters:
+		unit.combat.health = 0.0
+	simulation.tick()
+	check_equal(
+		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen een hospik over"
+	)
+
+
+func test_a_ship_fires_on_the_beach_without_a_command_post() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	check(simulation.artillery.is_ready(PLAYER), "schip ligt klaar")
+	check(not simulation.artillery.is_available(ENEMY), "alleen voor de speler")
+	var bunker: Building = simulation.teams[ENEMY].buildings.filter(
+		func(building: Building) -> bool: return building.type == BeachScenario.BUNKER
+	)[0]
+	simulation.execute(ArtilleryCommand.new(PLAYER, Vector2i(bunker.position)))
+	check_equal(simulation.barrages.size(), 1, "granaten onderweg")
+	check(not BeachScenario._is_under_fire(simulation), "geen waarschuwing voor eigen granaten")
+	check(not simulation.artillery.is_ready(PLAYER), "daarna eerst laden")
+	_advance(simulation, null, 20 * 8)
+	check(bunker.combat.health < bunker.type.max_health * 0.7, "bunker heeft flinke schade")
+	check(not _create(BridgeheadScenario.new()).artillery.is_available(PLAYER), "alleen in missie 1")
+
+
 func test_the_beach_is_won_when_every_enemy_is_gone() -> void:
 	var simulation: Simulation = _create(BeachScenario.new())
 	var runner: MissionRunner = MissionRunner.new(BeachScenario.new(), simulation)
@@ -92,6 +125,41 @@ func test_the_counter_attack_leaves_after_the_exit_is_taken() -> void:
 		func(unit: Unit) -> bool: return unit.combat.is_assaulting()
 	).size()
 	check(advancing >= 4, "tegenaanval onderweg: %d" % advancing)
+
+
+func test_the_first_mission_can_be_won_without_the_extras() -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var results: Array[bool] = []
+	runner.finished.connect(results.append)
+	_advance(simulation, runner, 20 * 15)
+	_clear_except(simulation, [BeachScenario.MORTAR_AREA, BeachScenario.SIEGE_FARM])
+	_advance(simulation, runner, 10)
+	check(results.is_empty(), "er moet iemand bij de commandopost staan")
+	simulation.add_unit(Unit.new(TestScenario.SHERMAN, Vector2i(86, 33), Vector2.RIGHT))
+	_advance(simulation, runner, 40)
+	check_equal(results, [true] as Array[bool], "gewonnen zonder extra doelen")
+	check(not runner.objectives[-1].is_done, "extra doel staat nog open")
+
+
+func test_the_mortars_stop_and_the_paratroopers_join() -> void:
+	var scenario: BeachScenario = BeachScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	_advance(simulation, runner, 20 * 15)
+	_clear_except(simulation, [BeachScenario.EAST_POST, BeachScenario.VILLAGE])
+	for cell: Vector2i in [Vector2i(74, 11), Vector2i(82, 78)]:
+		simulation.add_unit(Unit.new(TestScenario.SHERMAN, cell, Vector2.RIGHT))
+	var before: int = simulation.get_team_units(PLAYER).size()
+	_advance(simulation, runner, 60)
+	var joined: int = simulation.get_team_units(PLAYER).size() - before
+	check(joined >= 8, "parachutisten vechten mee: %d" % joined)
+	check(simulation.zones[1].is_held(), "mortierstelling is veroverd")
+	var shells: Array[Barrage] = []
+	simulation.barrage_added.connect(shells.append)
+	_advance(simulation, runner, 20 * roundi(BeachScenario.FIRST_SALVO))
+	check(shells.is_empty(), "geen granaten meer")
 
 
 ## Ook met boten op zee en gebeurtenissen die nog moeten komen.
@@ -149,7 +217,8 @@ func test_missions_unlock_one_by_one() -> void:
 	check_equal(Campaign.get_next("beach"), BridgeheadScenario, "volgende missie")
 	check_equal(Campaign.get_next("bridgehead"), VillageScenario, "derde missie")
 	check_equal(Campaign.get_next("last_stand"), ForestScenario, "vijfde missie")
-	check_equal(Campaign.get_next("station"), null, "de campagne houdt op")
+	check_equal(Campaign.get_next("station"), AirfieldScenario, "daarna het vliegveld")
+	check_equal(Campaign.get_next("airfield"), null, "de campagne houdt op")
 	check_equal(Campaign.get_next("skirmish"), null, "vrij gevecht hoort er niet bij")
 	var file: FileAccess = FileAccess.open(Campaign.path, FileAccess.WRITE)
 	file.store_string("{kapot")
@@ -385,3 +454,11 @@ func _get_entities(simulation: Simulation, team: Entity.Team) -> Array[Entity]:
 
 func _snapshot(simulation: Simulation, runner: MissionRunner) -> Dictionary:
 	return {"mission": runner.get_state(), "simulation": SimulationWriter.new(simulation).write()}
+
+
+## Haalt elke vijand weg, behalve in deze gebieden.
+func _clear_except(simulation: Simulation, areas: Array[Rect2i]) -> void:
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		var cell: Vector2i = Vector2i(entity.position)
+		if not areas.any(func(area: Rect2i) -> bool: return area.has_point(cell)):
+			entity.combat.health = 0.0

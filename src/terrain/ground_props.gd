@@ -1,6 +1,6 @@
 class_name GroundProps
 extends Node2D
-## Riet langs het water, moestuinen bij huizen en vondsten in het bos. Puur
+## Riet langs het water, moestuinen bij huizen, vondsten in het bos en op het strand. Puur
 ## versiering op de grond: alles staat vast per kaart en houdt niemand tegen.
 
 const TEXTURE: Texture2D = preload("res://assets/sprites/ground_props.png")
@@ -14,6 +14,19 @@ const VEGETABLES: Array[int] = [4, 5, 6, 7]
 const FLOWERS: Array[int] = [8, 9, 10]
 const MEADOW: Array[int] = [8, 9, 10, 9, 11, 11, 11, 12, 12, 16]
 const WOODLAND: Array[int] = [13, 13, 14, 15, 15, 19, 19]
+## Frames uit tools/art/shore.py: duingras, vloedlijn en wat de landing achterliet.
+const DUNE: Array[int] = [20, 21, 22, 23]
+const TIDE: Array[int] = [24, 25, 26, 24, 25, 26, 27, 28, 29, 30]
+const BATTLEFIELD: Array[int] = [31, 32, 33, 34, 35, 22, 30]
+const DUNE_CHANCE: float = 0.55
+const TIDE_CHANCE: float = 0.4
+const BATTLEFIELD_CHANCE: float = 0.09
+## Granaattrechters in het zand, per cel.
+const PIT: Texture2D = preload("res://assets/sprites/sand_crater.png")
+const PIT_SIZE: Vector2 = Vector2(110, 64)
+const PIT_ANCHOR: Vector2 = Vector2(55, 40)
+const PIT_VARIANTS: int = 4
+const PIT_CHANCE: float = 0.07
 const REED_CHANCE: float = 0.62
 const LILY_CHANCE: float = 0.1
 const VEGETABLE_CHANCE: float = 0.11
@@ -24,6 +37,7 @@ const NO_FRAMES: Array[int] = []
 
 var _items: Array[Rect2] = []
 var _frames: PackedInt32Array = PackedInt32Array()
+var _pits: Array[Rect2] = []
 
 
 func setup(map: MapData) -> void:
@@ -37,7 +51,23 @@ func setup(map: MapData) -> void:
 		var offset: Vector2 = Vector2(random.randf_range(-0.3, 0.3), random.randf_range(-0.3, 0.3))
 		if not frames.is_empty():
 			_add(frames[pick % frames.size()], Vector2(cell) + offset, random.randf_range(0.8, 1.1))
+	_dig_pits(map)
 	queue_redraw()
+
+
+## De landing heeft het strand vol gaten geschoten, groot en klein door elkaar.
+func _dig_pits(map: MapData) -> void:
+	_pits.clear()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = SEED
+	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
+		var chance: float = random.randf()
+		var size: float = random.randf_range(0.6, 1.0) + random.randf() * random.randf() * 1.1
+		if chance > PIT_CHANCE or map.get_terrain_id(cell) != TerrainCatalog.Id.SAND:
+			continue
+		if not _has_neighbour(map, cell, TerrainCatalog.Id.WATER):
+			var corner: Vector2 = IsoMath.cell_to_screen(Vector2(cell)) - PIT_ANCHOR * size
+			_pits.append(Rect2(corner, PIT_SIZE * size))
 
 
 ## Welke frames op een cel passen; leeg als er niets komt. Chance ligt tussen 0 en 1.
@@ -46,6 +76,8 @@ static func choose(map: MapData, cell: Vector2i, chance: float) -> Array[int]:
 	if id == TerrainCatalog.Id.WATER:
 		var is_quiet: bool = _has_neighbour(map, cell, TerrainCatalog.Id.GRASS)
 		return LILIES if is_quiet and chance < LILY_CHANCE else NO_FRAMES
+	if id == TerrainCatalog.Id.SAND:
+		return _choose_on_beach(map, cell, chance)
 	if id != TerrainCatalog.Id.GRASS:
 		return NO_FRAMES
 	if map.is_forest(cell):
@@ -59,6 +91,16 @@ static func choose(map: MapData, cell: Vector2i, chance: float) -> Array[int]:
 			return VEGETABLES
 		return FLOWERS if chance < VEGETABLE_CHANCE + FLOWER_CHANCE else NO_FRAMES
 	return MEADOW if chance < MEADOW_CHANCE else NO_FRAMES
+
+
+static func _choose_on_beach(map: MapData, cell: Vector2i, chance: float) -> Array[int]:
+	if map.get_occupant(cell) != null:
+		return NO_FRAMES
+	if _has_neighbour(map, cell, TerrainCatalog.Id.WATER):
+		return TIDE if chance < TIDE_CHANCE else NO_FRAMES
+	if _has_neighbour(map, cell, TerrainCatalog.Id.GRASS):
+		return DUNE if chance < DUNE_CHANCE else NO_FRAMES
+	return BATTLEFIELD if chance < BATTLEFIELD_CHANCE else NO_FRAMES
 
 
 static func _has_neighbour(map: MapData, cell: Vector2i, id: TerrainCatalog.Id) -> bool:
@@ -83,6 +125,10 @@ func _add(frame: int, cell: Vector2, size: float) -> void:
 
 
 func _draw() -> void:
+	for i: int in range(_pits.size()):
+		var pit_size: Vector2 = PIT_SIZE / Art.SCALE
+		var pit: Rect2 = Rect2(Vector2(i % PIT_VARIANTS * pit_size.x, 0.0), pit_size)
+		draw_texture_rect_region(PIT, _pits[i], pit)
 	var source_size: Vector2 = FRAME_SIZE / Art.SCALE
 	for i: int in range(_items.size()):
 		var at: Vector2 = Vector2(_frames[i] % Art.COLUMNS, _frames[i] / Art.COLUMNS)

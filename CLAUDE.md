@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.15.3 – Steun
+- **Huidige release:** 0.20.2 – Een groter strand
 
 ## Commando's
 
@@ -139,3 +139,29 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Gebouwen worden gerenderd boven een onzichtbare bodem met minder hemellicht, en hun schaduwbestand is donkerder tegen de muur (`ground_light`, `CONTACT`) | Meer diepte zonder extra rekenwerk tijdens het spelen |
 | 2026-12-25 | Hooi, riet en korenschoven bestaan uit duizenden losse halmen (`tools/art/hay.py`) | Gladde vormen oogden flets; één plek voor alle stro en riet |
 | 2026-12-25 | Missie 3, 4 en 5 zijn iets zwaarder op Gemiddeld en Moeilijk; Makkelijk blijft gelijk | Wens van Rob |
+| 2026-12-25 | Elke Amerikaanse eenheid en elk gebouw heeft een Duitse tegenhanger met dezelfde prijs, bouwtijd en conditie (`test_equal_sides.gd`) | Wens van Rob: beide partijen hetzelfde, elk in de eigen historische uitvoering |
+| 2026-12-25 | Panzer II Luchs tegenover de Stuart, Sd.Kfz. 251 tegenover de M3 Halftrack; de wapens hebben een eigen naam maar dezelfde waarden | Beide reden in 1944 in Normandië; eerlijk te balanceren |
+| 2026-12-25 | De computer schiet zijn houwitsers alleen op doelen die zijn gebouwen of aanvallers kunnen zien, en niet vlak bij eigen troepen (`ArtilleryPlanner`) | Zelfde kennis als de speler |
+| 2026-12-25 | In de missies bouwt de vijand nog steeds niet meer dan voorheen; de nieuwe eenheden vervangen daar vooral een deel van zijn troepen (`_squad`, `_scouts`) | Keuze van Rob: elke missie houdt haar eigen opzet |
+| 2026-12-25 | Buiten de kaart ligt het spiegelbeeld van de rand, dat in nevel verdwijnt (`Outskirts`); huizen worden niet gespiegeld | De harde zwarte rand haalde je uit het spel; er is geen extra kaart voor nodig |
+| 2026-12-25 | Graan staat rechtop en wordt platgelopen (`CropField`); het is alleen beeld en wordt niet opgeslagen | Leven op het land, terwijl balans en opgeslagen spellen gelijk blijven |
+| 2026-12-25 | Branding en nat zand volgen de afstand tot de vloedlijn in `paint_d`; kraters en wrakstukken op het strand houden niemand tegen | Het strand was leeg, maar de missie moet hetzelfde blijven |
+| 2026-12-25 | Ontploffingen zijn een korte flits, kort vuur en dan een rookzuil, met een schokgolf en een schroeiplek op de grond | De ronde vuurballen verborgen de tank en hadden geen kracht |
+| 2026-12-25 | De briefing is een kaartentafel over het hele scherm; de foto's zijn opnames uit het spel zelf (`tools/art/recon_photos.gd`) | Rustiger, en alles blijft eigen werk |
+| 2026-12-25 | Wat nog niet gebouwd kan worden, staat klein in het bouwmenu, met de reden in de tooltip | Minder druk; wat je kunt bouwen valt op |
+| 2026-12-25 | De tank in het startmenu is een eigen, fijn model (`tools/art/hero_tank.py`) | De spelmodellen zijn van dichtbij te grof |
+| 2026-12-25 | Nieuwe bomen, struiken en ruïnes zijn varianten van bestaande obstakels (`ObstacleType.variants`), gekozen met een hash van de cel | Kaarten, balans en opgeslagen spellen blijven gelijk, en er ontstaan geen rijen van dezelfde boom |
+| 2026-12-25 | Elk gebouw behalve geschut heeft een omheind erf van één rij aan de voorkant (`yard` in `BuildingType`), dat de grond bezet houdt | Keuze van Rob: losse spullen rond gebouwen liepen door elkaar en lagen op de route van vrachtwagens. Vervangt de aankleding uit 0.18.0 |
+| 2026-12-25 | `footprint` blijft het gebouw zelf, `get_size` en `get_area` zijn met erf; schoten mikken op het gebouw en units verschijnen op dezelfde plek als voorheen | Beeld, bereik en balans verschuiven zo niet mee |
+| 2026-12-25 | Gebouwen uit een opgeslagen spel van vóór 0.18.1 houden geen erf (`Building.has_yard`) | De grond ervoor kan bezet zijn; zo blijft het spel te laden |
+| 2026-12-25 | Troepen krijgen geen lichtrandje en geen andere kleuren | Keuze van Rob na een voor-en-nabeeld |
+| 2026-12-25 | Missie 7: het vliegveld bij Varencourt. Bombardementen worden met sirene en rode cirkels aangekondigd en raken om en om troepen en basis | Wens van Rob; met opletten zijn ze te ontwijken |
+| 2026-12-25 | De radarpost veroveren schrapt de helft van de luchtaanvallen en waarschuwt eerder; minder heel gebleven toestellen op de grond betekent kleinere aanvallen | Wens van Rob: verkennen en omrijden wordt beloond |
+| 2026-12-25 | 40mm AA Gun en Duitse flak zijn gelijkwaardig en komen alleen in missie 7 voor; de Duitse flak schiet daar niet, want de speler heeft geen vliegtuigen | Eerdere missies en vrij gevecht houden hun balans |
+| 2026-12-25 | Voertuigen rijden hekken plat (`is_crushable`), infanterie moet door een poort of een gat | Een hek dat tanks tegenhoudt voelt verkeerd |
+| 2026-12-25 | Hangars, toren, radar en landingsbaan zijn onverwoestbaar; geparkeerde vliegtuigen tellen niet als basis (`is_bystander`) | Missie 8 begint op dit vliegveld |
+| 2026-12-25 | De eigen Radar Post is klaar, maar staat nog in geen bouwmenu | Wens van Rob: pas in latere missies te bouwen |
+| 2026-12-25 | Een weggestuurde vrachtwagen gaat weer aan het werk met een rechtsklik op een voorraad of eigen Supply Depot, ook op het dak (`SupplyPicker`); de muis wordt dan een hand | Wens van Rob: alleen de grond eronder telde, dus klikken op het gebouw stuurde de wagen ernaast |
+| 2026-12-25 | Missies krijgen grotere kaarten en extra doelen met gevolg, op Makkelijk ook meer vijanden; missie 1 is de proef | Wens van Rob: Makkelijk was te makkelijk, ook door de kleine kaarten. Volgorde: 1, 7 (alleen Makkelijk), 3 en 4, 2, en 5 en 6 nadat hij ze heeft gespeeld |
+| 2026-12-25 | Missie 1 is gewonnen zodra strand, doorgang, Saint-Clair en de commandopost veroverd zijn; mortieren en parachutisten zijn extra | Op een grote kaart is de laatste vijand zoeken niet leuk |
+| 2026-12-26 | In missie 1 beschiet een schip op afroep een plek (`has_naval_support`, H), met dezelfde granaten en wachttijd als de houwitsers; er landt ook een hospik mee en er zijn twee extra mortieren | Keuze van Rob: bunkers waren te sterk tegen infanterie. De andere missies veranderen niet mee |

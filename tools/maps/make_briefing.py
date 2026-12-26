@@ -138,15 +138,18 @@ def beach():
     for y in (28, 31, 34):
         sheet.arrow([(1, y), (11, y)])
     sheet.arrow([(18, 31), (39, 31)])
-    for x, y in ((27, 27), (26.5, 34.5), (43, 31.5)):
+    sheet.arrow([(60, 31), (80, 32.5)])
+    for x, y in ((27, 27), (26.5, 34.5), (43, 31.5), (88.5, 29.5)):
         sheet.cross(x, y)
-    for x, y in ((50, 31), (40, 12), (60, 64)):
-        sheet.ring(x, y, 7.5, RED)
-    sheet.label("Fox Company", 5, 39, BLUE)
-    sheet.label("Bunker", 29, 20, RED)
-    sheet.label("Saint-Clair", 53, 20)
-    sheet.label("Hoeve", 40, 1)
-    sheet.label("Hoeve", 60, 56)
+    for x, y in ((50, 31), (73, 10), (90, 31)):
+        sheet.ring(x, y, 9, RED)
+    sheet.ring(83, 73, 9, BLUE)
+    sheet.label("Fox Company", 6, 43, BLUE)
+    sheet.label("Bunker", 29, 18, RED)
+    sheet.label("Saint-Clair", 53, 45)
+    sheet.label("Mortieren", 71, 0, RED)
+    sheet.label("Commandopost", 88, 17, RED)
+    sheet.label("Parachutisten", 80, 87, BLUE)
     sheet.save("beach")
 
 
@@ -241,10 +244,54 @@ def station():
     sheet.save("station")
 
 
+def airfield():
+    sheet = village_sheet("airfield")
+    corners = [sheet.at(*p) for p in ((132, 37), (196, 37), (196, 81), (132, 81))]
+    sheet.draw.line(corners + corners[:2], fill=RED, width=4 * DRAW, joint="curve")
+    sheet.area(134, 55, 60, 7, (178, 172, 156))
+    sheet.area(139, 45, 50, 7, (178, 172, 156))
+    for x in (142, 151, 160, 169, 178):
+        sheet.area(x, 41, 6, 4, (92, 64, 48))
+    sheet.ring(26, 90, 10, BLUE)
+    sheet.arrow([(42, 87), (56, 79), (70, 73)])
+    sheet.arrow([(22, 74), (24, 54), (40, 34), (66, 24), (94, 22)])
+    sheet.arrow([(44, 95), (60, 103), (90, 105), (126, 100), (150, 95)])
+    sheet.arrow([(186, 52), (120, 52), (60, 52)], RED)
+    sheet.ring(84, 68, 9, RED)
+    sheet.ring(111, 15, 8, RED)
+    for x, y in ((126, 58), (161, 85)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 12, 104, BLUE)
+    sheet.label("Varencourt", 95, 79, RED)
+    sheet.label("Radarpost", 116, 2, RED)
+    sheet.label("Vliegveld", 164, 30, RED)
+    sheet.label("Bommen", 95, 42, RED)
+    sheet.save("airfield")
+
+
+def first_strike():
+    sheet = Sheet("first_strike")
+    sheet.ground()
+    sheet.ring(21, 86, 10, BLUE)
+    sheet.arrow([(33, 82), (48, 81), (66, 74)])
+    sheet.arrow([(31, 74), (36, 56), (50, 53)])
+    sheet.ring(88, 16, 12, RED)
+    for x, y in ((55, 23), (55, 53), (55, 81)):
+        sheet.cross(x, y)
+    sheet.label("Jouw basis", 12, 71, BLUE)
+    sheet.label("Vijandelijke basis", 76, 2, RED)
+    sheet.label("Bruggen", 66, 60, RED)
+    sheet.label("Dorp", 29, 44)
+    sheet.label("Molen", 24, 26)
+    sheet.save("first_strike")
+
+
 if __name__ == "__main__":
+    first_strike()
     beach()
     bridgehead()
     sainte_marguerite()
     last_stand()
     forest()
     station()
+    airfield()

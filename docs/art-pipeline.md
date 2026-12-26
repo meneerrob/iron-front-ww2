@@ -29,6 +29,14 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `trees.py` | Boomsoorten, struiken en heggen |
 | `hay.py` | Losse halmen voor hooi, rieten daken, balen en korenschoven |
 | `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |
+| `shore.py` | Duingras, vloedlijn en wrakstukken op het strand, in dezelfde sheet als `ground.py` |
+| `wildwood.py` | Extra bomen en struiken, als variant in `data/obstacles/` |
+| `ruins.py` | Extra ruïnes, als variant in `data/obstacles/` |
+| `base_camp.py` | Tenten, kisten, hekken en sporen rond gebouwen (`BaseDressing`) |
+| `yard.py` | Grond van het erf naast een gebouw |
+| `crops.py` | Pollen graan, rechtop en plat (`CropField`) |
+| `hero_tank.py` | De fijn uitgewerkte tank en zijn commandant in het startmenu |
+| `briefing_desk.py`, `recon_photos.gd` | Tafel, papier en verkenningsfoto's van de briefing; de foto's komen uit het spel zelf |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender. Met namen erachter alleen die: `effects.py blast fire` |
@@ -79,6 +87,8 @@ Wegen, akkers, kinderkopjes en oevers staan per kaart in drie geschilderde textu
 Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools/art/countryside.py`. Namen op `_y` zijn dezelfde gebouwen, een kwartslag gedraaid.
 
 `tools/art/village.py` bevat de overige huizen, boerderijen en bedrijven. Een cijfer achter de naam is een andere combinatie van muren, dak en verf.
+
+`tools/art/airfield.py` bevat alles van het vliegveld: hangar, toren, hek, zoeklicht, radar, station, luchtafweer en de eigen radarpost. De Duitse vliegtuigen staan in `tools/art/luftwaffe.py`: geparkeerd, vliegend en als wrak. Het beton van de baan komt uit de shader; `paint_d` geeft aan waar het ligt en waar de witte strepen lopen.
 
 De wieken van de molen (`windmill_sails.png`) komen uit `tools/art/sails.py`. `Rotor` draait dat platte vooraanzicht en legt het met een `Transform2D` in het juiste vlak, en nog een keer als schaduw op de grond.
 

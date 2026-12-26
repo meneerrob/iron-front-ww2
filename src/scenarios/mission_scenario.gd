@@ -6,10 +6,11 @@ const CAPTAIN: RadioMessage.Speaker = RadioMessage.Speaker.CAPTAIN
 const SERGEANT: RadioMessage.Speaker = RadioMessage.Speaker.SERGEANT
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
+const SOLDIERS_PER_ROCKET: int = 5
 
 
 func get_later_products() -> Array[String]:
-	return ["medic", "m3_halftrack", "first_aid_post", "command_post"]
+	return ["medic", "m3_halftrack", "first_aid_post", "command_post", "anti_air_gun"]
 
 
 ## Houwitsers komen pas ter beschikking nadat ze in missie 5 veroverd zijn.
@@ -65,6 +66,28 @@ func _add_buildings(buildings: Array[Building], group: String, type: BuildingTyp
 		buildings.append(Building.new(type, cell, ENEMY))
 
 
+## Duitse infanterie. Op Gemiddeld en Moeilijk heeft één op de vijf een Panzerschreck.
+func _squad(count: int) -> Array:
+	var rockets: int = 0 if difficulty == Difficulty.Level.EASY else count / SOLDIERS_PER_ROCKET
+	return _repeat(GERMAN, count - rockets) + _repeat(ROCKET, rockets)
+
+
+## Verkenning: vanaf de tweede is het op Gemiddeld en Moeilijk een lichte tank.
+func _scouts(count: int) -> Array:
+	var tanks: int = 0 if difficulty == Difficulty.Level.EASY else maxi(0, count - 1)
+	return _repeat(SCOUT, count - tanks) + _repeat(LUCHS, tanks)
+
+
+## Vijandelijke halftracks in dit gebied laten hun soldaten uitstappen zodra ze
+## een doel zien of stilstaan.
+func _drop_passengers(simulation: Simulation, area: Rect2i) -> void:
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if unit.passengers.is_empty() or unit.is_unloading or not area.has_point(unit.get_cell()):
+			continue
+		if unit.combat.target != null or unit.movement.is_idle():
+			simulation.execute(UnloadCommand.new([unit]))
+
+
 static func _repeat(type: UnitType, count: int) -> Array:
 	var types: Array = []
 	types.resize(count)
@@ -80,9 +103,9 @@ static func _is_everyone_gone(simulation: Simulation) -> bool:
 	return count_all(simulation, ENEMY) == 0
 
 
-## Op makkelijk blijft elke derde soldaat thuis.
-static func _thin_out(units: Array[Unit]) -> void:
-	for i: int in range(units.size() - 1, -1, -3):
+## Op makkelijk blijft een deel van de soldaten thuis, normaal elke derde.
+static func _thin_out(units: Array[Unit], leaves_out: int = 3) -> void:
+	for i: int in range(units.size() - 1, -1, -leaves_out):
 		units.remove_at(i)
 
 

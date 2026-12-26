@@ -18,6 +18,7 @@ var selection: Selection = Selection.new()
 var _enemy: AiPlayer
 var _mission: MissionRunner
 var _guide: TutorialGuide
+var _crops: CropField = CropField.new()
 ## Plek van de laatste waarschuwing; de spatiebalk springt erheen.
 var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
@@ -26,6 +27,7 @@ var _is_over: bool = false
 var _had_warning: bool = false
 
 @onready var _terrain_layer: TerrainLayer = $World/TerrainLayer
+@onready var _outskirts: Outskirts = $World/Outskirts
 @onready var _track_marks: TrackMarks = $World/TrackMarks
 @onready var _ground_details: GroundDetails = $World/GroundDetails
 @onready var _ground_props: GroundProps = $World/GroundProps
@@ -85,6 +87,10 @@ func _ready() -> void:
 		faction.limited_to(scenario.get_available_products()).without(scenario.get_later_products())
 	)
 	_build_panel.visible = scenario.can_build()
+	if simulation.artillery.has_ship:
+		_artillery_panel.rename(
+			"Schip (H)", "Klik daarna op de kaart: het schip voor de kust beschiet die plek"
+		)
 	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
 	_guide = TutorialGuide.new(scenario.create_tutorial(), simulation, selection, _camera)
@@ -122,6 +128,7 @@ func _process(delta: float) -> void:
 	_show_base_life()
 	_effects.update(weight)
 	_track_marks.update(simulation.units)
+	_crops.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
 	_selection_panel.refresh()
 	_building_panel.refresh()
@@ -138,7 +145,8 @@ func _refresh_support() -> void:
 		_alert_label.alert("Luchtaanval gereed")
 	var has_guns: bool = simulation.artillery.is_available(PLAYER)
 	if _artillery_panel.refresh(has_guns, state.artillery_wait, ArtillerySupport.COOLDOWN):
-		_alert_label.alert("Houwitsers gereed")
+		var has_ship: bool = simulation.artillery.has_ship
+		_alert_label.alert("Scheepsgeschut gereed" if has_ship else "Houwitsers gereed")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -171,8 +179,13 @@ func _show_world() -> void:
 	_terrain_layer.show_map(simulation.map, scenario.get_paint(), scenario.has_calm_water())
 	_ground_details.setup(simulation.map)
 	_ground_props.setup(simulation.map)
-	for obstacle: Obstacle in scenario.create_scenery() + simulation.map.obstacles:
+	var obstacles: Array[Obstacle] = scenario.create_scenery() + simulation.map.obstacles
+	for obstacle: Obstacle in obstacles:
 		_object_layer.add_obstacle(obstacle)
+	add_child(_crops)
+	_crops.setup(simulation.map, scenario.get_paint(), _object_layer)
+	_outskirts.setup(simulation.map, _terrain_layer.material, scenario.get_mood())
+	_outskirts.add_scenery(obstacles, _object_layer)
 	for point: SupplyPoint in simulation.supply_points:
 		_object_layer.add_supply_point(point)
 	for state: TeamState in simulation.teams.values():
@@ -214,11 +227,13 @@ func _connect_simulation() -> void:
 	)
 	simulation.gun_fired.connect(_object_layer.show_shot)
 	_effects.ground_shaken.connect(_camera.shake)
+	_effects.ground_shaken.connect(_on_ground_shaken)
 	simulation.production.building_ready.connect(_on_building_ready)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
 	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
+	simulation.air.raid_announced.connect(_on_raid_announced)
 	simulation.trains.train_added.connect(_object_layer.add_train)
 	simulation.trains.train_removed.connect(_object_layer.remove_train)
 	_mission.objective_reached.connect(_on_objective_reached)
@@ -314,8 +329,10 @@ func _on_command_issued(command: Command) -> void:
 	elif command is AttackCommand:
 		var target: Entity = (command as AttackCommand).target
 		_order_marker.show_at(Vector2i(target.position.round()), OrderMarker.ATTACK_COLOR)
-	elif command is HarvestCommand and (command as HarvestCommand).source != null:
-		_order_marker.show_at((command as HarvestCommand).source.cell, OrderMarker.MOVE_COLOR)
+	elif command is HarvestCommand:
+		var order: HarvestCommand = command as HarvestCommand
+		var place: Vector2i = order.source.cell if order.source != null else order.depot.cell
+		_order_marker.show_at(place, OrderMarker.MOVE_COLOR)
 
 
 ## Een gebouw dat klaar is, wordt geplaatst in plaats van opnieuw gebouwd.
@@ -346,8 +363,14 @@ func _on_unit_added(unit: Unit) -> void:
 
 func _on_building_added(building: Building) -> void:
 	_object_layer.add_building(building, true)
+	_crops.clear(building.get_area())
 	if building.team == PLAYER:
 		UiSound.play(UiSound.PLACE)
+
+
+## Een zware klap slaat het graan eromheen plat.
+func _on_ground_shaken(at: Vector2, strength: float) -> void:
+	_crops.trample(IsoMath.screen_to_cell(at), 0.4 + strength)
 
 
 func _on_building_ready(team: Entity.Team, _type: BuildingType) -> void:
@@ -358,12 +381,14 @@ func _on_building_ready(team: Entity.Team, _type: BuildingType) -> void:
 func _on_unit_died(unit: Unit) -> void:
 	selection.remove(unit)
 	_track_marks.remove(unit)
+	_crops.remove(unit)
 	_effects.add_wreck(unit, _object_layer.remove_unit(unit))
 
 
 func _on_unit_boarded(unit: Unit) -> void:
 	selection.remove(unit)
 	_track_marks.remove(unit)
+	_crops.remove(unit)
 	for sprite: Sprite2D in _object_layer.remove_unit(unit):
 		sprite.queue_free()
 
@@ -373,6 +398,15 @@ func _on_ambush_revealed(at: Vector2, is_spotted: bool) -> void:
 	_alert_label.alert("Hinderlaag ontdekt!" if is_spotted else "Hinderlaag!")
 	_minimap.ping(at)
 	UiSound.play(UiSound.ALERT)
+
+
+## De spatiebalk springt naar de plek waar de bommen gaan vallen.
+func _on_raid_announced(team: Entity.Team, at: Vector2, _seconds: float) -> void:
+	if team == PLAYER:
+		return
+	_last_alert = at
+	_minimap.ping(at)
+	UiSound.play(UiSound.SIREN)
 
 
 func _on_repair_requested(building: Building) -> void:
@@ -398,6 +432,7 @@ func _forget_building(building: Building) -> void:
 
 func _on_building_destroyed(building: Building) -> void:
 	_effects.add_building_explosion(building)
+	_object_layer.add_building_wreck(building)
 	_forget_building(building)
 
 

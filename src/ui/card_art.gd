@@ -12,7 +12,9 @@ const BACKDROPS: Dictionary[ProductType.Category, Texture2D] = {
 const FRAME: Color = Color(0.03, 0.035, 0.025)
 const SHADOW: Color = Color(0.0, 0.0, 0.0, 0.45)
 const BADGE: Color = Color(0.05, 0.055, 0.04, 0.92)
-const LOCKED: Color = Color(0.6, 0.61, 0.57)
+const LOCKED: Color = Color(0.72, 0.73, 0.69)
+## De plaatjes zijn van zichzelf donker, net als de wereld; op een knop mag het lichter.
+const BRIGHT: Color = Color(1.4, 1.38, 1.32)
 const MARGIN: float = 3.0
 
 

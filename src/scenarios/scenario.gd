@@ -5,6 +5,10 @@ extends RefCounted
 
 enum Outcome { OPEN, WON, LOST }
 
+const BRIEFING_MAP: String = "res://assets/sprites/briefing_%s.png"
+const BRIEFING_PHOTO: String = "res://assets/sprites/photo_%s_%d.jpg"
+const BRIEFING_PHOTOS: int = 2
+
 var difficulty: Difficulty.Level = Difficulty.Level.NORMAL
 
 
@@ -32,9 +36,24 @@ func get_date_line() -> String:
 	return ""
 
 
+## Naam van de kaart en de foto's bij de briefing, of leeg.
+func get_briefing_name() -> String:
+	return ""
+
+
 ## Kaartje bij de briefing, of null.
 func get_briefing_map() -> Texture2D:
-	return null
+	var picture: String = get_briefing_name()
+	return null if picture.is_empty() else load(BRIEFING_MAP % picture) as Texture2D
+
+
+## Foto's van de verkenning, uit tools/art/recon_photos.gd.
+func get_briefing_photos() -> Array[Texture2D]:
+	var photos: Array[Texture2D] = []
+	if not get_briefing_name().is_empty():
+		for i: int in range(BRIEFING_PHOTOS):
+			photos.append(load(BRIEFING_PHOTO % [get_briefing_name(), i + 1]) as Texture2D)
+	return photos
 
 
 ## Tekst op het eindscherm.
@@ -54,7 +73,7 @@ func get_available_products() -> Array[String]:
 
 ## Bestandsnamen van wat pas in een latere missie beschikbaar komt.
 func get_later_products() -> Array[String]:
-	return []
+	return ["anti_air_gun"]
 
 
 ## Of een munitiedepot in dit gevecht luchtsteun geeft. Bewaard voor latere missies.
@@ -65,6 +84,11 @@ func has_air_support() -> bool:
 ## Of een Command Post in dit gevecht houwitsers kan laten schieten.
 func has_artillery_support() -> bool:
 	return true
+
+
+## Of een schip voor de kust op afroep schiet, zonder dat er een Command Post nodig is.
+func has_naval_support() -> bool:
+	return false
 
 
 func create_objectives() -> Array[Objective]:

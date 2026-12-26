@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fuel_dump.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fuel_dump_shadow.png" id="3_s"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fuel_dump_wreck.png" id="5_r"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Brandstofdepot"
+footprint = Vector2i(3, 2)
+texture = ExtResource("2_t")
+anchor = Vector2(152, 80)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(152, 100)
+max_health = 260.0
+rubble_texture = ExtResource("5_r")
+rubble_anchor = Vector2(152, 80)

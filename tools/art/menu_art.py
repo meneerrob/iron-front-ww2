@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from mathutils import Vector, noise
 from scipy import ndimage
 
-import battle, buildings, scenery, soldiers, studio, vehicles
+import battle, buildings, hero_tank, scenery, soldiers, studio, vehicles
 from studio import P
 
 OUTPUT = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parents[2] / "assets/sprites/menu_background.jpg"
@@ -23,11 +23,56 @@ WIDTH = int(sys.argv[1]) if len(sys.argv) > 1 else 2560
 SAMPLES = int(sys.argv[2]) if len(sys.argv) > 2 else 96
 
 
+TURN = 52  # rijrichting van de voorste tank
+
+
 def height(x, y):
     n = noise.noise(Vector((x * 0.35, y * 0.35, 0))) * 0.16 + noise.noise(Vector((x * 2.2, y * 2.2, 3))) * 0.03
     # Vlak rond de voertuigen, heuvels in de verte.
     far = max(0.0, (-x - 9) / 14)
     return n * min(1.0, 0.25 + max(0, abs(x) - 3) * 0.2) + far * far * 1.6
+
+
+def rut(x, y):
+    """Diepte van de rupssporen achter de voorste tank, met opgedrukte randen."""
+    a = math.radians(TURN)
+    along, across = x * math.cos(a) + (y + 0.45) * math.sin(a), -x * math.sin(a) + (y + 0.45) * math.cos(a)
+    if along > 0.42:
+        return 0.0
+    d = abs(abs(across + 0.02 * math.sin(along * 1.7)) - hero_tank.TRACK_Y * vehicles.METERS) / 0.045
+    tread = 0.004 * math.sin(along * 2 * math.pi / 0.026) if d < 0.8 else 0.0
+    return (-0.020 * max(0.0, 1 - d * d) + 0.012 * math.exp(-((d - 1.35) / 0.35) ** 2) + tread) * min(1.0, (0.42 - along) * 6)
+
+
+def mud():
+    """Fijn uitgewerkte modder rond de voorste tank: kluiten, sporen en plassen."""
+    n, x0, x1, y0, y1 = 620, -3.4, 1.75, -2.3, 2.1
+    points = []
+    for j in range(n + 1):
+        for i in range(n + 1):
+            x, y = x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * j / n
+            edge = min(1.0, min(x - x0, x1 - x, y - y0, y1 - y) / 0.35)
+            clods = noise.fractal(Vector((x * 7, y * 7, 1.0)), 1.0, 2.0, 5) * 0.010 + max(0.0, noise.noise(Vector((x * 24, y * 24, 5.0)))) * 0.007
+            points.append((x, y, height(x, y) - 0.03 + edge * 0.014 + (clods + rut(x, y)) * edge))
+    mesh = bpy.data.meshes.new("mud")
+    mesh.from_pydata([P(*p) for p in points], [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)])
+    mesh.shade_smooth()
+    obj = bpy.data.objects.new("mud", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    p = hero_tank.Paint("mud")
+    wet = p.ramp(p.noise(1.1, 5), 0.46, 0.60)
+    tone = p.mix(p.ramp(p.noise(5, 9), 0.35, 0.65), (112, 88, 58), (78, 60, 38))
+    tone = p.mix(p.math("MULTIPLY", p.ramp(p.noise(0.8, 8), 0.50, 0.60), 0.6), tone, (84, 84, 42))
+    tone = p.mix(p.math("MULTIPLY", wet, 0.65), tone, (44, 33, 22))
+    mesh.materials.append(p.finish(tone, p.ramp(wet, 0, 1, 0.95, 0.42), [(p.noise(60, 6), 0.5, 0.03)]))
+    # Regenwater dat in de laagste kuilen blijft staan.
+    for x, y, r in ((-0.55, 0.62, 0.13), (-1.35, 0.15, 0.20)):
+        ring = [(x + r * (1 + 0.3 * noise.noise(Vector((math.cos(t) * 2, math.sin(t) * 2, r * 40)))) * math.cos(t) * 1.7, y + r * math.sin(t) * 0.8) for t in (2 * math.pi * i / 40 for i in range(40))]
+        pool = bpy.data.meshes.new("pool")
+        level = height(x, y) - 0.0165
+        pool.from_pydata([P(a, b, level) for a, b in ring], [], [tuple(range(40))])
+        pool.materials.append(hero_tank.portraits.plain("water", (30, 26, 22), 0.03, coat=1.0))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("pool", pool))
 
 
 def ground():
@@ -77,17 +122,18 @@ def main():
     scene.render.resolution_x, scene.render.resolution_y = WIDTH, WIDTH * 9 // 16
     sky()
     ground()
-    tank(vehicles.sherman_hull, vehicles.sherman_turret, 0.0, -0.45, 52, 60)
-    tank(vehicles.sherman_hull, vehicles.sherman_turret, -1.9, -1.75, 40, 30)
-    tank(vehicles.stuart_hull, vehicles.stuart_turret, -3.8, -2.9, 34, 24)
+    mud()
+    paint = hero_tank.mats()
+    tank(lambda: hero_tank.hull(paint), lambda: hero_tank.turret(paint), 0.0, -0.45, TURN, 60)
+    tank(lambda: hero_tank.hull(paint), lambda: hero_tank.turret(paint), -3.1, 0.55, 22, 8)
     place(vehicles.truck(), -5.4, -0.6, 12)
-    for x, y, step, gun in ((-2.1, 0.1, 0.1, "rifle"), (-2.6, 0.6, 0.55, "bazooka"), (-2.9, -0.2, 0.3, "rifle"),
-                            (-3.6, 0.9, 0.8, "rifle"), (-3.9, 0.1, 0.45, "rifle")):
-        place(soldiers.soldier("us", gun, step), x, y, 14)
+    # De infanterie loopt verderop achter de tweede tank aan.
+    for i, (x, y) in enumerate(((-5.2, 1.0), (-5.7, 1.55), (-6.1, 0.7), (-6.6, 1.3), (-7.0, 0.35), (-7.4, 1.0), (-5.9, -1.5), (-6.7, -1.2))):
+        place(soldiers.soldier("us", "bazooka" if i == 3 else "rifle", (i * 0.37) % 1), x, y, 14)
     rng = random.Random(6)
     for i in range(15):
         x, y = -rng.uniform(8, 17), rng.uniform(-10, 11)
-        place(scenery.pine(20 + i) if i % 3 else scenery.tree(20 + i), x, y)
+        place(scenery.pine(20 + i), x, y)
     place(battle.stone_ruin(3, 2, 3), -10.5, -6.2, 20)
     place(battle.stone_ruin(2, 2, 8), -9.0, 4.4, -12)
     place(battle.stone_ruin(3, 2, 5), -12.5, 0.6, 35)

@@ -13,14 +13,17 @@ const EARTH: Texture2D = preload("res://assets/sprites/earth_burst.png")
 const SMOKE: Texture2D = preload("res://assets/sprites/smoke.png")
 const DUST: Texture2D = preload("res://assets/sprites/dust.png")
 const EXPLOSION_FRAMES: int = 24
+## Zoveel ligt de grond in de sheets onder het midden, zie tools/art/effects.py.
+const EXPLOSION_GROUND: float = 64.0
+const BLAST_GROUND: float = 118.0
 const SMOKE_FRAMES: int = 16
 const DUST_FRAMES: int = 12
 ## Schaal van de sheets bij grootte 1.
-const EXPLOSION_SCALE: float = 0.62
+const EXPLOSION_SCALE: float = 0.72
 const SMOKE_SCALE: float = 0.62
 const DUST_SCALE: float = 0.75
-const BLAST_FRAMES: int = 32
-const BLAST_SCALE: float = 0.72
+const BLAST_FRAMES: int = 40
+const BLAST_SCALE: float = 0.8
 const EARTH_FRAMES: int = 20
 const EARTH_SCALE: float = 0.62
 ## Vanaf deze schade is een schot zwaar genoeg voor een lichtflits.
@@ -30,6 +33,7 @@ var _layer: Node2D
 var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
 var _planes: Array[AirStrikeView] = []
+var _landings: Array[PlaneLandingView] = []
 
 
 ## Layer is de laag die op diepte sorteert, ground ligt daaronder.
@@ -46,9 +50,12 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.air.flak_fired.connect(_on_flak_fired)
 	simulation.air.strike_downed.connect(_on_strike_downed)
 	simulation.air.strike_crashed.connect(_on_strike_crashed)
+	simulation.air.landing_added.connect(_on_landing_added)
 	simulation.healing.unit_treated.connect(_on_unit_treated)
 	for strike: AirStrike in simulation.air.strikes:
 		_on_strike_added(strike)
+	for landing: PlaneLanding in simulation.air.landings:
+		_on_landing_added(landing)
 	for barrage: Barrage in simulation.barrages:
 		_on_barrage_added(barrage)
 
@@ -61,6 +68,12 @@ func update(weight: float) -> void:
 		if plane.strike.is_finished():
 			_planes.erase(plane)
 			plane.remove()
+	for view: PlaneLandingView in _landings:
+		var was_flying: bool = view.z_index > 0
+		view.refresh(weight * Simulation.TICK_SECONDS)
+		if was_flying and view.z_index == 0:
+			for i: int in range(3):
+				_after(i * 0.12, add_dust.bind(view.position))
 
 
 func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
@@ -80,6 +93,9 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 ## Munitie gaat het hardst de lucht in.
 func add_building_explosion(building: Building) -> void:
 	var is_munition: bool = building.type.resource_path.contains("ammunition")
+	if building.type.is_bystander:
+		_add_collapse(building.get_area(), 0.8)
+		return
 	_add_collapse(building.get_area(), 1.5 if is_munition else 1.0)
 	if is_munition:
 		for i: int in range(7):
@@ -172,6 +188,18 @@ func _on_strike_added(strike: AirStrike) -> void:
 	view.setup(strike, _ground)
 	_layer.add_child(view)
 	_planes.append(view)
+	if not strike.is_raid():
+		return
+	# De plekken waar straks bommen vallen, zijn vanaf de sirene te zien.
+	for i: int in range(strike.dropped, AirStrike.BOMBS):
+		_on_shell_announced(strike.get_impact(i), strike.get_impact_time(i) - strike.elapsed, 1.0)
+
+
+func _on_landing_added(landing: PlaneLanding) -> void:
+	var view: PlaneLandingView = PlaneLandingView.new()
+	view.setup(landing, _ground)
+	_layer.add_child(view)
+	_landings.append(view)
 
 
 ## Lichtspoor omhoog en een zwart wolkje vlak bij het vliegtuig.
@@ -212,11 +240,12 @@ func _on_strike_downed(strike: AirStrike) -> void:
 	hit.z_index = 4
 	_layer.add_child(hit)
 	for i: int in range(9):
-		_after(i * 0.11, _leave_smoke_trail.bind(plane))
+		_after(i * 0.11, _leave_smoke_trail.bind(weakref(plane)))
 
 
-func _leave_smoke_trail(plane: AirStrikeView) -> void:
-	if is_instance_valid(plane) and _planes.has(plane):
+func _leave_smoke_trail(reference: WeakRef) -> void:
+	var plane: AirStrikeView = reference.get_ref()
+	if plane != null and _planes.has(plane):
 		_add_flak_burst(plane.get_plane_position())
 
 
@@ -243,18 +272,20 @@ func _on_unit_treated(patient: Unit) -> void:
 
 
 ## Een donkere stip op de grond groeit tot de granaat inslaat.
-func _on_shell_announced(at: Vector2, seconds: float) -> void:
+func _on_shell_announced(at: Vector2, seconds: float, glow: float = 0.0) -> void:
 	var mark: ShellMark = ShellMark.new()
-	mark.setup(IsoMath.cell_to_screen(at), seconds)
+	mark.setup(IsoMath.cell_to_screen(at), seconds, glow)
 	_layer.add_child(mark)
 
 
 func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 	var place: Vector2 = IsoMath.cell_to_screen(at)
-	if weapon == AirSupport.BOMB:
-		_add_blast(place, 0.85)
+	if weapon == AirSupport.BOMB or weapon == AirSupport.RAID_BOMB:
+		_add_blast(place, 0.85 if weapon == AirSupport.BOMB else 0.7)
 	_add_explosion(place, 0.9)
 	_add_earth(place, 1.7)
+	_add_ring(place, 110.0)
+	_add_scorch(place, 0.85)
 	_add_debris(place, 8, 280.0)
 	_add_crater(place, randf_range(0.9, 1.25))
 	ground_shaken.emit(place, 0.45)
@@ -272,10 +303,12 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 	var at: Vector2 = IsoMath.cell_to_screen(projectile.position)
 	if projectile.weapon.is_indirect:
 		_add_earth(at, 1.15)
+		_add_ring(at, 60.0)
 		_add_debris(at, 4, 200.0)
 	else:
 		_add_explosion(at, 0.68)
-		_add_debris(at, 3, 170.0)
+		_add_debris(at, 4, 190.0)
+		_add_scorch(at, 0.4)
 	if projectile.weapon.splash_radius > 0.0 or randf() < 0.35:
 		_add_crater(IsoMath.cell_to_screen(projectile.position), randf_range(0.4, 0.6))
 	for view: ProjectileView in _projectiles:
@@ -292,6 +325,20 @@ func _get_muzzle(shooter: Entity, target: Entity) -> Vector2:
 	return ground - Vector2(0.0, muzzle.y)
 
 
+## Een schokgolf en een verschroeide plek liggen op de grond, onder alle schaduwen.
+func _add_ring(at: Vector2, radius: float) -> void:
+	var ring: DustRing = DustRing.new()
+	ring.setup(at, radius)
+	_ground.add_child(ring)
+
+
+func _add_scorch(at: Vector2, size: float) -> void:
+	var scorch: Scorch = Scorch.new()
+	scorch.setup(at, size)
+	_ground.add_child(scorch)
+	_ground.move_child(scorch, 0)
+
+
 func _add_crater(at: Vector2, size: float) -> void:
 	var crater: Crater = Crater.new()
 	crater.setup(at, size)
@@ -302,24 +349,27 @@ func _add_crater(at: Vector2, size: float) -> void:
 
 func _add_explosion(at: Vector2, size: float) -> void:
 	var effect: SheetEffect = SheetEffect.new()
-	effect.setup(EXPLOSION, EXPLOSION_FRAMES, 1.1)
+	effect.setup(EXPLOSION, EXPLOSION_FRAMES, 1.0)
 	# Iets naar voren sorteren, zodat de explosie over het doel valt.
 	effect.position = at + Vector2(0.0, 24.0)
 	effect.scale = Vector2.ONE * size * EXPLOSION_SCALE
-	effect.offset.y = -24.0 / effect.scale.y - 34.0
+	effect.flip_h = randf() < 0.5
+	effect.offset.y = -24.0 / effect.scale.y - EXPLOSION_GROUND
 	_layer.add_child(effect)
-	_add_flash(at, 130.0 * size, 0.28, 0.75)
+	_add_flash(at, 150.0 * size, 0.18, 0.65)
 
 
 func _add_blast(at: Vector2, size: float) -> void:
 	var effect: SheetEffect = SheetEffect.new()
-	effect.setup(BLAST, BLAST_FRAMES, 1.5)
+	effect.setup(BLAST, BLAST_FRAMES, 2.4)
 	effect.position = at + Vector2(0.0, 40.0)
 	effect.scale = Vector2.ONE * size * BLAST_SCALE * randf_range(0.92, 1.08)
 	effect.flip_h = randf() < 0.5
-	effect.offset.y = -40.0 / effect.scale.y - 70.0
+	effect.offset.y = -40.0 / effect.scale.y - BLAST_GROUND
 	_layer.add_child(effect)
-	_add_flash(at, 330.0 * size, 0.55, 0.95)
+	_add_flash(at, 380.0 * size, 0.35, 1.0)
+	_add_ring(at, 170.0 * size)
+	_add_scorch(at, size * 1.3)
 
 
 func _add_earth(at: Vector2, size: float) -> void:

@@ -21,6 +21,8 @@ extends ProductType
 @export var heals_infantry: bool = false
 ## Haalt vijandelijke vliegtuigen neer waarvan het doel binnen zoveel cellen ligt.
 @export var air_defense_range: float = 0.0
+## Telt niet als basis, zoals geparkeerde vliegtuigen: een partij is verslagen zonder.
+@export var is_bystander: bool = false
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.
 @export var build_radius: int = 4
 ## Uit bij de Construction Yard, zodat je nooit per ongeluk je basis kwijtraakt.
@@ -32,6 +34,9 @@ extends ProductType
 @export var texture: Texture2D
 ## Dezelfde afbeelding met ingestort dak, uit tools/art/damage.py. Mag leeg zijn.
 @export var damaged_texture: Texture2D
+## Wat er na verwoesting op de grond blijft liggen. Mag leeg zijn.
+@export var wreck_texture: Texture2D
+@export var wreck_anchor: Vector2 = Vector2.ZERO
 ## Pixel in de texture die op de achterste hoek van de voetafdruk ligt.
 @export var anchor: Vector2 = Vector2.ZERO
 @export var shadow_texture: Texture2D
@@ -59,6 +64,27 @@ extends ProductType
 @export var weld_door_from: Vector3 = Vector3.ZERO
 @export var weld_door_to: Vector3 = Vector3.ZERO
 
+@export_group("Aankleding")
+## Het erf: een extra rij cellen aan de voorkant die bij het gebouw hoort. Per cel in de
+## breedte een frame van BaseDressing. Leeg betekent geen erf, zoals bij geschut.
+@export var yard: PackedInt32Array = PackedInt32Array()
+## Bandensporen voor de poort.
+@export var has_ruts: bool = false
+
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)
+
+
+## Geschut en wat alleen op de kaart staat, tellen niet als basis.
+func is_base() -> bool:
+	return weapon == null and air_defense_range <= 0.0 and not is_bystander
+
+
+func has_yard() -> bool:
+	return not yard.is_empty()
+
+
+## De grond die het gebouw inneemt, met het erf erbij.
+func get_size() -> Vector2i:
+	return footprint + (Vector2i.DOWN if has_yard() else Vector2i.ZERO)

@@ -10,11 +10,14 @@ const THREAT_RADIUS: float = 9.0
 const RALLY_RADIUS: float = 7.0
 ## Zo lang te laat vertrekt een aanval desnoods met de helft.
 const PATIENCE_SECONDS: float = 45.0
+## Vanaf zoveel soldaten loont een hospik of een halftrack.
+const SQUAD_SIZE: int = 6
 
 var garrison: Dictionary[Unit, bool] = {}
 var attackers: Array[Unit] = []
 var next_attack: float
 var attack_size: int
+var transports: TransportPlanner
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -27,15 +30,19 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	_profile = profile
 	next_attack = profile.first_attack_seconds
 	attack_size = profile.first_attack_size
+	transports = TransportPlanner.new(simulation)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
 
 func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	attackers = attackers.filter(_is_alive)
+	if not attackers.any(_is_armed):
+		attackers.clear()
 	var reserve: Array[Unit] = get_reserve()
 	var has_room: bool = reserve.size() + attackers.size() < _profile.get_army_limit(elapsed)
 	_train(has_room, reserved_credits, elapsed >= _profile.mortar_seconds)
+	transports.think(attackers, elapsed - (next_attack - _profile.attack_interval), _find_target)
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
@@ -44,7 +51,7 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if _is_time_to_attack(elapsed, reserve.size() - _profile.home_guard):
 		_launch(elapsed, reserve)
 		return
-	var stragglers: Array[Unit] = reserve.filter(
+	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
 		func(unit: Unit) -> bool:
 			return _is_free(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
 	)
@@ -63,6 +70,13 @@ func get_reserve() -> Array[Unit]:
 	)
 
 
+## Hospikken die niet met een aanval mee zijn.
+func get_waiting_medics() -> Array[Unit]:
+	return _simulation.get_team_units(_team).filter(
+		func(unit: Unit) -> bool: return unit.type.heal_rate > 0.0 and not attackers.has(unit)
+	)
+
+
 ## Een gewapende tegenstander bij de basis, of null.
 func find_threat() -> Unit:
 	for unit: Unit in _simulation.units:
@@ -77,24 +91,14 @@ func find_threat() -> Unit:
 
 
 func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
-	var trucks: int = 0
-	var tanks: int = 0
-	var soldiers: int = 0
-	var mortars: int = 0
-	var scouts: int = 0
-	for unit: Unit in _simulation.get_team_units(_team):
-		if unit.harvest != null:
-			trucks += 1
-		elif garrison.has(unit):
-			continue
-		elif unit.type == _profile.scout:
-			scouts += 1
-		elif unit.type.is_vehicle():
-			tanks += 1
-		elif unit.type == _profile.mortar:
-			mortars += 1
-		else:
-			soldiers += 1
+	var counts: Dictionary[UnitType, int] = _count_units()
+	var trucks: int = counts.get(_profile.truck, 0)
+	var scouts: int = counts.get(_profile.scout, 0)
+	var lights: int = counts.get(_profile.light_tank, 0)
+	var tanks: int = counts.get(_profile.tank, 0) + lights
+	var mortars: int = counts.get(_profile.mortar, 0)
+	var rockets: int = counts.get(_profile.rocket, 0)
+	var soldiers: int = counts.get(_profile.infantry, 0) + rockets
 	if trucks < _profile.truck_count:
 		# Zonder inkomsten houdt alles op, dus dit gaat vóór gebouwen.
 		_enqueue(_profile.truck, 0)
@@ -105,12 +109,40 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 		scout_limit = mini(scout_limit, tanks)
 	if scouts < scout_limit:
 		_enqueue(_profile.scout, reserved_credits)
+	if _profile.light_tank != null and lights < mini(_profile.max_light_tanks, tanks - lights + 1):
+		_enqueue(_profile.light_tank, reserved_credits)
+	if _needs(_profile.transport, _profile.max_transports, soldiers, counts):
+		_enqueue(_profile.transport, reserved_credits)
 	if trucks > 0 and _profile.tank != null:
 		_enqueue(_profile.tank, reserved_credits)
 	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
 		_enqueue(_profile.mortar, reserved_credits)
-	if soldiers < _profile.base_infantry + tanks * _profile.infantry_per_tank:
-		_enqueue(_profile.infantry, reserved_credits)
+	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):
+		_enqueue(_profile.medic, reserved_credits)
+	if soldiers >= _profile.base_infantry + tanks * _profile.infantry_per_tank:
+		return
+	if _profile.rocket != null and (rockets + 1) * _profile.soldiers_per_rocket <= soldiers + 1:
+		_enqueue(_profile.rocket, reserved_credits)
+	_enqueue(_profile.infantry, reserved_credits)
+
+
+## Per soort wat er buiten de vaste wachtposten is, ook wie in een voertuig zit.
+func _count_units() -> Dictionary[UnitType, int]:
+	var counts: Dictionary[UnitType, int] = {}
+	for unit: Unit in _simulation.get_team_units(_team):
+		if garrison.has(unit) and unit.harvest == null:
+			continue
+		counts[unit.type] = counts.get(unit.type, 0) + 1
+		for passenger: Unit in unit.passengers:
+			counts[passenger.type] = counts.get(passenger.type, 0) + 1
+	return counts
+
+
+## Hulp voor de infanterie: één per groep soldaten.
+func _needs(
+	type: UnitType, most: int, soldiers: int, counts: Dictionary[UnitType, int]
+) -> bool:
+	return type != null and counts.get(type, 0) < mini(most, soldiers / SQUAD_SIZE)
 
 
 func _enqueue(type: UnitType, reserved_credits: int) -> void:
@@ -131,6 +163,8 @@ func _launch(elapsed: float, reserve: Array[Unit]) -> void:
 	var available: int = reserve.size() - _profile.home_guard
 	var group: Array[Unit] = reserve.slice(0, mini(attack_size, available))
 	attackers.append_array(group)
+	attackers.append_array(get_waiting_medics())
+	transports.load_group(group)
 	next_attack = elapsed + _profile.attack_interval
 	attack_size = mini(attack_size + _profile.attack_growth, _profile.max_attack_size)
 	attack_launched.emit(group.size())
@@ -172,7 +206,13 @@ func _is_alive(unit: Unit) -> bool:
 	return not unit.combat.is_dead()
 
 
+func _is_armed(unit: Unit) -> bool:
+	return unit.type.weapon != null
+
+
 func _is_free(unit: Unit) -> bool:
+	if TransportPlanner.is_busy(unit, _simulation) or unit.patient != null:
+		return false
 	return (
 		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()
 	)
