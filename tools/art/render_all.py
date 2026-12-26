@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -26,6 +26,8 @@ LANDSCAPE = (
     "tree", "bush", "grove", "hedge_", "garden", "fallen", "rubble", "hill", "bluff", "cliff", "bridge",
     "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
 )
+# Deze staan al in de grond, of zijn te klein voor aarde langs de voet.
+SETTLED = ("castle", "wall_tower", "gate_tower", "stone_wall", "fence", "airfield_fence", "monument", "bunker", "ruin", "stone_ruin", "tent")
 # Alleen begroeiing krijgt met sneeuw een eigen schaduw: die is haar blad kwijt.
 BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
@@ -53,9 +55,12 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
+    if not name.startswith(LANDSCAPE + SETTLED):
+        grounding.settle(kit, footprint)
     if is_winter:
         snow.cover()
         shadow = shadow if name.startswith(BARE) else None
+    grounding.soften(kit)
     is_grounded = not name.startswith(LANDSCAPE)
     soil = studio.ground_light() if is_grounded else None
     shot(size, anchor).save(OUTPUT / f"{name}.png")
@@ -133,9 +138,10 @@ def decal(name, builds, size, anchor, has_shadow=True):
         studio.reset(32)
         if has_shadow:
             studio.add_ground()
-        build()
+        kit = build()
         if is_winter:
             snow.cover()
+        grounding.soften(kit)
         frames.append(shot(size, anchor))
     sheet(name, frames)
 

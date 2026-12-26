@@ -66,6 +66,9 @@ def _cover(mat, amount):
     laid.operation = "MULTIPLY"
     links.new(edge.outputs["Result"], laid.inputs[0])
     links.new(shelter.outputs["Result"], laid.inputs[1])
+    if mat.name == "settled_soil":
+        # Ligt onder de rand van een betonvloer, maar niet onder een dak.
+        links.new(edge.outputs["Result"], laid.inputs[1])
     snow = nodes.new("ShaderNodeBsdfPrincipled")
     tint = nodes.new("ShaderNodeMix")
     tint.data_type = "RGBA"
