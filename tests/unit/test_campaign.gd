@@ -271,10 +271,10 @@ func test_the_village_maps_fit_and_can_be_reached() -> void:
 			check_equal(simulation.units.size(), scenario.create_units().size(), label)
 			check_equal(placed, scenario.create_buildings().size(), label)
 			check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), label)
-			check_equal(simulation.supply_points.size(), 5 if label == "village" else 3, label)
+			check_equal(simulation.supply_points.size(), 7 if label == "village" else 4, label)
 			check(not simulation.teams[PLAYER].has_low_power(), "%s heeft stroom" % label)
 			var finder: PathFinder = PathFinder.new(simulation.map)
-			for place: String in ["north", "west"]:
+			for place: String in ["north", "west"] + (["resistance"] if label == "village" else ["east", "south"]):
 				var path: Array[Vector2i] = finder.find_path(
 					scenario.layout.get_entry(place), centers[label]
 				)
@@ -293,7 +293,7 @@ func test_the_village_is_won_by_holding_the_square() -> void:
 	var group: Array[UnitType] = []
 	for i: int in range(24):
 		group.append(TestScenario.SHERMAN)
-	simulation.spawn_group(PLAYER, group, Vector2i(63, 45), Vector2i(63, 45))
+	simulation.spawn_group(PLAYER, group, Vector2i(63, 73), Vector2i(63, 73))
 	_advance(simulation, runner, 20 * 6)
 	check(simulation.zones[0].elapsed > 1.0, "klok loopt")
 	check(runner.get_status() != null, "teller in beeld")
@@ -316,7 +316,7 @@ func test_a_zone_pauses_when_contested_and_resets_when_left() -> void:
 	_advance(simulation, null, 40)
 	var before: float = zone.elapsed
 	check(before > 1.8, "loopt: %.2f" % before)
-	var enemy: Unit = Unit.new(TestScenario.GERMAN, Vector2(62, 25), Vector2.RIGHT, ENEMY)
+	var enemy: Unit = Unit.new(TestScenario.GERMAN, Vector2(62, 53), Vector2.RIGHT, ENEMY)
 	simulation.add_unit(enemy)
 	_advance(simulation, null, 20)
 	check_equal(zone.elapsed, before, "vijand in het dorp zet de klok stil")
@@ -332,11 +332,12 @@ func test_waves_arrive_and_the_square_can_be_lost() -> void:
 	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
 	var results: Array[bool] = []
 	runner.finished.connect(results.append)
+	var observers: int = count_enemies(simulation)
 	_advance(simulation, runner, 20 * 65)
-	check_equal(count_enemies(simulation), 0, "rust in de voorbereiding")
+	check_equal(count_enemies(simulation), observers, "rust in de voorbereiding")
 	check(runner.get_status().text.contains("0:1"), "telt af: %s" % runner.get_status().text)
 	_advance(simulation, runner, 20 * 11)
-	check_equal(count_enemies(simulation), scenario.get_waves()[0].types.size(), "eerste golf")
+	check_equal(count_enemies(simulation) - observers, scenario.get_waves()[0].types.size(), "eerste golf")
 	for unit: Unit in simulation.get_team_units(PLAYER):
 		unit.combat.health = 0.0
 	for building: Building in simulation.teams[PLAYER].buildings:
@@ -375,6 +376,69 @@ func test_the_last_stand_is_won_after_the_last_wave() -> void:
 	check_equal(spawned.size(), expected, "alle golven zijn gekomen")
 	check(relief.size() >= 3, "de Shermans zijn er")
 	check_equal(results, [true] as Array[bool], "gewonnen")
+
+
+func test_the_crossroads_and_the_resistance_help_in_the_village() -> void:
+	var scenario: VillageScenario = VillageScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		if not VillageScenario.VILLAGE.has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	simulation.tick()
+	for place: String in ["north", "resistance"]:
+		var cell: Vector2i = scenario.layout.get_entry(place)
+		if place == "north":
+			cell = VillageScenario.CROSSROADS.get_center()
+		simulation.spawn_group(PLAYER, [TestScenario.SHERMAN] as Array[UnitType], cell, cell)
+	var mortars: Callable = func() -> int:
+		return simulation.get_team_units(ENEMY).filter(
+			func(unit: Unit) -> bool: return unit.type == VillageScenario.MORTAR
+		).size()
+	var before: int = mortars.call()
+	_advance(simulation, runner, 20 * 15)
+	check(simulation.zones[1].is_held() and simulation.zones[2].is_held(), "beide plekken bezet")
+	check(simulation.teams[PLAYER].credits >= 5000 + VillageScenario.RESISTANCE_CREDITS, "voorraad")
+	check(mortars.call() < before, "mortieren geraakt: %d van %d" % [mortars.call(), before])
+	var count: int = count_enemies(simulation)
+	scenario._refill(simulation, 1)
+	check_equal(count_enemies(simulation), count, "geen verse troepen meer")
+
+
+func test_the_eastern_bridge_can_be_blown() -> void:
+	var scenario: LastStandScenario = LastStandScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var finder: PathFinder = PathFinder.new(simulation.map)
+	var east: Vector2i = scenario.layout.get_entry("east")
+	var length: int = finder.find_path(east, LastStandScenario.SQUARE_CENTER).size()
+	var holder: Unit = Unit.new(
+		TestScenario.RIFLEMAN, LastStandScenario.BRIDGE.position, Vector2.RIGHT, PLAYER
+	)
+	check(simulation.add_unit(holder), "soldaat op de brug")
+	simulation.zones[1].elapsed = LastStandScenario.BRIDGE_SECONDS - 0.1
+	_advance(simulation, runner, 20 * 5)
+	check(simulation.blown_bridges.is_empty(), "eerst de lont")
+	_advance(simulation, runner, 20 * 5)
+	check_equal(simulation.blown_bridges.size(), 1, "brug is weg")
+	check(not holder.combat.is_dead(), "soldaat is op tijd van de brug")
+	var route: Array[Vector2i] = finder.find_path(east, LastStandScenario.SQUARE_CENTER)
+	check(route[-1] == LastStandScenario.SQUARE_CENTER, "omweg bestaat")
+	check(route.size() > length + 10, "en is langer: %d in plaats van %d" % [route.size(), length])
+	var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, runner)))
+	var copy: Simulation = SimulationReader.new(data["simulation"]).create_simulation(
+		scenario, load(CATALOG_PATH)
+	)
+	check(not copy.map.is_walkable(LastStandScenario.BRIDGE.position), "ook weg na laden")
+
+
+func test_without_observers_every_other_barrage_is_dropped() -> void:
+	var scenario: LastStandScenario = LastStandScenario.new()
+	var simulation: Simulation = _create(scenario)
+	simulation.zones[2].elapsed = 1.0
+	for wave: int in LastStandScenario.BARRAGE_WAVES:
+		scenario._start_barrage(simulation, wave)
+	check_equal(simulation.barrages.size(), 4, "vier van de zeven")
 
 
 func test_a_loaded_last_stand_continues_exactly_the_same() -> void:

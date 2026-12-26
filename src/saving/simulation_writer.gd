@@ -92,6 +92,7 @@ func write() -> Dictionary:
 		),
 		"runway": _simulation.air.runway,
 		"obstacles": _write_obstacles(),
+		"blown_bridges": _simulation.blown_bridges.duplicate(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
 		),

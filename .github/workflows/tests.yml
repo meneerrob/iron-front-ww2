@@ -26,7 +26,7 @@ jobs:
     # Speelt een kort scenario met echte invoer en bewaart schermafbeeldingen.
     runs-on: ubuntu-latest
     # Tekent zonder videokaart; op een trage machine van GitHub duurt dat anderhalf keer zo lang.
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - name: Godot downloaden en controleren

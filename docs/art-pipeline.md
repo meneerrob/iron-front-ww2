@@ -26,6 +26,7 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
 | `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |
 | `damage.py` | Zwaarbeschadigde versie van elk gebouw: gat in het dak, granaatgat, kapotte ramen |
+| `broken_bridge.py` | De opgeblazen brug, gemaakt van de afbeelding van de hele brug |
 | `trees.py` | Boomsoorten, struiken en heggen |
 | `hay.py` | Losse halmen voor hooi, rieten daken, balen en korenschoven |
 | `ground.py` | Riet, moestuinen, bloemen en bosvondsten op de grond (`GroundProps`) |

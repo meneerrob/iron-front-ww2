@@ -1,7 +1,8 @@
 class_name VillageScenario
 extends MissionScenario
 ## Campagne, missie 3: bouw een basis en verover het zwaar verdedigde
-## Sainte-Marguerite. De Duitsers bouwen niet, maar sturen wel troepen.
+## Sainte-Marguerite. De Duitsers bouwen niet, maar sturen wel troepen. Twee extra
+## doelen helpen de speler: het kruispunt in het noorden en het verzet in het oosten.
 
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
@@ -10,13 +11,19 @@ const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 
 const CREDITS: int = 5000
-const VILLAGE: Rect2i = Rect2i(41, 22, 45, 47)
-const WEST_EDGE: Rect2i = Rect2i(41, 38, 10, 16)
-const SOUTH_EDGE: Rect2i = Rect2i(56, 58, 14, 11)
-const SQUARE: Rect2i = Rect2i(58, 40, 11, 11)
+const VILLAGE: Rect2i = Rect2i(41, 50, 45, 47)
+const WEST_EDGE: Rect2i = Rect2i(41, 66, 10, 16)
+const SOUTH_EDGE: Rect2i = Rect2i(56, 86, 14, 11)
+const SQUARE: Rect2i = Rect2i(58, 68, 11, 11)
 ## Vlak voor het monument, want dat staat in het midden.
-const SQUARE_CENTER: Vector2i = Vector2i(63, 46)
-const HOME_AREA: Rect2i = Rect2i(0, 60, 27, 32)
+const SQUARE_CENTER: Vector2i = Vector2i(63, 74)
+const HOME_AREA: Rect2i = Rect2i(0, 88, 27, 32)
+## Hier komen de verse troepen voor het dorp langs.
+const CROSSROADS: Rect2i = Rect2i(53, 7, 18, 15)
+## De hoeve waar het verzet wacht.
+const RESISTANCE_FARM: Rect2i = Rect2i(118, 33, 22, 18)
+const RESISTANCE_CREDITS: int = 2000
+const EASY_LEAVES_OUT: int = 4
 const HOLD_SECONDS: float = 60.0
 const FIRST_RAID: float = 270.0
 const RAID_INTERVAL: float = 150.0
@@ -26,7 +33,7 @@ const RAIDS: int = 7
 const REFILL_INTERVAL: Array[float] = [120.0, 110.0, 95.0]
 const REFILLS: int = 12
 const BUNKER_GROUPS: Array[String] = ["west_bunkers", "south_bunkers", "bunkers"]
-const POST_GROUPS: Array[String] = ["west_posts", "south_posts", "posts", "supply_posts"]
+const POST_GROUPS: Array[String] = ["west_posts", "south_posts", "posts", "supply_posts", "crossroads_posts"]
 const GUN_GROUPS: Array[String] = ["west_guns", "south_guns", "guns"]
 
 
@@ -59,7 +66,10 @@ func get_briefing() -> String:
 		"Kapitein Walker: 'Elke weg in deze streek loopt over het plein van Sainte-Marguerite. "
 		+ "Wie het dorp heeft, bepaalt wie er rijdt. De Duitsers hebben de westkant dichtgezet "
 		+ "met bunkers en geschut; aan de zuidkant staat minder. Bouw eerst een stevige basis. "
-		+ "Met een munitiedepot krijg je ook Shermans. Neem het dorp, en laat het niet meer los.'"
+		+ "Met een munitiedepot krijg je ook Shermans. Neem het dorp, en laat het niet meer los. "
+		+ "Hun verse troepen komen over het KRUISPUNT in het noorden: bezet dat, dan houdt het op. "
+		+ "En in een hoeve aan de overkant van de rivier zit het VERZET. Die weten waar hun "
+		+ "mortieren staan.'"
 	)
 
 
@@ -95,14 +105,15 @@ func create_buildings() -> Array[Building]:
 
 func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
-	for group: String in ["soldiers", "supply_soldiers"]:
+	for group: String in ["soldiers", "supply_soldiers", "crossroads_soldiers", "farm_soldiers"]:
 		_add_units(units, "enemy", group, GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		_thin_out(units)
+		_thin_out(units, EASY_LEAVES_OUT)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "scouts", SCOUT)
+	_add_units(units, "enemy", "crossroads_scouts", SCOUT)
 	_add_units(units, "enemy", "mortars", MORTAR)
 	_add_units(units, "player", "riflemen", RIFLEMAN)
 	_add_units(units, "player", "bazookas", BAZOOKA)
@@ -113,6 +124,8 @@ func create_units() -> Array[Unit]:
 
 func start(simulation: Simulation) -> void:
 	simulation.zones.append(ZoneHold.create(PLAYER, SQUARE, VILLAGE, HOLD_SECONDS))
+	for area: Rect2i in [CROSSROADS, RESISTANCE_FARM]:
+		simulation.zones.append(ZoneHold.create(PLAYER, area, area, 1.0))
 
 
 func create_objectives() -> Array[Objective]:
@@ -121,6 +134,8 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Breek door de west- of zuidkant van het dorp", _is_edge_broken),
 		Objective.new("Schakel de hele verdediging uit", _is_clear.bind(VILLAGE)),
 		Objective.new("Houd het plein %d seconden vast" % roundi(HOLD_SECONDS), _is_square_held),
+		Objective.new("Extra: bezet het kruispunt in het noorden", _is_zone_held.bind(1)),
+		Objective.new("Extra: bereik het verzet in het oosten", _is_zone_held.bind(2)),
 	]
 
 
@@ -147,6 +162,16 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			SERGEANT, "Tegenaanval uit het noorden! Houd dat plein!",
 			_is_clear.bind(VILLAGE), 8.0, _launch_counter_attack
+		),
+		say(
+			CAPTAIN, "Het kruispunt is van ons. Het dorp krijgt geen verse troepen meer.",
+			_is_zone_held.bind(1), 0.5
+		),
+		say(
+			SERGEANT,
+			"Het verzet! Ze wijzen aan waar de mortieren in het dorp staan, onze artillerie schiet "
+			+ "er nu op. En we krijgen een voorraad mee.",
+			_is_zone_held.bind(2), 0.5, _get_help_from_resistance
 		),
 	]
 	for raid: EnemyWave in get_raids():
@@ -209,11 +234,19 @@ func _create_raid(index: int) -> EnemyWave:
 
 
 func _refill(simulation: Simulation, index: int) -> void:
-	if _is_clear(simulation, VILLAGE):
+	if _is_clear(simulation, VILLAGE) or _is_zone_held(simulation, 1):
 		return
 	var types: Array[UnitType] = []
 	types.assign(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
+
+
+## Ze wijzen de mortieren in het dorp aan en delen een verborgen voorraad.
+func _get_help_from_resistance(simulation: Simulation) -> void:
+	simulation.teams[PLAYER].credits += RESISTANCE_CREDITS
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if unit.type == MORTAR and VILLAGE.has_point(unit.get_cell()):
+			simulation.bombard(PLAYER, unit.position, 1.4, 4, 3.0)
 
 
 func _launch_counter_attack(simulation: Simulation) -> void:

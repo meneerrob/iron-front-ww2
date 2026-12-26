@@ -101,6 +101,12 @@ func vacate(area: Rect2i) -> void:
 	area_changed.emit(area)
 
 
+## Van een brug blijft alleen het water over.
+func remove_bridge(area: Rect2i) -> void:
+	fill_terrain(area, TerrainCatalog.Id.WATER)
+	area_changed.emit(area)
+
+
 func add_obstacle(obstacle: Obstacle) -> bool:
 	if not occupy(obstacle.get_area(), obstacle):
 		return false

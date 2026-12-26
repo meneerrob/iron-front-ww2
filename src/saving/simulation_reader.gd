@@ -16,6 +16,9 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		simulation.supply_points[i].amount = _data["supplies"][i][0]
 		simulation.supply_points[i].growth = _data["supplies"][i][1]
 	_restore_obstacles(simulation)
+	for area: Rect2i in _data.get("blown_bridges", []):
+		simulation.map.remove_bridge(area)
+		simulation.blown_bridges.append(area)
 	for entry: Dictionary in _data["entities"]:
 		_entities.append(_create_entity(entry, simulation))
 	_add_living(simulation)
