@@ -26,7 +26,7 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
 | Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
 | Uitstappen | U, met de halftrack gekozen |
-| Houwitsers laten schieten (met een Command Post) | H, daarna klikken op de kaart |
+| Houwitsers laten schieten (met een Command Post), of in missie 1 het schip | H, daarna klikken op de kaart |
 | Repareren of verkopen | Klik op een eigen gebouw en kies de knop linksonder |
 | Verzamelpunt voor nieuwe units | Klik op Barracks of War Factory, daarna rechtermuisknop op de kaart |
 | Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |

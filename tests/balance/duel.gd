@@ -336,8 +336,20 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 		simulation.execute(AttackMoveCommand.new(idle, goal))
 
 
+## Laat het schip schieten op het dichtstbijzijnde geschut bij de groep.
+func _call_ship(simulation: Simulation, units: Array[Unit]) -> void:
+	if units.is_empty() or not simulation.artillery.is_ready(Entity.Team.PLAYER):
+		return
+	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if building.distance_from(units[0].position) < 14.0:
+			var goal: Vector2i = Vector2i(building.position)
+			simulation.execute(ArtilleryCommand.new(Entity.Team.PLAYER, goal))
+			return
+
+
 func _push_on(simulation: Simulation) -> void:
 	var units: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
+	_call_ship(simulation, units)
 	var idle: Array[Unit] = units.filter(
 		func(unit: Unit) -> bool: return unit.combat.target == null and unit.movement.is_idle()
 	)

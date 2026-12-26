@@ -3,7 +3,7 @@ extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
 ## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
 ## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
-## doel van een luchtaanval, met H dat van de houwitsers.
+## doel van een luchtaanval, met H dat van de houwitsers of het schip.
 
 signal command_issued(command: Command)
 

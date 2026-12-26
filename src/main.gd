@@ -87,6 +87,10 @@ func _ready() -> void:
 		faction.limited_to(scenario.get_available_products()).without(scenario.get_later_products())
 	)
 	_build_panel.visible = scenario.can_build()
+	if simulation.artillery.has_ship:
+		_artillery_panel.rename(
+			"Schip (H)", "Klik daarna op de kaart: het schip voor de kust beschiet die plek"
+		)
 	_build_panel.refresh(simulation, PLAYER)
 	_minimap.setup(simulation, _camera)
 	_guide = TutorialGuide.new(scenario.create_tutorial(), simulation, selection, _camera)
@@ -141,7 +145,8 @@ func _refresh_support() -> void:
 		_alert_label.alert("Luchtaanval gereed")
 	var has_guns: bool = simulation.artillery.is_available(PLAYER)
 	if _artillery_panel.refresh(has_guns, state.artillery_wait, ArtillerySupport.COOLDOWN):
-		_alert_label.alert("Houwitsers gereed")
+		var has_ship: bool = simulation.artillery.has_ship
+		_alert_label.alert("Scheepsgeschut gereed" if has_ship else "Houwitsers gereed")
 
 
 func _unhandled_input(event: InputEvent) -> void:

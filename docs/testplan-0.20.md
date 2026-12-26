@@ -13,3 +13,10 @@
 
 - [ ] Missie 7 op Makkelijk: meer soldaten op het vliegveld en in Varencourt, en grotere tegenaanvallen.
 - [ ] Gemiddeld en Moeilijk zijn in missie 7 niet veranderd.
+
+## 0.20.2
+
+- [ ] In missie 1 staat meteen de knop Schip (H). Klik daarna op een bunker: er vallen granaten.
+- [ ] Daarna loopt de knop in 2,5 minuut weer vol. Eigen troepen krijgen geen schade.
+- [ ] Bij elke landing zit een hospik, en de eerste landing heeft vier mortieren.
+- [ ] Is Saint-Clair op Makkelijk nu te bevrijden? En is het niet te makkelijk geworden?

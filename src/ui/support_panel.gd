@@ -44,6 +44,13 @@ func _ready() -> void:
 	hide()
 
 
+## Voor een gevecht waarin iets anders de steun geeft.
+func rename(new_title: String, new_hint: String) -> void:
+	title = new_title
+	hint = new_hint
+	_button.tooltip_text = hint
+
+
 ## Geeft true op het moment dat de steun weer klaarstaat. Wait is de resterende
 ## wachttijd in seconden, cooldown de hele.
 func refresh(is_available: bool, wait: float, cooldown: float) -> bool:

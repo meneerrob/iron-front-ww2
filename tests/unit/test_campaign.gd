@@ -67,6 +67,22 @@ func test_a_medic_lands_but_cannot_win_alone() -> void:
 	)
 
 
+func test_a_ship_fires_on_the_beach_without_a_command_post() -> void:
+	var simulation: Simulation = _create(BeachScenario.new())
+	check(simulation.artillery.is_ready(PLAYER), "schip ligt klaar")
+	check(not simulation.artillery.is_available(ENEMY), "alleen voor de speler")
+	var bunker: Building = simulation.teams[ENEMY].buildings.filter(
+		func(building: Building) -> bool: return building.type == BeachScenario.BUNKER
+	)[0]
+	simulation.execute(ArtilleryCommand.new(PLAYER, Vector2i(bunker.position)))
+	check_equal(simulation.barrages.size(), 1, "granaten onderweg")
+	check(not BeachScenario._is_under_fire(simulation), "geen waarschuwing voor eigen granaten")
+	check(not simulation.artillery.is_ready(PLAYER), "daarna eerst laden")
+	_advance(simulation, null, 20 * 8)
+	check(bunker.combat.health < bunker.type.max_health * 0.7, "bunker heeft flinke schade")
+	check(not _create(BridgeheadScenario.new()).artillery.is_available(PLAYER), "alleen in missie 1")
+
+
 func test_the_beach_is_won_when_every_enemy_is_gone() -> void:
 	var simulation: Simulation = _create(BeachScenario.new())
 	var runner: MissionRunner = MissionRunner.new(BeachScenario.new(), simulation)
