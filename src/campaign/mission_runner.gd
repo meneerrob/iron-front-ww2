@@ -64,6 +64,7 @@ func get_state() -> Dictionary:
 
 func restore(state: Dictionary) -> void:
 	_ticks = state["ticks"]
-	for i: int in range(_events.size()):
+	# Een ouder opgeslagen spel kent de nieuwste gebeurtenissen nog niet.
+	for i: int in range(mini(_events.size(), state["events"].size())):
 		_events[i].is_done = state["events"][i][0]
 		_events[i].waited = state["events"][i][1]

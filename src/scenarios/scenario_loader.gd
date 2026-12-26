@@ -21,6 +21,7 @@ static func create_world(scenario: Scenario, catalog: TerrainCatalog) -> Simulat
 	var simulation: Simulation = Simulation.new(scenario.create_map(catalog))
 	simulation.air.is_enabled = scenario.has_air_support()
 	simulation.artillery.is_enabled = scenario.has_artillery_support()
+	simulation.artillery.has_ship = scenario.has_naval_support()
 	for obstacle: Obstacle in scenario.create_obstacles():
 		if not simulation.map.add_obstacle(obstacle):
 			_report(obstacle.type.display_name, obstacle.cell)

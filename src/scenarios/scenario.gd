@@ -86,6 +86,11 @@ func has_artillery_support() -> bool:
 	return true
 
 
+## Of een schip voor de kust op afroep schiet, zonder dat er een Command Post nodig is.
+func has_naval_support() -> bool:
+	return false
+
+
 func create_objectives() -> Array[Objective]:
 	return []
 

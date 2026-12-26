@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.20.1 – Een groter strand
+- **Huidige release:** 0.20.2 – Een groter strand
 
 ## Commando's
 
@@ -164,3 +164,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-25 | Een weggestuurde vrachtwagen gaat weer aan het werk met een rechtsklik op een voorraad of eigen Supply Depot, ook op het dak (`SupplyPicker`); de muis wordt dan een hand | Wens van Rob: alleen de grond eronder telde, dus klikken op het gebouw stuurde de wagen ernaast |
 | 2026-12-25 | Missies krijgen grotere kaarten en extra doelen met gevolg, op Makkelijk ook meer vijanden; missie 1 is de proef | Wens van Rob: Makkelijk was te makkelijk, ook door de kleine kaarten. Volgorde: 1, 7 (alleen Makkelijk), 3 en 4, 2, en 5 en 6 nadat hij ze heeft gespeeld |
 | 2026-12-25 | Missie 1 is gewonnen zodra strand, doorgang, Saint-Clair en de commandopost veroverd zijn; mortieren en parachutisten zijn extra | Op een grote kaart is de laatste vijand zoeken niet leuk |
+| 2026-12-26 | In missie 1 beschiet een schip op afroep een plek (`has_naval_support`, H), met dezelfde granaten en wachttijd als de houwitsers; er landt ook een hospik mee en er zijn twee extra mortieren | Keuze van Rob: bunkers waren te sterk tegen infanterie. De andere missies veranderen niet mee |
