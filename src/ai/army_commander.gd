@@ -8,8 +8,8 @@ signal attack_launched(size: int)
 ## Vijanden binnen deze afstand van een gebouw zijn een bedreiging.
 const THREAT_RADIUS: float = 9.0
 const RALLY_RADIUS: float = 7.0
-## Zo lang te laat vertrekt een aanval desnoods met de helft, en na nog eens zo lang met
-## de grootte van de eerste aanval.
+## Zo lang te laat vertrekt een aanval desnoods met de helft. Een leger met een vaste wacht
+## gaat na nog eens zo lang met de grootte van de eerste aanval.
 const PATIENCE_SECONDS: float = 45.0
 ## Vanaf zoveel soldaten loont een hospik of een halftrack.
 const SQUAD_SIZE: int = 6
@@ -167,8 +167,8 @@ func _is_time_to_attack(elapsed: float, available: int) -> bool:
 	var needed: int = attack_size
 	if elapsed >= next_attack + PATIENCE_SECONDS:
 		needed = ceili(attack_size * 0.5)
-	if elapsed >= next_attack + 2.0 * PATIENCE_SECONDS:
-		# Zo groot wordt het leger niet meer; anders zouden de aanvallen voorgoed ophouden.
+	if _profile.home_guard > 0 and elapsed >= next_attack + 2.0 * PATIENCE_SECONDS:
+		# Zonder de wacht thuis wordt het leger niet groter; anders houden de aanvallen op.
 		needed = mini(needed, _profile.first_attack_size)
 	return available >= needed
 

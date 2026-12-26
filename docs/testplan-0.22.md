@@ -11,3 +11,7 @@ Missie 2, Het bruggenhoofd.
 - [ ] Duurt de missie niet te lang nu hun basis verder weg ligt?
 
 Een opgeslagen spel van missie 2 uit een oudere versie wordt geweigerd; andere missies laden gewoon.
+
+## 0.22.1
+
+- [ ] Op Moeilijk blijft de vijand in missie 2 ook na de tweede aanval komen.
