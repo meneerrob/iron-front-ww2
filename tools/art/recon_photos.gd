@@ -13,7 +13,7 @@ var _shots: Array[Array] = [
 	["bridgehead", BridgeheadScenario, Vector2(131, 14), Vector2(116, 76)],
 	["sainte_marguerite", VillageScenario, Vector2(62, 72), Vector2(46, 73)],
 	["last_stand", LastStandScenario, Vector2(57, 51), Vector2(84, 51)],
-	["forest", ForestScenario, Vector2(91, 14), Vector2(52, 58)],
+	["forest", ForestScenario, Vector2(119, 14), Vector2(72, 26)],
 	["station", StationScenario, Vector2(140, 39), Vector2(101, 44)],
 	["airfield", AirfieldScenario, Vector2(166, 47), Vector2(111, 16)],
 ]

@@ -197,7 +197,7 @@ func test_the_forest_fits_and_can_be_reached() -> void:
 			check(simulation.map.is_forest(unit.get_cell()), "tussen de bomen")
 		var finder: PathFinder = PathFinder.new(simulation.map)
 		var home: Vector2i = scenario.get_home()
-		for goal: Vector2i in [Vector2i(50, 60), Vector2i(91, 21), scenario.layout.get_entry("west")]:
+		for goal: Vector2i in [Vector2i(64, 72), ForestScenario.GUN_CENTER, Vector2i(72, 28), ForestScenario.CLEARING_CENTER, scenario.layout.get_entry("south"), scenario.layout.get_entry("west")]:
 			var path: Array[Vector2i] = finder.find_path(home, goal)
 			check(not path.is_empty() and path[-1] == goal, "tank komt bij %s" % goal)
 
@@ -213,7 +213,7 @@ func test_the_forest_is_won_by_taking_the_base() -> void:
 	_play(simulation, runner, 152.0)
 	check_equal(salvos.size(), 1, "de houwitsers schieten")
 	check_equal(salvos[0].places.size(), 12, "drie granaten per kanon")
-	var soldier: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(91, 19), Vector2.RIGHT, PLAYER)
+	var soldier: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(119, 19), Vector2.RIGHT, PLAYER)
 	for unit: Unit in simulation.get_team_units(ENEMY):
 		unit.combat.health = 0.0
 	_play(simulation, runner, 1.0)
@@ -227,6 +227,52 @@ func test_the_forest_is_won_by_taking_the_base() -> void:
 	_play(simulation, runner, 1.0)
 	check_equal(results, [true] as Array[bool], "missie gewonnen")
 	check_equal(simulation.teams[ENEMY].count(ForestScenario.HOWITZER), 4, "houwitsers heel")
+
+
+## De toren schrapt om en om een salvo, het konvooi elk derde.
+func test_extra_goals_silence_the_howitzers() -> void:
+	var scenario: ForestScenario = ForestScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	check_equal(_count_salvos(scenario, simulation), 12, "eerst schieten ze altijd")
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if ForestScenario.TOWER_AREA.has_point(unit.get_cell()):
+			unit.combat.health = 0.0
+	for building: Building in simulation.teams[ENEMY].buildings:
+		if ForestScenario.TOWER_AREA.has_point(building.cell):
+			building.combat.health = 0.0
+	_advance(simulation, 2)
+	var guard: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2(72, 28), Vector2.DOWN, PLAYER)
+	check(simulation.add_unit(guard), "man bij de toren")
+	_play(simulation, runner, 3.0)
+	check(runner.objectives[3].is_done, "toren is veroverd")
+	check_equal(_count_salvos(scenario, simulation), 6, "de helft valt weg")
+	check(not ForestScenario._is_convoy_stopped(simulation), "het konvooi moet nog komen")
+
+
+func test_the_convoy_rests_and_drives_on() -> void:
+	var scenario: ForestScenario = ForestScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	scenario._send_convoy(simulation)
+	var trucks: Array[Unit] = ForestScenario._find_trucks(simulation)
+	check_equal(trucks.size(), ForestScenario.CONVOY_TRUCKS, "alle vrachtwagens zijn er")
+	_advance(simulation, 20 * 30)
+	for truck: Unit in trucks:
+		check(ForestScenario.CLEARING.has_point(truck.get_cell()), "rust op %s" % truck.get_cell())
+	scenario._move_convoy(simulation)
+	_advance(simulation, 20 * 90)
+	for truck: Unit in trucks:
+		check(ForestScenario.GUN_AREA.has_point(truck.get_cell()), "komt aan: %s" % truck.get_cell())
+		truck.combat.health = 0.0
+	_advance(simulation, 20 * 245)
+	check(ForestScenario._is_convoy_stopped(simulation), "zonder vrachtwagens gestopt")
+	check_equal(_count_salvos(scenario, simulation), 8, "elk derde salvo valt weg")
+
+
+func _count_salvos(scenario: ForestScenario, simulation: Simulation) -> int:
+	return range(12).filter(
+		func(i: int) -> bool: return not scenario._is_salvo_skipped(simulation, i)
+	).size()
 
 
 func test_howitzers_cannot_be_damaged() -> void:
@@ -247,7 +293,7 @@ func test_the_garrison_defends_the_howitzers() -> void:
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	scenario.command_enemy(simulation)
 	check(_count_assaulting(simulation).is_empty(), "zonder aanval blijft iedereen staan")
-	var tank: Unit = Unit.new(TestScenario.SHERMAN, Vector2(90, 9), Vector2.RIGHT, PLAYER)
+	var tank: Unit = Unit.new(TestScenario.SHERMAN, Vector2(118, 9), Vector2.RIGHT, PLAYER)
 	check(simulation.add_unit(tank), "tank staat in de basis")
 	tank.combat.health = 100000.0
 	scenario.command_enemy(simulation)
@@ -363,7 +409,7 @@ func test_everything_new_survives_saving() -> void:
 	simulation.teams[PLAYER].artillery_wait = 42.0
 	simulation.execute(BoardCommand.new(squad, transport))
 	_advance(simulation, 50)
-	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(40, 74)))
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(40, 94)))
 	_advance(simulation, 45)
 	check(not transport.passengers.is_empty(), "er zit iemand in")
 	var state: Dictionary = SaveGames.decode(

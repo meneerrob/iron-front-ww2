@@ -133,6 +133,8 @@ func _on_bridge_blown(area: Rect2i) -> void:
 func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
 	if obstacle.type.is_forest:
 		_play(TREE_FALL, obstacle.position, -2.0)
+	elif obstacle.type.is_explosive:
+		_play(LARGE, obstacle.position, 5.0)
 	elif obstacle.type.rubble_texture != null:
 		_play(LARGE, obstacle.position, -3.0)
 		_play(COLLAPSE, obstacle.position, 0.0)

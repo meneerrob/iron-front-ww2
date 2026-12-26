@@ -18,10 +18,13 @@ var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 1, 2 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Alleen missie 1, 2, 5, 6 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
-	if arguments.has("airfield"):
-		_script = AirfieldScenario
+	var later_missions: Dictionary[String, GDScript] = {
+		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
+	}
+	if not arguments.is_empty() and later_missions.has(arguments[0]):
+		_script = later_missions[arguments[0]]
 		for level: Difficulty.Level in Difficulty.NAMES:
 			if arguments.size() < 2 or arguments[1] == str(int(level)):
 				_play_village(level)
