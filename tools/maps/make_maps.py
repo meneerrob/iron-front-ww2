@@ -59,13 +59,13 @@ FOOTPRINTS = {
     "station": (8, 3), "signal_box": (2, 2), "goods_shed": (5, 3), "semaphore": (1, 1), "buffer_stop": (1, 1), "coal_heap": (2, 2),
     "boxcar": (3, 1), "flatcar": (3, 1), "flatcar_shells": (3, 1), "tank_car": (3, 1),
     "hangar": (6, 4), "control_tower": (3, 2), "airfield_fence": (4, 1), "airfield_fence_y": (1, 4), "gate_post": (1, 1), "radar_station": (3, 3),
-    "searchlight": (1, 1), "fuel_dump": (3, 2), "country_station": (4, 2),
+    "castle": (9, 6), "castle_wall": (4, 1), "castle_wall_y": (1, 4), "wall_tower": (2, 2), "gate_tower": (2, 2), "searchlight": (1, 1), "fuel_dump": (3, 2), "country_station": (4, 2),
     "stone_ruin_1": (3, 2), "stone_ruin_1_y": (2, 3), "stone_ruin_2": (2, 2), "stone_ruin_2_y": (2, 2),
 }
 
 # Maten van grote gebouwen in een beginopstelling, met het erf aan de voorkant (`yard` in
 # BuildingType) erbij.
-LARGE = {"bunkers": (2, 2), "power": (2, 3), "barracks": (2, 3), "depots": (3, 3), "ammunition": (3, 3), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 3), "dumps": (3, 3), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2)}
+LARGE = {"bunkers": (2, 2), "power": (2, 3), "barracks": (2, 3), "depots": (3, 3), "ammunition": (3, 3), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 3), "dumps": (3, 3), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2), "p47s": (3, 3)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
 RAIL = 4
@@ -86,6 +86,8 @@ class Map:
         self.roads, self.rivers, self.bridges, self.cliffs, self.fields, self.yards = [], [], [], [], [], []
         # Huizen aan een straat; daar is het paadje van steen.
         self.paved = set()
+        # Doorwaadbare plekken in een rivier.
+        self.fords = []
         # Witte strepen en cijfers op het beton van een vliegveld.
         self.marks = []
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
@@ -109,6 +111,12 @@ class Map:
         line = curve(self.local(points))
         self.rivers.append((line, width))
         self.stamp(self.cells.line(line) - width / 2, "water", over=("grass", "dirt", "sand", "road"))
+
+    def ford(self, x, y, rx, ry):
+        """Ondiepte in een rivier, waar iedereen doorheen kan."""
+        shape = lambda c: c.ellipse(x, y, rx, ry) + c.noise(self.seed + 17, 2.5) * 0.25
+        self.fords.append(shape)
+        self.stamp(shape(self.cells), "dirt", over=("water",))
 
     def bridge(self, x, y, along="x"):
         """Brug over een recht stuk rivier. X, y is de eerste cel water van de oversteek."""
@@ -152,11 +160,11 @@ class Map:
                     dx, dy, a, b = strokes[part]
                     self.marks.append((start - turn * dx, middle + turn * ((i - 0.5) * 1.8 + dy), a, b))
 
-    def fence_in(self, x, y, w, h, gates):
-        """Hek rond een gebied, met openingen op de stukken waar een poort staat."""
+    def fence_in(self, x, y, w, h, gates, kind="airfield_fence"):
+        """Hek of muur rond een gebied, met openingen op de stukken waar een poort staat."""
         assert w % 4 == 0 and h % 4 == 0, "een stuk hek is vier cellen lang"
-        pieces = [("airfield_fence", x + i, j) for i in range(0, w, 4) for j in (y - 1, y + h)]
-        pieces += [("airfield_fence_y", i, y + j) for j in range(0, h, 4) for i in (x - 1, x + w)]
+        pieces = [(kind, x + i, j) for i in range(0, w, 4) for j in (y - 1, y + h)]
+        pieces += [(f"{kind}_y", i, y + j) for j in range(0, h, 4) for i in (x - 1, x + w)]
         for piece in pieces:
             if piece[1:] in gates:
                 self.reserve(piece[1], piece[2], *FOOTPRINTS[piece[0]])
@@ -510,6 +518,11 @@ class Map:
                 lane = np.minimum(lane, d)
         for line, width in self.rivers:
             layers["water"] = np.minimum(layers["water"], c.line(line) - width / 2)
+        for ford in self.fords:
+            # Een laagje water dat hier en daar droogvalt, precies rond de grens van de oever.
+            shallow = 0.02 + c.noise(self.seed + 18, 1.1) * 0.09
+            # Naar de randen toe wordt het geleidelijk dieper.
+            layers["water"] = np.maximum(layers["water"], shallow - np.clip(ford(c) + 0.7, 0, None) * 0.55)
         for name, x, y in self.cliffs:
             layers["cliff"] = np.minimum(layers["cliff"], hills.distance(name, c.x - x + 0.5, c.y - y + 0.5)[0] + 0.2)
         for kind, distance, turn in self.fields:
@@ -1204,7 +1217,91 @@ def airfield():
     return m
 
 
-BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield)
+def castle():
+    """Missie 8, in de winter. In het westen het vliegveld uit missie 7 met de basis ernaast, in het midden de rivier met Montreval en in het oosten het kasteel in zijn park."""
+    m = Map("castle", (224, 124), 88)
+    m.patch(94, 52, 13, 10)
+    m.patch(40, 70, 20, 5)
+    m.patch(38, 85, 9, 4)
+    m.patch(125, 60, 6.5, 5.5, "cobble")
+    m.patch(202, 60, 13, 8)
+    m.patch(202, 57.5, 6, 3, "cobble")
+    m.patch(163, 15, 8, 6)
+    m.patch(176, 107, 9, 6)
+    m.river([(152, -4), (145, 5), (141.5, 11), (141.5, 24), (138, 38), (141.5, 52), (141.5, 70), (146, 86), (151, 100), (153, 112), (149, 128)], 4.2)
+    m.ford(151, 101, 5, 3.4)
+    main = m.road([(16, 58.5), (72, 58.5), (90, 59.5), (108, 62), (125, 60), (138, 59.5), (146, 59.5), (160, 59.5), (175, 57.5), (190, 60), (202, 60)], 3.0)
+    north = m.road([(92, 58), (92, 38), (104, 24), (122, 16), (138, 15.5), (146, 15.5), (163, 16), (176, 22), (186, 32), (190, 42), (194, 59)], 2.6, "dirt")
+    south = m.road([(90, 60), (96, 78), (112, 92), (132, 100), (151, 101), (164, 100), (182, 96), (196, 90), (202, 82), (202, 62)], 2.6)
+    street = m.road([(125, 60), (122, 74), (112, 92)], 2.4)
+    lane = m.road([(125, 60), (124, 44), (122, 16)], 2.4)
+    m.road([(176, 22), (196, 14), (226, 10)], 2.6)
+    m.road([(164, 100), (174, 106), (184, 116), (186, 128)], 2.4, "dirt")
+    m.road([(37.5, 60), (37.5, 81), (40, 94), (60, 100), (96, 78)], 2.4, "dirt")
+    m.road([(202, 60), (214, 61.5), (230, 61.5)], 2.4, "dirt")
+    m.bridge(140, 59)
+    m.bridge(140, 15)
+    m.runway(10, 55, 60, 7)
+    m.concrete(15, 45, 50, 7)
+    for x in (17, 39, 60):
+        m.concrete(x, 52, 4, 3)
+    for kind, x, y in (("hill_5", 40, 12), ("hill_3", 70, 14), ("hill_1", 108, 40), ("hill_6", 72, 106), ("hill_2", 156, 78), ("hill_4", 164, 34), ("hill_2", 206, 104)):
+        m.hill(kind, x, y)
+    m.fence_in(8, 37, 64, 44, {(7, 57), (72, 57), (36, 81)})
+    m.fence_in(176, 36, 44, 48, {(175, 56), (188, 35), (200, 84), (220, 60)}, "castle_wall")
+    for x, y in ((174, 34), (220, 34), (174, 84), (220, 84)):
+        m.put("wall_tower", x, y)
+    # Aan weerszijden van elke poort een toren, net buiten de muur.
+    for x, y in ((173, 54), (173, 60), (186, 33), (192, 33), (198, 85), (204, 85), (221, 58), (221, 64)):
+        m.put("gate_tower", x, y, (*GREEN, "road"))
+    m.put("castle", 198, 50, (*GREEN, "road"))
+    for x in (18, 27, 36, 45, 54):
+        m.put("hangar", x, 41, GREEN)
+    for kind, x, y in (("control_tower", 41, 66), ("radar_station", 20, 69), ("gate_post", 74, 55), ("gate_post", 74, 62), ("gate_post", 5, 55), ("fuel_dump", 23, 74), ("fuel_dump", 56, 72),
+                       ("searchlight", 10, 53), ("searchlight", 25, 39), ("searchlight", 69, 38), ("searchlight", 69, 66), ("searchlight", 32, 78),
+                       ("tent", 12, 76), ("tent", 15, 76), ("tent", 62, 76), ("tent", 65, 76), ("log_pile", 28, 77), ("cart", 48, 74), ("shed", 46, 67),
+                       ("searchlight", 192, 57), ("searchlight", 212, 57), ("tent", 210, 72), ("tent", 213, 72), ("tent", 210, 75), ("log_pile", 182, 76), ("monument", 201, 68)):
+        m.put(kind, x, y)
+    for x, y, amount in ((104, 50, 45000), (84, 76, 40000), (100, 104, 35000), (118, 30, 35000), (131, 66, 60000), (152, 50, 40000), (152, 26, 35000), (166, 86, 35000), (182, 44, 40000), (26, 100, 30000)):
+        m.supply(x, y, amount)
+    m.entries(east=(222, 61), northeast=(221, 10), southeast=(185, 121), town=(127, 58), castle=(203, 64), clearing=(163, 14))
+    m.side("player", (91, 48), power=[(97, 46)], barracks=[(87, 53)], depots=[(98, 53)], posts=[(102, 57), (100, 65)], p47s=[(18, 47), (28, 47), (38, 47)],
+           riflemen=[(98, 59), (99, 59), (98, 60), (99, 60), (100, 60), (98, 61), (99, 61), (100, 61), (93, 40), (94, 40)], bazookas=[(97, 59), (97, 60), (97, 61)], medics=[(96, 60)], mortars=[(95, 59), (95, 61)],
+           shermans=[(102, 60), (102, 63)], greyhounds=[(92, 62)], halftracks=[(94, 63)])
+    m.side("enemy", None, bunkers=[(133, 56), (147, 62), (178, 53), (178, 62), (196, 80), (186, 40)],
+           posts=[(114, 58), (113, 65), (120, 54), (119, 68), (130, 64), (148, 57), (136, 13), (147, 18), (148, 13), (155, 98), (156, 104), (180, 57), (181, 50), (181, 65), (192, 38), (184, 38), (198, 81), (206, 81), (194, 55), (208, 58), (206, 63), (216, 58), (217, 66), (197, 77), (188, 41), (178, 48), (178, 69), (171, 103), (180, 104)],
+           guns=[(116, 56), (150, 61), (160, 99), (150, 14), (183, 54), (183, 62), (190, 40), (204, 79), (196, 63), (210, 62)],
+           flaks=[(121, 51), (133, 69), (185, 48), (185, 70), (212, 48), (208, 72), (180, 110)],
+           dumps=[(173, 105), (177, 108), (173, 110)],
+           panzers=[(123, 62), (126, 57), (150, 58), (150, 65), (186, 57), (188, 62), (193, 70), (200, 73), (212, 65), (166, 101)], scouts=[(118, 62), (145, 13), (190, 66)], mortars=[(128, 55), (192, 60), (206, 66), (195, 47), (158, 102)], medics=[(128, 62), (200, 65)],
+           soldiers=[(115, 61), (116, 63), (118, 59), (119, 64), (121, 58), (122, 65), (124, 56), (126, 64), (128, 59), (130, 57), (132, 61), (134, 63), (123, 49), (121, 71), (117, 65), (120, 61), (122, 57), (124, 64), (126, 60), (129, 63), (131, 60), (127, 66), (149, 63), (150, 57), (151, 62), (152, 58), (154, 61),
+                     (134, 14), (135, 17), (148, 15), (149, 18), (151, 16), (153, 14),
+                     (156, 100), (157, 103), (159, 101), (160, 103), (158, 98), (170, 105), (171, 108), (176, 104), (179, 107), (181, 109), (176, 112),
+                     (179, 56), (179, 60), (182, 58), (184, 60), (185, 55), (188, 58), (191, 63), (193, 65), (195, 59), (198, 60), (201, 63), (204, 61), (207, 60), (209, 65), (211, 60), (190, 43), (187, 43), (193, 43), (191, 46), (199, 78), (202, 77), (205, 77), (207, 78), (200, 70), (205, 70), (187, 72), (189, 70), (214, 52), (215, 56), (195, 68), (197, 70), (208, 67), (210, 69), (203, 72), (192, 52), (189, 54), (194, 75)],
+           hard=[(117, 60), (127, 61), (152, 60), (149, 16), (158, 104), (184, 57), (194, 61), (201, 59), (203, 74), (190, 48), (208, 63)])
+    m.place(("norman_church", 118, 51), ("town_hall", 129, 52), ("inn_1", 114, 69), ("half_timbered_1", 109, 57), ("stone_house_1", 116, 47), ("half_timbered_2_y", 135, 66), ("stone_house_3", 131, 47), ("stone_house_2", 107, 66), ("stone_farm_1", 152, 65), ("stone_house_1_y", 156, 54), ("half_timbered_1_y", 160, 63), ("stone_house_3_y", 158, 66),
+            ("stone_barn", 109, 72), ("smithy", 128, 71), ("well", 123, 66), ("stone_ruin_1", 113, 53), ("stone_ruin_2", 136, 54))
+    m.street(main, NORMAN, 0.55, 0.62, gap=(0, 1))
+    m.street(main, NORMAN, 0.69, 0.75, gap=(1, 2))
+    m.street(street, NORMAN, 0.12, 0.6, gap=(0, 2))
+    m.street(lane, NORMAN, 0.1, 0.5, gap=(0, 2))
+    m.street(south, NORMAN, 0.2, 0.32, gap=(4, 9))
+    for x, y, kinds in ((14, 104, NORMAN_FARM[1]), (52, 92, NORMAN_FARM[2]), (170, 72, NORMAN_FARM[1]), (118, 110, NORMAN_FARM[2]), (88, 24, NORMAN_FARM[1]), (200, 24, NORMAN_FARM[2])):
+        m.farm(x, y, kinds)
+    m.place(("windmill", 106, 80), ("windmill", 160, 112), ("hayrick", 82, 90), ("cart", 121, 57), ("cart", 157, 58), ("log_pile", 130, 20), ("hayrick", 58, 112), ("shed", 170, 112), ("barn", 214, 92))
+    for x, y, w, h, turn in ((82, 100, 14, 8, 0.1), (110, 102, 9, 7, -0.1), (136, 88, 12, 8, 0.1), (134, 112, 14, 9, 0.05), (166, 48, 9, 9, 0.1), (212, 116, 14, 8, 0.0), (40, 112, 14, 9, 0.1), (84, 66, 9, 7, 0.2), (180, 86, 9, 6, 0.0), (110, 6, 12, 7, 0.1), (208, 34 - 18, 10, 5, -0.1)):
+        m.field(x, y, w, h, "plough", turn)
+    for x, y, rx, ry in ((92, 8, 12, 7), (106, 28, 8, 5), (112, 20, 5, 4), (130, 6, 7, 5), (130, 26, 6, 6), (134, 36, 4, 6), (152, 6, 6, 4), (158, 24, 7, 3), (172, 12, 5, 6), (154, 38, 7, 6), (170, 38, 4, 5), (182, 12, 8, 4), (190, 24, 5, 4), (214, 24, 7, 6),
+                         (80, 28, 6, 6), (58, 26, 9, 5), (24, 26, 12, 6), (6, 24, 5, 10), (3, 68, 3, 12), (24, 116, 8, 5), (70, 92, 7, 4), (92, 114, 8, 5), (122, 84, 6, 4), (144, 116, 5, 5), (166, 92, 4, 3), (196, 112, 6, 6), (214, 104, 6, 6), (158, 86, 4, 4),
+                         (182, 68, 4, 4), (214, 42, 5, 4), (216, 78, 4, 5), (184, 80, 4, 3), (194, 40, 3, 3), (204, 42, 4, 3)):
+        m.forest(x, y, rx, ry, 0.5, 0.62)
+    m.riverside(0.12)
+    m.roadside(0.07)
+    m.lone_trees(120)
+    return m
+
+
+BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield, castle)
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)

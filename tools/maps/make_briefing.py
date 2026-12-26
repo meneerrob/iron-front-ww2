@@ -282,6 +282,32 @@ def airfield():
     sheet.save("airfield")
 
 
+def castle():
+    sheet = village_sheet("castle")
+    corners = [sheet.at(*p) for p in ((8, 37), (72, 37), (72, 81), (8, 81))]
+    sheet.draw.line(corners + corners[:2], fill=BLUE, width=4 * DRAW, joint="curve")
+    sheet.area(10, 55, 60, 7, (178, 172, 156))
+    corners = [sheet.at(*p) for p in ((176, 36), (220, 36), (220, 84), (176, 84))]
+    sheet.draw.line(corners + corners[:2], fill=RED, width=4 * DRAW, joint="curve")
+    sheet.area(198, 50, 9, 6, (92, 64, 48))
+    sheet.ring(94, 53, 9, BLUE)
+    sheet.arrow([(104, 56), (112, 57), (120, 58)])
+    sheet.arrow([(92, 42), (96, 30), (112, 18), (138, 13), (160, 13), (178, 24)])
+    sheet.arrow([(98, 68), (106, 84), (124, 97), (150, 101), (176, 97), (194, 90)])
+    sheet.arrow([(172, 52), (146, 53), (134, 54)], RED)
+    sheet.ring(125, 60, 10, RED)
+    sheet.ring(176, 108, 7, RED)
+    for x, y in ((142, 61), (142, 16)):
+        sheet.cross(x, y)
+    sheet.label("Vliegveld", 20, 28, BLUE)
+    sheet.label("Jouw basis", 76, 72, BLUE)
+    sheet.label("Montreval", 118, 76, RED)
+    sheet.label("Kasteel", 190, 26, RED)
+    sheet.label("Doorwaadbaar", 140, 110)
+    sheet.label("Brandstof", 184, 112, RED)
+    sheet.save("castle")
+
+
 def first_strike():
     sheet = Sheet("first_strike")
     sheet.ground()
@@ -308,3 +334,4 @@ if __name__ == "__main__":
     forest()
     station()
     airfield()
+    castle()

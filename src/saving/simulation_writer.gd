@@ -27,6 +27,7 @@ const BARRAGE_FIELDS: Array[String] = [
 ]
 const STRIKE_FIELDS: Array[String] = [
 	"team", "target", "elapsed", "dropped", "downed_at", "plane", "heading", "exit_seconds",
+	"is_strafing",
 ]
 const LANDING_PLANE_FIELDS: Array[String] = ["touchdown", "stop", "elapsed"]
 const CATEGORIES: Array[ProductType.Category] = [
@@ -149,6 +150,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["movement"] = copy_fields(unit.movement, MOVEMENT_FIELDS)
 	data["path"] = Array(unit.movement.path, TYPE_NIL, &"", null)
 	data["is_unloading"] = unit.is_unloading
+	data["tag"] = unit.tag
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:

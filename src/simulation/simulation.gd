@@ -11,6 +11,10 @@ signal unit_disembarked(unit: Unit)
 signal building_added(building: Building)
 signal building_destroyed(building: Building)
 signal building_sold(building: Building)
+## Een vliegtuig is in de lucht neergehaald en komt niet terug op zijn plek.
+signal aircraft_lost(building: Building)
+## De radar ziet een aanval aankomen vanaf deze plek.
+signal attack_detected(from: Vector2)
 signal obstacle_destroyed(obstacle: Obstacle)
 signal barrage_added(barrage: Barrage)
 ## Een houwitser schiet over de kaart. De inslagen komen als Barrage.
@@ -61,7 +65,7 @@ func _init(map_data: MapData) -> void:
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement, teams)
-	air = AirSupport.new(teams, _leave_runway)
+	air = AirSupport.new(teams, _leave_runway, _lose_aircraft)
 	artillery = ArtillerySupport.new(teams, bombard)
 
 
@@ -121,7 +125,7 @@ func execute(command: Command) -> void:
 		_unload(command as UnloadCommand)
 	elif command is AirStrikeCommand:
 		var strike: AirStrikeCommand = command as AirStrikeCommand
-		air.call_strike(strike.team, strike.goal)
+		air.call_strike(strike.team, strike.goal, strike.is_strafing)
 	elif command is ArtilleryCommand:
 		var fire: ArtilleryCommand = command as ArtilleryCommand
 		artillery.call_fire(fire.team, fire.goal)
@@ -192,9 +196,10 @@ func add_barrage(barrage: Barrage) -> void:
 
 
 ## Laat een groep op de kaart verschijnen en oprukken. Wie in een voertuig past, rijdt mee.
+## Geeft wie er op de kaart staat.
 func spawn_group(
 	team: Entity.Team, types: Array[UnitType], entry: Vector2i, goal: Vector2i
-) -> void:
+) -> Array[Unit]:
 	var group: Array[Unit] = []
 	var cells: Array[Vector2i] = find_free_cells(entry, types.size())
 	var facing: Vector2 = Vector2(entry).direction_to(goal)
@@ -205,6 +210,7 @@ func spawn_group(
 	_fill_transports(group)
 	if not group.is_empty():
 		execute(AttackMoveCommand.new(group, goal))
+	return group
 
 
 ## Zet soldaten meteen in de voertuigen van hun groep.
@@ -390,6 +396,13 @@ func _sell(building: Building) -> void:
 	building_sold.emit(building)
 	if had_base and not state.has_base():
 		team_defeated.emit(building.team)
+
+
+## Het toestel dat het laatst is neergezet, was in de lucht.
+func _lose_aircraft(team: Entity.Team) -> void:
+	var building: Building = teams[team].get_aircraft()[-1]
+	_remove_building(building, teams[team])
+	aircraft_lost.emit(building)
 
 
 ## Zonder conditie laten ook aanvallers en vrachtwagens het gebouw los.

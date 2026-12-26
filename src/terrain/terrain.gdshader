@@ -24,6 +24,8 @@ uniform vec3 haze = vec3(0.3, 0.32, 0.32);
 // Hoe diep de rand gespiegeld wordt, in cellen: links, boven, rechts en onder. Langs
 // zee is dat weinig, anders ligt er aan de overkant nog een strand.
 uniform vec4 mirror = vec4(1000.0);
+// Hoeveel sneeuw er ligt, van 0 tot 1.
+uniform float snow = 0.0;
 // Gelijk aan REACH in outskirts.gd.
 const float REACH = 26.0;
 
@@ -107,6 +109,20 @@ vec3 slabs(vec2 cell, float marks, float grain, float medium, float small, float
 	float paint = smoothstep(0.4, 0.6, marks) * clamp(0.82 + small * 0.14 + grain * 0.1, 0.0, 1.0);
 	color = mix(color, rgb(208, 203, 184), paint * 0.9);
 	return color * (1.0 + grain * 0.045);
+}
+
+// Sneeuw over de grond: dik op het gras, plat gereden op wegen, geveegd op het beton. Bare
+// is van 0 tot 1 hoeveel er al weg is.
+vec3 snowed(vec3 ground, float bare, float grain, float medium, float small, float large) {
+	vec3 fresh = mix(rgb(208, 222, 246), rgb(236, 243, 255), clamp(0.5 + large * 0.3 + medium * 0.18, 0.0, 1.0));
+	// Blauwe luwtes achter golven in het sneeuwdek.
+	fresh = mix(fresh, rgb(152, 178, 222), clamp(medium * 0.26 + small * 0.2 - 0.16, 0.0, 0.5));
+	fresh *= 1.0 + grain * 0.018;
+	float cover = 1.0 - smoothstep(0.3, 0.95, bare + small * 0.13 + medium * 0.08 + grain * 0.035);
+	// Halfgesmolten rand: grijs en nat.
+	vec3 slush = mix(ground * 0.72, rgb(158, 164, 174), 0.45);
+	vec3 color = mix(slush, fresh, smoothstep(0.35, 0.85, cover));
+	return mix(ground, color, smoothstep(0.02, 0.4, cover));
 }
 
 void fragment() {
@@ -232,9 +248,28 @@ void fragment() {
 	// Gedempt licht onder bomen en tegen muren
 	color *= 1.0 - lanes.b * vec3(0.34, 0.26, 0.34);
 
+	if (snow > 0.0) {
+		float worn = 0.05 + 0.35 * is_dirt * (1.0 - road);
+		worn = max(worn, road * (0.5 + 0.55 * rut + 0.06 * medium));
+		worn = max(worn, is_path * 0.62);
+		worn = max(worn, is_paved * 0.66);
+		worn = max(worn, is_concrete * (0.72 + 0.12 * large));
+		// In het bos valt minder door, en op de ruggen van een akker is de aarde te zien.
+		worn = max(worn, smoothstep(0.25, 0.75, lanes.a) * 0.36);
+		worn = max(worn, smoothstep(0.42, 0.58, fields.g) * (0.33 + 0.27 * furrow));
+		worn += 0.3 * wheel * tread * is_dirt + 0.35 * clamp((rough.a - 0.5) / 0.4 + 0.5, 0.0, 1.0);
+		// Langs het water smelt het.
+		worn = max(worn, smoothstep(0.1, 0.34, neat.b) * 0.8);
+		vec3 white = snowed(color, worn, grain, medium, small, large);
+		white *= 1.0 - lanes.b * vec3(0.34, 0.28, 0.2);
+		color = mix(color, white, snow);
+	}
+
 	// Oever en water
 	float shore = clamp((neat.b - 0.26) / 0.12, 0.0, 1.0);
 	vec3 sand = mix(rgb(142, 122, 84), rgb(104, 88, 60), clamp((neat.b - 0.3) / 0.2, 0.0, 1.0));
+	// In de winter ligt er een rand gebroken ijs.
+	sand = mix(sand, mix(rgb(196, 208, 218), rgb(142, 160, 174), clamp(0.5 + small * 0.4, 0.0, 1.0)), snow * 0.85);
 	color = mix(color, sand * (1.0 + grain * 0.05), shore * (1.0 - is_beach));
 	// Nat zand langs de vloedlijn
 	color = mix(color, rgb(150, 128, 92) * (1.0 + grain * 0.04), smoothstep(0.08, 0.45, neat.b) * is_beach);

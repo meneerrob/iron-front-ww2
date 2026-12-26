@@ -2,6 +2,7 @@
 """Rendert alle sprites naar assets/sprites. Vereist: pip install bpy pillow numpy
 
 Gebruik: render_all.py [naam ...]   zonder namen wordt alles gerenderd.
+Met --snow [naam ...] komen besneeuwde versies in assets/sprites/snow, zie snow.py.
 Alles wordt op dubbele grootte gerenderd (zie Art.SCALE in de game). Maten en
 ankers hieronder zijn in pixels op enkele grootte en staan ook in data/.
 """
@@ -14,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -25,7 +26,10 @@ LANDSCAPE = (
     "tree", "bush", "grove", "hedge_", "garden", "fallen", "rubble", "hill", "bluff", "cliff", "bridge",
     "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
 )
+# Alleen begroeiing krijgt met sneeuw een eigen schaduw: die is haar blad kwijt.
+BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
+is_winter = False
 
 
 def shot(size, anchor, scale=SCALE):
@@ -49,6 +53,9 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     anchor = (h * 64 + 24, top)
     studio.reset(24)
     kit = build()
+    if is_winter:
+        snow.cover()
+        shadow = shadow if name.startswith(BARE) else None
     is_grounded = not name.startswith(LANDSCAPE)
     soil = studio.ground_light() if is_grounded else None
     shot(size, anchor).save(OUTPUT / f"{name}.png")
@@ -127,6 +134,8 @@ def decal(name, builds, size, anchor, has_shadow=True):
         if has_shadow:
             studio.add_ground()
         build()
+        if is_winter:
+            snow.cover()
         frames.append(shot(size, anchor))
     sheet(name, frames)
 
@@ -226,6 +235,9 @@ FIELD = {
     "hangar": (airfield.hangar, (6, 4), 180, (160, 60)), "control_tower": (airfield.control_tower, (3, 2), 270, (200, 60)),
     "airfield_fence": (airfield.airfield_fence, (4, 1), 55, (50, 24)), "gate_post": (airfield.gate_post, (1, 1), 130, (90, 40)),
     "radar_station": (airfield.radar_station, (3, 3), 170, (150, 50)), "searchlight": (airfield.searchlight, (1, 1), 60, (50, 24)),
+    "castle": (castle.castle, castle.FOOTPRINT, 420, (260, 80)),
+    "castle_wall": (castle.castle_wall, (4, 1), 115, (110, 40)), "wall_tower": (castle.wall_tower, (2, 2), 275, (170, 50)),
+    "gate_tower": (castle.gate_tower, (2, 2), 150, (130, 40)),
     "fuel_dump": (airfield.fuel_dump, (3, 2), 80, (70, 40)), "country_station": (airfield.country_station, (4, 2), 165, (130, 50)),
 }
 
@@ -396,7 +408,10 @@ JOBS = {
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
     **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
-    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station")},
+    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station", "castle", "wall_tower", "gate_tower")},
+    "castle_wall_y": lambda: structure("castle_wall_y", lambda: countryside.swapped(castle.castle_wall()), (1, 4), 115, (110, 40)),
+    "castle_wall_rubble": lambda: structure("castle_wall_rubble", castle.wall_rubble, (4, 1), 40, None),
+    "castle_wall_y_rubble": lambda: structure("castle_wall_y_rubble", lambda: countryside.swapped(castle.wall_rubble()), (1, 4), 40, None),
     "airfield_fence_y": lambda: structure("airfield_fence_y", lambda: countryside.swapped(airfield.airfield_fence()), (1, 4), 55, (50, 24)),
     "bofors": lambda: (turning("bofors", airfield.bofors, (150, 176), (75, 134), 32, ground=False), pit_icon()),
     "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
@@ -531,9 +546,20 @@ def shifted(kit):
     return kit
 
 
+def winter():
+    """Alles wat hierna gerenderd wordt, ligt onder de sneeuw."""
+    global OUTPUT, is_winter
+    OUTPUT, is_winter = OUTPUT / "snow", True
+    trees.crown = wildwood.crown = snow.bare_trees()
+
+
 def main():
+    names = sys.argv[1:]
+    if names[:1] == ["--snow"]:
+        names = names[1:]
+        winter()
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name in sys.argv[1:] or JOBS:
+    for name in names or JOBS:
         JOBS[name]()
         print("KLAAR", name, flush=True)
 

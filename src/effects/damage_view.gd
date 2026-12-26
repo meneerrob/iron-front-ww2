@@ -31,8 +31,8 @@ func setup(
 	target: Node2D, footprint: Vector2i, height: float, intact: Texture2D, broken: Texture2D
 ) -> void:
 	_owner = target
-	_intact = intact
-	_broken = broken
+	_intact = Season.dress(intact)
+	_broken = Season.dress(broken)
 	var front: float = (footprint.x + footprint.y) * IsoMath.HALF_TILE.y
 	# Vóór het gebouw sorteren.
 	position.y = front - 1.0

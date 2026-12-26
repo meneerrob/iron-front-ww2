@@ -51,12 +51,12 @@ static func get_haze(mood: Mood) -> Color:
 	return haze
 
 
-## Spiegelt bomen, hagen, heuvels en rails over de rand. Huizen niet: een tweede
-## kerk zou opvallen.
+## Spiegelt bomen, hagen, heuvels en rails over de rand. Huizen en de
+## kasteelmuur niet: een tweede kerk zou opvallen.
 func add_scenery(obstacles: Array[Obstacle], layer: ObjectLayer) -> void:
 	for obstacle: Obstacle in obstacles:
 		var type: ObstacleType = obstacle.type
-		if type.rotor_texture != null or (type.damaged_texture != null and not type.is_forest):
+		if type.is_landmark or type.rotor_texture != null or (type.damaged_texture != null and not type.is_forest):
 			continue
 		for cell: Vector2i in get_reflections(obstacle.get_area(), _map_size):
 			if _is_at_sea(cell):

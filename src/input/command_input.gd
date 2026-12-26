@@ -3,13 +3,15 @@ extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
 ## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
 ## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
-## doel van een luchtaanval, met H dat van de houwitsers of het schip.
+## doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
+## het schip.
 
 signal command_issued(command: Command)
 
-enum Support { NONE, AIR, ARTILLERY }
+enum Support { NONE, AIR, GUNS, ARTILLERY }
 
 const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
+const LANE_WIDTH: float = 3.2
 const FLAK_COLOR: Color = Color(1.0, 0.16, 0.12)
 
 var is_advancing: bool = false
@@ -38,8 +40,8 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var goal: Vector2i = _cell_at(get_viewport().get_mouse_position())
-	if support == Support.AIR:
-		_draw_strike(AirStrike.create(Entity.Team.PLAYER, goal))
+	if support == Support.AIR or support == Support.GUNS:
+		_draw_strike(AirStrike.create(Entity.Team.PLAYER, goal, support == Support.GUNS))
 	elif support == Support.ARTILLERY:
 		var ring: PackedVector2Array = _get_ring(goal, ArtillerySupport.RADIUS + 0.5)
 		draw_colored_polygon(ring.slice(0, 64), Color(STRIKE_COLOR, 0.16))
@@ -48,12 +50,31 @@ func _draw() -> void:
 
 func _draw_strike(preview: AirStrike) -> void:
 	_draw_flak(preview.target)
+	if preview.is_strafing:
+		_draw_lane(preview)
+		return
 	for i: int in range(AirStrike.BOMBS):
 		draw_set_transform(
 			IsoMath.cell_to_screen(preview.get_impact(i)), 0.0, Vector2(1.0, 0.5)
 		)
 		draw_circle(Vector2.ZERO, 74.0, Color(STRIKE_COLOR, 0.14))
 		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 36, Color(STRIKE_COLOR, 0.75), 3.0, true)
+
+
+## De strook grond die de boordwapens raken.
+func _draw_lane(preview: AirStrike) -> void:
+	var from: Vector2 = preview.get_impact(0)
+	var to: Vector2 = preview.get_impact(preview.get_count() - 1)
+	var along: Vector2 = preview.heading
+	var middle: Vector2 = along.orthogonal() * (preview.target - from).dot(along.orthogonal())
+	var side: Vector2 = along.orthogonal() * LANE_WIDTH * 0.5
+	from += middle
+	to = from + along * (to - from).dot(along)
+	var lane: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [from - side, to - side, to + side, from + side, from - side]:
+		lane.append(IsoMath.cell_to_screen(corner))
+	draw_colored_polygon(lane.slice(0, 4), Color(STRIKE_COLOR, 0.2))
+	draw_polyline(lane, Color(STRIKE_COLOR, 0.85), 4.0, true)
 
 
 ## Bereik van de luchtafweer; vol gekleurd als het doel erin ligt.
@@ -77,6 +98,11 @@ func _get_ring(center: Vector2, radius: float) -> PackedVector2Array:
 func start_strike() -> void:
 	if _simulation.air.is_ready(Entity.Team.PLAYER):
 		_start_targeting(Support.AIR)
+
+
+func start_strafing() -> void:
+	if _simulation.air.is_ready(Entity.Team.PLAYER):
+		_start_targeting(Support.GUNS)
 
 
 func start_artillery() -> void:
@@ -155,6 +181,8 @@ func _handle_key(key: InputEventKey) -> void:
 			start_advance()
 		KEY_F:
 			start_strike()
+		KEY_G:
+			start_strafing()
 		KEY_H:
 			start_artillery()
 		KEY_U:
@@ -169,10 +197,11 @@ func _handle_support(event: InputEvent) -> bool:
 		stop_targeting()
 		var goal: Vector2i = _cell_at(button.position)
 		if _simulation.map.is_in_bounds(goal):
-			if chosen == Support.AIR:
-				command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal))
-			else:
+			if chosen == Support.ARTILLERY:
 				command_issued.emit(ArtilleryCommand.new(Entity.Team.PLAYER, goal))
+			else:
+				var has_guns: bool = chosen == Support.GUNS
+				command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal, has_guns))
 		return true
 	var is_cancelled: bool = event.is_action_pressed("ui_cancel")
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:

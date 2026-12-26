@@ -8,6 +8,9 @@ const ANCHOR: Vector2 = Vector2(20, 24)
 const SEED: int = 1944
 const GRASS_FRAMES: Array[int] = [0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 5, 7]
 const BARE_FRAMES: Array[int] = [2, 5, 6, 6]
+## In de sneeuw steken alleen hier en daar een steen en een dorre pol uit.
+const WINTER_SHARE: float = 0.16
+const WINTER_FRAMES: Array[int] = [2, 5, 6, 6]
 const PER_CELL: float = 0.75
 
 var _items: Array[Rect2] = []
@@ -26,7 +29,11 @@ func setup(map: MapData) -> void:
 			continue
 		if not is_grass and id != TerrainCatalog.Id.DIRT:
 			continue
+		if Season.is_winter and random.randf() > WINTER_SHARE:
+			continue
 		var choices: Array[int] = GRASS_FRAMES if is_grass else BARE_FRAMES
+		if Season.is_winter:
+			choices = WINTER_FRAMES
 		var offset: Vector2 = Vector2(random.randf_range(-0.4, 0.4), random.randf_range(-0.4, 0.4))
 		var size: float = random.randf_range(0.75, 1.25)
 		var at: Vector2 = IsoMath.cell_to_screen(Vector2(cell) + offset)
