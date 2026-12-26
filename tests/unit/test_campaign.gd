@@ -277,6 +277,19 @@ func test_only_easy_attacks_grow_a_little_more() -> void:
 	check_equal(sizes, [8, 9, 18] as Array[int], "grootste aanval")
 
 
+func test_attacks_on_hard_keep_coming() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	scenario.difficulty = Difficulty.Level.HARD
+	var simulation: Simulation = _create(scenario)
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile(), scenario)
+	var sizes: Array[int] = []
+	ai.army.attack_launched.connect(sizes.append)
+	for i: int in range(20 * 860):
+		simulation.tick()
+		ai.tick()
+	check(sizes.size() >= 3, "ook na de tweede aanval gaat het door: %s" % [sizes])
+
+
 func test_missions_unlock_one_by_one() -> void:
 	Campaign.path = "user://unit_test_campaign.json"
 	DirAccess.remove_absolute(Campaign.path)
