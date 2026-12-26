@@ -156,20 +156,22 @@ def beach():
 def bridgehead():
     sheet = Sheet("bridgehead")
     sheet.ground()
-    sheet.ring(36, 63, 8, BLUE)
-    sheet.arrow([(45, 57), (66, 57), (79, 56)])
-    sheet.arrow([(45, 52), (50, 32), (77, 31)])
-    sheet.ring(98, 14, 9, RED)
+    sheet.ring(36, 63, 9, BLUE)
+    sheet.arrow([(46, 58), (66, 57), (77, 56)])
+    sheet.arrow([(46, 53), (50, 32), (76, 31)])
+    sheet.ring(132, 14, 10, RED)
+    sheet.ring(116, 76.5, 7, RED)
     for x, y in ((82, 29), (81, 55)):
         sheet.cross(x, y)
-    for x, y in ((29.5, 70), (69, 44), (72, 12), (104, 50)):
-        px, py = sheet.at(x + 0.5, y + 0.5)
+    for x, y in ((29, 70), (68, 44), (69, 12), (105, 48), (139, 50)):
+        px, py = sheet.at(x, y)
         sheet.draw.rectangle([px - 14, py - 12, px + 14, py + 12], fill=(206, 150, 42), outline=INK, width=4)
     sheet.label("Jouw basis", 30, 50, BLUE)
-    sheet.label("Vijandelijke basis", 84, 4, RED)
+    sheet.label("Vijandelijke basis", 118, 6, RED)
+    sheet.label("Zuidelijke brug", 88, 66, RED)
+    sheet.label("Brandstof", 122, 88, RED)
     sheet.label("Saint-Clair", 46, 21)
-    sheet.label("Het strand", 14, 30)
-    sheet.label("Voorraad", 66, 52)
+    sheet.label("Voorraad", 145, 57)
     sheet.save("bridgehead")
 
 

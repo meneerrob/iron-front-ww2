@@ -14,9 +14,14 @@ var ticks: int = 0
 
 var _simulation: Simulation
 var _team: Entity.Team
+var _scenario: Scenario
 
 
-func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> void:
+## Met een scenario erbij kan de missie het leger bijsturen.
+func _init(
+	simulation: Simulation, team: Entity.Team, profile: AiProfile, scenario: Scenario = null
+) -> void:
+	_scenario = scenario
 	_simulation = simulation
 	_team = team
 	simulation.teams[team].credits = profile.start_credits
@@ -34,6 +39,8 @@ func tick() -> void:
 	var direction: Vector2 = home.direction_to(_get_center(false))
 	var rally: Vector2 = home + direction * RALLY_DISTANCE
 	base.think(rally)
+	if _scenario != null:
+		_scenario.direct_army(_simulation, army)
 	army.think(ticks * Simulation.TICK_SECONDS, Vector2i(rally.round()), base.get_reserved_credits())
 	artillery.think(army.attackers)
 
@@ -46,7 +53,7 @@ func _get_center(is_own: bool) -> Vector2:
 		if (team == _team) != is_own:
 			continue
 		for building: Building in _simulation.teams[team].buildings:
-			if building.type.weapon == null:
+			if building.type.is_base():
 				sum += building.position
 				count += 1
 	return sum / count if count > 0 else Vector2(_simulation.map.size) * 0.5

@@ -114,6 +114,11 @@ func command_enemy(_simulation: Simulation) -> void:
 	pass
 
 
+## Elke seconde: past de aanvalsroutes en mogelijkheden van de computerspeler aan.
+func direct_army(_simulation: Simulation, _army: ArmyCommander) -> void:
+	pass
+
+
 ## Extra afloop van een missie. Wie zijn basis kwijt is, heeft altijd al verloren.
 func get_outcome(_simulation: Simulation) -> Outcome:
 	return Outcome.OPEN

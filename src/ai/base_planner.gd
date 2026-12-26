@@ -99,8 +99,8 @@ func _get_queue() -> ProductionQueue:
 func _get_candidates(type: BuildingType) -> Array[Vector2i]:
 	var seen: Dictionary[Vector2i, bool] = {}
 	for building: Building in _simulation.teams[_team].buildings:
-		# Los geschut buiten de basis is geen plek om omheen te bouwen.
-		if building.type.weapon != null:
+		# Los geschut of een opslag buiten de basis is geen plek om omheen te bouwen.
+		if not building.type.is_base():
 			continue
 		var reach: Rect2i = building.get_area().grow(mini(type.build_radius, MAX_DISTANCE))
 		reach.position -= type.get_size() - Vector2i.ONE

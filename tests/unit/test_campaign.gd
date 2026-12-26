@@ -193,7 +193,7 @@ func test_the_bridgehead_has_a_short_build_menu() -> void:
 func test_the_bridgehead_enemy_attacks_without_tanks() -> void:
 	var scenario: BridgeheadScenario = BridgeheadScenario.new()
 	var simulation: Simulation = _create(scenario)
-	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile())
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile(), scenario)
 	var sizes: Array[int] = []
 	ai.army.attack_launched.connect(sizes.append)
 	for i: int in range(20 * 540):
@@ -203,6 +203,78 @@ func test_the_bridgehead_enemy_attacks_without_tanks() -> void:
 	check(ai.base.skipped.is_empty(), "elk gebouw past: %s" % [ai.base.skipped])
 	for unit: Unit in simulation.get_team_units(ENEMY):
 		check(unit.type.armor != WeaponType.Armor.HEAVY, "geen zware tanks")
+
+
+func test_everything_at_the_bridgehead_fits_and_can_be_reached() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	var simulation: Simulation = _create(scenario)
+	check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), "decor")
+	check_equal(simulation.units.size(), scenario.create_units().size(), "units")
+	check_equal(
+		simulation.teams[ENEMY].buildings.size() + simulation.teams[PLAYER].buildings.size(),
+		scenario.create_buildings().size(), "gebouwen"
+	)
+	var finder: PathFinder = PathFinder.new(simulation.map)
+	var start: Vector2i = Vector2i(scenario.get_start_cell())
+	for unit: Unit in simulation.units:
+		var path: Array[Vector2i] = finder.find_path(start, unit.get_cell())
+		check(not path.is_empty() and path[-1] == unit.get_cell(), "route naar %s" % unit.get_cell())
+	var base: Vector2i = scenario.layout.get_yard("enemy") + Vector2i(-2, 4)
+	var bridges: Array[bool] = []
+	for route: Vector2i in [scenario.NORTH_ROUTE, scenario.SOUTH_ROUTE]:
+		var path: Array[Vector2i] = finder.find_path(base, route)
+		check(not path.is_empty() and path[-1] == route, "aanvalsroute naar %s" % route)
+		bridges.append(path.any(func(cell: Vector2i) -> bool: return cell.x == 75 and cell.y > 45))
+	check_equal(bridges, [false, true] as Array[bool], "elke route heeft een eigen brug")
+
+
+func test_the_southern_post_closes_a_bridge() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var army: ArmyCommander = ArmyCommander.new(simulation, ENEMY, scenario.create_enemy_profile())
+	scenario.direct_army(simulation, army)
+	check_equal(army.routes.size(), 2, "eerst over beide bruggen")
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		if BridgeheadScenario.SOUTH_POST.has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	_advance(simulation, null, 40)
+	check_equal(army.routes.size(), 2, "leeg is nog niet veroverd")
+	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2i(79, 56), Vector2.RIGHT, PLAYER))
+	_advance(simulation, null, 40)
+	scenario.direct_army(simulation, army)
+	check_equal(army.routes, [scenario.NORTH_ROUTE] as Array[Vector2i], "alleen nog het noorden")
+
+
+func test_without_fuel_no_more_scout_cars() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile(), scenario)
+	_advance(simulation, runner, 20)
+	check(not runner.objectives[4].is_done, "de opslag staat er nog")
+	for building: Building in simulation.teams[ENEMY].buildings.duplicate():
+		if building.type == BridgeheadScenario.FUEL_DUMP:
+			building.combat.health = 0.0
+	var scouts: Array[int] = [_count_scouts(simulation), 0]
+	for i: int in range(20 * 420):
+		simulation.tick()
+		runner.tick()
+		ai.tick()
+		scouts[1] = maxi(scouts[1], _count_scouts(simulation))
+	check(runner.objectives[4].is_done, "extra doel gehaald")
+	check(simulation.teams[ENEMY].owns(load("res://data/buildings/german_war_factory.tres")), "fabriek")
+	check_equal(scouts[1], scouts[0], "geen nieuwe pantserwagens")
+
+
+func test_only_easy_attacks_grow_a_little_more() -> void:
+	var sizes: Array[int] = []
+	for level: Difficulty.Level in Difficulty.NAMES:
+		var scenario: BridgeheadScenario = BridgeheadScenario.new()
+		scenario.difficulty = level
+		var profile: AiProfile = scenario.create_enemy_profile()
+		check(profile.max_army >= profile.max_attack_size, "leger groot genoeg")
+		sizes.append(profile.max_attack_size)
+	check_equal(sizes, [8, 9, 18] as Array[int], "grootste aanval")
 
 
 func test_missions_unlock_one_by_one() -> void:
@@ -526,3 +598,9 @@ func _clear_except(simulation: Simulation, areas: Array[Rect2i]) -> void:
 		var cell: Vector2i = Vector2i(entity.position)
 		if not areas.any(func(area: Rect2i) -> bool: return area.has_point(cell)):
 			entity.combat.health = 0.0
+
+
+func _count_scouts(simulation: Simulation) -> int:
+	return simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.type == CountryScenario.SCOUT
+	).size()

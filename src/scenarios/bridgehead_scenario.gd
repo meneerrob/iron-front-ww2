@@ -1,7 +1,8 @@
 class_name BridgeheadScenario
 extends MissionScenario
 ## Campagne, missie 2: een eerste basis achter het strand en een vijandelijke
-## basis over de beek. Leert bouwen, met een beperkt bouwmenu.
+## basis over de beek. Leert bouwen, met een beperkt bouwmenu. Twee extra doelen
+## helpen de speler: de post bij de zuidelijke brug en de brandstofopslag.
 
 const ENEMY_PROFILE: AiProfile = preload("res://data/ai/bridgehead.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
@@ -10,10 +11,21 @@ const DEPOT: BuildingType = preload("res://data/buildings/supply_depot.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
 const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 const MG_POST: BuildingType = preload("res://data/buildings/mg_post.tres")
+const FUEL_DUMP: BuildingType = preload("res://data/buildings/german_fuel_dump.tres")
 const SOLDIER_COUNT: int = 12
-const HOME: Rect2i = Rect2i(22, 46, 32, 28)
+const HOME: Rect2i = Rect2i(22, 46, 32, 34)
 ## De overkant van de beek, waar de vijandelijke basis ligt.
-const FAR_SIDE: Rect2i = Rect2i(84, 0, 28, 36)
+const FAR_SIDE: Rect2i = Rect2i(118, 0, 32, 32)
+## De post aan de overkant van de zuidelijke brug.
+const SOUTH_POST: Rect2i = Rect2i(76, 49, 12, 13)
+const FUEL_AREA: Rect2i = Rect2i(104, 69, 22, 16)
+## Aan deze kant van de noordelijke en de zuidelijke brug; aanvallen gaan er om de beurt langs.
+const NORTH_ROUTE: Vector2i = Vector2i(70, 31)
+const SOUTH_ROUTE: Vector2i = Vector2i(67, 57)
+## Alleen in deze missie: op Makkelijk groeien de aanvallen tot acht man.
+const EASY_ATTACK_SIZE: int = 8
+const EASY_ARMY: int = 11
+const EASY_ARMY_PER_MINUTE: float = 0.8
 
 
 func get_key() -> String:
@@ -42,7 +54,9 @@ func get_briefing() -> String:
 		"Kapitein Walker: 'Het strand is van ons, maar zonder voorraden zijn we over drie dagen "
 		+ "weer weg. Zet ten zuiden van Saint-Clair een basis op en breng geld binnen. Aan de "
 		+ "overkant van de beek bouwen de Duitsers ook. Zij wachten op tanks. Zorg dat die "
-		+ "basis er niet meer staat als ze komen.'"
+		+ "basis er niet meer staat als ze komen. Ze vallen aan over twee bruggen: neem de POST BIJ "
+		+ "DE ZUIDELIJKE BRUG, dan blijft er één over. En hun pantserwagens rijden op de "
+		+ "BRANDSTOFOPSLAG in het zuidoosten.'"
 	)
 
 
@@ -71,10 +85,42 @@ func get_enemy_profile() -> AiProfile:
 	return ENEMY_PROFILE
 
 
+func create_enemy_profile() -> AiProfile:
+	var profile: AiProfile = super()
+	if difficulty == Difficulty.Level.EASY:
+		profile.max_attack_size = EASY_ATTACK_SIZE
+		profile.max_army = EASY_ARMY
+		profile.army_per_minute = EASY_ARMY_PER_MINUTE
+	return profile
+
+
+func create_buildings() -> Array[Building]:
+	var buildings: Array[Building] = super()
+	_add_buildings(buildings, "fuel_dumps", FUEL_DUMP)
+	return buildings
+
+
 func create_units() -> Array[Unit]:
 	var units: Array[Unit] = super()
+	_add_units(units, "enemy", "fuel_soldiers", GERMAN)
+	_add_units(units, "enemy", "patrol", GERMAN)
 	_add_units(units, "player", "greyhounds", GREYHOUND)
 	return units
+
+
+func start(simulation: Simulation) -> void:
+	simulation.zones.append(ZoneHold.create(PLAYER, SOUTH_POST, SOUTH_POST, 1.0))
+
+
+## Aanvallen gaan om de beurt over beide bruggen, tot de speler de zuidelijke heeft.
+## Zonder brandstof komen er geen pantserwagens meer.
+func direct_army(simulation: Simulation, army: ArmyCommander) -> void:
+	army.routes = [NORTH_ROUTE]
+	if not _is_zone_held(simulation, 0):
+		army.routes.append(SOUTH_ROUTE)
+	army.banned.clear()
+	if _is_fuel_gone(simulation):
+		army.banned.append(SCOUT)
 
 
 func create_objectives() -> Array[Objective]:
@@ -82,6 +128,8 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Bouw een Power Plant en een Supply Depot", _has_income),
 		Objective.new("Bouw Barracks en breng je leger op %d units" % SOLDIER_COUNT, _has_army),
 		Objective.new("Vernietig de vijandelijke basis over de beek", _is_enemy_defeated),
+		Objective.new("Extra: verover de post bij de zuidelijke brug", _is_zone_held.bind(0)),
+		Objective.new("Extra: vernietig de brandstofopslag", _is_fuel_gone),
 	]
 
 
@@ -111,6 +159,18 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			SERGEANT, "Daar ligt hun basis. Mortieren eerst op het geschut, dan de rest erin.",
 			_is_at_enemy_base, 1.0
+		),
+		say(
+			CAPTAIN, "De zuidelijke brug is van ons. Vanaf nu komen ze alleen nog over de noordelijke.",
+			_is_zone_held.bind(0), 0.5
+		),
+		say(
+			SERGEANT, "Daar ligt hun brandstof, luitenant. Eén goede treffer is genoeg, denk ik.",
+			_is_near_fuel, 0.5
+		),
+		say(
+			SERGEANT, "Dat zagen ze tot in Caen! Hun pantserwagens staan voortaan droog.",
+			_is_fuel_gone, 0.0, _stop_scouts
 		),
 	]
 
@@ -167,6 +227,19 @@ static func _has_army(simulation: Simulation) -> bool:
 
 static func _is_enemy_defeated(simulation: Simulation) -> bool:
 	return not simulation.teams[ENEMY].has_base()
+
+
+static func _is_near_fuel(simulation: Simulation) -> bool:
+	return not _is_fuel_gone(simulation) and count_in(simulation, PLAYER, FUEL_AREA) > 0
+
+
+static func _is_fuel_gone(simulation: Simulation) -> bool:
+	return not simulation.teams[ENEMY].owns(FUEL_DUMP)
+
+
+## Ook wat al in de fabriek staat, komt er niet meer uit.
+static func _stop_scouts(simulation: Simulation) -> void:
+	simulation.execute(ProductionCommand.new(ENEMY, SCOUT, true))
 
 
 static func _is_home_attacked(simulation: Simulation) -> bool:
