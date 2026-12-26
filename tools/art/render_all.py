@@ -27,7 +27,11 @@ LANDSCAPE = (
     "rails", "platform", "boxcar", "flatcar", "tank_car", "locomotive", "coal_heap",
 )
 # Deze staan al in de grond, of zijn te klein voor aarde langs de voet.
-SETTLED = ("castle", "wall_tower", "gate_tower", "stone_wall", "fence", "airfield_fence", "monument", "bunker", "ruin", "stone_ruin", "tent")
+SETTLED = (
+    "gun_", "flak_pit", "howitzer_pit", "castle", "wall_tower", "gate_tower", "stone_wall", "fence", "airfield_fence", "monument", "bunker", "ruin", "stone_ruin", "tent",
+    "cart", "signpost", "log_pile", "lookout_tower", "semaphore", "buffer_stop", "gate_post", "searchlight", "bf109", "ju87", "ju88", "p47",
+    "hedgehog", "barbed_wire", "beached_boat", "hayrick", "stooks", "well", "fuel_dump_wreck",
+)
 # Alleen begroeiing krijgt met sneeuw een eigen schaduw: die is haar blad kwijt.
 BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
@@ -414,7 +418,7 @@ JOBS = {
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
     **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in FIELD.items()},
-    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station", "castle", "wall_tower", "gate_tower")},
+    **{f"{n}_lights": (lambda n=n: field_lights(n)) for n in ("hangar", "control_tower", "radar_station", "country_station", "gun_", "flak_pit", "howitzer_pit", "castle", "wall_tower", "gate_tower")},
     "castle_wall_y": lambda: structure("castle_wall_y", lambda: countryside.swapped(castle.castle_wall()), (1, 4), 115, (110, 40)),
     "castle_wall_rubble": lambda: structure("castle_wall_rubble", castle.wall_rubble, (4, 1), 40, None),
     "castle_wall_y_rubble": lambda: structure("castle_wall_y_rubble", lambda: countryside.swapped(castle.wall_rubble()), (1, 4), 40, None),

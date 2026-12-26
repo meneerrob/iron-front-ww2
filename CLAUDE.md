@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.24.0 – Het kasteel in de sneeuw
+- **Huidige release:** 0.24.1 – Gebouwen in de grond
 
 ## Commando's
 
@@ -185,3 +185,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | `Unit.tag` is een groepsnaam waar een missie units later aan herkent; hij staat in het opgeslagen spel | De tankcolonne moet te volgen zijn tussen gewone tanks |
 | 2026-12-26 | Om het kasteel staat ruim een muur met vier poorten (`castle_wall`); de muur kan kapot, de torens niet. Er staat verdediging bij elke poort | Wens van Rob |
 | 2026-12-26 | Kasteel en kasteelmuur krijgen geen spiegelbeeld buiten de kaart (`is_landmark`) | Een tweede muur achter de rand viel op |
+| 2026-12-26 | Gebouwen staan niet meer op een plaat: beton, aarde en stoep doven grillig uit en tegen de muren ligt aarde met gras (`tools/art/grounding.py`), vanzelf bij elk gebouw | Wens van Rob, naar het voorbeeld van het kasteel; maten en ankers blijven gelijk, dus balans en opgeslagen spellen ook |
