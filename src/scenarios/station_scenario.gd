@@ -3,7 +3,8 @@ extends MissionScenario
 ## Campagne, missie 6: verover station Saint-Vaast. Onderweg ligt het bezette
 ## Valcourt, waar de speler ook omheen mag. Zolang de vijand het seinhuis heeft,
 ## brengen treinen steeds nieuwe troepen. Daarna moet het station standhouden tot
-## de eerste eigen trein binnenrijdt.
+## de eerste eigen trein binnenrijdt. Wie de munitiewagons op het rangeerterrein
+## opblaast, krijgt een kleinere laatste tegenaanval.
 
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
@@ -27,6 +28,8 @@ const SQUARE: Vector2i = Vector2i(142, 34)
 
 const GERMAN_TRAIN: Array[String] = ["locomotive_de", "boxcar", "boxcar", "flatcar"]
 const AMERICAN_TRAIN: Array[String] = ["flatcar", "boxcar", "boxcar", "locomotive_us"]
+## Hier staan de munitiewagons, op het oostelijke eind van het rangeerspoor.
+const WAGONS: Array[Vector2i] = [Vector2i(156, 42), Vector2i(159, 42), Vector2i(162, 42)]
 const TRAIN_STOP: Vector2i = Vector2i(134, 40)
 const FIRST_TRAIN: float = 150.0
 const TRAINS: int = 12
@@ -67,12 +70,13 @@ func get_mood() -> Mood:
 
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'Station Saint-Vaast. Alles wat de Duitsers hier hebben, komt over dit "
-		+ "spoor, met elke paar minuten een trein vol verse troepen. Eerst kom je bij Valcourt. "
-		+ "Dat dorp is bezet. Je mag eromheen, maar dan houd je ze in je rug. Daarachter staat het "
-		+ "seinhuis. Neem dat in, dan rijden er geen treinen meer. Daarna wil ik het station, heel "
-		+ "en in onze handen. De vier houwitsers uit het bos schieten nu voor ons. Bouw een Command "
-		+ "Post, dan geef jij de doelen door. En blijf van het spoor af als je een fluit hoort.'"
+		"Kapitein Walker: 'We zijn het bos uit. Verderop ligt station Saint-Vaast, met elke paar "
+		+ "minuten een trein vol verse troepen. Eerst kom je bij Valcourt. Dat dorp is bezet. Je "
+		+ "mag eromheen, maar dan houd je ze in je rug. Daarachter staat het seinhuis. Neem dat "
+		+ "in, dan rijden er geen treinen meer. Daarna wil ik het station, heel. Achter het "
+		+ "station staan MUNITIEWAGONS: zonder die granaten is hun laatste aanval kleiner. De "
+		+ "houwitsers uit het bos schieten nu voor ons. Bouw een Command Post en wijs doelen "
+		+ "aan. En blijf van het spoor af als je een fluit hoort.'"
 	)
 
 
@@ -117,7 +121,7 @@ func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
 	_add_units(units, "enemy", "soldiers", GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		_thin_out(units)
+		_thin_out(units, 5)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", ROCKET)
 	_add_units(units, "enemy", "panzers", PANZER)
@@ -145,6 +149,7 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Verover het station en houd het vast", _is_station_held),
 		Objective.new("Wacht op onze eigen trein", _has_relief_arrived),
 		Objective.new("Extra: bevrijd Valcourt", _is_village_free),
+		Objective.new("Extra: blaas de munitiewagons op", _are_wagons_gone),
 	]
 
 
@@ -152,7 +157,7 @@ func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
 			CAPTAIN,
-			"Bouw hier je basis. De grote weg loopt door Valcourt. In het noorden en zuiden kun je "
+			"Bouw hier je basis, aan de bosrand. De grote weg loopt door Valcourt. In het noorden en zuiden kun je "
 			+ "er langs. Na een Ammunition Depot kun je een Command Post bouwen, voor de houwitsers.",
 			always, 1.5
 		),
@@ -196,6 +201,16 @@ func create_events() -> Array[MissionEvent]:
 			CAPTAIN, "Goed gedaan. Hou het perron vrij, er komt iemand aan. Uit het westen!",
 			_is_ready_for_relief, 0.5, _send_relief
 		),
+		say(
+			SERGEANT,
+			"Achter het station staan drie wagons vol granaten. Klik er met rechts op, of laat de "
+			+ "houwitsers het doen.",
+			_has_signal_box, 14.0
+		),
+		say(
+			SERGEANT, "Wat een klap! Daar gaan hun granaten. Dat scheelt straks een halve aanval.",
+			_are_wagons_gone, 0.5
+		),
 	]
 	for i: int in range(TRAINS):
 		events.append(
@@ -204,10 +219,10 @@ func create_events() -> Array[MissionEvent]:
 	for i: int in range(RAIDS):
 		var at: float = FIRST_RAID + i * RAID_INTERVAL[difficulty]
 		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _send_raid.bind(i)))
-	for wave: EnemyWave in _get_counter_attacks():
+	for i: int in range(COUNTER_ATTACKS.size()):
 		events.append(
 			MissionEvent.new(
-				_has_held.bind(wave.seconds), 0.0, null, wave.spawn.bind(layout, SQUARE)
+				_has_held.bind(COUNTER_ATTACKS[i]), 0.0, null, _send_counter_attack.bind(i)
 			)
 		)
 	return events
@@ -265,12 +280,23 @@ func _get_counter_attacks() -> Array[EnemyWave]:
 			entries.assign(COUNTER_ENTRIES[i])
 			var types: Array[UnitType] = []
 			types.assign(
-				_repeat(GERMAN, [4, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT if i % 2 == 0 or difficulty == Difficulty.Level.EASY else GERMAN_HALFTRACK, 1)
+				_repeat(GERMAN, [6, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT if i % 2 == 0 or difficulty == Difficulty.Level.EASY else GERMAN_HALFTRACK, 1)
 				+ _repeat(PANZER, [0, 1, 2][difficulty] + i / 2)
 				+ _repeat(ROCKET, int(difficulty)) + _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
 			)
 			_counter_attacks.append(EnemyWave.new(COUNTER_ATTACKS[i], entries, types))
 	return _counter_attacks
+
+
+## Zonder munitiewagons komt van de laatste aanval maar de helft.
+func _send_counter_attack(simulation: Simulation, index: int) -> void:
+	var wave: EnemyWave = _get_counter_attacks()[index]
+	if index == COUNTER_ATTACKS.size() - 1 and _are_wagons_gone(simulation):
+		var half: Array[UnitType] = []
+		for i: int in range(0, wave.types.size(), 2):
+			half.append(wave.types[i])
+		wave = EnemyWave.new(wave.seconds, wave.entries, half)
+	wave.spawn(simulation, layout, SQUARE)
 
 
 func get_home() -> Vector2i:
@@ -280,7 +306,7 @@ func get_home() -> Vector2i:
 ## Om en om versterking voor het station en een aanval op de basis van de speler.
 func _get_cargo(index: int) -> Array[UnitType]:
 	var types: Array[UnitType] = []
-	var soldiers: int = [3, 5, 7][difficulty] + index / 2
+	var soldiers: int = [4, 5, 7][difficulty] + index / 2
 	types.assign(
 		_repeat(GERMAN, soldiers) + _scouts(mini(2, index / 2))
 		+ _repeat(PANZER, mini(2, index / 3)) + _repeat(ROCKET, int(difficulty))
@@ -294,7 +320,7 @@ func _send_raid(simulation: Simulation, index: int) -> void:
 		return
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad([2, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
+		_squad([3, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
 		+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
 	)
 	simulation.spawn_group(ENEMY, types, VILLAGE_SQUARE, get_home())
@@ -329,6 +355,12 @@ func _get_train_time(index: int) -> float:
 
 static func _has_command_post(simulation: Simulation) -> bool:
 	return simulation.artillery.is_available(PLAYER)
+
+
+static func _are_wagons_gone(simulation: Simulation) -> bool:
+	return WAGONS.all(
+		func(cell: Vector2i) -> bool: return not simulation.map.get_occupant(cell) is Obstacle
+	)
 
 
 static func _is_village_free(simulation: Simulation) -> bool:

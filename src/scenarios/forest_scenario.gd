@@ -2,7 +2,8 @@ class_name ForestScenario
 extends MissionScenario
 ## Campagne, missie 5: verover de basis met de houwitsers die op het dorp schoten.
 ## Tot die tijd schieten ze ook op de speler. De houwitsers zelf blijven heel: in
-## missie 6 zijn ze van de speler.
+## missie 6 zijn ze van de speler. Twee extra doelen laten ze minder vaak schieten: de
+## uitkijktoren in het noorden en het munitiekonvooi in het zuiden.
 
 const AID_POST: BuildingType = preload("res://data/buildings/german_first_aid_post.tres")
 const HOWITZER: BuildingType = preload("res://data/buildings/german_howitzer.tres")
@@ -17,15 +18,25 @@ const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
 const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
+const TRUCK: UnitType = preload("res://data/units/german_truck.tres")
+
 const CREDITS: int = 4500
 const HOWITZERS: int = 4
-const SAWMILL: Rect2i = Rect2i(44, 54, 15, 14)
-const GUN_AREA: Rect2i = Rect2i(76, 8, 32, 24)
+const SAWMILL: Rect2i = Rect2i(58, 66, 15, 14)
+const GUN_AREA: Rect2i = Rect2i(104, 8, 32, 24)
+const GUN_CENTER: Vector2i = Vector2i(119, 21)
+const TOWER_AREA: Rect2i = Rect2i(63, 21, 17, 13)
+## De open plek waar het konvooi rust voordat het naar de houwitsers rijdt.
+const CLEARING: Rect2i = Rect2i(69, 97, 18, 14)
+const CLEARING_CENTER: Vector2i = Vector2i(78, 104)
+const CONVOY_TIME: float = 360.0
+const CONVOY_LEAVES: float = 660.0
+const CONVOY_TRUCKS: int = 3
 ## Van hieruit komen de Duitsers hun basis verdedigen, met de post op het kruispunt.
-const DEFENCE_AREA: Rect2i = Rect2i(64, 2, 48, 52)
+const DEFENCE_AREA: Rect2i = Rect2i(92, 2, 48, 58)
 ## Zo ver van de aanvaller doet iemand nog mee, per moeilijkheid.
 const DEFENCE_REACH: Array[float] = [12.0, 14.0, 16.0]
-const HOME_AREA: Rect2i = Rect2i(0, 66, 40, 34)
+const HOME_AREA: Rect2i = Rect2i(0, 86, 40, 34)
 const AMBUSHES: Array[String] = [
 	"north_1", "north_2", "north_3", "main_1", "main_2", "main_3", "south_1", "south_2", "south_3",
 ]
@@ -74,9 +85,10 @@ func get_briefing() -> String:
 		"Kapitein Walker: 'De kanonnen die Sainte-Marguerite kapotschoten, staan in dit bos. Vier "
 		+ "zware houwitsers. Zolang ze er zijn, schieten ze op alles wat wij neerzetten. Tanks "
 		+ "kunnen alleen over de paden, en daar wachten ze ons op. Infanterie kan wel tussen de "
-		+ "bomen door en zit daar veilig. Stuur een Greyhound vooruit: die ziet een hinderlaag "
-		+ "voordat hij toeslaat. De houtzagerij halverwege is de sleutel. Verover hun basis, "
-		+ "maar laat de kanonnen heel. Ik weet wel iemand die ze kan gebruiken.'"
+		+ "bomen door. Stuur een Greyhound vooruit: die ziet een hinderlaag op tijd. De "
+		+ "houtzagerij halverwege is de sleutel. In het noorden wijst een UITKIJKTOREN hun "
+		+ "doelen aan, en over het pad in het zuiden komt een KONVOOI met granaten. Pak ze, en "
+		+ "ze schieten minder. Verover hun basis, maar laat de kanonnen heel.'"
 	)
 
 
@@ -121,7 +133,7 @@ func create_units() -> Array[Unit]:
 	for group: String in AMBUSHES:
 		_add_units(units, "enemy", "ambush_" + group, GERMAN)
 	if difficulty == Difficulty.Level.EASY:
-		_thin_out(units)
+		_thin_out(units, 5)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
 	_add_ambush_support(units)
@@ -138,18 +150,21 @@ func create_units() -> Array[Unit]:
 	return units
 
 
-## Op Gemiddeld en Moeilijk is elke hinderlaag groter, met minstens één bazooka.
+## Elke hinderlaag is groter dan de kaart zegt. Op Gemiddeld en Moeilijk zit er ook
+## minstens één Panzerschreck bij.
 func _add_ambush_support(units: Array[Unit]) -> void:
-	if difficulty == Difficulty.Level.EASY:
-		return
 	var is_hard: bool = difficulty == Difficulty.Level.HARD
 	for group: String in AMBUSHES:
 		var extra: Array[Vector2i] = layout.get_cells("enemy", "ambush_extra_" + group)
 		var rockets: Array[Vector2i] = layout.get_cells("enemy", "ambush_rockets_" + group)
 		for cell: Vector2i in extra.slice(0, 4 if is_hard else 2):
 			units.append(Unit.new(GERMAN, cell, Vector2.LEFT, ENEMY))
-		for cell: Vector2i in rockets.slice(0, 2 if is_hard else 1):
+		for cell: Vector2i in rockets.slice(0, int(difficulty)):
 			units.append(Unit.new(ROCKET, cell, Vector2.LEFT, ENEMY))
+
+
+func start(simulation: Simulation) -> void:
+	simulation.zones.append(ZoneHold.create(PLAYER, TOWER_AREA, TOWER_AREA, 1.0))
 
 
 func _get_ambush_cells() -> Dictionary[Vector2i, bool]:
@@ -166,6 +181,8 @@ func create_objectives() -> Array[Objective]:
 		Objective.new("Bouw Barracks en een War Factory", _has_base),
 		Objective.new("Verover de houtzagerij in het midden van het bos", _is_clear.bind(SAWMILL)),
 		Objective.new("Verover de basis bij de %d houwitsers" % HOWITZERS, _is_base_taken),
+		Objective.new("Extra: verover de uitkijktoren", _is_zone_held.bind(0)),
+		Objective.new("Extra: onderschep het konvooi", _is_convoy_stopped),
 	]
 
 
@@ -199,10 +216,30 @@ func create_events() -> Array[MissionEvent]:
 			_has_wounded, 20.0
 		),
 		say(SERGEANT, "Ze hebben ons door! Alles wat ze hebben, komt deze kant op.", _is_alarmed, 0.5),
+		say(
+			SERGEANT,
+			"De uitkijktoren is van ons! Mooi uitzicht. Nu zien zij niet meer waar we staan, dus ze "
+			+ "schieten nog maar half zo vaak.",
+			_is_zone_held.bind(0), 0.5
+		),
+		say(
+			CAPTAIN,
+			"Vrachtwagens met granaten, op weg naar de houwitsers. Ze rusten op de open plek in het "
+			+ "zuiden. Over vijf minuten rijden ze door. Pak ze daar.",
+			_is_time.bind(CONVOY_TIME), 0.0, _send_convoy
+		),
+		say(
+			SERGEANT, "Het konvooi rijdt weer, over het zuidelijke pad naar de kanonnen!",
+			_is_convoy_leaving, 0.0, _move_convoy
+		),
+		say(
+			CAPTAIN, "Dat waren hun granaten. Zonder dat konvooi moeten ze zuinig aan doen.",
+			_is_convoy_stopped, 1.0
+		),
 	]
 	for i: int in range(SALVOS):
 		var at: float = FIRST_SALVO + i * SALVO_SECONDS[difficulty]
-		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _fire_salvo))
+		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _fire_salvo.bind(i)))
 	for raid: EnemyWave in get_raids():
 		events.append(
 			MissionEvent.new(
@@ -270,7 +307,7 @@ func get_home() -> Vector2i:
 func _create_raid(index: int) -> EnemyWave:
 	var soldiers: int = 4 + index
 	if difficulty == Difficulty.Level.EASY:
-		soldiers = 2 + index / 2
+		soldiers = 3 + index * 3 / 4
 	elif difficulty == Difficulty.Level.HARD:
 		soldiers += 2
 	var types: Array[UnitType] = []
@@ -282,8 +319,18 @@ func _create_raid(index: int) -> EnemyWave:
 	return EnemyWave.new(FIRST_RAID + index * RAID_INTERVAL, ["west"] as Array[String], types)
 
 
+## De toren in handen van de speler schrapt om en om een salvo, het konvooi elk derde.
+func _is_salvo_skipped(simulation: Simulation, index: int) -> bool:
+	return (
+		(_is_zone_held(simulation, 0) and index % 2 == 1)
+		or (_is_convoy_stopped(simulation) and index % 3 == 2)
+	)
+
+
 ## Elke houwitser die er nog staat, schiet mee.
-func _fire_salvo(simulation: Simulation) -> void:
+func _fire_salvo(simulation: Simulation, index: int) -> void:
+	if _is_salvo_skipped(simulation, index):
+		return
 	var guns: Array[Building] = simulation.teams[ENEMY].buildings.filter(
 		func(building: Building) -> bool: return building.type == HOWITZER
 	)
@@ -296,6 +343,26 @@ func _fire_salvo(simulation: Simulation) -> void:
 	simulation.bombard(ENEMY, place, SALVO_RADIUS, SHELLS_PER_GUN * guns.size(), SALVO_LENGTH)
 
 
+func _send_convoy(simulation: Simulation) -> void:
+	var guards: Array[UnitType] = []
+	guards.assign(_squad(4 + 2 * int(difficulty)) + _scouts(1 + int(difficulty) / 2))
+	simulation.spawn_group(ENEMY, guards, layout.get_entry("south"), CLEARING_CENTER)
+	for cell: Vector2i in simulation.find_free_cells(layout.get_entry("south"), CONVOY_TRUCKS):
+		simulation.add_unit(Unit.new(TRUCK, cell, Vector2.UP, ENEMY))
+	simulation.execute(MoveCommand.new(_find_trucks(simulation), CLEARING_CENTER))
+
+
+## De bewakers van de open plek rijden en lopen mee.
+func _move_convoy(simulation: Simulation) -> void:
+	simulation.execute(MoveCommand.new(_find_trucks(simulation), GUN_CENTER))
+	var guards: Array[Unit] = simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool:
+			return CLEARING.has_point(unit.get_cell()) and unit.type != TRUCK
+	)
+	if not guards.is_empty():
+		simulation.execute(AttackMoveCommand.new(guards, GUN_CENTER))
+
+
 func _refill(simulation: Simulation, index: int) -> void:
 	if _count_buildings(simulation) == 0:
 		return
@@ -304,7 +371,22 @@ func _refill(simulation: Simulation, index: int) -> void:
 		_squad(3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2)
 		+ _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
 	)
-	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), Vector2i(91, 21))
+	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), GUN_CENTER)
+
+
+static func _find_trucks(simulation: Simulation) -> Array[Unit]:
+	return simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool: return unit.type == TRUCK
+	)
+
+
+## Ook bij de houwitsers zijn de vrachtwagens nog kapot te schieten.
+static func _is_convoy_stopped(simulation: Simulation) -> bool:
+	return _is_time(simulation, CONVOY_TIME + 1.0) and _find_trucks(simulation).is_empty()
+
+
+static func _is_convoy_leaving(simulation: Simulation) -> bool:
+	return _is_time(simulation, CONVOY_LEAVES) and not _find_trucks(simulation).is_empty()
 
 
 static func _has_base(simulation: Simulation) -> bool:
