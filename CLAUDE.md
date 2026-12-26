@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.22.1 – Twee bruggen
+- **Huidige release:** 0.23.0 – De bosrand
 
 ## Commando's
 
@@ -170,3 +170,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | Waarnemers in missie 4 blijven op hun plek en tellen niet mee voor de laatste aanval | Een extra doel mag het winnen niet tegenhouden |
 | 2026-12-26 | Missie 2 heeft een grotere kaart met twee extra doelen met gevolg: de zuidelijke brug en de brandstofopslag; alleen op Makkelijk zijn de aanvallen daar groter | Goedgekeurd voorstel van Rob |
 | 2026-12-26 | Een missie stuurt het leger van de computer bij via `Scenario.direct_army`: tussenpunten voor aanvallen en eenheden die niet meer gemaakt kunnen worden | Volgt elke seconde uit de stand van het spel en hoeft dus niet apart bewaard te worden |
+| 2026-12-26 | Missie 5 heeft een grotere kaart met twee extra doelen met gevolg: de uitkijktoren (helft van de salvo's weg) en het munitiekonvooi (elk derde salvo weg); de hinderlagen zijn op Makkelijk groter, zonder Panzerschreck | Goedgekeurd voorstel van Rob |
+| 2026-12-26 | Het konvooi rust vijf minuten op een open plek en is ook bij de houwitsers nog te vernietigen; de stand volgt uit de vrachtwagens zelf | Het doel blijft altijd haalbaar en hoeft niet apart bewaard te worden |
+| 2026-12-26 | De basis in missie 6 ligt aan de rand van dicht bos (`deep_forest` met `reach`), met het bospad uit missie 5 erheen | Wens van Rob: de missies lopen zo in elkaar over |
+| 2026-12-26 | De munitiewagons in missie 6 zijn gewone obstakels (`is_explosive`) buiten het stationsgebied; zonder wagons is de laatste tegenaanval half zo groot | Extra doel uit het voorstel; ook met de houwitsers te raken |

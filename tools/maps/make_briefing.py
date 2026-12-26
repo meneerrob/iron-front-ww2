@@ -216,17 +216,22 @@ def last_stand():
 
 def forest():
     sheet = village_sheet("forest")
-    sheet.ring(16, 84, 9, BLUE)
-    sheet.arrow([(30, 77), (43, 71), (50, 62)])
-    sheet.arrow([(54, 60), (70, 49), (86, 34)])
-    sheet.arrow([(16, 72), (20, 44), (42, 25), (66, 19)], BLUE)
-    sheet.ring(91, 17, 11, RED)
-    for x, y in ((71, 47), (87, 30), (79, 14)):
+    sheet.ring(16, 104, 9, BLUE)
+    sheet.arrow([(30, 97), (46, 91), (58, 80)])
+    sheet.arrow([(72, 72), (88, 59), (108, 44)])
+    sheet.arrow([(14, 88), (21, 66), (19, 47), (40, 32), (60, 31)], BLUE)
+    sheet.arrow([(37, 99), (52, 108), (68, 107)], BLUE)
+    sheet.arrow([(90, 106), (108, 98), (122, 84)], RED)
+    sheet.ring(119, 17, 11, RED)
+    sheet.ring(71, 27, 8, RED)
+    sheet.ring(78, 104, 8, RED)
+    for x, y in ((94, 53), (114, 33), (107, 14)):
         sheet.cross(x, y)
-    sheet.label("Jouw basis", 9, 72, BLUE)
-    sheet.label("Houtzagerij", 44, 71)
-    sheet.label("Houwitsers", 80, 4, RED)
-    sheet.label("Hinderlagen?", 60, 40, RED)
+    sheet.label("Jouw basis", 9, 90, BLUE)
+    sheet.label("Houtzagerij", 62, 83)
+    sheet.label("Uitkijktoren", 62, 11, RED)
+    sheet.label("Konvooi", 74, 90, RED)
+    sheet.label("Houwitsers", 108, 2, RED)
     sheet.save("forest")
 
 
@@ -246,7 +251,9 @@ def station():
     sheet.label("Valcourt", 57, 42, RED)
     sheet.label("Seinhuis", 104, 54, RED)
     sheet.label("Station Saint-Vaast", 143, 22, RED)
-    sheet.label("Treinen", 170, 34, RED)
+    sheet.label("Treinen", 181, 34, RED)
+    sheet.ring(160, 42.5, 5, RED)
+    sheet.label("Munitie", 155, 54, RED)
     sheet.save("station")
 
 

@@ -373,6 +373,7 @@ JOBS = {
     "log_pile_y": lambda: structure("log_pile_y", lambda: countryside.swapped(forest.log_pile()), (1, 3), 60, (60, 30)),
     "tent": lambda: structure("tent", forest.tent, (2, 2), 70, (70, 40)),
     "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
+    "lookout_tower": lambda: structure("lookout_tower", forest.lookout_tower, (2, 2), 276, (190, 60)),
     "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
     "flak_pit": lambda: structure("flak_pit", forest.flak_pit, (2, 2), 44, (44, 26)),
     "flak_gun": lambda: turning("flak_gun", forest.flak, (150, 176), (75, 134), 32, ground=False),

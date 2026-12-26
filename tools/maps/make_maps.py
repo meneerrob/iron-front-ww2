@@ -52,7 +52,7 @@ FOOTPRINTS = {
     "long_farm_1_y": (2, 5), "long_farm_2_y": (2, 5),
     "hay_barn_y": (2, 3), "greenhouse_y": (1, 3),
     "ruin_y": (2, 3),
-    **{f"grove_{i}": (2, 2) for i in range(1, 6)}, "tent": (2, 2), "tent_y": (2, 2), "log_pile": (3, 1), "log_pile_y": (1, 3),
+    **{f"grove_{i}": (2, 2) for i in range(1, 6)}, "tent": (2, 2), "tent_y": (2, 2), "log_pile": (3, 1), "log_pile_y": (1, 3), "lookout_tower": (2, 2),
     **{f"tree_{i}": (1, 1) for i in range(5)},
     **{f"bush_{i}": (1, 1) for i in range(4)},
     "garden_1": (2, 2), "garden_2": (2, 2), "monument": (2, 2), "cart": (2, 1), "cart_y": (1, 2), "signpost": (1, 1),
@@ -347,10 +347,14 @@ class Map:
                 self.put(kind, i, j)
                 self.wood[j, i] = d[j, i] < -0.3
 
-    def deep_forest(self, clearings, edge=0.75):
-        """Vult alles buiten de open plekken en paden met dicht bos."""
+    def deep_forest(self, clearings, edge=0.75, reach=None):
+        """Vult alles buiten de open plekken en paden met dicht bos. Reach is een lijn van
+        boven naar beneden waar het bos aan de oostkant ophoudt."""
         c = self.cells
         d = np.full(c.x.shape, -14.0)
+        if reach:
+            xs, ys = zip(*self.local(reach))
+            d = np.maximum(d, c.x - np.interp(c.y, ys, xs) + c.noise(self.seed + 14, 4.5) * 2.2)
         for x, y, rx, ry in clearings:
             x, y = self.local([(x, y)])[0]
             d = np.maximum(d, -(c.ellipse(x, y, rx, ry) + c.noise(self.seed + 11, 3.5) * 0.9))
@@ -1001,47 +1005,65 @@ def farmland():
     return m
 
 
+def moved(dx, dy, *cells):
+    """Een groep cellen in zijn geheel verschoven."""
+    return [(x + dx, y + dy) for x, y in cells]
+
+
 def forest():
-    """Missie 5: basis aan de bosrand, drie bospaden en vier houwitsers diep in het bos."""
-    m = Map("forest", (112, 100), 65)
-    m.patch(15, 83, 9, 7)
-    m.patch(91, 19, 12, 9)
-    m.patch(50, 60, 6.5, 5)
-    main = m.road([(20, 81), (28, 76), (37, 77), (45, 69), (51, 61), (61, 58), (70, 48), (80, 43), (87, 32), (91, 21), (101, 25), (116, 23)], 3.0)
-    north = m.road([(17, 77), (14, 64), (21, 52), (18, 40), (27, 29), (42, 24), (53, 15), (67, 18), (79, 13), (90, 18)], 2.6, "dirt")
-    south = m.road([(35, 77), (47, 86), (61, 83), (74, 88), (89, 79), (97, 66), (92, 53), (97, 41), (92, 26)], 2.6, "dirt")
-    m.road([(51, 61), (43, 50), (47, 37), (42, 24)], 2.4, "dirt")
-    m.road([(70, 48), (80, 57), (92, 60)], 2.4, "dirt")
-    m.road([(-4, 37), (8, 41), (18, 40)], 2.4, "dirt")
-    m.patch(66, 31, 5.5, 4, "water", 0.4)
-    m.patch(31, 63, 4, 3, "water", -0.3)
+    """Missie 5: basis aan de bosrand, drie lange bospaden en vier houwitsers diep in het bos.
+    In het noorden staat een uitkijktoren, op de open plek in het zuiden rust het konvooi."""
+    m = Map("forest", (140, 120), 65)
+    m.patch(15, 103, 9, 7)
+    m.patch(119, 19, 12, 9)
+    m.patch(64, 72, 6.5, 5)
+    m.patch(72, 28, 5.5, 3.6)
+    m.patch(78, 104, 6.5, 4)
+    m.road([(20, 101), (28, 96), (39, 97), (49, 88), (57, 80), (65, 73), (75, 70), (85, 61), (94, 54), (104, 48), (114, 35), (119, 21), (129, 25), (144, 23)], 3.0)
+    m.road([(17, 97), (13, 83), (22, 69), (17, 52), (26, 38), (40, 31), (54, 33), (65, 28), (77, 29), (88, 22), (100, 24), (108, 13), (118, 18)], 2.6, "dirt")
+    m.road([(37, 97), (50, 107), (64, 109), (78, 104), (94, 106), (107, 99), (117, 93), (126, 80), (121, 66), (127, 54), (121, 40), (120, 26)], 2.6, "dirt")
+    m.road([(65, 73), (56, 61), (60, 45), (65, 28)], 2.4, "dirt")
+    m.road([(94, 54), (106, 63), (121, 66)], 2.4, "dirt")
+    m.road([(-4, 50), (8, 54), (17, 52)], 2.4, "dirt")
+    m.road([(86, 124), (85, 114), (78, 104)], 2.4, "dirt")
+    m.patch(94, 38, 5.5, 4, "water", 0.4)
+    m.patch(38, 80, 4, 3, "water", -0.3)
+    m.patch(94, 91, 5, 3.4, "water", 0.2)
     m.data["calm_water"] = True
-    for kind, x, y in (("hill_1", 56, 66), ("hill_3", 30, 36), ("hill_4", 101, 47), ("hill_2", 24, 9), ("hill_6", 77, 27), ("hill_5", 60, 5), ("hill_5", 70, 72)):
+    for kind, x, y in (("hill_1", 69, 83), ("hill_3", 36, 45), ("hill_4", 131, 60), ("hill_2", 30, 12), ("hill_6", 104, 28), ("hill_5", 82, 5), ("hill_5", 99, 76),
+                       ("hill_3", 45, 60), ("hill_6", 55, 12), ("hill_1", 4, 22), ("hill_4", 100, 109), ("hill_2", 74, 45)):
         m.hill(kind, x, y)
-    for x, y, amount in ((6, 90, 40000), (27, 92, 30000), (54, 63, 35000), (22, 25, 30000), (95, 81, 35000)):
+    for x, y, amount in ((6, 110, 40000), (27, 112, 30000), (68, 75, 35000), (27, 34, 30000), (119, 97, 35000), (81, 107, 40000)):
         m.supply(x, y, amount)
-    m.entries(east=(110, 23), west=(1, 38))
-    m.side("player", (13, 81), riflemen=[(21, 84), (22, 84), (23, 84), (21, 85), (22, 85), (23, 85)], bazookas=[(21, 86), (22, 86)], medics=[(23, 86)],
-           halftracks=[(25, 82)], greyhounds=[(25, 79)])
-    m.side("enemy", None, howitzers=[(83, 11), (92, 9), (98, 15), (86, 22)], aid_posts=[(82, 17)], dumps=[(90, 14)], bunkers=[(69, 45), (52, 55), (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)],
-           posts=[(47, 57), (55, 59), (69, 51), (82, 13), (73, 50), (91, 29), (78, 12), (95, 28), (90, 76)], guns=[(74, 45), (84, 28), (94, 25), (76, 16), (92, 29), (81, 21), (98, 23), (57, 62)],
-           panzers=[(89, 25), (95, 20), (72, 48), (84, 21), (91, 24), (70, 47), (49, 60)], scouts=[(93, 77), (50, 63)], mortars=[(91, 25), (84, 18), (96, 21)],
-           soldiers=[(49, 58), (52, 58), (53, 60), (48, 61), (68, 49), (71, 46), (73, 47), (70, 50), (86, 27), (90, 31), (92, 27), (87, 31), (91, 32), (77, 14), (78, 17), (79, 20), (83, 24), (90, 23), (97, 26), (100, 25), (96, 33), (98, 30), (74, 49), (68, 52), (67, 47), (55, 62), (46, 60), (47, 62), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16), (90, 78), (94, 79), (92, 80), (21, 29), (24, 27), (25, 30)],
-           hard=[(87, 25), (93, 23), (89, 21), (72, 45), (51, 57), (80, 14)])
-    m.place(("stone_barn", 46, 55), ("log_pile", 49, 65), ("log_pile_y", 57, 58), ("log_pile", 45, 63), ("stone_house_1", 18, 29), ("well", 21, 32), ("cart", 53, 66),
-            ("tent", 88, 12), ("tent", 95, 11), ("tent_y", 95, 13), ("tent", 81, 20), ("tent_y", 99, 27), ("log_pile", 86, 80), ("shed", 88, 74), ("hayrick", 27, 87), allowed=("grass", "dirt"))
-    m.field(33, 89, 9, 9, "wheat", 0.15)
-    m.deep_forest([(16, 85, 18, 14), (31, 91, 11, 10), (21, 29, 7.5, 5.5), (50, 61, 9.5, 7.5), (91, 78, 8.5, 6.5), (91, 19, 15, 11.5), (71, 48, 5, 4)])
-    m.lone_trees(12)
+    m.entries(east=(138, 23), west=(1, 51), south=(85, 118))
+    m.side("player", (13, 101), riflemen=[(21, 104), (22, 104), (23, 104), (21, 105), (22, 105), (23, 105)], bazookas=[(21, 106), (22, 106)], medics=[(23, 106)],
+           halftracks=[(25, 102)], greyhounds=[(25, 99)])
+    guns, mill, cross, east = (28, 0), (14, 12), (23, 6), (24, 16)
+    m.side("enemy", None, howitzers=moved(*guns, (83, 11), (92, 9), (98, 15), (86, 22)), aid_posts=moved(*guns, (82, 17)), dumps=moved(*guns, (90, 14)),
+           bunkers=moved(*cross, (69, 45)) + moved(*mill, (52, 55)) + moved(*guns, (88, 28), (80, 17), (95, 30), (86, 16), (93, 21)),
+           posts=moved(*mill, (47, 57), (55, 59)) + moved(*cross, (69, 51), (73, 50)) + moved(*guns, (82, 13), (91, 29), (78, 12), (95, 28)) + moved(*east, (90, 76)) + [(67, 31), (75, 25), (74, 107)],
+           guns=moved(*cross, (74, 45)) + moved(*guns, (84, 28), (94, 25), (76, 16), (92, 29), (81, 21), (98, 23)) + moved(*mill, (57, 62)),
+           panzers=moved(*guns, (89, 25), (95, 20), (84, 21), (91, 24)) + moved(*cross, (72, 48), (70, 47)) + moved(*mill, (49, 60)), scouts=moved(*east, (93, 77)) + moved(*mill, (50, 63)) + [(76, 30)], mortars=moved(*guns, (91, 25), (84, 18), (96, 21)),
+           soldiers=moved(*mill, (49, 58), (52, 58), (53, 60), (48, 61), (55, 62), (46, 60), (47, 62)) + moved(*cross, (68, 49), (71, 46), (73, 47), (70, 50), (74, 49), (68, 52), (67, 47))
+           + moved(*guns, (86, 27), (90, 31), (92, 27), (87, 31), (91, 32), (77, 14), (78, 17), (79, 20), (83, 24), (90, 23), (97, 26), (100, 25), (96, 33), (98, 30), (85, 19), (88, 18), (91, 22), (97, 22), (94, 17), (99, 21), (82, 16))
+           + moved(*east, (90, 78), (94, 79), (92, 80)) + moved(5, 9, (21, 29), (24, 27), (25, 30)) + [(69, 26), (73, 27), (70, 30), (74, 30), (77, 27), (68, 29), (72, 31)] + [(74, 102), (77, 107), (82, 103)],
+           hard=moved(*guns, (87, 25), (93, 23), (89, 21), (80, 14)) + moved(*cross, (72, 45)) + moved(*mill, (51, 57)))
+    m.place(("lookout_tower", 71, 24), ("stone_barn", 60, 67), ("log_pile", 63, 77), ("log_pile_y", 71, 70), ("log_pile", 59, 75), ("stone_house_1", 23, 38), ("well", 26, 41), ("cart", 67, 78),
+            ("tent", 116, 12), ("tent", 123, 11), ("tent_y", 123, 13), ("tent", 109, 20), ("tent_y", 127, 27), ("log_pile", 110, 96), ("shed", 112, 90), ("hayrick", 27, 107),
+            ("tent", 66, 24), ("log_pile", 74, 32), ("tent_y", 73, 99), ("log_pile", 78, 100), ("shed", 84, 101), allowed=("grass", "dirt"))
+    m.field(33, 109, 9, 9, "wheat", 0.15)
+    m.deep_forest([(16, 105, 18, 14), (31, 111, 11, 10), (26, 38, 7.5, 5.5), (64, 73, 9.5, 7.5), (115, 94, 8.5, 6.5), (119, 19, 15, 11.5), (94, 54, 5, 4), (71, 28, 8.5, 6), (78, 104, 9, 6.5)])
+    m.lone_trees(14)
     m.fill_pockets()
-    for name, x, y, count in (("north_1", 18, 60, 5), ("north_2", 25, 45, 5), ("north_3", 47, 17, 6), ("main_1", 42, 74, 5), ("main_2", 60, 54, 6), ("main_3", 82, 38, 6),
-                              ("south_1", 54, 88, 5), ("south_2", 80, 87, 5), ("south_3", 98, 58, 6)):
+    for name, x, y, count in (("north_1", 21, 78, 5), ("north_2", 23, 60, 5), ("north_3", 90, 26, 6), ("main_1", 46, 93, 5), ("main_2", 79, 65, 6), ("main_3", 107, 41, 6),
+                              ("south_1", 57, 105, 5), ("south_2", 102, 105, 5), ("south_3", 126, 72, 6)):
         m.ambush(name, x, y, count)
     return m
 
 
 def station():
-    """Missie 6. Van west naar oost: de basis, het bezette Valcourt, het seinhuis en het station."""
+    """Missie 6. Van west naar oost: de basis aan de rand van het bos uit missie 5, het bezette
+    Valcourt, het seinhuis en het station."""
     m = Map("station", (176, 92), 66)
     m.patch(16, 68, 9, 7)
     m.patch(142, 32, 9.5, 3.6, "cobble")
@@ -1051,6 +1073,8 @@ def station():
     m.patch(101, 44, 4.5, 3)
     main = m.road([(21, 67), (36, 64), (48, 59), (59, 58), (71, 57), (84, 53), (97, 49), (112, 51), (125, 48), (131, 44), (131, 37), (134, 33), (142, 32)], 3.0)
     bypass = m.road([(17, 63), (11, 52), (12, 35), (24, 25), (44, 23), (62, 27), (80, 25), (97, 28), (112, 28), (127, 30), (142, 32)], 2.6, "dirt")
+    # Het bospad waarover we uit missie 5 komen.
+    m.road([(-4, 55), (4, 58), (11, 61), (17, 64)], 2.6, "dirt")
     m.road([(97, 49), (97, 38), (97, 28)], 2.6)
     m.road([(36, 64), (46, 75), (63, 79), (84, 74), (100, 64), (112, 51)], 2.4, "dirt")
     south = m.road([(59, 58), (60, 68), (63, 79), (62, 98)], 2.6)
@@ -1065,7 +1089,7 @@ def station():
         m.hill(kind, x, y)
     m.put("station", 138, 36, ("cobble",))
     for kind, x, y in (("goods_shed", 123, 35), ("signal_box", 100, 42), ("semaphore", 105, 39), ("semaphore", 93, 39), ("semaphore", 120, 39), ("buffer_stop", 121, 42), ("buffer_stop", 166, 42),
-                       ("coal_heap", 155, 37), ("water_tower", 158, 37), ("boxcar", 123, 42), ("boxcar", 126, 42), ("tank_car", 140, 42), ("flatcar_shells", 143, 42), ("flatcar", 154, 42), ("boxcar", 160, 42)):
+                       ("coal_heap", 155, 37), ("water_tower", 158, 37), ("boxcar", 123, 42), ("boxcar", 126, 42), ("tank_car", 140, 42), ("flatcar", 143, 42), ("flatcar_shells", 156, 42), ("flatcar_shells", 159, 42), ("flatcar_shells", 162, 42)):
         m.put(kind, x, y)
     for x, y, amount in ((6, 78, 40000), (30, 78, 35000), (64, 62, 60000), (34, 31, 30000), (88, 66, 35000), (110, 57, 35000), (150, 14, 30000), (166, 50, 35000)):
         m.supply(x, y, amount)
@@ -1089,6 +1113,7 @@ def station():
     m.street(street, BRICK, 0.2, 0.9, gap=(0, 2))
     m.street(north, BRICK + ["school"], 0.18, 0.75, gap=(0, 2))
     m.street(bypass, NORMAN, 0.42, 0.62, gap=(3, 7))
+    m.place(("log_pile", 8, 56), ("log_pile_y", 22, 60), ("log_pile", 27, 80), ("shed", 6, 65))
     m.farm(134, 66, FARMS["long"])
     m.farm(38, 46, NORMAN_FARM[1])
     m.farm(166, 34, NORMAN_FARM[2])
@@ -1098,8 +1123,9 @@ def station():
                                    (22, 12, 12, 9, "plough", 0.2), (66, 14, 13, 9, "wheat", 0.1), (88, 15, 10, 8, "plough", 0.1), (122, 16, 13, 9, "wheat", 0.1), (158, 18, 10, 6, "wheat", 0.1), (84, 60, 7, 4, "wheat", -0.2),
                                    (118, 60, 10, 7, "plough", 0.2), (120, 78, 12, 9, "wheat", 0.1), (142, 72, 10, 8, "plough", -0.15), (164, 74, 13, 9, "wheat", 0.1), (164, 56, 10, 6, "wheat", 0.1), (46, 34, 9, 6, "plough", 0), (98, 80, 10, 8, "plough", 0.1)):
         m.field(x, y, w, h, kind, turn)
-    for x, y, rx, ry in ((6, 20, 6, 9), (4, 56, 4, 5), (74, 87, 7, 4), (134, 87, 10, 4), (110, 5, 9, 4), (28, 89, 9, 3), (42, 15, 5, 4), (170, 42, 4, 3), (88, 5, 8, 4), (156, 84, 8, 4), (84, 40, 4, 1), (110, 66, 4, 3)):
+    for x, y, rx, ry in ((74, 87, 7, 4), (134, 87, 10, 4), (110, 5, 9, 4), (42, 15, 5, 4), (170, 42, 4, 3), (88, 5, 8, 4), (156, 84, 8, 4), (84, 40, 4, 1), (110, 66, 4, 3)):
         m.forest(x, y, rx, ry, 0.5)
+    m.deep_forest([(18, 69, 15, 11.5), (30, 78, 7, 5.5), (6, 78, 6, 5)], reach=[(21, 0), (15, 10), (14, 22), (17, 34), (18, 46), (23, 56), (28, 66), (34, 78), (42, 92)])
     m.roadside(0.07)
     m.lone_trees(100)
     return m

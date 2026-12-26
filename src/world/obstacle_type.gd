@@ -36,6 +36,8 @@ const LOOK_SPREAD: int = 61
 @export_group("Schade")
 ## Bij 0 is het obstakel onverwoestbaar.
 @export var max_health: float = 0.0
+## Gaat met een zware klap de lucht in, zoals een wagon met granaten. Alleen beeld.
+@export var is_explosive: bool = false
 ## Puin dat achterblijft en waar units overheen kunnen. Mag leeg zijn.
 @export var rubble_texture: Texture2D
 @export var rubble_anchor: Vector2 = Vector2.ZERO

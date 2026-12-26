@@ -157,6 +157,35 @@ func test_the_village_raids_until_it_is_free() -> void:
 	check_equal(simulation.units.size(), before, "geen aanvallen meer")
 
 
+func test_the_wagons_make_the_last_attack_smaller() -> void:
+	for blows_up: bool in [false, true]:
+		var scenario: StationScenario = StationScenario.new()
+		var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+		var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+		if blows_up:
+			for cell: Vector2i in StationScenario.WAGONS:
+				simulation.bombard(PLAYER, Vector2(cell + Vector2i(1, 0)), 1.0, 12, 1.0)
+		_play(simulation, runner, 6.0)
+		check_equal(runner.objectives[4].is_done, blows_up, "wagons weg: %s" % blows_up)
+		var full: int = scenario._get_counter_attacks()[2].types.size()
+		var before: int = simulation.get_team_units(ENEMY).size()
+		scenario._send_counter_attack(simulation, 2)
+		var arrived: int = simulation.get_team_units(ENEMY).size() - before
+		check_equal(arrived, ceili(full / 2.0) if blows_up else full, "laatste aanval")
+
+
+## De basis ligt aan de rand van het bos uit missie 5.
+func test_the_base_lies_at_the_edge_of_the_forest() -> void:
+	var scenario: StationScenario = StationScenario.new()
+	var map: MapData = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH)).map
+	var home: Vector2i = scenario.get_home()
+	var trees: Dictionary[bool, int] = {false: 0, true: 0}
+	for y: int in range(home.y - 22, home.y + 22):
+		for x: int in range(0, home.x + 34):
+			trees[x > home.x + 14] += int(map.is_forest(Vector2i(x, y)))
+	check(trees[false] > trees[true] * 2, "bos in het westen, veld in het oosten: %s" % [trees])
+
+
 func _create() -> Simulation:
 	return Simulation.new(MapData.new(Vector2i(50, 20), load(CATALOG_PATH)))
 

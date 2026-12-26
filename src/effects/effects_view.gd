@@ -99,10 +99,15 @@ func add_building_explosion(building: Building) -> void:
 		return
 	_add_collapse(building.get_area(), 1.5 if is_munition else 1.0)
 	if is_munition:
-		for i: int in range(7):
-			var at: Vector2 = IsoMath.cell_to_screen(building.position) + _get_scatter(130.0)
-			_after(0.35 + i * 0.22, _add_blast.bind(at, randf_range(0.4, 0.8)))
-			_after(0.35 + i * 0.22, _add_debris.bind(at, 5, 340.0))
+		_add_shell_bursts(building.position)
+
+
+## Losse granaten en vaten die na de klap nog afgaan.
+func _add_shell_bursts(cell: Vector2) -> void:
+	for i: int in range(7):
+		var at: Vector2 = IsoMath.cell_to_screen(cell) + _get_scatter(130.0)
+		_after(0.35 + i * 0.22, _add_blast.bind(at, randf_range(0.4, 0.8)))
+		_after(0.35 + i * 0.22, _add_debris.bind(at, 5, 340.0))
 
 
 func add_obstacle_destruction(obstacle: Obstacle) -> void:
@@ -110,6 +115,9 @@ func add_obstacle_destruction(obstacle: Obstacle) -> void:
 	if obstacle.type.is_forest:
 		for i: int in range(obstacle.type.footprint.x * 2):
 			_after(0.75 + i * 0.05, add_dust.bind(at + _get_scatter(70.0)))
+	elif obstacle.type.is_explosive:
+		_add_collapse(obstacle.get_area(), 1.3)
+		_add_shell_bursts(obstacle.position)
 	elif obstacle.type.rubble_texture != null:
 		_add_collapse(obstacle.get_area(), 0.75)
 	else:

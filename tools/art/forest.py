@@ -84,6 +84,65 @@ def log_pile():
     return kit
 
 
+def lookout_tower():
+    """Houten uitkijktoren van de houtvesters, boven de boomtoppen uit (2x2)."""
+    rng, kit = random.Random(12), Kit("lookout")
+    beam = material("lookout_beam", (112, 84, 56), (80, 60, 40), scale=9, dirt=0.5, bump=0.5, bump_scale=20)
+    plank = material("lookout_plank", (150, 118, 80), (118, 90, 60), scale=11, dirt=0.5)
+    roof = material("lookout_roof", (92, 78, 62), (66, 56, 46), scale=12, dirt=0.4, bump=0.6, bump_scale=18)
+    sand = material("sandbag", (164, 146, 106), (140, 122, 86), scale=8, dirt=0.7, bump=0.4)
+    dark = material("tent_dark", (34, 32, 26), dirt=0)
+    floor, top = 2.15, 2.86
+
+    def leg(sx, sy, z):
+        spread = 0.68 - 0.24 * z / floor
+        return (1 + sx * spread, 1 + sy * spread, z)
+    corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    levels = (0.08, 0.78, 1.48, floor)
+    for sx, sy in corners:
+        kit.box(1 + sx * 0.68 - 0.09, 1 + sx * 0.68 + 0.09, 1 + sy * 0.68 - 0.09, 1 + sy * 0.68 + 0.09, 0, 0.07, sand)
+        kit.tube(leg(sx, sy, 0), leg(sx, sy, floor), 0.055, 0.045, beam, 10)
+        kit.tube((1 + sx * 0.5, 1 + sy * 0.5, floor), (1 + sx * 0.5, 1 + sy * 0.5, top), 0.03, 0.03, beam, 8)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        for low, high in zip(levels, levels[1:]):
+            kit.tube(leg(*a, high), leg(*b, high), 0.03, 0.03, beam, 8)
+            kit.tube(leg(*a, low), leg(*b, high), 0.022, 0.022, beam, 7)
+            kit.tube(leg(*b, low), leg(*a, high), 0.022, 0.022, beam, 7)
+    # Vloer van losse planken met een borstwering eromheen.
+    for i in range(11):
+        x = 0.4 + i * 0.11
+        kit.box(x, x + 0.1, 0.38 + rng.uniform(-0.02, 0.02), 1.62 + rng.uniform(-0.02, 0.02), floor, floor + 0.04, plank, bevel=0.004)
+    for i in range(10):
+        t = 0.42 + i * 0.117
+        for x0, x1, y0, y1 in ((t, t + 0.105, 1.55, 1.58), (t, t + 0.105, 0.42, 0.45), (1.55, 1.58, t, t + 0.105), (0.42, 0.45, t, t + 0.105)):
+            if x0 == 1.55 and 3 < i < 6:  # opening voor de ladder
+                continue
+            kit.box(x0, x1, y0, y1, floor + 0.04, floor + 0.33 + rng.uniform(-0.015, 0.015), plank, bevel=0.003)
+    for a, b in (((0.45, 1.6), (1.55, 1.6)), ((1.6, 0.45), (1.6, 0.85)), ((1.6, 1.15), (1.6, 1.55))):
+        kit.tube((*a, floor + 0.34), (*b, floor + 0.34), 0.022, 0.022, beam, 7)
+    # Kijker op een statief, tegen de voorkant.
+    for t in range(3):
+        kit.tube((1.0, 1.3, floor + 0.34), (1.0 + 0.1 * math.cos(t * 2.1), 1.3 + 0.1 * math.sin(t * 2.1), floor + 0.04), 0.009, 0.009, dark, 5)
+    kit.tube((0.96, 1.22, floor + 0.38), (1.02, 1.46, floor + 0.38), 0.03, 0.04, dark, 10)
+    # Schuin dak van overlappende planken.
+    for side in (-1, 1):
+        for row in range(5):
+            y0, y1 = 0.72 - row * 0.145, 0.72 - (row + 1) * 0.145 - 0.03
+            z0, z1 = top + 0.4 - (0.72 - y0) * 0.55, top + 0.4 - (0.72 - y1) * 0.55
+            a, b = 1 + side * (0.72 - y0), 1 + side * (0.72 - y1)
+            lift = 0.012 * row
+            kit.loft([[(x, a, z0 - lift), (x, b, z1 - lift), (x, b, z1 - lift + 0.025), (x, a, z0 - lift + 0.025)] for x in (0.3, 1.0, 1.7)], roof, bevel=0.004)
+    kit.tube((0.28, 1, top + 0.415), (1.72, 1, top + 0.415), 0.03, 0.03, beam, 8)
+    # Ladder aan de rechterkant.
+    for y in (0.93, 1.07):
+        kit.tube((1.86, y, 0), (1.56, y, floor + 0.2), 0.017, 0.017, beam, 6)
+    for i in range(19):
+        z = 0.1 + i * 0.112
+        x = 1.86 - 0.3 * z / (floor + 0.2)
+        kit.tube((x, 0.92, z), (x, 1.08, z), 0.011, 0.011, beam, 5)
+    return kit
+
+
 def tent(side="de"):
     """Legertent met openstaande flap (2x2)."""
     kit = Kit("tent")

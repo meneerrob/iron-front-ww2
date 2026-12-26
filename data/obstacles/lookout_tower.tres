@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lookout_tower.png" id="2_t"]
+[ext_resource type="Texture2D" path="res://assets/sprites/lookout_tower_shadow.png" id="3_s"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Uitkijktoren"
+footprint = Vector2i(2, 2)
+texture = ExtResource("2_t")
+anchor = Vector2(152, 276)
+shadow_texture = ExtResource("3_s")
+shadow_anchor = Vector2(152, 306)

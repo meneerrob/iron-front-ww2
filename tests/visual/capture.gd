@@ -323,11 +323,11 @@ func _forest(game: VisualScenario) -> void:
 		air.visible and is_small and _is_on_screen(air), "luchtsteun: %s" % air.get_global_rect()
 	)
 	var camera: Camera2D = game.main.get_node("Camera")
-	camera.position = IsoMath.cell_to_screen(Vector2(40, 70))
+	camera.position = IsoMath.cell_to_screen(Vector2(40, 90))
 	await game.wait(0.5)
 	await game.key(KEY_F)
 	await game.screenshot("43-doel-kiezen")
-	await game.click(game.view_of(Vector2(38, 71)))
+	await game.click(game.view_of(Vector2(38, 90)))
 	_expect(simulation.air.strikes.size() == 1, "vliegtuig onderweg")
 	var mist: GroundMist = game.main.get_node("GroundMist")
 	await game.wait(3.0)
@@ -342,7 +342,7 @@ func _forest(game: VisualScenario) -> void:
 	simulation.teams[player].has_air_support = false
 	var guns: SupportPanel = ui.get_node("ArtilleryPanel")
 	_expect(not guns.visible, "nog geen houwitsers")
-	for place: Array in [["zagerij", 50, 61], ["kanonnen", 91, 18], ["vijver", 64, 30]]:
+	for place: Array in [["zagerij", 64, 73], ["kanonnen", 119, 18], ["toren", 72, 27], ["open-plek", 78, 104]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("46-bos-%s" % place[0])
@@ -354,12 +354,12 @@ func _forest(game: VisualScenario) -> void:
 func _attack_the_base(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
 	var tank: Unit = Unit.new(
-		TestScenario.SHERMAN, Vector2(90, 9), Vector2.RIGHT, Entity.Team.PLAYER
+		TestScenario.SHERMAN, Vector2(118, 9), Vector2.RIGHT, Entity.Team.PLAYER
 	)
 	_expect(simulation.add_unit(tank), "tank staat bij de houwitsers")
 	tank.combat.health = 100000.0
 	var camera: Camera2D = game.main.get_node("Camera")
-	camera.position = IsoMath.cell_to_screen(Vector2(90, 12))
+	camera.position = IsoMath.cell_to_screen(Vector2(118, 12))
 	await game.wait(9.0)
 	await game.screenshot("47-basis-verdedigt")
 	var defenders: int = simulation.get_team_units(Entity.Team.ENEMY).filter(
@@ -395,6 +395,14 @@ func _station(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(StationScenario.VILLAGE_SQUARE))
 	await game.wait(0.4)
 	await game.screenshot("54-dorp")
+	camera.position = IsoMath.cell_to_screen(Vector2(160, 42))
+	await game.wait(0.4)
+	await game.screenshot("54-munitiewagons")
+	for cell: Vector2i in StationScenario.WAGONS:
+		simulation.bombard(Entity.Team.PLAYER, Vector2(cell + Vector2i(1, 0)), 1.0, 12, 1.0)
+	await game.wait(3.6)
+	await game.screenshot("54-munitie-ontploft")
+	_expect(StationScenario._are_wagons_gone(simulation), "munitiewagons zijn weg")
 	await _call_howitzers(game)
 
 

@@ -13,3 +13,4 @@ anchor = Vector2(88, 70)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(88, 90)
 max_health = 200.0
+is_explosive = true
