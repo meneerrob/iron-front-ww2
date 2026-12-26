@@ -78,6 +78,7 @@ func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
 	ai.army.attackers.assign(data["attackers"].map(get_entity))
 	ai.army.next_attack = data["next_attack"]
 	ai.army.attack_size = data["attack_size"]
+	ai.army.launches = data.get("launches", 0)
 
 
 func get_entity(id: int) -> Entity:

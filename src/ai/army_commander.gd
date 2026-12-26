@@ -18,6 +18,12 @@ var attackers: Array[Unit] = []
 var next_attack: float
 var attack_size: int
 var transports: TransportPlanner
+## Zoveel aanvallen zijn er al vertrokken; bepaalt langs welke route de volgende gaat.
+var launches: int = 0
+## Tussenpunten waarlangs aanvallen om de beurt gaan. Leeg betekent de kortste weg.
+var routes: Array[Vector2i] = []
+## Wat het leger niet meer kan maken, bijvoorbeeld omdat de brandstof op is.
+var banned: Array[UnitType] = []
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -83,7 +89,7 @@ func find_threat() -> Unit:
 		if unit.team == _team or unit.type.weapon == null:
 			continue
 		for building: Building in _simulation.teams[_team].buildings:
-			if building.type.weapon != null:
+			if not building.type.is_base():
 				continue
 			if building.distance_from(unit.position) <= THREAT_RADIUS:
 				return unit
@@ -146,6 +152,8 @@ func _needs(
 
 
 func _enqueue(type: UnitType, reserved_credits: int) -> void:
+	if banned.has(type):
+		return
 	var queue: ProductionQueue = _simulation.production.get_queue(_team, type.category)
 	var credits: int = _simulation.teams[_team].credits
 	if queue.items.is_empty() and credits - type.cost >= reserved_credits:
@@ -165,6 +173,9 @@ func _launch(elapsed: float, reserve: Array[Unit]) -> void:
 	attackers.append_array(group)
 	attackers.append_array(get_waiting_medics())
 	transports.load_group(group)
+	if not routes.is_empty():
+		_order(group, routes[launches % routes.size()])
+	launches += 1
 	next_attack = elapsed + _profile.attack_interval
 	attack_size = mini(attack_size + _profile.attack_growth, _profile.max_attack_size)
 	attack_launched.emit(group.size())

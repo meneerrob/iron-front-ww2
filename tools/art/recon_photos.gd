@@ -10,7 +10,7 @@ const ZOOM: float = 1.0
 var _shots: Array[Array] = [
 	["first_strike", FirstStrikeScenario, Vector2(56, 81), Vector2(35, 49)],
 	["beach", BeachScenario, Vector2(25, 28), Vector2(48, 30)],
-	["bridgehead", BridgeheadScenario, Vector2(97, 14), Vector2(75, 32)],
+	["bridgehead", BridgeheadScenario, Vector2(131, 14), Vector2(116, 76)],
 	["sainte_marguerite", VillageScenario, Vector2(62, 72), Vector2(46, 73)],
 	["last_stand", LastStandScenario, Vector2(57, 51), Vector2(84, 51)],
 	["forest", ForestScenario, Vector2(91, 14), Vector2(52, 58)],

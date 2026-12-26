@@ -112,6 +112,7 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 		"attackers": ai.army.attackers.filter(_is_known).map(get_id),
 		"next_attack": ai.army.next_attack,
 		"attack_size": ai.army.attack_size,
+		"launches": ai.army.launches,
 	}
 
 

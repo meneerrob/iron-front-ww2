@@ -206,10 +206,21 @@ func _bridgehead(game: VisualScenario) -> void:
 	_expect(game.button_of("m4_sherman") == Vector2.ZERO, "geen Sherman in het menu")
 	await game.screenshot("31-bruggenhoofd")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["brug", 77, 31], ["vijand", 98, 16], ["hoeve", 58, 64]]:
+	for place: Array in [
+		["brug", 77, 31], ["zuidbrug", 78, 57], ["vijand", 132, 15], ["hoeve", 58, 64], ["brandstof", 116, 77],
+	]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("32-%s" % place[0])
+	var simulation: Simulation = game.main.simulation
+	for building: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if building.type == BridgeheadScenario.FUEL_DUMP:
+			building.combat.health = 0.0
+	await game.wait(0.8)
+	await game.screenshot("32-brandstof-ontploft")
+	await game.wait(5.0)
+	await game.screenshot("32-brandstof-weg")
+	_expect(game.main.get("_mission").objectives[4].is_done, "extra doel brandstof is gehaald")
 
 
 func _village(game: VisualScenario) -> void:

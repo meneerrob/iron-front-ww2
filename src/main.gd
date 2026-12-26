@@ -76,7 +76,7 @@ func _ready() -> void:
 	_connect_simulation()
 	var profile: AiProfile = scenario.create_enemy_profile()
 	if profile != null:
-		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile)
+		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile, scenario)
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_atmosphere.setup(scenario.get_mood(), _camera)
 	_add_ground_mist()

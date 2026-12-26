@@ -18,13 +18,21 @@ var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 1 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Alleen missie 1, 2 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.has("airfield"):
 		_script = AirfieldScenario
 		for level: Difficulty.Level in Difficulty.NAMES:
 			if arguments.size() < 2 or arguments[1] == str(int(level)):
 				_play_village(level)
+		quit()
+		return
+	if arguments.has("bridgehead"):
+		_script = BridgeheadScenario
+		for level: Difficulty.Level in Difficulty.NAMES:
+			if arguments.size() < 2 or arguments[1] == str(int(level)):
+				print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
+				_play(_create_strong_profile(), level)
 		quit()
 		return
 	if arguments.has("beach"):
@@ -390,7 +398,7 @@ func _play(
 	scenario.difficulty = level
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var enemy: AiProfile = scenario.create_enemy_profile()
-	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy)
+	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy, scenario)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	var player: AiPlayer = null
 	if profile != null:

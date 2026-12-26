@@ -90,10 +90,11 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 
 
 ## Eerst een grote klap, daarna kleinere ontploffingen verspreid over het gebied.
-## Munitie gaat het hardst de lucht in.
+## Munitie en brandstof gaan het hardst de lucht in.
 func add_building_explosion(building: Building) -> void:
-	var is_munition: bool = building.type.resource_path.contains("ammunition")
-	if building.type.is_bystander:
+	var path: String = building.type.resource_path
+	var is_munition: bool = path.contains("ammunition") or path.contains("fuel")
+	if building.type.is_bystander and not is_munition:
 		_add_collapse(building.get_area(), 0.8)
 		return
 	_add_collapse(building.get_area(), 1.5 if is_munition else 1.0)

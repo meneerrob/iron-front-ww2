@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.21.0 – Rond Sainte-Marguerite
+- **Huidige release:** 0.22.0 – Twee bruggen
 
 ## Commando's
 
@@ -168,3 +168,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | Missie 3 en 4 hebben een grotere kaart met elk twee extra doelen met gevolg; op Makkelijk iets meer vijanden, maar geen extra geschut | Goedgekeurd voorstel van Rob; in missie 1 bleek geschut al snel te sterk tegen infanterie |
 | 2026-12-26 | Een brug kan weg (`Simulation.blow_bridge`): de cellen worden water en staan in het opgeslagen spel | De vijand moet dan echt omlopen, zonder aparte regels per golf |
 | 2026-12-26 | Waarnemers in missie 4 blijven op hun plek en tellen niet mee voor de laatste aanval | Een extra doel mag het winnen niet tegenhouden |
+| 2026-12-26 | Missie 2 heeft een grotere kaart met twee extra doelen met gevolg: de zuidelijke brug en de brandstofopslag; alleen op Makkelijk zijn de aanvallen daar groter | Goedgekeurd voorstel van Rob |
+| 2026-12-26 | Een missie stuurt het leger van de computer bij via `Scenario.direct_army`: tussenpunten voor aanvallen en eenheden die niet meer gemaakt kunnen worden | Volgt elke seconde uit de stand van het spel en hoeft dus niet apart bewaard te worden |
