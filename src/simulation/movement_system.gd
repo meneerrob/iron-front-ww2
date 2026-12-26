@@ -3,8 +3,9 @@ extends RefCounted
 ## Laat units van cel naar cel bewegen zonder dat ze op elkaar komen te staan.
 ##
 ## Een unit reserveert eerst de volgende cel. Is die bezet, dan probeert hij
-## achtereenvolgens: wachten, van doel wisselen met een groepsgenoot die er al
-## is, een route om de blokkade heen, en als laatste van plaats wisselen.
+## achtereenvolgens: wachten, van doel wisselen met een groepsgenoot die er al is, een
+## korte route om de blokkade heen, een bondgenoot laten opschuiven, en als laatste van
+## plaats wisselen.
 
 ## Een voertuig rijdt dit obstakel plat.
 signal obstacle_crushed(obstacle: Obstacle)
@@ -12,7 +13,12 @@ signal obstacle_crushed(obstacle: Obstacle)
 const PATHS_PER_TICK: int = 20
 const MEET_TICKS: int = 4
 const DETOUR_TICKS: int = 8
+## Pas als er geen korte omweg bleek te zijn, anders schuift in het open veld iedereen op.
+const MAKE_WAY_TICKS: int = 10
+const MAKE_WAY_INTERVAL: int = 3
 const SWAP_TICKS: int = 30
+## Zoveel cellen langer mag een route om stilstaande units heen zijn.
+const MAX_DETOUR: int = 10
 
 var path_queue: Array[Unit] = []
 
@@ -56,6 +62,7 @@ func tick(units: Array[Unit], delta: float) -> void:
 func _retarget(unit: Unit, target: Vector2i) -> void:
 	unit.movement.target = target
 	unit.movement.has_target = true
+	unit.movement.is_making_way = false
 	unit.movement.wait_ticks = 0
 	_request_path(unit, false)
 
@@ -86,8 +93,9 @@ func _find_path(unit: Unit) -> void:
 		var avoid: Array[Vector2i] = _grid.get_stationary_cells(unit)
 		avoid.erase(movement.target)
 		var detour: Array[Vector2i] = finder.find_path(start, movement.target, avoid)
-		# Geen omweg mogelijk: de oude route houden en blijven wachten.
-		if not detour.is_empty() and detour[-1] == movement.target:
+		# Geen korte omweg mogelijk: de oude route houden en blijven wachten.
+		var is_short: bool = detour.size() <= movement.path.size() + MAX_DETOUR
+		if is_short and not detour.is_empty() and detour[-1] == movement.target:
 			movement.path = detour
 		return
 	movement.path = finder.find_path(start, movement.target)
@@ -160,6 +168,7 @@ func _start_step(unit: Unit, next: Vector2i) -> void:
 
 func _stop(unit: Unit) -> void:
 	unit.movement.has_target = false
+	unit.movement.is_making_way = false
 	unit.movement.path.clear()
 	unit.movement.wait_ticks = 0
 
@@ -171,6 +180,9 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 	if other.is_stepping:
 		return false # De blokkade is onderweg en lost zichzelf op.
 
+	var asks: int = mine.wait_ticks - MAKE_WAY_TICKS
+	if asks >= 0 and asks % MAKE_WAY_INTERVAL == 0 and _ask_for_room(unit, blocker):
+		return false
 	if other.is_idle():
 		if next == mine.target:
 			_retarget_to_free_cell(unit)
@@ -193,6 +205,21 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 	if mine.wait_ticks % SWAP_TICKS == DETOUR_TICKS:
 		_request_path(unit, true)
 	return false
+
+
+## Geeft true als de blokkade opschuift.
+func _ask_for_room(unit: Unit, blocker: Unit) -> bool:
+	if not GiveWay.can_ask(unit, blocker):
+		return false
+	var path: Array[Vector2i] = GiveWay.find_path(unit, blocker, _map, _grid)
+	if path.is_empty():
+		return false
+	blocker.movement.target = path[-1]
+	blocker.movement.path = path
+	blocker.movement.has_target = true
+	blocker.movement.wait_ticks = 0
+	blocker.movement.is_making_way = true
+	return true
 
 
 func _retarget_to_free_cell(unit: Unit) -> void:

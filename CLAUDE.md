@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.23.0 – De bosrand
+- **Huidige release:** 0.23.1 – De bosrand
 
 ## Commando's
 
@@ -174,3 +174,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | Het konvooi rust vijf minuten op een open plek en is ook bij de houwitsers nog te vernietigen; de stand volgt uit de vrachtwagens zelf | Het doel blijft altijd haalbaar en hoeft niet apart bewaard te worden |
 | 2026-12-26 | De basis in missie 6 ligt aan de rand van dicht bos (`deep_forest` met `reach`), met het bospad uit missie 5 erheen | Wens van Rob: de missies lopen zo in elkaar over |
 | 2026-12-26 | De munitiewagons in missie 6 zijn gewone obstakels (`is_explosive`) buiten het stationsgebied; zonder wagons is de laatste tegenaanval half zo groot | Extra doel uit het voorstel; ook met de houwitsers te raken |
+| 2026-12-26 | Wie op een brug of in een smalle straat bondgenoten ophoudt, schuift op (`GiveWay`), en niemand rijdt nog ver om vanwege stilstaande units (`MAX_DETOUR`); geldt voor beide partijen | Wens van Rob: de voorste tank hield de rest tegen en werd kapotgeschoten |
