@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.23.1 – De bosrand
+- **Huidige release:** 0.24.0 – Het kasteel in de sneeuw
 
 ## Commando's
 
@@ -175,3 +175,11 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | De basis in missie 6 ligt aan de rand van dicht bos (`deep_forest` met `reach`), met het bospad uit missie 5 erheen | Wens van Rob: de missies lopen zo in elkaar over |
 | 2026-12-26 | De munitiewagons in missie 6 zijn gewone obstakels (`is_explosive`) buiten het stationsgebied; zonder wagons is de laatste tegenaanval half zo groot | Extra doel uit het voorstel; ook met de houwitsers te raken |
 | 2026-12-26 | Wie op een brug of in een smalle straat bondgenoten ophoudt, schuift op (`GiveWay`), en niemand rijdt nog ver om vanwege stilstaande units (`MAX_DETOUR`); geldt voor beide partijen | Wens van Rob: de voorste tank hield de rest tegen en werd kapotgeschoten |
+| 2026-12-26 | Missie 8: het kasteel in de sneeuw, op 21 december 1944 vanaf het vliegveld uit missie 7. Alleen het kasteel is nodig om te winnen; Montreval, brandstof en tankcolonne zijn extra | Wens van Rob; in juni, vier dagen na missie 7, ligt er geen sneeuw |
+| 2026-12-26 | Sneeuw is alleen beeld: `Season.dress` kiest de afbeelding met dezelfde naam uit `assets/sprites/snow/`, en de shader dekt de grond af (`Scenario.has_snow`) | Zelfde maten en ankers, dus kaarten, balans en opgeslagen spellen veranderen niet |
+| 2026-12-26 | Luchtsteun komt van eigen Thunderbolts op de grond (`is_aircraft`): met drie 150 seconden wachten, met twee 200, met één 300. Een neergehaald toestel is weg, een nieuw kost geld | Wens van Rob |
+| 2026-12-26 | De speler kiest tussen bommen (F, tegen tanks en gebouwen) en boordwapens (G, tegen soldaten); ze delen één wachttijd | Wens van Rob |
+| 2026-12-26 | Staat er een vijand op het vliegveld en niemand van de speler, dan is er geen luchtsteun; de missie gaat door | Wens van Rob |
+| 2026-12-26 | De Radar Post vraagt een Ammunition Depot in plaats van een Command Post, en meldt in missie 8 waar en wanneer de volgende aanval komt | In missie 8 is er geen Command Post: de houwitsers hebben er geen bereik |
+| 2026-12-26 | Wie het park van het kasteel binnenkomt, krijgt twee keer een reserve op zich af; zolang komen er geen aanvallen op de basis | Het kasteel moet het zwaarste gevecht van de missie zijn |
+| 2026-12-26 | `Unit.tag` is een groepsnaam waar een missie units later aan herkent; hij staat in het opgeslagen spel | De tankcolonne moet te volgen zijn tussen gewone tanks |

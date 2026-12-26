@@ -21,6 +21,10 @@ extends ProductType
 @export var heals_infantry: bool = false
 ## Haalt vijandelijke vliegtuigen neer waarvan het doel binnen zoveel cellen ligt.
 @export var air_defense_range: float = 0.0
+## Een eigen vliegtuig op de grond. Hoe meer er zijn, hoe korter de wachttijd.
+@export var is_aircraft: bool = false
+## Meldt met genoeg stroom welke aanvallen eraan komen.
+@export var detects_attacks: bool = false
 ## Telt niet als basis, zoals geparkeerde vliegtuigen: een partij is verslagen zonder.
 @export var is_bystander: bool = false
 ## Hoogstens zoveel cellen van een eigen gebouw af. Geschut mag verder weg.

@@ -73,7 +73,7 @@ func get_available_products() -> Array[String]:
 
 ## Bestandsnamen van wat pas in een latere missie beschikbaar komt.
 func get_later_products() -> Array[String]:
-	return ["anti_air_gun"]
+	return ["anti_air_gun", "radar_post", "p47"]
 
 
 ## Of een munitiedepot in dit gevecht luchtsteun geeft. Bewaard voor latere missies.
@@ -141,6 +141,11 @@ func get_mood() -> Mood:
 ## Grondverf van de kaart, of niets.
 func get_paint() -> Array[Texture2D]:
 	return []
+
+
+## Of er sneeuw ligt. Alleen beeld.
+func has_snow() -> bool:
+	return false
 
 
 ## Of het water op deze kaart nauwelijks golft.

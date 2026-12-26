@@ -33,6 +33,8 @@ const BUILDINGS: Dictionary[String, String] = {
 	"gun_turret": "german_gun",
 	"anti_air_gun": "german_flak",
 }
+## Alleen in missie 8, waar de speler zelf vliegt en aanvallen ziet aankomen.
+const ONLY_AMERICAN: Array[String] = ["radar_post", "p47"]
 ## In een vrij gevecht vliegt er niets, dus daar bouwt niemand luchtafweer.
 const ONLY_IN_MISSIONS: Array[String] = ["german_flak"]
 
@@ -41,6 +43,8 @@ func test_every_american_product_has_a_german_counterpart() -> void:
 	for unit: UnitType in FACTION.units:
 		check(UNITS.has(_get_name(unit)), "tegenhanger voor %s" % unit.display_name)
 	for building: BuildingType in FACTION.buildings:
+		if ONLY_AMERICAN.has(_get_name(building)):
+			continue
 		check(BUILDINGS.has(_get_name(building)), "tegenhanger voor %s" % building.display_name)
 	for file_name: String in UNITS:
 		_check_equal_value("units", file_name, UNITS[file_name])

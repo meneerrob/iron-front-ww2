@@ -15,6 +15,8 @@ var is_unloading: bool = false
 var boarding: Unit
 ## Wie deze hospik nu verzorgt, of null.
 var patient: Unit
+## Groep waar een missie deze unit later aan herkent, of leeg.
+var tag: String = ""
 
 
 func _init(

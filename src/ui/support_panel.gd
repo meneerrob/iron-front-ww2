@@ -39,9 +39,14 @@ func _ready() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_right = -BuildPanel.WIDTH - MARGIN
 	offset_left = offset_right - WIDTH
+	move_to_row(row)
+	hide()
+
+
+func move_to_row(index: int) -> void:
+	row = index
 	offset_bottom = -MARGIN - row * (HEIGHT + MARGIN)
 	offset_top = offset_bottom - HEIGHT
-	hide()
 
 
 ## Voor een gevecht waarin iets anders de steun geeft.

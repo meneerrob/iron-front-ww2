@@ -56,6 +56,7 @@ var _had_warning: bool = false
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
 @onready var _air_panel: SupportPanel = $UI/AirSupportPanel
+@onready var _strafe_panel: SupportPanel = $UI/StrafePanel
 @onready var _artillery_panel: SupportPanel = $UI/ArtilleryPanel
 @onready var _status_panel: StatusPanel = $UI/StatusPanel
 @onready var _end_screen: EndScreen = $UI/EndScreen
@@ -141,12 +142,20 @@ func _process(delta: float) -> void:
 func _refresh_support() -> void:
 	var state: TeamState = simulation.teams[PLAYER]
 	var has_air: bool = simulation.air.is_available(PLAYER)
-	if _air_panel.refresh(has_air, state.air_wait, AirSupport.COOLDOWN):
-		_alert_label.alert("Luchtaanval gereed")
+	var cooldown: float = simulation.air.get_cooldown(PLAYER)
+	_strafe_panel.refresh(has_air, state.air_wait, cooldown)
+	if _air_panel.refresh(has_air, state.air_wait, cooldown):
+		_alert_label.alert("Luchtsteun gereed")
 	var has_guns: bool = simulation.artillery.is_available(PLAYER)
 	if _artillery_panel.refresh(has_guns, state.artillery_wait, ArtillerySupport.COOLDOWN):
 		var has_ship: bool = simulation.artillery.has_ship
 		_alert_label.alert("Scheepsgeschut gereed" if has_ship else "Houwitsers gereed")
+	# De zichtbare knoppen staan zonder gat op elkaar.
+	var row: int = 0
+	for panel: SupportPanel in [_artillery_panel, _strafe_panel, _air_panel]:
+		if panel.visible:
+			panel.move_to_row(row)
+			row += 1
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -163,6 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Licht brandt alleen met genoeg stroom, en gelast wordt er alleen tijdens productie.
 func _show_base_life() -> void:
+	_show_aircraft()
 	for state: TeamState in simulation.teams.values():
 		for building: Building in state.buildings:
 			var is_busy: bool = false
@@ -174,7 +184,18 @@ func _show_base_life() -> void:
 			_object_layer.show_building_life(building, not state.has_low_power(), is_busy)
 
 
+## Wie een aanval uitvoert, staat zolang niet op zijn plek.
+func _show_aircraft() -> void:
+	var flying: int = 0
+	for strike: AirStrike in simulation.air.strikes:
+		flying += int(strike.team == PLAYER and not strike.is_downed())
+	var planes: Array[Building] = simulation.teams[PLAYER].get_aircraft()
+	for i: int in range(planes.size()):
+		_object_layer.show_aircraft(planes[i], i < planes.size() - flying)
+
+
 func _show_world() -> void:
+	Season.is_winter = scenario.has_snow()
 	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint(), scenario.has_calm_water())
 	_ground_details.setup(simulation.map)
@@ -223,6 +244,8 @@ func _connect_simulation() -> void:
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
 	simulation.building_sold.connect(_on_building_sold)
+	simulation.aircraft_lost.connect(_forget_building)
+	simulation.attack_detected.connect(_on_attack_detected)
 	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
 	simulation.bridge_blown.connect(_on_bridge_blown)
 	simulation.combat.shot_fired.connect(
@@ -257,6 +280,7 @@ func _connect_input() -> void:
 	_selection_panel.advance_requested.connect(_command_input.start_advance)
 	_selection_panel.unload_requested.connect(_command_input.unload)
 	_air_panel.support_requested.connect(_command_input.start_strike)
+	_strafe_panel.support_requested.connect(_command_input.start_strafing)
 	_artillery_panel.support_requested.connect(_command_input.start_artillery)
 	_building_panel.repair_requested.connect(_on_repair_requested)
 	_building_panel.sell_requested.connect(_on_sell_requested)
@@ -410,6 +434,12 @@ func _on_raid_announced(team: Entity.Team, at: Vector2, _seconds: float) -> void
 	_last_alert = at
 	_minimap.ping(at)
 	UiSound.play(UiSound.SIREN)
+
+
+## De spatiebalk springt naar de plek waar de aanval vandaan komt.
+func _on_attack_detected(from: Vector2) -> void:
+	_last_alert = from
+	_minimap.ping(from)
 
 
 func _on_repair_requested(building: Building) -> void:

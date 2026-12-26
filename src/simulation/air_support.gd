@@ -12,6 +12,8 @@ signal raid_announced(team: Entity.Team, at: Vector2, seconds: float)
 signal landing_added(landing: PlaneLanding)
 
 const COOLDOWN: float = 150.0
+## Wachttijd met één, twee of meer eigen vliegtuigen op de grond.
+const FLEET_COOLDOWNS: Array[float] = [300.0, 200.0, COOLDOWN]
 ## Vanaf hier schiet de luchtafweer, en op HIT_TIME is het vliegtuig geraakt. Dat is
 ## net voor de eerste bom valt.
 const FLAK_START: float = 1.2
@@ -20,6 +22,8 @@ const HIT_TIME: float = 2.6
 const BOMB: WeaponType = preload("res://data/weapons/bomb.tres")
 ## Bommen van een vijandelijke groep: elk lichter, want er komen er meer tegelijk.
 const RAID_BOMB: WeaponType = preload("res://data/weapons/raid_bomb.tres")
+## Kogels van de boordwapens: sterk tegen soldaten, zwak tegen tanks en gebouwen.
+const STRAFE: WeaponType = preload("res://data/weapons/strafe.tres")
 ## Afstand tussen de vliegtuigen van een groep, in cellen en in seconden.
 const RAID_SPACING: float = 3.4
 const RAID_STAGGER: float = 0.35
@@ -36,11 +40,16 @@ var runway: Rect2i = Rect2i()
 var _teams: Dictionary[Entity.Team, TeamState]
 ## Krijgt een unit en de startbaan, en stuurt hem opzij.
 var _leave_runway: Callable
+## Krijgt de partij die een vliegtuig kwijt is.
+var _lose_aircraft: Callable
 
 
-func _init(teams: Dictionary[Entity.Team, TeamState], leave_runway: Callable) -> void:
+func _init(
+	teams: Dictionary[Entity.Team, TeamState], leave_runway: Callable, lose_aircraft: Callable
+) -> void:
 	_teams = teams
 	_leave_runway = leave_runway
+	_lose_aircraft = lose_aircraft
 
 
 func is_available(team: Entity.Team) -> bool:
@@ -56,11 +65,17 @@ func is_ready(team: Entity.Team) -> bool:
 	return is_available(team) and _teams[team].air_wait <= 0.0
 
 
-func call_strike(team: Entity.Team, at: Vector2i) -> void:
+## De hele wachttijd. Zonder eigen vliegtuigen op de grond is die altijd gelijk.
+func get_cooldown(team: Entity.Team) -> float:
+	var planes: int = _teams[team].count_aircraft()
+	return COOLDOWN if planes == 0 else FLEET_COOLDOWNS[mini(planes, FLEET_COOLDOWNS.size()) - 1]
+
+
+func call_strike(team: Entity.Team, at: Vector2i, is_strafing: bool = false) -> void:
 	if not is_ready(team):
 		return
-	_teams[team].air_wait = COOLDOWN
-	add(AirStrike.create(team, at))
+	_teams[team].air_wait = get_cooldown(team)
+	add(AirStrike.create(team, at, is_strafing))
 
 
 func add(strike: AirStrike) -> void:
@@ -99,10 +114,16 @@ func tick(combat: CombatSystem, units: Array[Unit], delta: float) -> void:
 	for strike: AirStrike in strikes:
 		_defend(strike, delta)
 		for place: Vector2 in strike.advance(delta):
-			combat.strike(place, RAID_BOMB if strike.is_raid() else BOMB, strike.team)
+			combat.strike(place, _get_weapon(strike), strike.team)
 		if strike.is_downed() and strike.is_finished():
 			strike_crashed.emit(strike)
 	strikes = strikes.filter(func(strike: AirStrike) -> bool: return not strike.is_finished())
+
+
+static func _get_weapon(strike: AirStrike) -> WeaponType:
+	if strike.is_strafing:
+		return STRAFE
+	return RAID_BOMB if strike.is_raid() else BOMB
 
 
 ## Vijandelijke luchtafweer die deze plek beschermt.
@@ -159,4 +180,14 @@ func _defend(strike: AirStrike, delta: float) -> void:
 		strike.downed_at = strike.elapsed
 		# Elk kanon haalt één vliegtuig uit een groep.
 		guns[0].combat.reload_left = FLAK_RELOAD
+		_lose_plane(strike)
 		strike_downed.emit(strike)
+
+
+## Een neergehaald vliegtuig komt niet terug: met minder toestellen duurt het langer.
+func _lose_plane(strike: AirStrike) -> void:
+	if strike.is_raid() or _teams[strike.team].count_aircraft() == 0:
+		return
+	var before: float = get_cooldown(strike.team)
+	_lose_aircraft.call(strike.team)
+	_teams[strike.team].air_wait += get_cooldown(strike.team) - before

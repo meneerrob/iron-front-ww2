@@ -172,9 +172,16 @@ script = ExtResource("36_status")
 
 [node name="AirSupportPanel" type="PanelContainer" parent="UI"]
 script = ExtResource("38_air")
-title = "Luchtaanval (F)"
+title = "Bommen (F)"
 icon = ExtResource("61_air")
-hint = "Klik daarna op de kaart: een vliegtuig bombardeert die plek"
+hint = "Klik daarna op de kaart: een Thunderbolt gooit daar zes bommen. Sterk tegen tanks en gebouwen"
+row = 2
+
+[node name="StrafePanel" type="PanelContainer" parent="UI"]
+script = ExtResource("38_air")
+title = "Boordwapens (G)"
+icon = ExtResource("61_air")
+hint = "Klik daarna op de kaart: een Thunderbolt beschiet daar een strook. Sterk tegen soldaten"
 row = 1
 
 [node name="ArtilleryPanel" type="PanelContainer" parent="UI"]

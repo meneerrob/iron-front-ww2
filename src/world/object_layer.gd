@@ -10,6 +10,9 @@ const FOREST_SHADOW: float = 0.62
 ## Buiten de kaart is alles iets donkerder, net als de grond.
 const BACKDROP_LIGHT: float = 0.75
 
+## Platgelopen sneeuw rond een gebouw.
+const WINTER_APRON: Color = Color(1.3, 1.35, 1.5, 0.45)
+
 ## Laag onder alle objecten, voor schaduwen en platte elementen.
 @export var ground: Node2D
 
@@ -137,6 +140,13 @@ func show_building_life(building: Building, has_power: bool, is_busy: bool) -> v
 		_building_views[building].show_life(has_power, is_busy)
 
 
+## Een vliegtuig dat een aanval uitvoert, staat zolang niet op zijn plek.
+func show_aircraft(building: Building, is_home: bool) -> void:
+	if _building_views.has(building):
+		_building_views[building].visible = is_home
+		_building_views[building].shadow.visible = is_home
+
+
 func add_landing_craft(craft: LandingCraft) -> void:
 	var view: LandingCraftView = LandingCraftView.new()
 	view.setup(craft)
@@ -243,7 +253,9 @@ func break_bridge(area: Rect2i) -> void:
 
 
 func _add_flat(obstacle: Obstacle) -> Sprite2D:
-	var sprite: Sprite2D = Art.create_sheet_sprite(obstacle.type.texture, 1, obstacle.type.anchor)
+	var sprite: Sprite2D = Art.create_sheet_sprite(
+		Season.dress(obstacle.type.texture), 1, obstacle.type.anchor
+	)
 	sprite.hframes = 1
 	sprite.position = StripSprites.get_corner(obstacle.cell)
 	ground.add_child(sprite)
@@ -268,7 +280,7 @@ func _add_rubble(obstacle: Obstacle) -> void:
 
 
 func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
-	var sprite: Sprite2D = Art.create_sheet_sprite(texture, 1, anchor)
+	var sprite: Sprite2D = Art.create_sheet_sprite(Season.dress(texture), 1, anchor)
 	sprite.hframes = 1
 	sprite.position = StripSprites.get_corner(cell)
 	ground.add_child(sprite)
@@ -278,6 +290,8 @@ func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
 func _add_apron(area: Rect2i) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = APRON
+	if Season.is_winter:
+		sprite.modulate = WINTER_APRON
 	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
 	sprite.position = IsoMath.cell_to_screen(center)
 	# De afbeelding is een ruit van twee cellen, met een zachte rand erbuiten.

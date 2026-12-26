@@ -91,6 +91,8 @@ Boerderijen, schuren, dorpshuizen, kerk, molen, ruïne en hekken staan in `tools
 
 `tools/art/airfield.py` bevat alles van het vliegveld: hangar, toren, hek, zoeklicht, radar, station, luchtafweer en de eigen radarpost. De Duitse vliegtuigen staan in `tools/art/luftwaffe.py`: geparkeerd, vliegend en als wrak. Het beton van de baan komt uit de shader; `paint_d` geeft aan waar het ligt en waar de witte strepen lopen.
 
+`tools/art/snow.py` legt sneeuw op elk model, op alles wat naar boven kijkt en niet onder een afdak staat. Loofbomen verliezen hun bladeren. `render_all.py --snow [namen]` schrijft die beelden naar `assets/sprites/snow/`, met dezelfde maat en hetzelfde anker. Komt er een gebouw of boom bij die in de winter te zien is, maak dan ook die versie. Het kasteel staat in `tools/art/castle.py`.
+
 De wieken van de molen (`windmill_sails.png`) komen uit `tools/art/sails.py`. `Rotor` draait dat platte vooraanzicht en legt het met een `Transform2D` in het juiste vlak, en nog een keer als schaduw op de grond.
 
 Rotsheuvels en de rotskust staan als kromme rug in `tools/maps/hills.py`. Na een wijziging daarin moeten de sprite (`render_all.py hill_1`), de kaarten (`make_maps.py`) en `strip_depths` in `data/obstacles/` opnieuw gemaakt worden. `test_mission.gd` controleert of terrein en diepte bij elkaar passen.

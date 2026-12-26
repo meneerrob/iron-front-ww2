@@ -47,6 +47,22 @@ func owns(type: ProductType) -> bool:
 	return count(type) > 0
 
 
+## Eigen vliegtuigen die op de grond staan of net in de lucht zijn.
+func count_aircraft() -> int:
+	return get_aircraft().size()
+
+
+func get_aircraft() -> Array[Building]:
+	return buildings.filter(func(building: Building) -> bool: return building.type.is_aircraft)
+
+
+## Of een radar met genoeg stroom aanvallen ziet aankomen.
+func has_radar() -> bool:
+	return not has_low_power() and buildings.any(
+		func(building: Building) -> bool: return building.type.detects_attacks
+	)
+
+
 ## Geschut alleen telt niet als basis.
 func has_base() -> bool:
 	return buildings.any(func(building: Building) -> bool: return building.type.is_base())

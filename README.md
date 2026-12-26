@@ -26,6 +26,8 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
 | Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
 | Uitstappen | U, met de halftrack gekozen |
+| Thunderbolt laten bombarderen (missie 8) | F, daarna klikken op de kaart |
+| Thunderbolt met boordwapens laten schieten (missie 8) | G, daarna klikken op de kaart |
 | Houwitsers laten schieten (met een Command Post), of in missie 1 het schip | H, daarna klikken op de kaart |
 | Repareren of verkopen | Klik op een eigen gebouw en kies de knop linksonder |
 | Verzamelpunt voor nieuwe units | Klik op Barracks of War Factory, daarna rechtermuisknop op de kaart |
@@ -77,4 +79,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.18](docs/testplan-0.18.md)
 - [Testplan 0.18.1](docs/testplan-0.18.1.md)
 - [Testplan 0.19](docs/testplan-0.19.md)
+- [Testplan 0.24](docs/testplan-0.24.md)
 - [Ideeën voor later](docs/ideas.md)

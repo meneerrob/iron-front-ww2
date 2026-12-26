@@ -18,10 +18,11 @@ var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 1, 2, 5, 6 of 7, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Alleen missie 1, 2, 5, 6, 7 of 8, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
+		"castle": CastleScenario,
 	}
 	if not arguments.is_empty() and later_missions.has(arguments[0]):
 		_script = later_missions[arguments[0]]
@@ -50,7 +51,7 @@ func _initialize() -> void:
 	print("== Campagne: Het bruggenhoofd")
 	_script = BridgeheadScenario
 	_play_all()
-	for script: GDScript in [VillageScenario, LastStandScenario, ForestScenario, StationScenario, AirfieldScenario]:
+	for script: GDScript in [VillageScenario, LastStandScenario, ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
 		_script = script
 		print("== Campagne: %s" % (script.new() as Scenario).get_title())
 		for level: Difficulty.Level in Difficulty.NAMES:
@@ -157,6 +158,8 @@ func _play_village(level: Difficulty.Level) -> void:
 			profile.max_army = limit if army.size() < mini(40, 14 + roundi(3.0 * minutes)) else 0
 			if _script in [StationScenario, AirfieldScenario]:
 				_call_howitzers(simulation, army)
+			elif _script == CastleScenario:
+				_call_planes(simulation, army)
 			if _script != LastStandScenario:
 				is_attacking = army.size() >= (12 if is_attacking else 30)
 			else:
@@ -171,6 +174,8 @@ func _play_village(level: Difficulty.Level) -> void:
 					_advance_to_station(simulation, army)
 				elif _script == AirfieldScenario:
 					_advance_to_airfield(simulation, army)
+				elif _script == CastleScenario:
+					_advance_to_castle(simulation, army)
 				else:
 					_advance_to_square(simulation, army)
 		if tick % (4 * TICKS_PER_MINUTE) == 0 or not state["result"].is_empty():
@@ -235,6 +240,39 @@ func _advance_to_airfield(simulation: Simulation, army: Array[Unit]) -> void:
 		)
 	)
 	_attack_nearest_in(simulation, army, enemies, area, goal)
+
+
+## Eerst Montreval, dan over de brug naar het kasteel.
+func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
+	var goal: Vector2i = CastleScenario.COURTYARD
+	var area: Rect2i = CastleScenario.PARK
+	if not simulation.zones[1].is_held():
+		goal = CastleScenario.TOWN_SQUARE
+		area = CastleScenario.TOWN_SURROUNDINGS
+	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
+		func(building: Building) -> bool: return building.cell.x > 165 or building.cell.y < 40 or building.cell.y > 80
+	):
+		area = Rect2i(139, 44, 26, 30)
+	var enemies: Array[Entity] = []
+	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	_attack_nearest_in(simulation, army, enemies, area, goal)
+
+
+## Bommen op geschut en tanks, boordwapens op soldaten, en nooit binnen bereik van flak.
+func _call_planes(simulation: Simulation, army: Array[Unit]) -> void:
+	if not simulation.air.is_ready(Entity.Team.PLAYER):
+		return
+	for unit: Unit in army:
+		var target: Entity = unit.combat.target
+		if target == null or target.position.distance_to(unit.position) < 3.0:
+			continue
+		if simulation.air.get_defenders(Entity.Team.PLAYER, target.position).is_empty():
+			var is_soft: bool = target.get_armor() == WeaponType.Armor.NONE
+			simulation.execute(
+				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(target.position.round()), is_soft)
+			)
+			return
 
 
 func _attack_nearest_in(
@@ -463,11 +501,13 @@ func _create_player_profile() -> AiProfile:
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
 	var is_free_battle: bool = _script in [SkirmishScenario, FirstStrikeScenario]
-	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario]:
+	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:
 		order.insert(4, load("res://data/buildings/anti_air_gun.tres"))
 		order.append(load("res://data/buildings/anti_air_gun.tres"))
+	if _script == CastleScenario:
+		order.append(load("res://data/buildings/radar_post.tres"))
 	if is_free_battle or _script in [StationScenario, AirfieldScenario]:
 		order.append(load("res://data/buildings/command_post.tres"))
 	profile.build_order = order

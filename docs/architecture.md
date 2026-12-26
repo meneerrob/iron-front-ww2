@@ -75,7 +75,9 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Bombardement op de speler** (missie 7)**:** `AirSupport.send_raid` stuurt Duitse toestellen. Eigen luchtafweer (`air_defense_range`) schiet erop zodra ze binnen bereik vliegen. `AirSupport.land` laat aan het eind eigen vliegtuigen landen (`PlaneLanding`).
 - **Wat een tank platrijdt:** obstakels met `is_crushable`. `PathFinder` rekent er een omweg voor, `MovementSystem` meldt het en `Simulation` ruimt het hek op.
 - **Omstanders:** gebouwen met `is_bystander`, zoals geparkeerde vliegtuigen, tellen niet als basis.
-- **Luchtaanval van de speler** (nu nergens in gebruik, bewaard voor missie 8)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen. `AirStrikeView` tekent het vliegtuig.
+- **Luchtaanval van de speler** (missie 8)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen, of beschiet een strook met boordwapens (`is_strafing`). `AirStrikeView` tekent het vliegtuig. Gebouwen met `is_aircraft` zijn de eigen toestellen: hun aantal bepaalt de wachttijd, en wie wordt neergehaald, verdwijnt van de grond (`aircraft_lost`).
+- **Radar:** een gebouw met `detects_attacks` en genoeg stroom (`TeamState.has_radar`). De missie bepaalt wat hij meldt.
+- **Sneeuw:** alleen beeld. `main.gd` zet `Season.is_winter` volgens `Scenario.has_snow()`; daarna kiest `Season.dress` overal de besneeuwde afbeelding.
 
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 

@@ -1,0 +1,492 @@
+class_name CastleScenario
+extends MissionScenario
+## Campagne, missie 8: het kasteel in de sneeuw. De speler begint bij het vliegveld uit
+## missie 7 en heeft luchtsteun van zijn eigen Thunderbolts. Uit het stadje Montreval, en
+## na de bevrijding daarvan uit het kasteel, komen steeds nieuwe aanvallen. Een Radar Post
+## ziet ze aankomen. Houwitsers zijn er niet: het kasteel ligt buiten hun bereik.
+
+const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
+const FLAK: BuildingType = preload("res://data/buildings/german_flak.tres")
+const DUMP: BuildingType = preload("res://data/buildings/german_fuel_dump.tres")
+const POWER: BuildingType = preload("res://data/buildings/power_plant.tres")
+const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
+const DEPOT: BuildingType = preload("res://data/buildings/supply_depot.tres")
+const POST: BuildingType = preload("res://data/buildings/mg_post.tres")
+const THUNDERBOLT: BuildingType = preload("res://data/buildings/p47.tres")
+const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
+const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
+const MEDIC: UnitType = preload("res://data/units/medic.tres")
+const AMERICAN_MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
+const TRUCK: UnitType = preload("res://data/units/supply_truck.tres")
+const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
+const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
+const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
+
+const CREDITS: int = 4000
+const TRUCKS: int = 2
+const HOME_AREA: Rect2i = Rect2i(78, 36, 30, 38)
+const AIRFIELD: Rect2i = Rect2i(8, 37, 64, 44)
+## Hier vallen vijanden het vliegveld aan: de poort in het oosten.
+const AIRFIELD_GOAL: Vector2i = Vector2i(64, 58)
+const TOWN: Rect2i = Rect2i(114, 48, 22, 24)
+const TOWN_SURROUNDINGS: Rect2i = Rect2i(107, 44, 32, 30)
+const TOWN_SQUARE: Vector2i = Vector2i(125, 60)
+## Het park van het kasteel, binnen de muur.
+const PARK: Rect2i = Rect2i(176, 36, 44, 48)
+const COURTYARD: Vector2i = Vector2i(203, 62)
+const CLEARING: Vector2i = Vector2i(163, 16)
+const CLEARING_AREA: Rect2i = Rect2i(153, 7, 21, 18)
+## Vanaf hier komt het peloton dat na de bevrijding van Montreval helpt.
+const PLATOON_ENTRY: Vector2i = Vector2i(77, 58)
+const NORTH_FLANK: Vector2i = Vector2i(104, 24)
+
+## Aanvallen. Per moeilijkheid waar er drie getallen staan.
+const FIRST_ATTACK: float = 100.0
+const SECOND_ATTACK: float = 280.0
+const ATTACK_INTERVAL: Array[float] = [125.0, 105.0, 85.0]
+const ATTACKS: int = 60
+const MAX_SOLDIERS: Array[int] = [10, 13, 16]
+const MAX_PANZERS: Array[int] = [2, 3, 4]
+## Van elke vier aanvallen gaat deze naar het vliegveld.
+const AIRFIELD_TURN: int = 3
+## Zo lang van tevoren klinkt met een radar het alarm.
+const RADAR_ALARM: float = 20.0
+const EASY_LEAVES_OUT: int = 5
+
+## De tankcolonne: komt aan in het noorden, rust vijf minuten en rijdt naar het kasteel.
+const COLUMN_TIME: float = 480.0
+const COLUMN_LEAVES: float = 840.0
+const COLUMN_TAG: String = "column"
+const COLUMN_TANKS: Array[int] = [2, 3, 4]
+## Van zo ver komen verdedigers in het park op indringers af.
+const DEFENCE_REACH: Array[float] = [22.0, 26.0, 30.0]
+## Reserves die uit het kasteel komen zodra het park wordt aangevallen, en zoveel seconden
+## daarna nog eens.
+const RESERVE_SOLDIERS: Array[int] = [10, 14, 18]
+const RESERVE_PANZERS: Array[int] = [2, 4, 5]
+const SECOND_RESERVE: float = 75.0
+
+
+func get_key() -> String:
+	return "castle"
+
+
+func get_map_path() -> String:
+	return "res://data/maps/castle.json"
+
+
+func get_title() -> String:
+	return "HET KASTEEL IN DE SNEEUW"
+
+
+func get_date_line() -> String:
+	return "21 december 1944, Montreval"
+
+
+## Zonsondergang boven de sneeuw: warm, laag licht met een dunne gouden waas.
+func get_mood() -> Mood:
+	var mood: Mood = Mood.create(Color(1.0, 0.85, 0.78), 0.07, Color(0.96, 0.68, 0.48), 0.1)
+	mood.vignette = 0.3
+	return mood
+
+
+func has_snow() -> bool:
+	return true
+
+
+func get_briefing() -> String:
+	return (
+		"Kapitein Walker: 'Een half jaar was het hier rustig. Nu zijn de Duitsers door onze linies "
+		+ "gebroken en ligt ons vliegveld bij Varencourt weer aan het front. Hun hoofdkwartier zit "
+		+ "in het KASTEEL in het oosten. Verover het.\n"
+		+ "Op HOUWITSERS hoef je niet te rekenen: het kasteel ligt buiten hun bereik. Wel staan er "
+		+ "drie THUNDERBOLTS voor je klaar, met bommen en boordwapens. Kijk uit voor hun "
+		+ "luchtafweer, want elk toestel dat je verliest, maakt het wachten langer.\n"
+		+ "Tussen ons en het kasteel ligt MONTREVAL. Daar komen hun aanvallen vandaan. Je kunt door "
+		+ "het stadje over de brug, door het bos in het noorden, of in het zuiden door de rivier. "
+		+ "Een RADAR POST laat zien wanneer ze komen.'"
+	)
+
+
+func get_briefing_name() -> String:
+	return "castle"
+
+
+func get_epilogue(has_won: bool) -> String:
+	if has_won:
+		return (
+			"In de grote zaal van het kasteel brandt de haard nog. Riley veegt de sneeuw van zijn "
+			+ "helm en trekt een kaart onder de as vandaan. Ergens achter de heuvels is met rood een "
+			+ "fabriek omcirkeld. Ernaast ligt een tekening van een tank, zwaarder dan alles wat ze "
+			+ "ooit zagen. Walker houdt het papier bij het vuur. 'Ze bouwen er iets nieuws, "
+			+ "sergeant. En dit is waar.'\n\nWordt vervolgd."
+		)
+	return "De sneeuw valt over het stille vliegveld. In het kasteel gaan de lichten aan."
+
+
+## Zonder Command Post, want houwitsers komen hier niet.
+func get_later_products() -> Array[String]:
+	return ["command_post", "anti_air_gun"]
+
+
+func has_artillery_support() -> bool:
+	return false
+
+
+func get_start_credits() -> int:
+	return CREDITS
+
+
+func create_buildings() -> Array[Building]:
+	var buildings: Array[Building] = [Building.new(YARD, layout.get_yard("player"))]
+	_add_own(buildings, "power", POWER)
+	_add_own(buildings, "barracks", BARRACKS)
+	_add_own(buildings, "depots", DEPOT)
+	_add_own(buildings, "posts", POST)
+	_add_own(buildings, "p47s", THUNDERBOLT)
+	_add_buildings(buildings, "bunkers", BUNKER)
+	_add_buildings(buildings, "posts", GERMAN_POST)
+	_add_buildings(buildings, "guns", GERMAN_GUN)
+	_add_buildings(buildings, "flaks", FLAK)
+	_add_buildings(buildings, "dumps", DUMP)
+	return buildings
+
+
+func create_units() -> Array[Unit]:
+	var units: Array[Unit] = []
+	_add_units(units, "enemy", "soldiers", GERMAN)
+	if difficulty == Difficulty.Level.EASY:
+		_thin_out(units, EASY_LEAVES_OUT)
+	elif difficulty == Difficulty.Level.HARD:
+		_add_units(units, "enemy", "hard", ROCKET)
+	_add_units(units, "enemy", "panzers", PANZER)
+	_add_units(units, "enemy", "scouts", SCOUT)
+	_add_units(units, "enemy", "mortars", MORTAR)
+	_add_units(units, "enemy", "medics", GERMAN_MEDIC)
+	_add_units(units, "player", "riflemen", RIFLEMAN)
+	_add_units(units, "player", "bazookas", BAZOOKA)
+	_add_units(units, "player", "medics", MEDIC)
+	_add_units(units, "player", "mortars", AMERICAN_MORTAR)
+	_add_units(units, "player", "shermans", SHERMAN)
+	_add_units(units, "player", "greyhounds", GREYHOUND)
+	_add_units(units, "player", "halftracks", HALFTRACK)
+	return units
+
+
+func start(simulation: Simulation) -> void:
+	simulation.zones.append(ZoneHold.create(PLAYER, PARK, PARK, 1.0))
+	simulation.zones.append(ZoneHold.create(PLAYER, TOWN, TOWN_SURROUNDINGS, 1.0))
+	var depot: Vector2i = layout.get_cells("player", "depots")[0]
+	var trucks: Array[Unit] = []
+	for cell: Vector2i in simulation.find_free_cells(depot + Vector2i(1, 4), TRUCKS):
+		var truck: Unit = Unit.new(TRUCK, cell, Vector2.RIGHT, PLAYER)
+		if simulation.add_unit(truck):
+			trucks.append(truck)
+	simulation.execute(HarvestCommand.new(trucks, _find_supply(simulation, depot)))
+	_update_air_support(simulation)
+
+
+func create_objectives() -> Array[Objective]:
+	return [
+		Objective.new("Verover het kasteel", _is_castle_taken),
+		Objective.new("Extra: bevrijd Montreval", _is_town_free),
+		Objective.new("Extra: vernietig de brandstofopslag in het zuiden", _is_fuel_gone),
+		Objective.new("Extra: vernietig de tankcolonne in het noorden", _is_column_gone),
+	]
+
+
+func create_events() -> Array[MissionEvent]:
+	var events: Array[MissionEvent] = [
+		say(
+			CAPTAIN,
+			"Zo zie je Varencourt terug, luitenant. Onze Thunderbolts staan nog waar ze landden. "
+			+ "Druk op F voor bommen of op G voor hun boordwapens, en wijs een plek aan.",
+			always, 1.5
+		),
+		say(
+			SERGEANT, "Beweging bij Montreval, en in het bos. Dat worden er veel! Zet je schrap!",
+			_is_time.bind(FIRST_ATTACK - 22.0), 0.0
+		),
+		say(
+			CAPTAIN,
+			"Dat was de eerste klap. Er komen er meer, zolang Montreval van hen is. Bouw een "
+			+ "Ammunition Depot en dan een Radar Post, dan zie je ze aankomen.",
+			_is_time.bind(FIRST_ATTACK + 75.0), 0.0
+		),
+		say(
+			SERGEANT,
+			"De radar draait! Rechtsboven zie je wanneer ze komen en waarvandaan. Met de spatiebalk "
+			+ "kijk je daar.",
+			_has_radar, 0.5
+		),
+		warn_for_flak(),
+		say(
+			CAPTAIN,
+			"We zijn een Thunderbolt kwijt. Je kunt een nieuwe bestellen bij de gebouwen. Zet hem op "
+			+ "het vliegveld neer.",
+			_has_lost_plane, 7.0
+		),
+		say(
+			SERGEANT,
+			"Ze zitten op ons vliegveld! Zo kan er niemand opstijgen. Jaag ze weg!",
+			_is_airfield_lost, 0.0
+		),
+		say(
+			CAPTAIN,
+			"Montreval is vrij! Een peloton met twee Shermans is naar je op weg. Reken er wel op dat "
+			+ "ze nu vanuit het kasteel komen.",
+			_is_town_free, 0.5, _send_platoon
+		),
+		say(
+			SERGEANT, "Wat een vuur! Dat was al hun brandstof. Zo krijgen ze weinig tanks meer op pad.",
+			_is_fuel_gone, 1.0
+		),
+		say(
+			CAPTAIN,
+			"Een colonne tanks, van het noordoosten op weg naar het kasteel. Ze stoppen op de open "
+			+ "plek in het noordelijke bos. Over vijf minuten rijden ze door. Pak ze daar.",
+			_is_time.bind(COLUMN_TIME), 0.0, _send_column
+		),
+		say(
+			SERGEANT, "De tankcolonne rijdt weer. Straks staan ze bij het kasteel!",
+			_is_column_leaving, 0.0, _move_column
+		),
+		say(
+			CAPTAIN, "Die tanks zien ze bij het kasteel nooit meer terug. Goed werk.",
+			_is_column_gone, 1.0
+		),
+		say(
+			SERGEANT,
+			"Daar is het kasteel. Kijk eens wat een geschut! Haal eerst de luchtafweer weg, dan kunnen "
+			+ "de Thunderbolts erbij.",
+			_has_reached_castle, 0.5
+		),
+	]
+	# Een tweede groep volgt later, als de speler er dan nog staat.
+	events.append(MissionEvent.new(_is_castle_under_attack, 4.0, null, _send_reserves))
+	events.append(MissionEvent.new(_is_castle_under_attack, SECOND_RESERVE, null, _send_reserves))
+	events.append(
+		say(SERGEANT, "De deuren gaan open! Daar komt hun reserve!", _is_castle_under_attack, 4.0)
+	)
+	for i: int in range(ATTACKS):
+		var at: float = get_attack_time(i)
+		events.append(MissionEvent.new(_is_time.bind(at - RADAR_ALARM), 0.0, null, _warn.bind(i)))
+		events.append(MissionEvent.new(_is_time.bind(at), 0.0, null, _send_attack.bind(i)))
+	return events
+
+
+## Met een radar: wanneer en waarvandaan de volgende aanval komt.
+func get_status(simulation: Simulation) -> MissionStatus:
+	if _is_airfield_lost(simulation):
+		return MissionStatus.new("VLIEGVELD BEZET", "Geen luchtsteun", true)
+	if not _has_radar(simulation) or _is_castle_under_attack(simulation):
+		return null
+	for i: int in range(ATTACKS):
+		var left: float = get_attack_time(i) - simulation.get_seconds()
+		if left > 0.0:
+			var origin: String = "kasteel" if _is_town_free(simulation) else "Montreval"
+			var text: String = "Uit %s over %s" % [origin, _format(left)]
+			return MissionStatus.new("RADAR", text, left <= RADAR_ALARM)
+	return null
+
+
+func get_outcome(simulation: Simulation) -> Outcome:
+	return Outcome.WON if _is_castle_taken(simulation) else Outcome.OPEN
+
+
+func command_enemy(simulation: Simulation) -> void:
+	_update_air_support(simulation)
+	_drop_passengers(simulation, HOME_AREA)
+	_drop_passengers(simulation, AIRFIELD)
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if not _is_waiting(unit):
+			continue
+		if HOME_AREA.has_point(unit.get_cell()) or AIRFIELD.has_point(unit.get_cell()):
+			_attack_nearest(simulation, unit)
+	_defend_castle(simulation)
+
+
+func get_home() -> Vector2i:
+	return layout.get_yard("player") + Vector2i(6, 7)
+
+
+func get_attack_time(index: int) -> float:
+	if index == 0:
+		return FIRST_ATTACK
+	return SECOND_ATTACK + (index - 1) * ATTACK_INTERVAL[difficulty]
+
+
+## Wat er in deze aanval meekomt. De eerste is groot; daarna groeien ze langzaam. Zonder
+## brandstof rijden er nauwelijks tanks mee.
+func get_attack(index: int, has_fuel: bool) -> Array[UnitType]:
+	var types: Array[UnitType] = []
+	if index == 0:
+		types.assign(_squad([8, 10, 13][difficulty]) + _scouts(2) + _repeat(PANZER, [1, 1, 2][difficulty]))
+		return types
+	var panzers: int = mini((index + 1) / 2, MAX_PANZERS[difficulty])
+	if not has_fuel:
+		panzers = panzers / 2 if index % 2 == 0 else 0
+	types.assign(
+		_squad(mini([5, 6, 8][difficulty] + index / 2, MAX_SOLDIERS[difficulty]))
+		+ _repeat(SCOUT, index % 2) + _repeat(PANZER, panzers)
+		+ _repeat(GERMAN_HALFTRACK, int(index % 5 == 4 and difficulty != Difficulty.Level.EASY))
+	)
+	return types
+
+
+func _send_attack(simulation: Simulation, index: int) -> void:
+	if _is_castle_under_attack(simulation):
+		return
+	var types: Array[UnitType] = get_attack(index, not _is_fuel_gone(simulation))
+	var goal: Vector2i = AIRFIELD_GOAL if index % 4 == AIRFIELD_TURN else get_home()
+	if index > 0 or _is_town_free(simulation):
+		simulation.spawn_group(ENEMY, types, _get_origin(simulation), goal)
+		return
+	# De eerste klap komt van twee kanten.
+	var half: int = types.size() / 3
+	simulation.spawn_group(ENEMY, types.slice(half), _get_origin(simulation), goal)
+	simulation.spawn_group(ENEMY, types.slice(0, half), NORTH_FLANK, goal)
+
+
+func _send_reserves(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(
+		_squad(RESERVE_SOLDIERS[difficulty]) + _repeat(PANZER, RESERVE_PANZERS[difficulty])
+		+ _repeat(GERMAN_MEDIC, 1)
+	)
+	simulation.spawn_group(ENEMY, types, layout.get_entry("castle"), COURTYARD)
+
+
+func _get_origin(simulation: Simulation) -> Vector2i:
+	return layout.get_entry("castle" if _is_town_free(simulation) else "town")
+
+
+func _warn(simulation: Simulation, _index: int) -> void:
+	if _has_radar(simulation) and not _is_castle_under_attack(simulation):
+		simulation.attack_detected.emit(Vector2(_get_origin(simulation)))
+
+
+func _send_platoon(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(
+		_repeat(RIFLEMAN, 6) + _repeat(BAZOOKA, 2) + _repeat(MEDIC, 1) + _repeat(SHERMAN, 2)
+	)
+	simulation.spawn_group(PLAYER, types, PLATOON_ENTRY, TOWN_SQUARE)
+
+
+func _send_column(simulation: Simulation) -> void:
+	var types: Array[UnitType] = []
+	types.assign(
+		_repeat(PANZER, COLUMN_TANKS[difficulty]) + _repeat(LUCHS, 1) + _squad(3 + int(difficulty))
+	)
+	for unit: Unit in simulation.spawn_group(
+		ENEMY, types, layout.get_entry("northeast"), CLEARING
+	):
+		unit.tag = COLUMN_TAG if unit.type.is_vehicle() else ""
+
+
+## De soldaten op de open plek gaan mee.
+func _move_column(simulation: Simulation) -> void:
+	var group: Array[Unit] = simulation.get_team_units(ENEMY).filter(
+		func(unit: Unit) -> bool:
+			return unit.tag == COLUMN_TAG or CLEARING_AREA.has_point(unit.get_cell())
+	)
+	simulation.execute(AttackMoveCommand.new(group, COURTYARD))
+
+
+## Luchtsteun is er zolang er een toestel heel is en niemand het vliegveld bezet houdt.
+func _update_air_support(simulation: Simulation) -> void:
+	var state: TeamState = simulation.teams[PLAYER]
+	state.has_air_support = state.count_aircraft() > 0 and not _is_airfield_lost(simulation)
+
+
+## Wie het park binnenkomt, krijgt de verdedigers uit de buurt op zich af.
+func _defend_castle(simulation: Simulation) -> void:
+	var intruders: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return PARK.grow(3).has_point(unit.get_cell())
+	)
+	if intruders.is_empty():
+		return
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		if unit.type.weapon == null or not _is_waiting(unit) or not PARK.has_point(unit.get_cell()):
+			continue
+		var nearest: Unit = intruders[0]
+		for intruder: Unit in intruders:
+			if unit.position.distance_to(intruder.position) < unit.position.distance_to(nearest.position):
+				nearest = intruder
+		if unit.position.distance_to(nearest.position) <= DEFENCE_REACH[difficulty]:
+			var group: Array[Unit] = [unit]
+			simulation.execute(AttackMoveCommand.new(group, nearest.get_cell()))
+
+
+func _add_own(buildings: Array[Building], group: String, type: BuildingType) -> void:
+	for cell: Vector2i in layout.get_cells("player", group):
+		buildings.append(Building.new(type, cell))
+
+
+static func _find_supply(simulation: Simulation, from: Vector2i) -> SupplyPoint:
+	var best: SupplyPoint = simulation.supply_points[0]
+	for point: SupplyPoint in simulation.supply_points:
+		if point.cell.distance_squared_to(from) < best.cell.distance_squared_to(from):
+			best = point
+	return best
+
+
+static func _is_castle_taken(simulation: Simulation) -> bool:
+	return _is_zone_held(simulation, 0)
+
+
+static func _is_town_free(simulation: Simulation) -> bool:
+	return _is_zone_held(simulation, 1)
+
+
+static func _is_fuel_gone(simulation: Simulation) -> bool:
+	return not simulation.teams[ENEMY].owns(DUMP)
+
+
+static func _has_radar(simulation: Simulation) -> bool:
+	return simulation.teams[PLAYER].has_radar()
+
+
+## Er staan vijanden op het vliegveld en niemand van de speler verdedigt het.
+static func _is_airfield_lost(simulation: Simulation) -> bool:
+	var has_enemy: bool = false
+	for unit: Unit in simulation.units:
+		if AIRFIELD.has_point(unit.get_cell()) and unit.type.weapon != null:
+			if unit.team == PLAYER:
+				return false
+			has_enemy = true
+	return has_enemy
+
+
+static func _has_lost_plane(simulation: Simulation) -> bool:
+	return simulation.air.strikes.any(
+		func(strike: AirStrike) -> bool: return strike.team == PLAYER and strike.is_downed()
+	)
+
+
+## Zolang er in het park gevochten wordt, blijft iedereen daar.
+static func _is_castle_under_attack(simulation: Simulation) -> bool:
+	return simulation.get_team_units(PLAYER).any(
+		func(unit: Unit) -> bool: return PARK.has_point(unit.get_cell())
+	)
+
+
+static func _has_reached_castle(simulation: Simulation) -> bool:
+	return simulation.get_team_units(PLAYER).any(
+		func(unit: Unit) -> bool: return PARK.grow(8).has_point(unit.get_cell())
+	)
+
+
+static func _has_column(simulation: Simulation) -> bool:
+	return simulation.get_team_units(ENEMY).any(
+		func(unit: Unit) -> bool: return unit.tag == COLUMN_TAG
+	)
+
+
+static func _is_column_leaving(simulation: Simulation) -> bool:
+	return _is_time(simulation, COLUMN_LEAVES) and _has_column(simulation)
+
+
+static func _is_column_gone(simulation: Simulation) -> bool:
+	return _is_time(simulation, COLUMN_TIME + 1.0) and not _has_column(simulation)

@@ -127,7 +127,7 @@ func _add_growth(footprint: Vector2i) -> void:
 func _add_tuft(cell: Vector2, first_frame: int, random: RandomNumberGenerator) -> void:
 	if random.randf() > GROWTH_CHANCE:
 		return
-	var sprite: Sprite2D = Art.create_sheet_sprite(GROWTH, GROWTH_VARIANTS * 2, GROWTH_ANCHOR)
+	var sprite: Sprite2D = Art.create_sheet_sprite(Season.dress(GROWTH), GROWTH_VARIANTS * 2, GROWTH_ANCHOR)
 	sprite.frame = first_frame + random.randi_range(0, GROWTH_VARIANTS - 1)
 	sprite.position = IsoMath.cell_to_screen(cell)
 	add_child(sprite)
