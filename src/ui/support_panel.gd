@@ -7,6 +7,7 @@ signal support_requested
 
 const WIDTH: float = 214.0
 const HEIGHT: float = 76.0
+const NOTE_HEIGHT: float = 22.0
 const MARGIN: float = 14.0
 
 @export var title: String = ""
@@ -17,6 +18,7 @@ const MARGIN: float = 14.0
 
 var _button: Button
 var _bar: ProgressBar
+var _note: Label
 var _was_ready: bool = true
 
 
@@ -34,6 +36,12 @@ func _ready() -> void:
 	_bar = UiStyle.create_bar(UiStyle.GOLD, 8.0)
 	_bar.max_value = 1.0
 	column.add_child(_bar)
+	_note = Label.new()
+	_note.add_theme_font_size_override("font_size", 15)
+	_note.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.hide()
+	column.add_child(_note)
 	set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE)
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -46,7 +54,13 @@ func _ready() -> void:
 func move_to_row(index: int) -> void:
 	row = index
 	offset_bottom = -MARGIN - row * (HEIGHT + MARGIN)
-	offset_top = offset_bottom - HEIGHT
+	offset_top = offset_bottom - HEIGHT - (NOTE_HEIGHT if _note.visible else 0.0)
+
+
+## Een korte uitleg onder de balk, die de knop iets hoger maakt. Leeg is geen uitleg.
+func set_note(text: String) -> void:
+	_note.text = text
+	_note.visible = not text.is_empty()
 
 
 ## Voor een gevecht waarin iets anders de steun geeft.

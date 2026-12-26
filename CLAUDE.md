@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.24.1 – Gebouwen in de grond
+- **Huidige release:** 0.24.2 – Vliegveld onder vuur
 
 ## Commando's
 
@@ -186,3 +186,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | Om het kasteel staat ruim een muur met vier poorten (`castle_wall`); de muur kan kapot, de torens niet. Er staat verdediging bij elke poort | Wens van Rob |
 | 2026-12-26 | Kasteel en kasteelmuur krijgen geen spiegelbeeld buiten de kaart (`is_landmark`) | Een tweede muur achter de rand viel op |
 | 2026-12-26 | Gebouwen staan niet meer op een plaat: beton, aarde en stoep doven grillig uit en tegen de muren ligt aarde met gras (`tools/art/grounding.py`), vanzelf bij elk gebouw | Wens van Rob, naar het voorbeeld van het kasteel; maten en ankers blijven gelijk, dus balans en opgeslagen spellen ook |
+| 2026-12-26 | In missie 8 ligt Montreval twintig cellen verder van de basis; de kaart is daarvoor breder gemaakt | Wens van Rob: de basis lag te dicht op het eerste dorp |
+| 2026-12-26 | Elke derde aanval in missie 8 rijdt via `AIRFIELD_DETOUR` om de basis heen naar het vliegveld; `Unit.tag` houdt bij wie dat zijn | Rechtstreeks liepen ze zich vast op de basis, zodat het vliegveld nooit werd aangevallen |
+| 2026-12-26 | Een partij heeft hoogstens drie Thunderbolts (`max_owned`, wat in aanbouw is telt mee); de wachttijd staat bij de knop voor bommen | Keuze van Claude: een vierde kostte geld en deed niets |

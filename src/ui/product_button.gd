@@ -23,6 +23,7 @@ var type: ProductType
 
 var _is_unlocked: bool = false
 var _is_affordable: bool = false
+var _is_at_limit: bool = false
 var _count: int = 0
 var _progress: float = 0.0
 var _is_ready: bool = false
@@ -41,6 +42,7 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	var is_current: bool = queue.get_current() == type
 	_is_unlocked = simulation.production.is_unlocked(team, type)
 	_is_affordable = simulation.teams[team].credits >= type.cost
+	_is_at_limit = simulation.production.is_at_limit(team, type)
 	_count = queue.count(type)
 	_progress = queue.progress if is_current else 0.0
 	_is_ready = is_current and queue.is_ready
@@ -70,12 +72,16 @@ func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
-	if button.button_index == MOUSE_BUTTON_LEFT and (_is_unlocked or _is_ready):
+	if button.button_index == MOUSE_BUTTON_LEFT and _can_choose():
 		chosen.emit(type)
 		accept_event()
 	elif button.button_index == MOUSE_BUTTON_RIGHT and _count > 0:
 		cancelled.emit(type)
 		accept_event()
+
+
+func _can_choose() -> bool:
+	return _is_ready or (_is_unlocked and not _is_at_limit)
 
 
 func _draw() -> void:
@@ -91,7 +97,10 @@ func _draw() -> void:
 		# Een korte naam staat midden in de ruimte voor twee regels.
 		var baseline: float = size.y - 26.0 if lines.size() == 1 else size.y - 34.0 + 13.0 * i
 		_draw_text(lines[i], baseline, UiStyle.TEXT)
-	_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
+	if _is_at_limit:
+		_draw_text("MAXIMUM", size.y - 6, UiStyle.TEXT_DIM)
+	else:
+		_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
 	if _is_ready:
 		draw_rect(Rect2(PICTURE.position.x, 17, PICTURE.size.x, 22), Color(0.0, 0.0, 0.0, 0.8))
 		_draw_text("PLAATSEN", 33, UiStyle.GOOD)
@@ -147,6 +156,10 @@ func _describe() -> String:
 	var building: BuildingType = type as BuildingType
 	if building != null and building.power != 0:
 		lines.append("Stroom: %+d" % building.power)
+	if building != null and building.is_aircraft:
+		lines.append("Meer toestellen: korter wachten op luchtsteun")
+	if building != null and building.max_owned > 0:
+		lines.append("Je kunt er hoogstens %d hebben" % building.max_owned)
 	var weapon: WeaponType = _get_weapon()
 	if weapon != null:
 		lines.append("Wapen: %s" % weapon.display_name)

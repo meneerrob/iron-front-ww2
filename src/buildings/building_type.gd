@@ -23,6 +23,9 @@ extends ProductType
 @export var air_defense_range: float = 0.0
 ## Een eigen vliegtuig op de grond. Hoe meer er zijn, hoe korter de wachttijd.
 @export var is_aircraft: bool = false
+## Zoveel mag een partij er hoogstens hebben, wat in aanbouw is meegeteld. Nul is
+## onbeperkt.
+@export var max_owned: int = 0
 ## Meldt met genoeg stroom welke aanvallen eraan komen.
 @export var detects_attacks: bool = false
 ## Telt niet als basis, zoals geparkeerde vliegtuigen: een partij is verslagen zonder.
