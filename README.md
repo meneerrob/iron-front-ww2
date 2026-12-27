@@ -27,7 +27,7 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Positie houden: wel schieten, nergens achteraan | C |
 | Bevelen achter elkaar | Shift + rechtermuisknop voor elke volgende plek; Shift werkt ook bij Q, U en de minimap |
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
-| Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
+| Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek. Eigen eenheden gaan vanzelf aan de kant |
 | Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
 | Huis bezetten | Rechtermuisknop op het huis, met infanterie gekozen (hoogstens vier, geen mortieren) |
 | Uitstappen of naar buiten | U, met de halftrack of het bezette huis gekozen |

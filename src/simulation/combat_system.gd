@@ -149,9 +149,9 @@ func _switch_to_threat(entity: Entity) -> void:
 
 
 ## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten
-## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets
-## tegen kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen
-## bij het oprukken.
+## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
+## kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het
+## oprukken.
 func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 	var unit: Unit = entity as Unit
 	if unit != null and not unit.type.can_fire_while_moving and not unit.movement.is_idle():

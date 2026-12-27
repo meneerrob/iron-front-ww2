@@ -265,6 +265,7 @@ func _connect_simulation() -> void:
 	_effects.ground_shaken.connect(_camera.shake)
 	_effects.ground_shaken.connect(_on_ground_shaken)
 	simulation.production.building_ready.connect(_on_building_ready)
+	simulation.construction.site_abandoned.connect(_on_site_abandoned)
 	simulation.combat.entity_damaged.connect(_on_entity_damaged)
 	simulation.team_defeated.connect(_on_team_defeated)
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
@@ -414,6 +415,13 @@ func _on_ground_shaken(at: Vector2, strength: float) -> void:
 func _on_building_ready(team: Entity.Team, _type: BuildingType) -> void:
 	if team == PLAYER:
 		UiSound.play(UiSound.BUILDING_READY)
+
+
+## Annuleert de speler het gebouw zelf, dan hoeft hij niets te horen.
+func _on_site_abandoned(site: ConstructionSite) -> void:
+	if site.team == PLAYER and simulation.production.get_ready_building(PLAYER) == site.type:
+		UiSound.play(UiSound.DENIED)
+		_alert_feed.warn("Bouwplek komt niet vrij")
 
 
 func _on_unit_died(unit: Unit) -> void:
