@@ -12,6 +12,7 @@ const GHOST_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 var _simulation: Simulation
 var _type: BuildingType
 var _cell: Vector2i = Vector2i.ZERO
+var _was_waiting: bool = false
 
 
 func setup(simulation: Simulation) -> void:
@@ -57,12 +58,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	# De camera of units kunnen intussen bewogen zijn.
-	if _type != null:
+	# De camera of units kunnen intussen bewogen zijn, en een bouwplek kan vrijkomen.
+	var is_waiting: bool = _simulation.construction.get_site(Entity.Team.PLAYER) != null
+	if _type != null or is_waiting or _was_waiting:
 		queue_redraw()
+	_was_waiting = is_waiting
 
 
 func _draw() -> void:
+	var site: ConstructionSite = _simulation.construction.get_site(Entity.Team.PLAYER)
+	if site != null:
+		_draw_ghost(site.type, site.cell)
 	if _type == null:
 		return
 	var area: Rect2i = Rect2i(_cell, _type.get_size())
@@ -73,11 +79,15 @@ func _draw() -> void:
 		for point: Vector2 in IsoMath.cell_outline():
 			outline.append(point * 0.96 + IsoMath.cell_to_screen(cell))
 		draw_colored_polygon(outline, VALID_COLOR if is_valid else INVALID_COLOR)
-	var at: Vector2 = StripSprites.get_corner(_cell) - _type.anchor
-	var ghost: Rect2 = Rect2(at, _type.texture.get_size() * Art.SCALE)
-	draw_texture_rect(_type.texture, ghost, false, GHOST_COLOR)
+	_draw_ghost(_type, _cell)
 	if _type.weapon != null:
 		_draw_range(_type.weapon.attack_range)
+
+
+func _draw_ghost(type: BuildingType, cell: Vector2i) -> void:
+	var at: Vector2 = StripSprites.get_corner(cell) - type.anchor
+	var ghost: Rect2 = Rect2(at, type.texture.get_size() * Art.SCALE)
+	draw_texture_rect(type.texture, ghost, false, GHOST_COLOR)
 
 
 ## Bereik van het geschut rond de gekozen plek.

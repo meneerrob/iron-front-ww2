@@ -41,6 +41,7 @@ var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
 var landing: LandingSystem
 var trains: TrainSystem
+var construction: SiteSystem
 var transport: TransportSystem
 var garrisons: GarrisonSystem
 var healing: HealSystem
@@ -65,6 +66,7 @@ func _init(map_data: MapData) -> void:
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
+	construction = SiteSystem.new(map, _grid, movement, _is_site_allowed, _build_on)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	garrisons = GarrisonSystem.new(movement, map, _place_near)
 	healing = HealSystem.new(movement, teams)
@@ -99,7 +101,7 @@ func restore_units(restored: Array[Unit]) -> void:
 
 ## Zet een gebouw neer zonder te kijken naar kosten of afstand tot de basis.
 func add_building(building: Building) -> bool:
-	if not _is_free_of_units(building.get_area()):
+	if not _grid.is_free(building.get_area()):
 		return false
 	if not map.occupy(building.get_area(), building):
 		return false
@@ -171,6 +173,7 @@ func tick() -> void:
 	harvest.tick(units, TICK_SECONDS)
 	transport.tick(units, combat.tick_count)
 	garrisons.tick(units, combat.tick_count)
+	construction.tick(units, TICK_SECONDS)
 	orders.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
@@ -262,11 +265,12 @@ func find_free_cells(
 	return empty.slice(0, count)
 
 
+## Eigen units houden een gebouw niet tegen: die gaan aan de kant. Vijanden wel.
 func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
-		and _is_free_of_units(area)
+		and _is_free_of_enemies(area, team)
 		and is_near_base(team, type, cell)
 	)
 
@@ -282,20 +286,29 @@ func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool
 	)
 
 
-## Of op deze cel gebouwd kan worden, los van de afstand tot de basis.
-func is_cell_buildable(cell: Vector2i) -> bool:
+## Of een partij op deze cel kan bouwen, los van de afstand tot de basis.
+func is_cell_buildable(cell: Vector2i, team: Entity.Team = Entity.Team.PLAYER) -> bool:
 	return (
-		map.is_walkable(cell) and map.get_terrain(cell).buildable and _grid.get_unit(cell) == null
+		map.is_walkable(cell)
+		and map.get_terrain(cell).buildable
+		and _is_free_of_enemies(Rect2i(cell, Vector2i.ONE), team)
 	)
+
+
+## Of er helemaal niemand in dit gebied staat.
+func is_free_of_units(area: Rect2i) -> bool:
+	return _grid.is_free(area)
 
 
 func is_everyone_idle() -> bool:
 	return units.all(func(unit: Unit) -> bool: return unit.movement.is_idle())
 
 
-func _is_free_of_units(area: Rect2i) -> bool:
+func _is_free_of_enemies(area: Rect2i, team: Entity.Team) -> bool:
 	return MapData.cells_in(area).all(
-		func(cell: Vector2i) -> bool: return _grid.get_unit(cell) == null
+		func(cell: Vector2i) -> bool:
+			var unit: Unit = _grid.get_unit(cell)
+			return unit == null or unit.team == team
 	)
 
 
@@ -472,12 +485,30 @@ func _place_building(command: PlaceBuildingCommand) -> void:
 	var type: BuildingType = production.get_ready_building(command.team)
 	if type == null or not can_place(command.team, type, command.cell):
 		return
-	var building: Building = Building.new(type, command.cell, command.team)
+	var site: ConstructionSite = ConstructionSite.create(command.team, type, command.cell)
+	construction.cancel(command.team)
+	if _grid.is_free(site.get_area()):
+		_build_on(site)
+	else:
+		construction.add(site)
+
+
+## Een vijand die er intussen overheen loopt, houdt het bouwen alleen op.
+func _is_site_allowed(site: ConstructionSite) -> bool:
+	return (
+		production.get_ready_building(site.team) == site.type
+		and map.is_area_walkable(site.get_area())
+		and is_near_base(site.team, site.type, site.cell)
+	)
+
+
+func _build_on(site: ConstructionSite) -> void:
+	var building: Building = Building.new(site.type, site.cell, site.team)
 	if not add_building(building):
 		return
-	production.get_queue(command.team, ProductType.Category.BUILDING).finish_current()
-	if type.free_unit != null:
-		_add_unit_at(command.team, type.free_unit, building)
+	production.get_queue(site.team, ProductType.Category.BUILDING).finish_current()
+	if site.type.free_unit != null:
+		_add_unit_at(site.team, site.type.free_unit, building)
 
 
 func _manage_base(command: Command) -> void:
