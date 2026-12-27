@@ -136,8 +136,8 @@ vec3 fallen_leaves(vec3 ground, vec2 cell, float amount) {
 		vec2 off = fract(at) - 0.5 - (dice.xy - 0.5) * 0.4;
 		float turn = dice.y * 6.283;
 		off = vec2(off.x * cos(turn) + off.y * sin(turn), (off.y * cos(turn) - off.x * sin(turn)) * 1.7);
-		vec3 leaf = mix(rgb(168, 92, 40), rgb(204, 156, 58), dice.x);
-		leaf = mix(leaf, rgb(112, 74, 42), step(0.62, dice.y));
+		vec3 leaf = mix(rgb(200, 84, 30), rgb(232, 172, 48), dice.x);
+		leaf = mix(leaf, rgb(138, 70, 36), step(0.7, dice.y));
 		ground = mix(ground, leaf, smoothstep(0.36, 0.26, length(off)) * step(dice.z, amount) * 0.85);
 	}
 	return ground;
