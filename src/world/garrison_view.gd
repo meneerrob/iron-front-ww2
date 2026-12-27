@@ -18,6 +18,8 @@ const FLAG_FRAMES: int = 16
 const FLAG_ANCHOR: Vector2 = Vector2(52, 14)
 const FLAG_SECONDS: float = 1.1
 const POLE: Color = Color(0.2, 0.17, 0.12)
+## Zover onder de rand van het dak begint de vlaggenmast.
+const ROOF_DEPTH: float = 4.0
 const POLE_HEIGHT: float = 44.0
 const OUTLINE_COLOR: Color = Color(0.55, 1.0, 0.45, 0.9)
 const EDGE: Color = Color(0.08, 0.1, 0.06, 0.9)
@@ -43,8 +45,7 @@ func setup(house: Obstacle, map: MapData, ground: Node2D) -> void:
 	y_sort_enabled = true
 	_add_bags(map)
 	_marks.z_index = 1
-	# De daknok ligt ruim onder de bovenrand van de afbeelding.
-	_marks.position = IsoMath.cell_to_screen(house.position) - Vector2(0.0, _get_height(house))
+	_marks.position = IsoMath.cell_to_screen(house.position) - Vector2(0.0, _get_roof(house))
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
 	_flag = Art.create_sheet_sprite(FLAGS[house.team], FLAG_FRAMES, FLAG_ANCHOR)
@@ -78,10 +79,19 @@ func remove() -> void:
 	queue_free()
 
 
-## Hoogte van het dak boven het midden van het huis, in pixels.
-static func _get_height(house: Obstacle) -> float:
-	var middle: float = (house.type.footprint.x + house.type.footprint.y) * IsoMath.HALF_TILE.y * 0.5
-	return house.type.anchor.y * 0.62 + middle
+## Hoogte van het dak recht boven het midden van het huis, in pixels. Komt uit de afbeelding
+## zelf, want elk dak is anders.
+static func _get_roof(house: Obstacle) -> float:
+	var from_corner: Vector2 = IsoMath.cell_to_screen(house.position) - StripSprites.get_corner(house.cell)
+	var middle: Vector2 = from_corner + house.type.anchor
+	var image: Image = house.type.texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var column: int = clampi(roundi(middle.x / Art.SCALE), 0, image.get_width() - 1)
+	for row: int in range(image.get_height()):
+		if image.get_pixel(column, row).a > 0.5:
+			return middle.y - row * Art.SCALE - ROOF_DEPTH
+	return house.type.anchor.y
 
 
 static func _get_front(house: Obstacle) -> PackedVector2Array:

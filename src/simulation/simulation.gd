@@ -613,6 +613,7 @@ func _remove_dead_units() -> void:
 			unit.orders.clear()
 			movement.remove(unit)
 			transport.bail_out(unit)
+			garrisons.forget(unit)
 			unit_died.emit(unit)
 
 

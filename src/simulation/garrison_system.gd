@@ -96,6 +96,14 @@ func enter(unit: Unit, house: Obstacle) -> void:
 	unit_entered.emit(unit)
 
 
+## Voor wie er niet meer is: zijn plek in het huis komt vrij.
+func forget(unit: Unit) -> void:
+	if unit.shelter == null:
+		return
+	_free_seat(unit, unit.shelter)
+	unit.shelter = null
+
+
 ## Naar buiten, aan de kant van een plek. Geeft false als er geen plaats is.
 func leave(unit: Unit, toward: Vector2) -> bool:
 	var house: Obstacle = unit.shelter
@@ -106,9 +114,7 @@ func leave(unit: Unit, toward: Vector2) -> bool:
 	if not _put_down.call(unit, door, EXIT_DISTANCE):
 		unit.shelter = house
 		return false
-	house.occupants.erase(unit)
-	if house.occupants.is_empty():
-		house.team = Entity.Team.NEUTRAL
+	_free_seat(unit, house)
 	unit_left.emit(unit)
 	return true
 
@@ -122,6 +128,12 @@ func collapse(house: Obstacle) -> void:
 			unit.shelter = null
 	house.occupants.clear()
 	house.team = Entity.Team.NEUTRAL
+
+
+func _free_seat(unit: Unit, house: Obstacle) -> void:
+	house.occupants.erase(unit)
+	if house.occupants.is_empty():
+		house.team = Entity.Team.NEUTRAL
 
 
 func _approach(unit: Unit, tick_count: int) -> void:

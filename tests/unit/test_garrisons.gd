@@ -181,6 +181,16 @@ func test_a_garrison_survives_saving() -> void:
 	)
 
 
+func test_the_house_is_free_again_when_nobody_is_left_inside() -> void:
+	var simulation: Simulation = _create()
+	var house: Obstacle = _add_house(simulation)
+	for unit: Unit in _put_inside(simulation, house, GERMAN, 2, ENEMY):
+		unit.combat.health = 0.0
+	_advance(simulation, 1)
+	check(house.occupants.is_empty(), "plekken vrij")
+	check(GarrisonSystem.is_open_to(house, PLAYER), "open voor iedereen")
+
+
 func test_the_enemy_holds_more_houses_on_a_higher_level() -> void:
 	var held: Array[int] = []
 	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:
