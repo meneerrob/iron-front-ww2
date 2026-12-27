@@ -259,68 +259,6 @@ def nissen(k, m, x0, x1, y0, y1, base, mat, end="wall"):
             k.tube((x, mid - r * math.cos(a), base + r * 0.95 * math.sin(a)), (x, mid - r * math.cos(b), base + r * 0.95 * math.sin(b)), 0.012, 0.012, m["steel"], 6)
 
 
-def power_plant():
-    m, k = mats(), Kit("power")
-    pad(k, m, 2, 2)
-    k.box(0.2, 1.28, 0.2, 1.74, 0.04, 0.74, m["brick"])
-    k.box(0.17, 1.31, 0.17, 1.77, 0.04, 0.14, m["pad"])
-    k.box(0.14, 1.34, 0.14, 1.8, 0.72, 0.8, m["pad"])
-    k.box(0.22, 1.26, 0.22, 1.72, 0.76, 0.83, m["roof"])
-    k.box(0.92, 1.16, 0.5, 1.45, 0.82, 0.95, m["roof"])
-    for i in range(6):
-        k.box(1.155, 1.165, 0.54 + i * 0.15, 0.65 + i * 0.15, 0.84, 0.93, m["pane"])
-    for y in (0.5, 1.08):
-        for i in range(7):
-            z, r = 0.8 + i * 0.14, 0.15 - i * 0.007
-            k.tube((0.55, y, z), (0.55, y, z + 0.14), r, r - 0.007, m["brick"], 24)
-            k.tube((0.55, y, z), (0.55, y, z + 0.014), r + 0.006, r + 0.006, m["steel"], 24)
-        k.tube((0.55, y, 1.76), (0.55, y, 1.84), 0.125, 0.125, m["white"], 24, bevel=0.008)
-        k.tube((0.55, y, 1.835), (0.55, y, 1.845), 0.09, 0.09, m["dark"], 24)
-    for x in (0.32, 0.62, 0.92):
-        window(k, x, 1.74, 0.26, 0.17, 0.32, "y", m["frame"], m["glass"])
-    for y in (0.36, 0.7, 1.04, 1.38):
-        window(k, 1.28, y, 0.26, 0.17, 0.32, "x", m["frame"], m["glass"])
-    for y in (0.34, 0.92, 1.48):
-        k.box(1.5, 1.8, y, y + 0.3, 0.04, 0.34, m["olive2"])
-        for i in range(5):
-            k.box(1.8, 1.83, y + 0.03 + i * 0.055, y + 0.055 + i * 0.055, 0.08, 0.3, m["steel"], bevel=0.003)
-        for dx in (0.07, 0.15, 0.23):
-            for i in range(3):
-                k.tube((1.5 + dx, y + 0.15, 0.34 + i * 0.045), (1.5 + dx, y + 0.15, 0.37 + i * 0.045), 0.03 - i * 0.005, 0.03 - i * 0.005, m["white"], 10)
-            k.tube((1.5 + dx, y + 0.15, 0.47), (1.24, y + 0.15, 0.62), 0.006, 0.006, m["dark"], 5)
-    worn_pad(k, m, 2, 2, 3, stains=((1.65, 0.75, 0.12), (1.68, 1.88, 0.07)))
-    # Hoekpilasters, regenpijpen, daktrap en kabels tussen de transformatoren.
-    for x, y in ((0.2, 1.74), (1.28, 1.74), (1.28, 0.2), (1.28, 0.97)):
-        k.box(x - 0.035, x + 0.035, y - 0.035, y + 0.035, 0.12, 0.72, m["brick"], bevel=0.006)
-        k.box(x - 0.045, x + 0.045, y - 0.045, y + 0.045, 0.66, 0.73, m["pad"], bevel=0.006)
-    pipe(k, m, [(1.325, 1.62, 0.74), (1.335, 1.62, 0.06)], 0.013)
-    pipe(k, m, [(0.24, 1.785, 0.74), (0.24, 1.79, 0.06)], 0.013)
-    ladder(k, m, 1.33, 0.27, 0.05, 0.86, "x")
-    roof_mark(k, m, 0.4, 1.45, 0.83, 0.16)
-    for x, y in ((0.36, 0.34), (1.1, 0.34), (1.08, 1.6)):
-        vent(k, m, x, y, 0.83)
-    for i in range(3):
-        k.tube((0.55, 0.5 + 0.151 * math.cos(i), 0.85), (0.55, 0.5 + 0.151 * math.cos(i), 0.86), 0.004, 0.004, m["steel"], 4)
-    for i in range(14):  # klimijzers op de voorste schoorsteen
-        k.box(0.62, 0.66, 1.17, 1.215, 0.86 + i * 0.066, 0.868 + i * 0.066, m["steel"], bevel=0)
-    pipe(k, m, [(1.57, 0.49, 0.47), (1.57, 1.07, 0.43), (1.57, 1.63, 0.47)], 0.006, "dark")
-    for y in (0.34, 0.92, 1.48):
-        k.box(1.48, 1.82, y - 0.015, y + 0.315, 0.04, 0.07, m["pad"], bevel=0.006)
-        k.box(1.832, 1.838, y + 0.1, y + 0.2, 0.2, 0.28, m["yellow"], bevel=0)
-    # Hek van palen en draad voor het hoogspanningsdeel.
-    for i in range(8):
-        k.tube((1.92, 0.15 + i * 0.245, 0.04), (1.92, 0.15 + i * 0.245, 0.3), 0.009, 0.009, m["wood"], 6)
-    for z in (0.12, 0.2, 0.28):
-        k.tube((1.92, 0.15, z), (1.92, 1.865, z), 0.003, 0.003, m["steel"], 4)
-    for i in range(16):
-        rng = random.Random(i)
-        k.ball((0.3 + rng.uniform(-0.12, 0.2), 1.87 + rng.uniform(-0.05, 0.05), 0.06), rng.uniform(0.02, 0.05), m["dark"], 0.8, 1)
-    drum(k, m, 0.8, 1.88, 0.045)
-    crate(k, m, 1.02, 1.8, 0.045, 0.13)
-    sign(k, m, 0.98, 1.752, 0.12, 0.2, 0.1, "y")
-    return k
-
-
 def barracks():
     m, k = mats(), Kit("barracks")
     pad(k, m, 2, 2, "earth")
