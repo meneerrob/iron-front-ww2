@@ -16,6 +16,7 @@ const UNITS: Dictionary[String, String] = {
 	"mortar_infantry": "german_mortar",
 	"sniper": "german_sniper",
 	"medic": "german_medic",
+	"engineer": "german_engineer",
 	"m8_greyhound": "sdkfz_222",
 	"m3_halftrack": "sdkfz_251",
 	"m5_stuart": "panzer_ii_luchs",
@@ -62,7 +63,7 @@ func test_free_battles_offer_everything_to_the_enemy() -> void:
 		var types: Array[ProductType] = [
 			profile.infantry, profile.rocket, profile.mortar, profile.sniper, profile.medic,
 			profile.scout, profile.transport, profile.light_tank, profile.tank, profile.truck,
-			profile.howitzer,
+			profile.howitzer, profile.engineer,
 		]
 		types.append_array(profile.build_order)
 		for file_name: String in UNITS.values() + BUILDINGS.values():

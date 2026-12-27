@@ -57,6 +57,34 @@ def scoped_rifle(k, a, b, up, wood, steel, web, glass):
     k.tube(at(0.08, -0.06), at(0.6, -0.04), 0.012, 0.012, web, 5)
 
 
+def wrench(k, a, b, steel, flat=(0, 1, 0)):
+    """Grote steeksleutel van a (hand) naar b (bek); flat is de kant waarheen de bek breed is."""
+    at = lambda f, w=0.0: tuple(p + (q - p) * f + u * w for p, q, u in zip(a, b, flat))
+    k.tube(at(-0.12), at(0.8), 0.026, 0.023, steel, 8)
+    k.ball(at(-0.14), 0.045, steel, 1, 2)
+    k.ball(at(0.84), 0.058, steel, 1, 2)
+    for w in (-1, 1):
+        k.tube(at(0.82, 0.03 * w), at(1.1, 0.075 * w), 0.036, 0.028, steel, 8)
+
+
+def toolbox(k, x, y, z, red, steel, wood, is_open):
+    """Rode gereedschapskist van plaatstaal; open liggen er sleutels en een hamer in."""
+    k.box(x - 0.25, x + 0.25, y - 0.1, y + 0.1, z, z + 0.19, red, bevel=0.012)
+    for f in (-0.16, 0.16):
+        k.box(x + f - 0.018, x + f + 0.018, y - 0.108, y + 0.108, z + 0.01, z + 0.18, steel, bevel=0.004)
+    if not is_open:
+        k.box(x - 0.255, x + 0.255, y - 0.105, y + 0.105, z + 0.175, z + 0.21, red, bevel=0.012)
+        for f in (-0.12, 0.12):
+            k.tube((x + f, y, z + 0.2), (x + f, y, z + 0.28), 0.014, 0.014, steel, 6)
+        k.tube((x - 0.13, y, z + 0.28), (x + 0.13, y, z + 0.28), 0.02, 0.02, wood, 8)
+        return
+    k.box(x - 0.25, x + 0.25, y - 0.13, y - 0.105, z + 0.17, z + 0.38, red, bevel=0.008)
+    for f, up in ((-0.17, 0.06), (-0.06, 0.1), (0.05, 0.07)):
+        k.tube((x + f, y - 0.05, z + 0.18), (x + f + 0.09, y + 0.05, z + 0.18 + up), 0.018, 0.022, steel, 6)
+    k.tube((x + 0.1, y + 0.03, z + 0.2), (x + 0.3, y + 0.05, z + 0.28), 0.018, 0.018, wood, 6)
+    k.box(x + 0.28, x + 0.33, y - 0.02, y + 0.12, z + 0.25, z + 0.31, steel, bevel=0.008)
+
+
 def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     """Step loopt van 0 tot 1 over één volledige looppas; aim heft het wapen."""
     k = Kit("soldier", METERS)
@@ -76,19 +104,25 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         # Een wijde jas met camouflagevlekken over het uniform.
         spots = ((128, 122, 70), (78, 82, 44)) if side == "us" else ((126, 122, 92), (74, 88, 62))
         cloth = material(f"{side}_smock", *spots, scale=9, **{**folds, "contrast": 0.95})
+    if weapon == "engineer":
+        # Werkkleding in één kleur, met olievlekken.
+        denim = ((94, 112, 122), (62, 76, 84)) if side == "us" else ((164, 160, 142), (118, 114, 100))
+        cloth = material(f"{side}_overall", *denim, scale=6, dust=0.2, **folds)
+        legs = material(f"{side}_overall_legs", *denim, scale=6, mud=(0.3, 0.8), **folds)
     lining = material(f"{side}_lining", (62, 58, 42) if side == "us" else (48, 58, 52), scale=8, dirt=0.4)
     buckle = material("buckle", (206, 190, 140), metallic=0.4, roughness=0.4, dirt=0.2)
     web = material(f"{side}_web", *(((196, 182, 138), (166, 150, 110)) if side == "us" else ((58, 48, 38), (42, 36, 30))), scale=9, dirt=0.4)
     skin = material("skin", (212, 160, 124), (176, 122, 92), scale=9, dirt=0.5, bump=0)
     boot = material("boot", (58, 44, 34), dirt=0.6)
+    glove = material("glove", (150, 104, 58), (112, 76, 42), scale=9, dirt=0.5) if weapon == "engineer" else skin
     wood = material("stock", (118, 78, 46), (90, 58, 34), scale=9)
     steel = material("steel", (62, 62, 62), metallic=0.7, roughness=0.42, dirt=0.3, wear=0.5)
     swing = math.sin(2 * math.pi * step) if step else 0.0
     lift = max(0.0, math.cos(2 * math.pi * step)) if step else 0.0
     bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
     lean = 0.09 if step else 0.02
-    # De mortierschutter knielt naast zijn wapen, de scherpschutter om rustig te richten.
-    kneels = weapon in ("mortar", "mg", "medic", "sniper") and aim
+    # De mortierschutter knielt naast zijn wapen, de monteur bij zijn kist, de scherpschutter om rustig te richten.
+    kneels = weapon in ("mortar", "mg", "medic", "sniper", "engineer") and aim
     hip = 0.5 if kneels else 0.92 + bob
     for s in (-1, 1):
         phase = s * swing
@@ -226,6 +260,37 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
             hands = ((0.2 + 0.18 * swing, -0.25, hip + 0.2), (0.2 - 0.18 * swing, 0.25, hip + 0.2))
         else:
             hands = ((0.12, -0.27, hip + 0.02), (0.14, 0.26, hip + 0.04))
+    elif weapon == "engineer":
+        red = material("toolbox", (176, 42, 32), (134, 30, 24), scale=7, dirt=0.4, wear=0.6)
+        tool = material("tool_steel", (176, 180, 184), metallic=0.6, roughness=0.35, dirt=0.25, wear=0.4)
+        glass = material("goggles", (74, 104, 116), roughness=0.15, dirt=0, bump=0)
+        cable = material("cable", (112, 108, 98), (74, 70, 62), scale=12, roughness=0.6, dirt=0.5)
+        # Leren schort, stofbril op de helm en een rol staalkabel op de rug.
+        apron = material("apron", (126, 84, 48), (92, 60, 34), scale=7, dirt=0.7, bump=0.5)
+        k.box(lean + 0.155, lean + 0.185, -0.12, 0.12, hip + 0.1, hip + 0.42, apron, bevel=0.01)
+        if not kneels:
+            k.box(0.165, 0.2, -0.16, 0.16, hip - 0.3, hip + 0.1, apron, bevel=0.012)
+        k.tube((head[0] - 0.006, 0, head[2] + 0.085), (head[0] - 0.006, 0, head[2] + 0.11), 0.17, 0.165, boot, 20)
+        for s in (-1, 1):
+            k.tube((head[0] + 0.12, s * 0.055, head[2] + 0.11), (head[0] + 0.185, s * 0.06, head[2] + 0.125), 0.042, 0.042, boot, 12)
+            k.tube((head[0] + 0.18, s * 0.06, head[2] + 0.124), (head[0] + 0.192, s * 0.06, head[2] + 0.126), 0.03, 0.03, glass, 12)
+        points = [(-0.36 + lean, 0.15 * math.cos(2 * math.pi * i / 14), hip + 0.32 + 0.15 * math.sin(2 * math.pi * i / 14)) for i in range(15)]
+        for shift in (0.0, 0.035):
+            for a, b in zip(points, points[1:]):
+                k.tube((a[0] - shift, a[1], a[2]), (b[0] - shift, b[1], b[2]), 0.021, 0.021, cable, 6)
+        if aim:
+            # De sleutel gaat op en neer; het spel wisselt deze twee houdingen af.
+            tip = (0.98, -0.02, 0.62)
+            grip = (0.5, -0.12, 0.42) if fire else (0.5, -0.12, 0.78)
+            wrench(k, grip, tip, tool, (0, 0.35, 0.94))
+            toolbox(k, 0.2, 0.5, 0.0, red, tool, wood, True)
+            hands = (grip, tuple(p + (q - p) * 0.3 for p, q in zip(grip, tip)))
+        else:
+            pull = 0.1 * swing
+            grip = (0.02 + pull, -0.32, hip - 0.02)
+            toolbox(k, grip[0], grip[1], grip[2] - 0.28, red, tool, wood, False)
+            wrench(k, (0.2, 0.25, hip + 0.22), (-0.12, 0.3, hip + 0.86), tool, (0.9, 0, 0.44))
+            hands = (grip, (0.2, 0.25, hip + 0.22))
     elif weapon == "sniper":
         glass = material("scope_glass", (150, 190, 214), roughness=0.15, dirt=0, bump=0)
         if aim:
@@ -254,7 +319,7 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         k.tube(tuple(a[i] + (b[i] - a[i]) * 0.3 + (0.02, 0, 0.02)[i] for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.52 + (0.02, 0, 0.02)[i] for i in range(3)), 0.03, 0.026, steel, 8)
         k.tube(tuple(p + o for p, o in zip(a, (0.03, 0, -0.03))), tuple(p + o for p, o in zip(c, (0.03, 0, -0.04))), 0.012, 0.012, web, 5)
         hands = (tuple(a[i] + (b[i] - a[i]) * 0.25 for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.6 for i in range(3)))
-    if fire:
+    if fire and weapon != "engineer":
         k.root.rotation_euler.y = 0.0
         hands = tuple((h[0] - recoil, h[1], h[2] + 0.015) for h in hands)
     for s, hand in zip((-1, 1), hands):
@@ -265,5 +330,5 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         k.ball(elbow, 0.074, cloth, 1, 2)
         cuff = tuple(hand[i] + (elbow[i] - hand[i]) * 0.22 for i in range(3))
         k.tube(cuff, tuple(hand[i] + (elbow[i] - hand[i]) * 0.36 for i in range(3)), 0.058, 0.064, lining if side == "de" else cloth, 10)
-        k.ball(hand, 0.05, skin, 1, 2)
+        k.ball(hand, 0.058 if weapon == "engineer" else 0.05, glove, 1, 2)
     return k

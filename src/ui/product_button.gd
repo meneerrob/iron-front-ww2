@@ -194,6 +194,8 @@ func _describe() -> String:
 		lines.append("Vervoert %d soldaten" % unit.seats)
 	if unit != null and unit.heal_rate > 0.0:
 		lines.append("Geneest soldaten in de buurt")
+	if unit != null and unit.repair_rate > 0.0:
+		lines.append("Repareert voertuigen in de buurt, gratis")
 	if not type.prerequisites.is_empty():
 		var names: PackedStringArray = []
 		for needed: ProductType in type.prerequisites:

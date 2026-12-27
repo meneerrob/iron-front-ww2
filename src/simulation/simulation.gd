@@ -335,10 +335,10 @@ func _move(command: MoveCommand) -> void:
 
 
 static func can_advance(unit: Unit) -> bool:
-	return unit.type.weapon != null or unit.type.heal_rate > 0.0
+	return unit.type.weapon != null or unit.type.is_helper()
 
 
-## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
+## Ongewapende units blijven achter, behalve hospikken en engineers: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
 	var group: Array[Unit] = command.units.filter(can_advance)

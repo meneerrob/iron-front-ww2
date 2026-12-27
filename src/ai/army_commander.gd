@@ -13,6 +13,8 @@ const RALLY_RADIUS: float = 7.0
 const PATIENCE_SECONDS: float = 45.0
 ## Vanaf zoveel soldaten loont een hospik of een halftrack.
 const SQUAD_SIZE: int = 6
+## Eén engineer per zoveel voertuigen.
+const VEHICLES_PER_ENGINEER: int = 3
 ## Zoveel tanks horen er te zijn voor elke houwitser; anders staat hij er onbeschermd bij.
 const TANKS_PER_HOWITZER: int = 1
 ## Zo lang mag een groep onderweg zijn naar een andere kant, daarna valt ze aan.
@@ -82,7 +84,7 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if _is_time_to_attack(elapsed, group.size()):
 		_launch(elapsed, group)
 		return
-	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
+	var stragglers: Array[Unit] = (reserve + get_waiting_helpers()).filter(
 		func(unit: Unit) -> bool:
 			return _is_free(unit) and _is_outside(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
 	)
@@ -139,10 +141,10 @@ func pick_group(reserve: Array[Unit], elapsed: float) -> Array[Unit]:
 	return group
 
 
-## Hospikken die niet met een aanval mee zijn.
-func get_waiting_medics() -> Array[Unit]:
+## Hospikken en engineers die niet met een aanval mee zijn.
+func get_waiting_helpers() -> Array[Unit]:
 	return _simulation.get_team_units(_team).filter(
-		func(unit: Unit) -> bool: return unit.type.heal_rate > 0.0 and not attackers.has(unit)
+		func(unit: Unit) -> bool: return unit.type.is_helper() and not attackers.has(unit)
 	)
 
 
@@ -188,6 +190,8 @@ func _train(has_room: bool, reserved_credits: int, elapsed: float) -> void:
 		_enqueue(_profile.mortar, reserved_credits)
 	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):
 		_enqueue(_profile.medic, reserved_credits)
+	if _needs_engineer(counts):
+		_enqueue(_profile.engineer, reserved_credits)
 	if _needs(_profile.sniper, _profile.max_snipers, soldiers, counts):
 		_enqueue(_profile.sniper, reserved_credits)
 	if soldiers >= _profile.base_infantry + tanks * _profile.infantry_per_tank:
@@ -270,6 +274,13 @@ func _needs(
 	return type != null and counts.get(type, 0) < mini(most, soldiers / SQUAD_SIZE)
 
 
+func _needs_engineer(counts: Dictionary[UnitType, int]) -> bool:
+	if _profile.engineer == null or not _simulation.production.is_unlocked(_team, _profile.engineer):
+		return false
+	var most: int = mini(_profile.max_engineers, _count_vehicles(counts) / VEHICLES_PER_ENGINEER)
+	return counts.get(_profile.engineer, 0) < most
+
+
 func _enqueue(type: UnitType, reserved_credits: int) -> void:
 	if banned.has(type):
 		return
@@ -296,14 +307,14 @@ func _is_overdue(elapsed: float) -> bool:
 
 
 func _launch(elapsed: float, group: Array[Unit]) -> void:
-	var medics: Array[Unit] = get_waiting_medics()
+	var helpers: Array[Unit] = get_waiting_helpers()
 	attackers.append_array(group)
-	attackers.append_array(medics)
+	attackers.append_array(helpers)
 	var earlier: int = marches.size()
 	for column: Array[Unit] in _plan_columns(elapsed, group):
 		transports.load_group(column)
 	if marches.size() > earlier:
-		marches[-1].units.append_array(medics)
+		marches[-1].units.append_array(helpers)
 	if not routes.is_empty():
 		_order(group, routes[launches % routes.size()])
 	launches += 1

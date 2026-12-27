@@ -121,8 +121,7 @@ func test_only_free_battles_and_the_castle_offer_it() -> void:
 		LastStandScenario.new(), ForestScenario.new(), StationScenario.new(),
 		AirfieldScenario.new(),
 	]:
-		for file_name: String in ["engineering_centre", "m12_gmc"]:
-			check(scenario.get_later_products().has(file_name), "%s nog niet" % file_name)
+		check(scenario.get_later_products().has("m12_gmc"), "M12 nog niet")
 
 
 func test_the_computer_owns_a_few_later_on() -> void:

@@ -288,6 +288,9 @@ func _create_command(view_position: Vector2) -> Command:
 	if enemy != null:
 		return AttackCommand.new(units, enemy)
 
+	var damaged: Unit = _repairable_at(view_position)
+	if damaged != null:
+		return MoveCommand.new(units, damaged.get_cell())
 	var transport: Unit = _transport_at(view_position)
 	if transport != null:
 		return BoardCommand.new(units, transport)
@@ -329,7 +332,7 @@ func _update_cursor(view_position: Vector2) -> void:
 	) != null
 	var can_use: bool = (
 		_transport_at(view_position) != null or _supply_at(view_position) != null
-		or _shelter_at(view_position) != null
+		or _shelter_at(view_position) != null or _repairable_at(view_position) != null
 	)
 	if can_use and not can_attack and not is_advancing and not is_targeting():
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
@@ -339,6 +342,17 @@ func _update_cursor(view_position: Vector2) -> void:
 
 func _show_cursor(is_cross: bool) -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_cross else Input.CURSOR_ARROW)
+
+
+## Een beschadigd eigen voertuig, als er alleen engineers zijn gekozen. Anders null.
+func _repairable_at(view_position: Vector2) -> Unit:
+	var units: Array[Unit] = _selection.get_units()
+	if units.is_empty() or units.any(func(unit: Unit) -> bool: return unit.type.repair_rate <= 0.0):
+		return null
+	return UnitPicker.pick(
+		_simulation.get_team_units(Entity.Team.PLAYER).filter(HealSystem.is_damaged),
+		_to_world(view_position)
+	)
 
 
 ## Een eigen voertuig met plek voor de geselecteerde soldaten, of null.

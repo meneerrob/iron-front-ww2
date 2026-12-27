@@ -226,8 +226,10 @@ func _create_raid(index: int) -> EnemyWave:
 		soldiers += 3
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
-		+ _repeat(PANZER, maxi(0, index - 2) / 2)
+		_with_engineer(
+			_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
+			+ _repeat(PANZER, maxi(0, index - 2) / 2)
+		)
 	)
 	var entry: String = "west" if index % 2 == 0 else "northwest"
 	return EnemyWave.new(FIRST_RAID + index * RAID_INTERVAL, [entry] as Array[String], types)
@@ -237,7 +239,7 @@ func _refill(simulation: Simulation, index: int) -> void:
 	if _is_clear(simulation, VILLAGE) or _is_zone_held(simulation, 1):
 		return
 	var types: Array[UnitType] = []
-	types.assign(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2))
+	types.assign(_with_engineer(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2)))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 
 
@@ -253,7 +255,9 @@ func _launch_counter_attack(simulation: Simulation) -> void:
 	var strength: int = 2 + int(difficulty)
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(4 + 3 * strength + 2 * int(difficulty)) + _scouts(strength) + _repeat(PANZER, strength)
+		_with_engineer(
+			_squad(4 + 3 * strength + 2 * int(difficulty)) + _scouts(strength) + _repeat(PANZER, strength)
+		)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 
