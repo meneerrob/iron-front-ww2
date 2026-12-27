@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.32.0 – Slimmere troepen, en vliegtuigen als onderdeel van missie 8
+- **Huidige release:** 0.34.0 – Echte geluiden
 
 ## Commando's
 
@@ -244,3 +244,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | De luchtafweer bij Montreval uitschakelen is een extra doel; daarna volgt een gratis aanval zonder wachttijd, net als bij het kasteel | Akkoord van Rob |
 | 2026-12-27 | Een zwaar kanon achter het kasteel (`german_siege_gun`) beschiet troepen bij Montreval tot het vernietigd is | Akkoord van Rob: een doel dat vooral met vliegtuigen te bereiken is |
 | 2026-12-27 | Eigen bommen die op een brug gericht zijn, slaan hem weg (`_break_bridges`), in elk gevecht met eigen vliegtuigen; zonder de brug bij Montreval komen de aanvallen uit het kasteel | Akkoord van Rob; de speler kan er zelf ook niet meer over |
+| 2026-12-27 | Geweren, machinegeweren, scherpschutters en het klaar-signaal van soldaten zijn echte opnames uit The Free Firearm Sound Library (CC0) | Keuze van Rob na luisteren: de gemaakte geluiden klonken blikkerig |
+| 2026-12-27 | Geluiden van ElevenLabs (kanonnen, bazooka, mortier met fluit, houwitser, scherpschutter, explosies, instorten, motoren, gebouw klaar en voertuig klaar) staan alleen op Robs Mac in `assets/audio/local/` (`LocalSounds`), niet in de repository | De voorwaarden verbieden losse geluidsbestanden openbaar aan te bieden. De repository privé maken zou te weinig testminuten bij GitHub overlaten |
+| 2026-12-27 | Soldaten, voertuigen en gebouwen hebben elk een eigen klaar-signaal | Wens van Rob |

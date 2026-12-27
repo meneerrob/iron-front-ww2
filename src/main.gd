@@ -405,7 +405,7 @@ func _on_placement_chosen(cell: Vector2i) -> void:
 func _on_unit_added(unit: Unit) -> void:
 	_object_layer.add_unit(unit)
 	if unit.team == PLAYER and not _stress_test.is_running:
-		UiSound.play(UiSound.UNIT_READY)
+		UiSound.play(UiSound.VEHICLE_READY if unit.type.is_vehicle() else UiSound.UNIT_READY)
 
 
 func _on_building_added(building: Building) -> void:
