@@ -20,6 +20,7 @@ const UNITS: Dictionary[String, String] = {
 	"m3_halftrack": "sdkfz_251",
 	"m5_stuart": "panzer_ii_luchs",
 	"m4_sherman": "panzer_iv",
+	"m12_gmc": "hummel",
 	"supply_truck": "german_truck",
 }
 const BUILDINGS: Dictionary[String, String] = {
@@ -30,6 +31,7 @@ const BUILDINGS: Dictionary[String, String] = {
 	"first_aid_post": "german_first_aid_post",
 	"ammunition_depot": "german_ammunition_depot",
 	"command_post": "german_command_post",
+	"engineering_centre": "german_engineering_centre",
 	"mg_post": "german_mg_post",
 	"gun_turret": "german_gun",
 	"anti_air_gun": "german_flak",
@@ -59,7 +61,8 @@ func test_free_battles_offer_everything_to_the_enemy() -> void:
 		check_equal(profile.start_credits, scenario.get_start_credits(), "zelfde startgeld")
 		var types: Array[ProductType] = [
 			profile.infantry, profile.rocket, profile.mortar, profile.sniper, profile.medic,
-			profile.scout, profile.transport, profile.light_tank, profile.tank, profile.truck
+			profile.scout, profile.transport, profile.light_tank, profile.tank, profile.truck,
+			profile.howitzer,
 		]
 		types.append_array(profile.build_order)
 		for file_name: String in UNITS.values() + BUILDINGS.values():

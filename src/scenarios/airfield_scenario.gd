@@ -119,7 +119,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["radar_post", "p47"]
+	return ["radar_post", "p47", "engineering_centre", "m12_gmc"]
 
 
 ## Met een Command Post schieten de houwitsers uit missie 5 mee.

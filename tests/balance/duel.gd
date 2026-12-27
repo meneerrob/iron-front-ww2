@@ -531,6 +531,10 @@ func _create_player_profile() -> AiProfile:
 		order.append(load("res://data/buildings/radar_post.tres"))
 	if is_free_battle or _script in [StationScenario, AirfieldScenario]:
 		order.append(load("res://data/buildings/command_post.tres"))
+	var has_howitzers: bool = is_free_battle or _script == CastleScenario
+	if has_howitzers:
+		order.append(load("res://data/buildings/engineering_centre.tres"))
+	profile.howitzer = load("res://data/units/m12_gmc.tres") if has_howitzers else null
 	profile.build_order = order
 	profile.power_plant = order[0]
 	profile.truck = load("res://data/units/supply_truck.tres")

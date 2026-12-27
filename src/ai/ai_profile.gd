@@ -34,6 +34,11 @@ extends Resource
 ## Schakelt van ver soldaten uit. Leeg voor een tegenstander zonder.
 @export var sniper: UnitType
 @export var max_snipers: int = 2
+## Houwitser op rupsbanden, voor later in het gevecht. Leeg voor een tegenstander zonder.
+@export var howitzer: UnitType
+@export var max_howitzers: int = 2
+## Vanaf dit moment spaart de computer voor houwitsers.
+@export var howitzer_seconds: float = 720.0
 ## Brengt infanterie snel naar het front.
 @export var transport: UnitType
 @export var max_transports: int = 1

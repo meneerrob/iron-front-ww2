@@ -22,6 +22,8 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
 | `countryside.py`, `village.py`, `normandy.py` | Huizen, boerderijen, kerken en bedrijven |
 | `homestead.py` | Spullen en slijtage rond huizen: bankjes, fietsen, brandhout, klimop, goten, losse stenen |
+| `artillery.py` | M12 GMC en Hummel, met vier standen van de loop (`POSES`) |
+| `engineering.py` | Het Engineering Centre |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
 | `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
 | `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |

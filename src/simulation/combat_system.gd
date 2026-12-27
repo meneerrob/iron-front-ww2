@@ -245,8 +245,18 @@ func _aim(entity: Entity, offset: Vector2, delta: float) -> bool:
 	if unit != null:
 		if unit.movement.is_stepping:
 			return false
+		if unit.type.is_vehicle():
+			return _turn_hull(unit, offset.angle(), delta)
 		unit.facing = offset
 	return true
+
+
+## Een houwitser op rupsbanden heeft geen koepel en draait dus helemaal naar zijn doel.
+func _turn_hull(unit: Unit, angle: float, delta: float) -> bool:
+	var step: float = deg_to_rad(unit.get_turret_speed()) * delta
+	var hull_angle: float = rotate_toward(unit.facing.angle(), angle, step)
+	unit.facing = Vector2.from_angle(hull_angle)
+	return absf(angle_difference(hull_angle, angle)) <= AIM_TOLERANCE
 
 
 func _turn_turret(entity: Entity, angle: float, delta: float) -> void:
