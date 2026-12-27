@@ -287,9 +287,18 @@ func test_attacks_on_hard_keep_coming() -> void:
 	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.create_enemy_profile(), scenario)
 	var sizes: Array[int] = []
 	ai.army.attack_launched.connect(sizes.append)
+	var fighting: int = 0
 	for i: int in range(20 * 860):
 		simulation.tick()
 		ai.tick()
+		# Niemand speelt hier mee: elke aanval wordt na anderhalve minuut afgeslagen.
+		if ai.army.attackers.is_empty():
+			fighting = 0
+		else:
+			fighting += 1
+		if fighting > 20 * 90:
+			for unit: Unit in ai.army.attackers:
+				unit.combat.health = 0.0
 	check(sizes.size() >= 3, "ook na de tweede aanval gaat het door: %s" % [sizes])
 
 

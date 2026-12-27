@@ -190,7 +190,9 @@ func advance_to(cell: Vector2i, is_queued: bool, enemy: Entity = null) -> void:
 	if enemy != null:
 		_issue(AttackCommand.new(units, enemy), is_queued)
 	else:
-		_issue(AttackMoveCommand.new(units, cell), is_queued)
+		var command: AttackMoveCommand = AttackMoveCommand.new(units, cell)
+		command.keeps_together = true
+		_issue(command, is_queued)
 
 
 func _unhandled_input(event: InputEvent) -> void:

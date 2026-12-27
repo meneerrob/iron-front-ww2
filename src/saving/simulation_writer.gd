@@ -11,10 +11,11 @@ const COMBAT_FIELDS: Array[String] = [
 const MOVEMENT_FIELDS: Array[String] = [
 	"cell", "next_cell", "is_stepping", "step_cost", "has_target", "target", "order_id",
 	"needs_path", "avoid_units", "wait_ticks", "is_making_way", "pace",
+	"march_id", "march_left", "march_step",
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
-const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id"]
+const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id", "pace", "march_id"]
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
@@ -113,8 +114,8 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 	return {
 		"ticks": ai.ticks,
 		"skipped": ai.base.skipped.map(_get_path),
-		"garrison": ai.army.garrison.keys().filter(_is_known).map(get_id),
-		"attackers": ai.army.attackers.filter(_is_known).map(get_id),
+		"garrison": _write_members(ai.army.garrison.keys()),
+		"attackers": _write_members(ai.army.attackers),
 		"next_attack": ai.army.next_attack,
 		"attack_size": ai.army.attack_size,
 		"launches": ai.army.launches,
@@ -131,7 +132,7 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 
 func _write_march(march: AttackMarch) -> Dictionary:
 	return {
-		"units": march.units.filter(_is_known).map(get_id), "points": march.points.duplicate(),
+		"units": _write_members(march.units), "points": march.points.duplicate(),
 		"has_started": march.has_started, "deadline": march.deadline,
 	}
 
@@ -256,6 +257,20 @@ func _write_site(site: ConstructionSite) -> Dictionary:
 
 func _get_path(resource: Resource) -> String:
 	return resource.resource_path
+
+
+## Leden van een groep. Wie meerijdt heeft geen eigen nummer: dan het voertuig en de plaats.
+func _write_members(units: Array) -> Array:
+	var members: Array = []
+	for unit: Unit in units:
+		if _is_known(unit):
+			members.append(get_id(unit))
+		elif unit.combat.is_aboard:
+			for vehicle: Unit in _simulation.units:
+				var seat: int = vehicle.passengers.find(unit)
+				if seat >= 0:
+					members.append(Vector2i(get_id(vehicle), seat))
+	return members
 
 
 func _is_known(entity: Entity) -> bool:

@@ -49,6 +49,7 @@ var air: AirSupport
 var artillery: ArtillerySupport
 var blown_bridges: Array[Rect2i] = []
 var orders: OrderQueue
+var marches: MarchSystem = MarchSystem.new()
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -175,6 +176,7 @@ func tick() -> void:
 	garrisons.tick(units, combat.tick_count)
 	construction.tick(units, TICK_SECONDS)
 	orders.tick(units, combat.tick_count)
+	marches.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
@@ -339,12 +341,14 @@ static func can_advance(unit: Unit) -> bool:
 ## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
-	var targets: Dictionary[Unit, Vector2i] = Formation.assign(
-		command.units.filter(can_advance), command.goal, map, _grid
-	)
+	var group: Array[Unit] = command.units.filter(can_advance)
+	var targets: Dictionary[Unit, Vector2i] = Formation.assign(group, command.goal, map, _grid)
+	var pace: float = MarchSystem.get_pace(group)
 	for unit: Unit in targets:
 		_start_moving(unit, targets[unit], last_order_id, true)
-		unit.movement.pace = command.pace
+		if command.keeps_together:
+			unit.movement.pace = pace
+			unit.movement.march_id = last_order_id
 
 
 ## Een vrachtwagen wacht daarna op een nieuw bevel.
@@ -363,6 +367,8 @@ func _start_order(unit: Unit, order: QueuedOrder) -> void:
 	match order.kind:
 		QueuedOrder.Kind.MOVE, QueuedOrder.Kind.ADVANCE:
 			_start_moving(unit, order.cell, order.order_id, order.kind == QueuedOrder.Kind.ADVANCE)
+			unit.movement.pace = order.pace
+			unit.movement.march_id = order.march_id
 		QueuedOrder.Kind.ATTACK:
 			_attack(unit, order.target)
 		QueuedOrder.Kind.ENTER:
@@ -376,6 +382,9 @@ func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool
 		return
 	_forget_transport(unit)
 	unit.movement.pace = 0.0
+	unit.movement.march_id = 0
+	unit.movement.march_left = -1
+	unit.movement.march_step = UnitMovement.MarchStep.STEADY
 	if not is_advancing:
 		unit.combat.clear_target()
 		unit.combat.stop_assault()

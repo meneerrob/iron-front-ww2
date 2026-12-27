@@ -39,10 +39,7 @@ func add(command: Command, order_id: int) -> void:
 			QueuedOrder.Kind.MOVE, command.units, (command as MoveCommand).goal, order_id
 		)
 	elif command is AttackMoveCommand:
-		_add_places(
-			QueuedOrder.Kind.ADVANCE, command.units.filter(Simulation.can_advance),
-			(command as AttackMoveCommand).goal, order_id
-		)
+		_add_advance(command as AttackMoveCommand, order_id)
 	elif command is AttackCommand:
 		var target: Entity = (command as AttackCommand).target
 		for unit: Unit in command.units:
@@ -64,6 +61,33 @@ func tick(units: Array[Unit], tick_count: int) -> void:
 	for unit: Unit in units:
 		if not unit.orders.is_empty() and is_ready(unit):
 			_start_order.call(unit, unit.orders.pop_front())
+
+
+## Een rij van zulke bevelen is één mars, zodat de groep ook voorbij een tussenpunt wacht.
+func _add_advance(command: AttackMoveCommand, order_id: int) -> void:
+	var group: Array[Unit] = command.units.filter(Simulation.can_advance)
+	var march_id: int = _get_shared_march(group)
+	_add_places(QueuedOrder.Kind.ADVANCE, group, command.goal, order_id)
+	if not command.keeps_together:
+		return
+	for unit: Unit in group:
+		if not unit.orders.is_empty() and unit.orders[-1].order_id == order_id:
+			unit.orders[-1].pace = MarchSystem.get_pace(group)
+			unit.orders[-1].march_id = march_id if march_id != 0 else order_id
+
+
+## De mars waar deze hele groep al mee bezig is, of nul.
+static func _get_shared_march(group: Array[Unit]) -> int:
+	var shared: int = 0
+	for i: int in range(group.size()):
+		var unit: Unit = group[i]
+		var march_id: int = unit.movement.march_id if MarchSystem.is_marching(unit) else 0
+		if not unit.orders.is_empty():
+			march_id = unit.orders[-1].march_id
+		if i > 0 and march_id != shared:
+			return 0
+		shared = march_id
+	return shared
 
 
 func _add_places(
