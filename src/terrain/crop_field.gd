@@ -2,7 +2,8 @@ class_name CropField
 extends Node
 ## Rechtopstaand graan op de akkers. Per halve rij cellen één MultiMesh die op diepte
 ## meesorteert, zodat troepen er tot hun middel in staan. Wie erdoorheen gaat, trapt
-## het plat. Alleen beeld: het houdt niemand tegen en wordt niet opgeslagen.
+## het plat; in de herfst staan er stoppels. Alleen beeld: het houdt niemand tegen en
+## wordt niet opgeslagen.
 
 const TEXTURE: Texture2D = preload("res://assets/sprites/crops.png")
 const SHADER: Shader = preload("res://src/terrain/crops.gdshader")
@@ -128,7 +129,7 @@ func _create_band(band: int, tufts: Array, shared: ShaderMaterial) -> MultiMeshI
 	mesh.instance_count = tufts.size()
 	var view: MultiMeshInstance2D = MultiMeshInstance2D.new()
 	view.multimesh = mesh
-	view.texture = TEXTURE
+	view.texture = Season.dress(TEXTURE)
 	view.material = shared
 	view.position.y = (band + 0.5) / BANDS_PER_ROW * IsoMath.HALF_TILE.y
 	for i: int in range(tufts.size()):
@@ -147,8 +148,10 @@ func _show(tuft: Tuft) -> void:
 		tuft.index,
 		Transform2D(Vector2(-size.x if tuft.is_flipped else size.x, 0.0), Vector2(0.0, size.y), middle)
 	)
+	# Stoppels zijn te kort voor de wind en voor donker tussen de halmen.
+	var is_waving: bool = not tuft.is_flat and not Season.is_autumn()
 	tuft.mesh.set_instance_custom_data(
-		tuft.index, Color(tuft.frame, 0.0 if tuft.is_flat else 1.0, tuft.at.x, tuft.at.y)
+		tuft.index, Color(tuft.frame, 1.0 if is_waving else 0.0, tuft.at.x, tuft.at.y)
 	)
 
 

@@ -264,3 +264,28 @@ func _play(simulation: Simulation, runner: MissionRunner, seconds: float) -> voi
 	for i: int in range(roundi(seconds / Simulation.TICK_SECONDS)):
 		simulation.tick()
 		runner.tick()
+
+
+func test_autumn_pictures_fit_the_normal_ones() -> void:
+	var folder: String = Season.SPRITES + Season.FOLDERS[Season.Kind.AUTUMN]
+	var names: Array = Array(ResourceLoader.list_directory(folder))
+	check(names.size() > 15, "herfstbeelden gevonden: %d" % names.size())
+	for file: String in names:
+		var normal: Texture2D = load(Season.SPRITES + file)
+		check(normal.get_size() == (load(folder + file) as Texture2D).get_size(), "%s is even groot" % file)
+
+
+func test_only_the_airfield_is_in_autumn() -> void:
+	var tree: Texture2D = load("res://assets/sprites/tree_0.png")
+	var pine: Texture2D = load("res://assets/sprites/tree_4.png")
+	for script: GDScript in Campaign.get_missions():
+		var scenario: Scenario = script.new()
+		var is_airfield: bool = scenario is AirfieldScenario
+		check((scenario.get_season() == Season.Kind.AUTUMN) == is_airfield, scenario.get_title())
+	Season.change_to(Season.Kind.AUTUMN)
+	check(Season.dress(tree).resource_path.contains("/autumn/"), "loofboom kleurt")
+	check(Season.dress(pine) == pine, "naaldboom blijft groen")
+	Season.change_to(Season.Kind.WINTER)
+	check(Season.dress(tree).resource_path.contains("/snow/"), "daarna sneeuw")
+	Season.change_to(Season.Kind.SUMMER)
+	check(Season.dress(tree) == tree, "en weer zomer")

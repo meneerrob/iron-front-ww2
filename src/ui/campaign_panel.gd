@@ -13,9 +13,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	add_title("NORMANDIË 1944")
+	add_title("VAN NORMANDIË TOT DE ARDENNEN")
 	add_text(
-		"Volg Fox Company vanaf het strand het binnenland in.", 22
+		"Volg Fox Company van het strand in juni tot de sneeuw in december 1944.", 22
 	).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var missions: Array[GDScript] = Campaign.get_missions()
 	for i: int in range(missions.size()):
