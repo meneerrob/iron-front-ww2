@@ -18,6 +18,22 @@ static func replace(choices: Array[AudioStream]) -> Array[AudioStream]:
 	return _cache[choices[0]]
 
 
+## Voor een geluid dat blijft doorlopen, zoals de motoren.
+static func replace_loop(stream: AudioStream) -> AudioStream:
+	var local: AudioStreamWAV = replace([stream])[0] as AudioStreamWAV
+	if local == null or local == stream:
+		return stream
+	make_loop(local)
+	return local
+
+
+## Een los geladen bestand mist de herhaling die Godot bij het importeren instelt.
+static func make_loop(stream: AudioStreamWAV) -> void:
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+
+
 ## `explosion_large_2.wav` hoort bij de soort `explosion_large`.
 static func get_sound_name(path: String) -> String:
 	var name: String = path.get_file().get_basename()

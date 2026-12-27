@@ -30,3 +30,19 @@ func test_without_local_files_the_normal_sound_stays() -> void:
 
 func test_soldiers_and_vehicles_sound_different() -> void:
 	check(UiSound.UNIT_READY != UiSound.VEHICLE_READY, "eigen signaal")
+
+
+func test_a_local_loop_repeats_until_its_end() -> void:
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 32000
+	var data: PackedByteArray = PackedByteArray()
+	data.resize(3200)
+	stream.data = data
+	LocalSounds.make_loop(stream)
+	check_equal(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, "herhaalt")
+	check_equal(stream.loop_end, 1600, "tot het laatste monster")
+
+
+func test_without_a_local_loop_the_normal_one_stays() -> void:
+	check(LocalSounds.replace_loop(UiSound.MARCH) == UiSound.MARCH, "gewone lus blijft")

@@ -49,7 +49,7 @@ func setup(simulation: Simulation) -> void:
 		add_child(player)
 		_players.append(player)
 	_engine = AudioStreamPlayer.new()
-	_engine.stream = ENGINE
+	_engine.stream = LocalSounds.replace_loop(ENGINE)
 	_engine.bus = GameSettings.EFFECTS_BUS
 	_engine.volume_db = ENGINE_SILENT_DB
 	add_child(_engine)
