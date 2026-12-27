@@ -7,6 +7,8 @@ signal shot_fired(shooter: Entity, target: Entity)
 signal projectile_launched(projectile: Projectile)
 signal projectile_hit(projectile: Projectile)
 signal entity_damaged(victim: Entity)
+## Een kanon of raket raakt een tank van opzij of van achteren.
+signal flank_hit(victim: Entity, face: FlankArmor.Face)
 ## Een granaat van buiten de kaart, zonder schutter.
 signal shell_landed(at: Vector2, weapon: WeaponType)
 
@@ -204,6 +206,8 @@ func _engage(entity: Entity, delta: float) -> void:
 	if combat.is_pursuing and not (entity as Unit).movement.is_making_way:
 		_movement.halt(entity as Unit)
 		combat.pursuit_cell = Vector2i.MIN
+	if entity is Unit:
+		FlankArmor.turn_to_target(entity as Unit, combat.target, delta)
 	var is_aimed: bool = _aim(entity, combat.target.position - entity.position, delta)
 	if is_aimed and combat.reload_left <= 0.0:
 		_fire(entity)
@@ -290,7 +294,11 @@ func _explode(projectile: Projectile) -> void:
 	var weapon: WeaponType = projectile.weapon
 	var direct_target: Entity = null if weapon.is_indirect else projectile.target
 	if direct_target != null and not direct_target.combat.is_dead():
-		_damage(projectile.target, weapon, 1.0, projectile.shooter)
+		var from: Vector2 = projectile.shooter.get_fire_point(direct_target)
+		var face: FlankArmor.Face = FlankArmor.get_face(direct_target, from)
+		if face != FlankArmor.Face.FRONT:
+			flank_hit.emit(direct_target, face)
+		_damage(direct_target, weapon, FlankArmor.get_factor(face), projectile.shooter)
 	for entity: Entity in _entities:
 		if entity == direct_target or not entity.is_enemy_of(projectile.shooter):
 			continue

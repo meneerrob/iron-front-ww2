@@ -70,6 +70,12 @@ const SIEGE_SHELLS: Array[int] = [3, 4, 5]
 const SIEGE_RADIUS: float = 3.5
 const SIEGE_SECONDS: float = 3.5
 const SIEGE_SHOTS: int = 100
+## Bij het plein van Montreval, de westpoort en de noordpoort van het kasteel, de brug, en de
+## andere twee poorten.
+const SNIPER_POSTS: Array[Vector2i] = [
+	Vector2i(118, 62), Vector2i(180, 60), Vector2i(196, 42), Vector2i(131, 58),
+	Vector2i(194, 78), Vector2i(210, 60),
+]
 ## Zo dicht bij elkaar telt een groep als één doel.
 const CLUSTER: float = 4.0
 
@@ -177,6 +183,7 @@ func create_units() -> Array[Unit]:
 		_thin_out(units, EASY_LEAVES_OUT)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", ROCKET)
+	_post_snipers(units, SNIPER_POSTS)
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "scouts", SCOUT)
 	_add_units(units, "enemy", "mortars", MORTAR)

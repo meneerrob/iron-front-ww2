@@ -16,9 +16,9 @@ static func create(text: String) -> Control:
 		var color: Color = UiStyle.TEXT
 		if i == 0:
 			color = UiStyle.GOLD
-		elif lines[i].begins_with(Matchup.GOOD):
+		elif lines[i].begins_with(Matchup.GOOD) or lines[i] == Matchup.HITS_FLANKS:
 			color = UiStyle.GOOD
-		elif lines[i].begins_with(Matchup.WEAK):
+		elif lines[i].begins_with(Matchup.WEAK) or lines[i] == Matchup.WEAK_FLANKS:
 			color = UiStyle.BAD
 		var label: Label = UiStyle.create_label(lines[i], 24 if i == 0 else 20, color)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
