@@ -22,3 +22,8 @@
 
 - [ ] Pauzeer een missie: "Briefing teruglezen" toont de kaartentafel en "Radioberichten" alles wat er gezegd is, met de tijd erbij.
 - [ ] Escape gaat steeds één stap terug.
+
+## Bezette huizen
+
+- [ ] Een bezet huis, ook een grote boerderij of kerk, stort in na ongeveer 11 seconden vuur van één Sherman of 7 seconden van vier geweren.
+- [ ] Troepen in een huis voelen nuttig, maar niet meer te sterk, voor jou en voor de vijand.
