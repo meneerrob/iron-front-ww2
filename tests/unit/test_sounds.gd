@@ -46,3 +46,8 @@ func test_a_local_loop_repeats_until_its_end() -> void:
 
 func test_without_a_local_loop_the_normal_one_stays() -> void:
 	check(LocalSounds.replace_loop(UiSound.MARCH) == UiSound.MARCH, "gewone lus blijft")
+
+
+func test_a_whistle_ends_at_the_impact() -> void:
+	check_equal(BattleSound.get_whistle_start(2.0, 0.5), 1.5, "korte vlucht: alleen het laatste stuk")
+	check_equal(BattleSound.get_whistle_start(2.0, 3.0), 0.0, "lange vlucht: de hele fluit")

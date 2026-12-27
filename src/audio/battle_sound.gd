@@ -55,6 +55,7 @@ func setup(simulation: Simulation) -> void:
 	add_child(_engine)
 	_engine.play()
 	simulation.combat.shot_fired.connect(_on_shot_fired)
+	simulation.combat.projectile_launched.connect(_on_projectile_launched)
 	simulation.combat.projectile_hit.connect(
 		func(projectile: Projectile) -> void: _play_impact(projectile)
 	)
@@ -120,6 +121,20 @@ func _on_shot_fired(shooter: Entity, _target: Entity) -> void:
 	_play(shooter.get_weapon().sounds, shooter.position, 0.0)
 
 
+## Wat met een boog valt, fluit bij het doel. De fluit eindigt bij de inslag, dus
+## bij een korte vlucht klinkt alleen het laatste stuk.
+func _on_projectile_launched(projectile: Projectile) -> void:
+	if not projectile.weapon.is_indirect:
+		return
+	var flight: float = projectile.position.distance_to(projectile.goal) / projectile.weapon.projectile_speed
+	var length: float = LocalSounds.replace(WHISTLE)[0].get_length()
+	_play(WHISTLE, projectile.goal, -4.0, get_whistle_start(length, flight))
+
+
+static func get_whistle_start(length: float, flight: float) -> float:
+	return maxf(0.0, length - flight)
+
+
 func _play_impact(projectile: Projectile) -> void:
 	if projectile.weapon.is_heavy_shell():
 		_play(LARGE, projectile.position, -1.0)
@@ -176,7 +191,7 @@ func _on_barrage_added(barrage: Barrage) -> void:
 	)
 
 
-func _play(sounds: Array[AudioStream], cell: Vector2, volume_db: float) -> void:
+func _play(sounds: Array[AudioStream], cell: Vector2, volume_db: float, start: float = 0.0) -> void:
 	if sounds.is_empty():
 		return
 	var choices: Array[AudioStream] = LocalSounds.replace(sounds)
@@ -191,5 +206,5 @@ func _play(sounds: Array[AudioStream], cell: Vector2, volume_db: float) -> void:
 		player.position = IsoMath.cell_to_screen(cell)
 		player.volume_db = volume_db + randf_range(-2.0, 1.0)
 		player.pitch_scale = randf_range(0.93, 1.07)
-		player.play()
+		player.play(start)
 		return

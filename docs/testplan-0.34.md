@@ -7,3 +7,5 @@
 - [ ] De Sherman en andere zware kanonnen wisselen tussen drie schoten.
 - [ ] Grote explosies klinken vol en zwaar.
 - [ ] In een groot gevecht vallen er geen geluiden weg en overstemt niets de rest.
+- [ ] Een mortier geeft een doffe plof, daarna een fluit die lager wordt en stopt bij de inslag.
+- [ ] Licht kanon, bazooka, houwitser, kleine explosies, instortende gebouwen en motoren klinken vol en niet blikkerig.
