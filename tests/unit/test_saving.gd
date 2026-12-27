@@ -19,7 +19,7 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 		while ais[0].ticks < minute * 1200:
 			_advance(simulation, ais, 1)
 		# Kies een druk moment: met granaten in de lucht.
-		for i: int in range(400):
+		for i: int in range(1200):
 			if not simulation.combat.projectiles.is_empty():
 				break
 			_advance(simulation, ais, 1)
@@ -75,6 +75,28 @@ func test_marches_and_raids_continue_after_loading() -> void:
 	_advance(simulation, [ai], 1200)
 	_advance(copy, [copy_ai], 1200)
 	_check_same(_snapshot(copy, [copy_ai]), _snapshot(simulation, [ai]), "een minuut later")
+
+
+func test_who_rides_along_stays_with_the_attack() -> void:
+	var scenario: SkirmishScenario = SkirmishScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, scenario.get_enemy_profile())
+	var cells: Array[Vector2i] = simulation.find_free_cells(Vector2i(68, 62), 2)
+	var halftrack: Unit = Unit.new(
+		load("res://data/units/sdkfz_251.tres"), cells[0], Vector2.LEFT, ENEMY
+	)
+	var soldier: Unit = Unit.new(TestScenario.GERMAN, cells[1], Vector2.LEFT, ENEMY)
+	simulation.add_unit(halftrack)
+	simulation.add_unit(soldier)
+	simulation.transport.take_aboard(soldier, halftrack)
+	ai.army.attackers = [soldier, halftrack]
+	var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, [ai])))
+	var reader: SimulationReader = SimulationReader.new(data["simulation"])
+	var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
+	var copy_ai: AiPlayer = AiPlayer.new(copy, ENEMY, scenario.get_enemy_profile())
+	reader.restore_ai(copy_ai, data["ais"][0], copy)
+	check_equal(copy_ai.army.attackers.size(), 2, "beiden horen bij de aanval")
+	check_equal(copy_ai.army.attackers[1].passengers, [copy_ai.army.attackers[0]], "samen onderweg")
 
 
 func test_references_to_destroyed_objects_survive() -> void:

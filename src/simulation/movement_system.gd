@@ -19,6 +19,8 @@ const MAKE_WAY_INTERVAL: int = 3
 const SWAP_TICKS: int = 30
 ## Zoveel cellen langer mag een route om stilstaande units heen zijn.
 const MAX_DETOUR: int = 10
+## Deel van het tempo waarmee een unit rijdt die te ver voor zijn groep uit is.
+const AHEAD_SHARE: float = 0.35
 
 var path_queue: Array[Unit] = []
 ## Bouwplekken die vrij moeten komen; de eigen partij loopt eromheen.
@@ -67,11 +69,15 @@ func tick(units: Array[Unit], delta: float) -> void:
 		_advance(unit, get_speed(unit) * delta)
 
 
-## Wie in een groep oprukt, wacht op de langzaamste. In gevecht telt dat niet meer.
+## Wie in een groep oprukt, houdt het tempo van de langzaamste, en rijdt nog rustiger als er
+## een gat achter hem valt. In gevecht of bij het inhalen telt dat niet.
 static func get_speed(unit: Unit) -> float:
 	if unit.movement.pace <= 0.0 or unit.combat.target != null:
 		return unit.type.speed
-	return minf(unit.type.speed, unit.movement.pace)
+	if unit.movement.march_step == UnitMovement.MarchStep.BEHIND:
+		return unit.type.speed
+	var is_ahead: bool = unit.movement.march_step == UnitMovement.MarchStep.AHEAD
+	return minf(unit.type.speed, unit.movement.pace) * (AHEAD_SHARE if is_ahead else 1.0)
 
 
 func _retarget(unit: Unit, target: Vector2i) -> void:

@@ -251,7 +251,7 @@ func _advance_to_station(simulation: Simulation, army: Array[Unit]) -> void:
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 ## Eerst Varencourt, dan de radarpost, dan het vliegveld; daar blijft het leger staan.
@@ -324,7 +324,7 @@ func _attack_nearest_in(
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
@@ -351,7 +351,7 @@ func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
 		if best == null or building.distance_from(center) < best.distance_from(center):
 			best = building
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(army, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(army, Vector2i(best.position.round())))
 
 
 ## Laat de houwitsers op de dichtstbijzijnde vijand bij het leger schieten.
@@ -414,7 +414,7 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 			return is_free and unit.position.distance_to(goal) > 5.0
 	)
 	if not idle.is_empty():
-		simulation.execute(AttackMoveCommand.new(idle, goal))
+		simulation.execute(_advance_together(idle, goal))
 
 
 ## Laat het schip schieten op het dichtstbijzijnde geschut bij de groep.
@@ -441,7 +441,7 @@ func _push_on(simulation: Simulation) -> void:
 		func(unit: Unit) -> bool: return unit.position.distance_to(units[0].position) < 12.0
 	)
 	if near.size() < units.size() * 0.8:
-		simulation.execute(AttackMoveCommand.new(units, units[0].get_cell()))
+		simulation.execute(_advance_together(units, units[0].get_cell()))
 		return
 	var targets: Array[Entity] = []
 	# Gebied voor gebied, zoals de radio het vraagt; de extra doelen voor de commandopost.
@@ -460,7 +460,7 @@ func _push_on(simulation: Simulation) -> void:
 		if best == null or distance < best.distance_from(units[0].position):
 			best = target
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(units, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(units, Vector2i(best.position.round())))
 
 
 ## Zonder profiel doet de speler niets.
@@ -493,7 +493,7 @@ func _play(
 			profile.infantry = TestScenario.RIFLEMAN if minute % 2 == 0 else CountryScenario.BAZOOKA
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
-			simulation.execute(AttackMoveCommand.new(group, _capture_cells[_script]))
+			simulation.execute(_advance_together(group, _capture_cells[_script]))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
@@ -511,6 +511,13 @@ func _play(
 			print("  UITSLAG na %d min: %s" % [minute, state["result"]])
 			break
 	print("  duur %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+
+
+## Zoals de speler dat met Q doet.
+func _advance_together(units: Array[Unit], goal: Vector2i) -> AttackMoveCommand:
+	var command: AttackMoveCommand = AttackMoveCommand.new(units, goal)
+	command.keeps_together = true
+	return command
 
 
 func _describe(simulation: Simulation, team: Entity.Team) -> String:
