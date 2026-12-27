@@ -97,6 +97,11 @@ func get_available_products() -> Array[String]:
 	]
 
 
+## De vijand heeft hier geen tanks en geen engineers; die komen vanaf missie 3.
+func get_later_products() -> Array[String]:
+	return super() + (["engineering_centre", "engineer"] as Array[String])
+
+
 func get_enemy_profile() -> AiProfile:
 	return ENEMY_PROFILE
 

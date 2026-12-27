@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
-const LANDED: int = 21
+const LANDED: int = 22
 
 
 func test_everything_on_the_beach_fits_and_can_be_reached() -> void:
@@ -57,13 +57,13 @@ func test_a_medic_lands_but_cannot_win_alone() -> void:
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
 	check_equal(
-		simulation.get_team_units(PLAYER).size() - fighters.size(), 1, "één hospik aan land"
+		simulation.get_team_units(PLAYER).size() - fighters.size(), 2, "één hospik en één engineer aan land"
 	)
 	for unit: Unit in fighters:
 		unit.combat.health = 0.0
 	simulation.tick()
 	check_equal(
-		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen een hospik over"
+		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen hospik en engineer over"
 	)
 
 
@@ -420,10 +420,9 @@ func test_the_village_maps_fit_and_can_be_reached() -> void:
 			var simulation: Simulation = _create(scenario)
 			var placed: int = simulation.teams[PLAYER].buildings.size()
 			placed += simulation.teams[ENEMY].buildings.size()
-			var guards: int = 0
-			if label == "village":
-				guards = VillageScenario.GUARD_HOUSES * VillageScenario.HOUSE_GUARDS[level]
-			check_equal(simulation.units.size(), scenario.create_units().size() + guards, label)
+			# In het dorp zitten er daarnaast nog bewakers in de huizen bij het verzet.
+			var extra: int = simulation.units.size() - scenario.create_units().size()
+			check(extra > 0 if label == "village" else extra == 0, label)
 			check_equal(placed, scenario.create_buildings().size(), label)
 			check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), label)
 			check_equal(simulation.supply_points.size(), 7 if label == "village" else 4, label)
@@ -569,7 +568,7 @@ func test_the_houses_around_the_resistance_are_held() -> void:
 		check_equal(houses.size(), VillageScenario.GUARD_HOUSES, "vier huizen")
 		for house: Obstacle in houses:
 			check_equal(house.team, ENEMY, "van de vijand")
-			check_equal(house.occupants.size(), VillageScenario.HOUSE_GUARDS[level], "bezetting")
+			check(house.occupants.size() >= VillageScenario.HOUSE_GUARDS[level], "bezetting")
 			check(
 				not house.type.resource_path.contains(VillageScenario.RESISTANCE_HOUSE),
 				"niet de hoeve van het verzet"
@@ -600,7 +599,10 @@ func test_the_village_keeps_attacking_until_it_is_empty() -> void:
 		var before: int = simulation.get_team_units(ENEMY).size()
 		scenario._send_raid(simulation, i)
 		var group: Array[Unit] = simulation.get_team_units(ENEMY).slice(before)
-		check(group.size() >= scenario.get_raid_types(i).size(), "aanval %d is er" % i)
+		var count: int = group.size()
+		for unit: Unit in group:
+			count += unit.passengers.size()
+		check_equal(count, scenario.get_raid_types(i).size(), "aanval %d is er" % i)
 		check(
 			group.filter(func(unit: Unit) -> bool: return not unit.combat.is_aboard).all(
 				func(unit: Unit) -> bool: return unit.movement.march_id > 0

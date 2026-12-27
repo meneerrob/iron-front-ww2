@@ -31,17 +31,17 @@ const RESISTANCE_HOUSE: String = "stone_farm_1"
 const EASY_LEAVES_OUT: int = 4
 const HOLD_SECONDS: float = 60.0
 ## Aanvallen op de basis van de speler, per moeilijkheid. Ze gaan door tot het dorp leeg is.
-const FIRST_RAID: Array[float] = [240.0, 210.0, 180.0]
-const RAID_INTERVAL: Array[float] = [140.0, 110.0, 95.0]
+const FIRST_RAID: Array[float] = [240.0, 210.0, 200.0]
+const RAID_INTERVAL: Array[float] = [140.0, 120.0, 115.0]
 const RAIDS: int = 40
-const RAID_SOLDIERS: Array[int] = [3, 5, 7]
-const MAX_RAID_SOLDIERS: Array[int] = [7, 12, 14]
+const RAID_SOLDIERS: Array[int] = [2, 4, 5]
+const MAX_RAID_SOLDIERS: Array[int] = [6, 9, 9]
 ## Elke derde aanval is een offensief: anderhalf keer zoveel soldaten, van twee kanten tegelijk.
 const OFFENSIVE_EVERY: int = 3
 const OFFENSIVE_SCALE: float = 1.5
 ## Vanaf deze aanval rijdt er een Panzer mee, en drie aanvallen later nog een.
-const FIRST_PANZER_RAID: Array[int] = [5, 3, 2]
-const MAX_RAID_PANZERS: Array[int] = [1, 2, 3]
+const FIRST_PANZER_RAID: Array[int] = [6, 4, 4]
+const MAX_RAID_PANZERS: Array[int] = [1, 1, 1]
 ## Zolang de Duitsers het dorp hebben, vullen ze hun verdediging aan.
 ## Per moeilijkheid.
 const REFILL_INTERVAL: Array[float] = [120.0, 110.0, 95.0]
@@ -248,8 +248,10 @@ func get_raid_types(index: int) -> Array[UnitType]:
 		transports = 0 if is_easy else 1
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(GERMAN_HALFTRACK, transports) + _repeat(PANZER, panzers)
-		+ _scouts(mini(2, (index + 1) / 2)) + _squad(soldiers)
+		_with_engineer(
+			_repeat(GERMAN_HALFTRACK, transports) + _repeat(PANZER, panzers)
+			+ _scouts(mini(2, (index + 1) / 2)) + _squad(soldiers)
+		)
 	)
 	return types
 
@@ -309,8 +311,8 @@ static func get_guard_houses(simulation: Simulation) -> Array[Obstacle]:
 ## Alleen bij het begin van de missie; daarna staan ze in het opgeslagen spel.
 func _guard_resistance(simulation: Simulation) -> void:
 	for house: Obstacle in get_guard_houses(simulation):
-		var types: Array = _repeat(GERMAN, HOUSE_GUARDS[difficulty])
-		if difficulty != Difficulty.Level.EASY:
+		var types: Array = _repeat(GERMAN, maxi(0, HOUSE_GUARDS[difficulty] - house.occupants.size()))
+		if difficulty != Difficulty.Level.EASY and not types.is_empty():
 			types[0] = ROCKET
 		for type: UnitType in types:
 			if not GarrisonSystem.is_open_to(house, ENEMY) or not GarrisonSystem.has_room(house):
@@ -332,7 +334,7 @@ func _refill(simulation: Simulation, index: int) -> void:
 	if _is_clear(simulation, VILLAGE) or _is_zone_held(simulation, 1):
 		return
 	var types: Array[UnitType] = []
-	types.assign(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2))
+	types.assign(_with_engineer(_squad(2 + int(difficulty)) + _repeat(PANZER, index % 2)))
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 
 
@@ -348,7 +350,9 @@ func _launch_counter_attack(simulation: Simulation) -> void:
 	var strength: int = 2 + int(difficulty)
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(4 + 3 * strength + 2 * int(difficulty)) + _scouts(strength) + _repeat(PANZER, strength)
+		_with_engineer(
+			_squad(4 + 3 * strength + 2 * int(difficulty)) + _scouts(strength) + _repeat(PANZER, strength)
+		)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("north"), SQUARE_CENTER)
 

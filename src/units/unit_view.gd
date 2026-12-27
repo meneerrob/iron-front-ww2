@@ -30,6 +30,8 @@ const HOWITZER_RECOIL: float = 5.0
 const RAISE_SECONDS: float = 0.9
 ## Voertuigen deinen licht over het terrein.
 const SWAY_PIXELS: float = 0.9
+## Zo vaak per seconde haalt een engineer zijn sleutel op en neer.
+const WRENCH_STROKES: float = 1.6
 
 var is_selected: bool = false:
 	set(value):
@@ -179,6 +181,9 @@ func _get_pose() -> int:
 	if not _unit.movement.is_stepping:
 		if not _is_aiming():
 			return 0
+		if _unit.patient != null and _unit.type.repair_rate > 0.0:
+			var stroke: float = fposmod(Time.get_ticks_msec() * 0.001 * WRENCH_STROKES, 1.0)
+			return _unit.type.walk_frames + (FIRE if stroke > 0.5 else AIM)
 		return _unit.type.walk_frames + (FIRE if _recoil > 0.3 else AIM)
 	if _unit.type.walk_frames == 0:
 		return 0

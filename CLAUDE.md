@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.38.0 – Bewaakte brug in missie 2
+- **Huidige release:** 0.39.0 – Missie 3 zwaarder
 
 ## Commando's
 
@@ -251,5 +251,9 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Die muziek is een eigen melodie met opnames van echte instrumenten uit VSCO 2 CE (CC0), gemaakt met `tools/audio/make_menu_music.py` | Mag in de openbare repository en in een download |
 | 2026-12-27 | De download bevat ook de geluiden van ElevenLabs. GitHub Actions heeft die niet, dus `tools/release/build_with_sounds.sh` bouwt de zips die bij de release komen; `elevenlabs.io` staat in de titel van de release | Binnen een spel verspreiden mag, met naamsvermelding en zonder ermee te verdienen (gratis account) |
 | 2026-12-27 | Oprukken gaat met Q en dan de rechtermuisknop, ook op de minimap; zolang het aanstaat heeft de cursor een dubbele pijl (`cursor_advance`). Nog eens Q, Escape of een linkermuisklik zet het uit, en die klik kiest gewoon troepen | Wens van Rob: bevelen geef je altijd met rechts, dus links voelde verkeerd. Het uitzetten is een keuze van Claude |
+| 2026-12-27 | De engineer (Duits: pionier) repareert gratis voertuigen in de buurt, 8 conditie per seconde, en loopt er zelf naartoe; hij kost $300 en heeft geen wapen | Wens van Rob; de getallen zijn keuzes van Claude |
+| 2026-12-27 | Aan één voertuig werkt hoogstens één engineer tegelijk | Keuze van Claude: met een paar tegelijk is een tank niet meer kapot te krijgen |
+| 2026-12-27 | Het Engineering Centre geeft de engineer vrij en is nu ook in missie 3 tot en met 7 te bouwen, daar zonder M12. In missie 1 landt er een engineer mee, en een tweede met de tweede golf | Keuze van Rob; de tweede is een keuze van Claude. Vervangt "alleen de M12" en "alleen vrij gevecht, First Strike en missie 8" |
+| 2026-12-27 | In missie 3 tot en met 8 is op Gemiddeld en Moeilijk bij elke aanval met een Panzer één soldaat een pionier (`_with_engineer`); in vrij gevecht en First Strike traint de computer er hoogstens 1, 2 of 3, na zijn Engineering Centre | Wens van Rob dat de vijand hem ook heeft; aantallen zijn keuzes van Claude, en er komt in de missies niemand bij |
 | 2026-12-27 | In missie 2 brengt een halftrack na de verovering van de zuidelijke post vijf geweren en drie bazooka's, die twee huizen bij de brug bezetten. De vijand mijdt die brug alleen zolang daar iemand van de speler in een huis zit | Wens van Rob: eerst was er geen zichtbare reden, en zo leert de speler huizen bezetten. Dat de brug weer opengaat als de huizen leeg zijn, is een keuze van Claude |
 | 2026-12-27 | De halftrack is te bouwen vanaf missie 2, dus ook in missie 3 en 4 | Wens van Rob voor missie 2; missie 3 en 4 zijn een keuze van Claude, anders verdwijnt hij weer uit het menu |

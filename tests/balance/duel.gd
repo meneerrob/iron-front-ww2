@@ -20,6 +20,8 @@ var _script: GDScript = SkirmishScenario
 var _late_ticks: int = 0
 ## Een ander getal geeft een ander gevecht: -- skirmish 1 7
 var _dice: int = 0
+## Een oneven getal laat de speler in missie 3 eerst het kruispunt nemen.
+var _is_crossroads_first: bool = false
 
 
 func _initialize() -> void:
@@ -30,6 +32,7 @@ func _initialize() -> void:
 	if arguments.size() > 2:
 		_late_ticks = roundi(float(arguments[2]) / Simulation.TICK_SECONDS)
 		_dice = int(arguments[2])
+		_is_crossroads_first = _dice % 2 == 1
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
 		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
@@ -411,6 +414,10 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 	if is_defending:
 		goal = LastStandScenario.SQUARE_CENTER
 		village = LastStandScenario.SQUARE.grow(6)
+	elif _is_crossroads_first and not simulation.zones[1].is_held():
+		# Eerst de aanvoer van het dorp afsnijden, zoals de briefing aanraadt.
+		goal = VillageScenario.CROSSROADS.get_center()
+		village = VillageScenario.CROSSROADS
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
@@ -587,6 +594,7 @@ func _create_player_profile() -> AiProfile:
 	profile.light_tank = TestScenario.STUART if is_free_battle else null
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
 	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
+	profile.engineer = load("res://data/units/engineer.tres") if has_howitzers else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
 	if _script == VillageScenario:
 		profile.tank = TestScenario.STUART
