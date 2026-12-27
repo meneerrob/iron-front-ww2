@@ -19,11 +19,17 @@ func setup(unit_type: UnitType, units: Array[Unit]) -> void:
 	custom_minimum_size = SIZE
 	focus_mode = Control.FOCUS_NONE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	tooltip_text = "Alleen %s" % type.display_name
+	var hint: PackedStringArray = ["Alleen %s" % type.display_name]
+	hint.append_array(Matchup.describe(type))
+	tooltip_text = "\n".join(hint)
 	for state: String in ["normal", "hover", "pressed"]:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
+
+
+func _make_custom_tooltip(for_text: String) -> Object:
+	return HintBox.create(for_text)
 
 
 func refresh() -> void:

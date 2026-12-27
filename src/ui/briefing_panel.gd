@@ -4,6 +4,7 @@ extends PanelContainer
 ## verkenning en een getypt bevel. Het spel wacht zolang.
 
 signal started
+signal closed
 
 const DESK: Texture2D = preload("res://assets/sprites/briefing_desk.jpg")
 const PAPER: Texture2D = preload("res://assets/sprites/briefing_paper.png")
@@ -23,6 +24,8 @@ const INK_RED: Color = Color(0.62, 0.14, 0.09)
 const PHOTO_PAPER: Color = Color(0.88, 0.85, 0.77)
 
 var _table: Control
+## Vanuit het pauzemenu: het spel is al bezig en blijft stil als de briefing sluit.
+var _is_rereading: bool = false
 
 
 func _ready() -> void:
@@ -31,7 +34,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
-func open(scenario: Scenario, objectives: Array[Objective]) -> void:
+func open(scenario: Scenario, objectives: Array[Objective], is_rereading: bool = false) -> void:
+	_is_rereading = is_rereading
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
 	var desk: TextureRect = TextureRect.new()
 	desk.texture = DESK
 	desk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -49,10 +56,17 @@ func open(scenario: Scenario, objectives: Array[Objective]) -> void:
 	_write_orders(scenario, objectives)
 	_add_portrait()
 	_add_button()
-	resized.connect(_fit)
+	if not resized.is_connected(_fit):
+		resized.connect(_fit)
 	_fit()
 	get_tree().paused = true
 	show()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and _is_rereading and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_start()
 
 
 ## Legt een kaart, foto of vel op tafel, met een zachte schaduw eronder.
@@ -154,7 +168,7 @@ func _add_portrait() -> void:
 
 func _add_button() -> void:
 	var button: Button = Button.new()
-	button.text = "Begin de missie"
+	button.text = "Terug" if _is_rereading else "Begin de missie"
 	UiStyle.apply_to_button(button, 26)
 	button.position = BUTTON_AREA.position
 	button.size = BUTTON_AREA.size
@@ -177,5 +191,8 @@ func _fit() -> void:
 
 func _start() -> void:
 	hide()
+	if _is_rereading:
+		closed.emit()
+		return
 	get_tree().paused = false
 	started.emit()

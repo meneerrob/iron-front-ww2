@@ -82,6 +82,10 @@ func get_text_width(text: String) -> float:
 	return _font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
 
 
+func _make_custom_tooltip(for_text: String) -> Object:
+	return HintBox.create(for_text)
+
+
 func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
@@ -181,9 +185,10 @@ func _describe() -> String:
 		lines.append("Meer toestellen: korter wachten op luchtsteun")
 	if building != null and building.max_owned > 0:
 		lines.append("Je kunt er hoogstens %d hebben" % building.max_owned)
-	var weapon: WeaponType = _get_weapon()
+	var weapon: WeaponType = Matchup.get_weapon(type)
 	if weapon != null:
 		lines.append("Wapen: %s" % weapon.display_name)
+	lines.append_array(Matchup.describe(type))
 	var unit: UnitType = type as UnitType
 	if unit != null and unit.seats > 0:
 		lines.append("Vervoert %d soldaten" % unit.seats)
@@ -195,9 +200,3 @@ func _describe() -> String:
 			names.append(needed.display_name)
 		lines.append("Nodig: " + ", ".join(names))
 	return "\n".join(lines)
-
-
-func _get_weapon() -> WeaponType:
-	if type is BuildingType:
-		return (type as BuildingType).weapon
-	return (type as UnitType).weapon if type is UnitType else null

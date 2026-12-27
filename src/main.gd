@@ -17,6 +17,7 @@ var selection: Selection = Selection.new()
 
 var _enemy: AiPlayer
 var _mission: MissionRunner
+var _report: BattleReport
 var _guide: TutorialGuide
 var _crops: CropField = CropField.new()
 var _alarm: AttackAlarm = AttackAlarm.new()
@@ -75,11 +76,14 @@ func _ready() -> void:
 		reader = SimulationReader.new(saved_game["simulation"])
 		simulation = reader.create_simulation(scenario, terrain_catalog)
 	_mission = MissionRunner.new(scenario, simulation)
+	_report = BattleReport.new(simulation)
 	_show_world()
 	_connect_simulation()
 	var profile: AiProfile = scenario.create_enemy_profile()
 	if profile != null:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile, scenario)
+		# Elk nieuw gevecht verloopt anders; een opgeslagen spel houdt zijn eigen getal.
+		_enemy.army.dice = randi()
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_atmosphere.setup(scenario.get_mood(), _camera)
 	_add_ground_mist()
@@ -99,10 +103,11 @@ func _ready() -> void:
 	_guide = TutorialGuide.new(scenario.create_tutorial(), simulation, selection, _camera)
 	add_child(_saver)
 	_saver.setup(scenario, simulation, _enemy, _mission, _guide, selection, _camera)
+	_saver.report = _report
 	if reader != null:
 		_saver.restore(saved_game, reader)
 		saved_game = {}
-	_pause_menu.setup(_saver)
+	_pause_menu.setup(_saver, scenario, _mission)
 	_objective_panel.setup(_mission.objectives)
 	_tutorial_panel.setup(_guide)
 	_battle_sound.setup(simulation)
@@ -124,6 +129,7 @@ func _process(delta: float) -> void:
 			if _enemy != null:
 				_enemy.tick()
 			_mission.tick()
+			_report.tick()
 		_saver.is_blocked = _is_over or _stress_test.is_running
 		_saver.advance(Simulation.TICK_SECONDS)
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
@@ -271,7 +277,7 @@ func _connect_simulation() -> void:
 	simulation.landing.craft_added.connect(_object_layer.add_landing_craft)
 	simulation.landing.craft_removed.connect(_object_layer.remove_landing_craft)
 	simulation.air.raid_announced.connect(_on_raid_announced)
-	simulation.trains.train_added.connect(_object_layer.add_train)
+	simulation.trains.train_added.connect(_on_train_added)
 	simulation.trains.train_removed.connect(_object_layer.remove_train)
 	_mission.objective_reached.connect(_on_objective_reached)
 	_mission.message_sent.connect(_radio_panel.say)
@@ -302,6 +308,11 @@ func _connect_input() -> void:
 		panel.connect("restart_requested", GameSession.restart.bind(get_tree()))
 		panel.connect("menu_requested", _on_menu_requested)
 	_end_screen.next_requested.connect(_start_next_mission)
+	_end_screen.verdict_given.connect(BattleArchive.judge)
+	_pause_menu.briefing_requested.connect(
+		func() -> void: _briefing_panel.open(scenario, _mission.objectives, true)
+	)
+	_briefing_panel.closed.connect(_pause_menu.open)
 
 
 ## Wie midden in een gevecht weggaat, kan later verder.
@@ -403,8 +414,15 @@ func _on_unit_added(unit: Unit) -> void:
 func _on_building_added(building: Building) -> void:
 	_object_layer.add_building(building, true)
 	_crops.clear(building.get_area())
+	_effects.clear_wrecks(building.get_area())
 	if building.team == PLAYER:
 		UiSound.play(UiSound.PLACE)
+
+
+## Op het spoor kan geen wrak blijven liggen.
+func _on_train_added(train: Train) -> void:
+	_object_layer.add_train(train)
+	_effects.clear_wrecks(Rect2i(0, train.row, simulation.map.size.x, 1))
 
 
 ## Een zware klap slaat het graan eromheen plat.
@@ -503,6 +521,7 @@ func _on_obstacle_destroyed(obstacle: Obstacle) -> void:
 
 func _on_bridge_blown(area: Rect2i) -> void:
 	_effects.add_bridge_explosion(area)
+	_effects.clear_wrecks(area)
 	_object_layer.break_bridge(area)
 	_minimap.refresh_terrain()
 	_minimap.ping(Vector2(area.get_center()))
@@ -534,6 +553,10 @@ func _finish(has_won: bool) -> void:
 		return
 	_is_over = true
 	_saver.is_blocked = true
+	_report.close()
+	var is_counted: bool = not scenario.get_key().is_empty()
+	if is_counted:
+		BattleArchive.add(_saver.create_header(), has_won, _report)
 	var result: MissionResult = null
 	if has_won:
 		Campaign.complete(scenario.get_key())
@@ -543,6 +566,7 @@ func _finish(has_won: bool) -> void:
 	_end_screen.show_result(
 		has_won, _saver.play_seconds, scenario.get_epilogue(has_won), has_next, result
 	)
+	_end_screen.add_report(_report, is_counted)
 	UiSound.play(UiSound.VICTORY if has_won else UiSound.DEFEAT)
 
 

@@ -15,6 +15,8 @@ const PORTRAITS: Dictionary[Speaker, Texture2D] = {
 
 var speaker: Speaker
 var text: String
+## Speltijd waarop het bericht kwam, voor het teruglezen.
+var seconds: float = 0.0
 
 
 func _init(who: Speaker, what: String) -> void:
