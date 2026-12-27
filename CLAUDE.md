@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.32.0 – Slimmere troepen
+- **Huidige release:** 0.32.0 – Slimmere troepen, en vliegtuigen als onderdeel van missie 8
 
 ## Commando's
 
@@ -239,3 +239,8 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Wie samen oprukt (Q) houdt het tempo van de langzaamste en wacht op wie achterblijft (`AttackMoveCommand.keeps_together`, `MarchSystem`), ook voorbij tussenpunten. Bij een gat rijdt de voorhoede op 35% en haalt de rest op eigen snelheid in; niemand staat ooit helemaal stil | Keuze van Rob. Helemaal wachten kan een groep laten vastlopen op een brug |
 | 2026-12-27 | Gewoon verplaatsen en aanvallen met de rechtermuisknop laten iedereen zijn eigen snelheid houden. De computer houdt groepen bij elkaar in vrij gevecht en First Strike; de aanvallen in de missies blijven zoals ze waren | Keuze van Claude: terugtrekken moet snel kunnen, en de zwaarte van de missies wordt apart afgesteld |
 | 2026-12-27 | Soldaten in een halftrack blijven na het laden bij hun aanval (`SimulationWriter._write_members`) | De computer raakte ze kwijt, waardoor een geladen spel anders verliep |
+| 2026-12-27 | In missie 8 ligt de basis binnen de hekken van het vliegveld; elke derde aanval komt door de zuidpoort. De kaart is daardoor smaller | Wens van Rob: het vliegveld nam veel ruimte in |
+| 2026-12-27 | Alle eigen Thunderbolts vliegen samen naast elkaar, stijgen zichtbaar op en landen weer (`FlightPath`). Onderweg zijn ze op de grond niet te raken, en op de startbaan mag niet gebouwd worden | Akkoord van Rob: het vliegtuig voegde te weinig toe |
+| 2026-12-27 | De luchtafweer bij Montreval uitschakelen is een extra doel; daarna volgt een gratis aanval zonder wachttijd, net als bij het kasteel | Akkoord van Rob |
+| 2026-12-27 | Een zwaar kanon achter het kasteel (`german_siege_gun`) beschiet troepen bij Montreval tot het vernietigd is | Akkoord van Rob: een doel dat vooral met vliegtuigen te bereiken is |
+| 2026-12-27 | Eigen bommen die op een brug gericht zijn, slaan hem weg (`_break_bridges`), in elk gevecht met eigen vliegtuigen; zonder de brug bij Montreval komen de aanvallen uit het kasteel | Akkoord van Rob; de speler kan er zelf ook niet meer over |

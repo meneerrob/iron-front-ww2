@@ -284,28 +284,30 @@ def airfield():
 
 def castle():
     sheet = village_sheet("castle")
-    corners = [sheet.at(*p) for p in ((8, 37), (72, 37), (72, 81), (8, 81))]
+    corners = [sheet.at(*p) for p in ((8, 37), (80, 37), (80, 85), (8, 85))]
     sheet.draw.line(corners + corners[:2], fill=BLUE, width=4 * DRAW, joint="curve")
     sheet.area(10, 55, 60, 7, (178, 172, 156))
-    corners = [sheet.at(*p) for p in ((196, 36), (240, 36), (240, 84), (196, 84))]
+    corners = [sheet.at(*p) for p in ((172, 36), (216, 36), (216, 84), (172, 84))]
     sheet.draw.line(corners + corners[:2], fill=RED, width=4 * DRAW, joint="curve")
-    sheet.area(218, 50, 9, 6, (92, 64, 48))
-    sheet.ring(94, 53, 9, BLUE)
-    sheet.arrow([(104, 56), (132, 57), (140, 58)])
-    sheet.arrow([(92, 42), (96, 30), (132, 18), (158, 13), (180, 13), (198, 24)])
-    sheet.arrow([(98, 68), (126, 84), (144, 97), (170, 101), (196, 97), (214, 90)])
-    sheet.arrow([(192, 52), (166, 53), (154, 54)], RED)
-    sheet.arrow([(112, 90), (84, 94), (54, 98), (38, 94), (37, 84)], RED)
-    sheet.ring(145, 60, 10, RED)
-    sheet.ring(196, 108, 7, RED)
-    for x, y in ((162, 61), (162, 16)):
+    sheet.area(194, 50, 9, 6, (92, 64, 48))
+    sheet.ring(60, 71, 9, BLUE)
+    sheet.arrow([(86, 58), (98, 58), (110, 59)])
+    sheet.arrow([(86, 50), (92, 30), (108, 18), (134, 13), (156, 13), (174, 24)])
+    sheet.arrow([(88, 64), (102, 84), (120, 97), (146, 101), (172, 97), (190, 90)])
+    sheet.arrow([(168, 52), (142, 53), (130, 54)], RED)
+    sheet.arrow([(112, 90), (84, 94), (56, 100), (40, 97), (37, 85)], RED)
+    sheet.ring(121, 60, 10, RED)
+    sheet.ring(172, 108, 7, RED)
+    for x, y in ((138, 61), (138, 16)):
         sheet.cross(x, y)
+    sheet.ring(209, 42, 4, RED)
     sheet.label("Vliegveld", 20, 28, BLUE)
-    sheet.label("Jouw basis", 76, 72, BLUE)
-    sheet.label("Montreval", 138, 76, RED)
-    sheet.label("Kasteel", 210, 26, RED)
-    sheet.label("Doorwaadbaar", 160, 110)
-    sheet.label("Brandstof", 204, 112, RED)
+    sheet.label("Jouw basis", 30, 66, BLUE)
+    sheet.label("Montreval", 114, 76, RED)
+    sheet.label("Kasteel", 178, 70, RED)
+    sheet.label("Zwaar kanon", 206, 30, RED)
+    sheet.label("Doorwaadbaar", 136, 110)
+    sheet.label("Brandstof", 180, 112, RED)
     sheet.save("castle")
 
 

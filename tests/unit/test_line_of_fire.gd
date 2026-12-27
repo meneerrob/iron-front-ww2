@@ -142,7 +142,9 @@ func test_a_visible_enemy_goes_before_one_behind_a_wall() -> void:
 func test_every_base_building_blocks_and_guns_do_not() -> void:
 	for file: String in ResourceLoader.list_directory("res://data/buildings"):
 		var type: BuildingType = load("res://data/buildings/" + file) as BuildingType
-		var is_solid: bool = type.is_base() and type.can_be_destroyed or type == BUNKER
+		# Een kanon in een kuil is laag, ook als het geen gewoon wapen heeft.
+		var is_house: bool = type.is_base() and type.can_be_destroyed and type.turret_texture == null
+		var is_solid: bool = is_house or type == BUNKER
 		check_equal(type.blocks_fire, is_solid, file)
 
 

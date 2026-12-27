@@ -43,6 +43,7 @@ var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
 var _planes: Array[AirStrikeView] = []
 var _landings: Array[PlaneLandingView] = []
+var _flights: Dictionary[Building, FlightView] = {}
 var _simulation: Simulation
 var _wrecks: Array[Wreck] = []
 var _wreck_wait: float = 0.0
@@ -82,6 +83,7 @@ func update(weight: float) -> void:
 		if plane.strike.is_finished():
 			_planes.erase(plane)
 			plane.remove()
+	_show_flights(weight * Simulation.TICK_SECONDS)
 	for view: PlaneLandingView in _landings:
 		var was_flying: bool = view.z_index > 0
 		view.refresh(weight * Simulation.TICK_SECONDS)
@@ -92,6 +94,24 @@ func update(weight: float) -> void:
 
 func get_planes() -> Array[AirStrikeView]:
 	return _planes
+
+
+## Wie vertrekt krijgt een eigen beeld, tot het toestel terug is of verloren ging.
+func _show_flights(extra: float) -> void:
+	var runway: Rect2i = _simulation.air.runway
+	var is_open: bool = runway.has_area()
+	for plane: Building in _simulation.teams[Entity.Team.PLAYER].get_aircraft():
+		if is_open and plane.is_flying() and not _flights.has(plane):
+			clear_wrecks(runway)
+			var view: FlightView = FlightView.new()
+			view.setup(plane, runway, _ground)
+			_layer.add_child(view)
+			_flights[plane] = view
+	for plane: Building in _flights.keys():
+		_flights[plane].refresh(extra)
+		if not plane.is_flying() or plane.combat.is_dead():
+			_flights[plane].remove()
+			_flights.erase(plane)
 
 
 func _process(delta: float) -> void:
@@ -270,9 +290,10 @@ func _on_strike_added(strike: AirStrike) -> void:
 	view.setup(strike, _ground)
 	_layer.add_child(view)
 	_planes.append(view)
-	if not strike.is_raid():
+	# De plekken waar straks bommen vallen, zijn te zien vanaf de sirene, of zodra de eigen
+	# toestellen opstijgen.
+	if not strike.is_raid() and (strike.is_strafing or strike.elapsed >= 0.0):
 		return
-	# De plekken waar straks bommen vallen, zijn vanaf de sirene te zien.
 	for i: int in range(strike.dropped, AirStrike.BOMBS):
 		_on_shell_announced(strike.get_impact(i), strike.get_impact_time(i) - strike.elapsed, 1.0)
 

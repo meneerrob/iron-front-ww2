@@ -201,12 +201,8 @@ func _show_base_life() -> void:
 
 ## Wie een aanval uitvoert, staat zolang niet op zijn plek.
 func _show_aircraft() -> void:
-	var flying: int = 0
-	for strike: AirStrike in simulation.air.strikes:
-		flying += int(strike.team == PLAYER and not strike.is_downed())
-	var planes: Array[Building] = simulation.teams[PLAYER].get_aircraft()
-	for i: int in range(planes.size()):
-		_object_layer.show_aircraft(planes[i], i < planes.size() - flying)
+	for plane: Building in simulation.teams[PLAYER].get_aircraft():
+		_object_layer.show_aircraft(plane, not plane.is_flying())
 
 
 func _show_world() -> void:

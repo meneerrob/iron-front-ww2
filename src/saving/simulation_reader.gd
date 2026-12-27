@@ -143,6 +143,7 @@ func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 		building.has_yard = entry.get("has_yard", false)
 		building.is_repairing = entry["is_repairing"]
 		building.repair_debt = entry["repair_debt"]
+		building.flight = entry.get("flight", -1.0)
 		return building
 	var type: UnitType = _load_type(entry["unit"])
 	var unit: Unit = Unit.new(type, entry["position"], entry["facing"], team)

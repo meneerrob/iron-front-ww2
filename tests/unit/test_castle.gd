@@ -18,7 +18,7 @@ func test_guns_kill_soldiers_and_bombs_kill_tanks() -> void:
 			soldiers.append(_add(simulation, CastleScenario.GERMAN, Vector2(30, 8 + i), ENEMY))
 		var tank: Unit = _add(simulation, CastleScenario.PANZER, Vector2(31, 10), ENEMY)
 		simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(30, 10), with_guns))
-		_advance(simulation, 20 * 6)
+		_advance(simulation, 20 * 10)
 		var lost: float = 1.0 - tank.combat.health / tank.type.max_health
 		if with_guns:
 			check(soldiers.all(_is_dead), "alle soldaten geraakt")
@@ -32,7 +32,7 @@ func test_own_troops_are_spared() -> void:
 		var simulation: Simulation = _create_with_planes(1)
 		var friend: Unit = _add(simulation, CastleScenario.MEDIC, Vector2(30, 10))
 		simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(30, 10), with_guns))
-		_advance(simulation, 20 * 6)
+		_advance(simulation, 20 * 10)
 		check_equal(friend.combat.health, friend.type.max_health, "eigen troepen blijven heel")
 
 
@@ -50,6 +50,11 @@ func test_fewer_planes_make_the_wait_longer() -> void:
 		_advance(simulation, 20 * 8)
 		check_equal(simulation.air.get_cooldown(PLAYER), cooldown, "wachttijd")
 		check(absf(state.air_wait - cooldown + 8.0) < 0.2, "geldt meteen: %.1f" % state.air_wait)
+		# Wie terugkwam, staat na een minuut weer klaar.
+		_advance(simulation, 20 * 60)
+		check_equal(state.get_waiting_aircraft().size(), state.count_aircraft(), "allemaal terug")
+		if simulation.air.get_flak(PLAYER).is_empty():
+			simulation.add_building(Building.new(FLAK, Vector2i(33, 10), ENEMY))
 	check_equal(lost.size(), 3, "drie toestellen kwijt")
 	check_equal(state.count_aircraft(), 1, "één over")
 	check(simulation.map.is_walkable(lost[0].cell), "zijn plek is vrij")
@@ -85,6 +90,127 @@ func test_three_planes_is_the_most_you_can_order() -> void:
 	check(simulation.production.enqueue(PLAYER, PLANE), "na een verlies weer wel")
 
 
+func test_all_planes_fly_together() -> void:
+	for count: int in [1, 3]:
+		var simulation: Simulation = _create_with_planes(count)
+		var soldiers: Array[Unit] = []
+		for x: int in [27, 30, 33]:
+			soldiers.append(_add(simulation, CastleScenario.GERMAN, Vector2(x, 10), ENEMY))
+		simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(30, 10)))
+		check_equal(simulation.air.strikes.size(), count, "elk toestel een strook")
+		_advance(simulation, 20 * 10)
+		check(_is_dead(soldiers[1]), "het midden is geraakt")
+		check_equal(_is_dead(soldiers[0]) and _is_dead(soldiers[2]), count == 3, "samen veel breder")
+
+
+func test_a_plane_takes_off_and_comes_back() -> void:
+	var runway: Rect2i = CastleScenario.RUNWAY
+	for spot: Vector2 in [Vector2(19, 48), Vector2(39, 48), Vector2(60, 70)]:
+		var path: FlightPath = FlightPath.new(spot, runway)
+		check(path.get_position(0.0).is_equal_approx(spot), "begint op zijn plek")
+		check(path.get_position(path.get_total()).is_equal_approx(spot), "eindigt op zijn plek")
+		check(runway.has_point(Vector2i(path.get_position(path.get_lift_time()).round())), "los op de baan")
+		check(path.get_total() < 60.0, "ruim binnen de wachttijd terug: %.0f s" % path.get_total())
+		var before: Vector2 = spot
+		for i: int in range(1, int(path.get_total() * 20.0)):
+			var now: Vector2 = path.get_position(i * 0.05)
+			if path.is_visible(i * 0.05) and path.is_visible((i - 1) * 0.05):
+				check(now.distance_to(before) < 0.8, "geen sprong na %.2f s" % (i * 0.05))
+			before = now
+
+
+func test_flying_planes_cannot_be_hit() -> void:
+	var simulation: Simulation = _create_with_planes(1)
+	var plane: Building = simulation.teams[PLAYER].get_aircraft()[0]
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(30, 10)))
+	check(plane.is_flying() and not simulation.air.is_ready(PLAYER), "onderweg")
+	simulation.combat.strike(plane.position, AirSupport.BOMB, ENEMY)
+	check_equal(plane.combat.health, PLANE.max_health, "op de grond staat niets")
+	_advance(simulation, 20 * 60)
+	simulation.combat.strike(plane.position, AirSupport.BOMB, ENEMY)
+	check(plane.combat.health < PLANE.max_health, "terug is hij weer kwetsbaar")
+
+
+func test_the_runway_stays_free() -> void:
+	var simulation: Simulation = _start(_load(Difficulty.Level.NORMAL))
+	var post: BuildingType = CastleScenario.POST
+	check(not simulation.can_place(PLAYER, post, Vector2i(50, 58)), "niet op de baan")
+	var soldier: Unit = _add(simulation, TestScenario.RIFLEMAN, Vector2(45, 58))
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(100, 60)))
+	_advance(simulation, 20 * 4)
+	check(not CastleScenario.RUNWAY.has_point(soldier.get_cell()), "wie er staat, stapt opzij")
+
+
+func test_bombs_break_a_bridge() -> void:
+	for with_guns: bool in [true, false]:
+		var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+		var simulation: Simulation = _start(scenario)
+		check(not scenario._is_town_bridge_gone(simulation), "de brug ligt er")
+		simulation.execute(AirStrikeCommand.new(PLAYER, CastleScenario.TOWN_BRIDGE, with_guns))
+		_advance(simulation, 20 * 12)
+		check_equal(scenario._is_town_bridge_gone(simulation), not with_guns, "alleen met bommen")
+		check_equal(simulation.blown_bridges.size(), 0 if with_guns else 1, "één brug")
+		if not with_guns:
+			check_equal(
+				scenario._get_origin(simulation), scenario.layout.get_entry("castle"),
+				"aanvallen komen van verder"
+			)
+
+
+func test_silent_flak_gives_a_free_strike() -> void:
+	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+	var simulation: Simulation = _start(scenario)
+	for area: Rect2i in [CastleScenario.TOWN_SURROUNDINGS, CastleScenario.PARK]:
+		check(not scenario._can_reward(simulation, area), "eerst de luchtafweer")
+		for gun: Building in simulation.air.get_flak(PLAYER):
+			if area.has_point(gun.cell):
+				gun.combat.health = 0.0
+		_advance(simulation, 1)
+		check(scenario._can_reward(simulation, area), "dan de beloning")
+		simulation.teams[PLAYER].air_wait = 90.0
+		scenario._reward(simulation, area)
+		check_equal(simulation.air.strikes.size(), 3, "alle drie")
+		check_equal(simulation.teams[PLAYER].air_wait, 90.0, "de wachttijd blijft gelijk")
+		_advance(simulation, 20 * 60)
+
+
+func test_snipers_replace_soldiers() -> void:
+	var counts: Array[int] = []
+	for level: Difficulty.Level in Difficulty.NAMES:
+		counts.append(_start(_load(level)).get_team_units(ENEMY).filter(
+			func(unit: Unit) -> bool: return unit.type == CastleScenario.GERMAN_SNIPER
+		).size())
+	check_equal(counts, CastleScenario.SNIPERS, "2, 4 en 6 scherpschutters")
+
+
+func test_one_strike_destroys_the_siege_gun() -> void:
+	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+	var simulation: Simulation = _start(scenario)
+	for gun: Building in simulation.teams[ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN:
+			check(simulation.air.get_defenders(PLAYER, gun.position).is_empty(), "geen flak erbij")
+			simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(gun.position.round())))
+	_advance(simulation, 20 * 12)
+	check(scenario._is_siege_gun_gone(simulation), "met drie toestellen in één keer kapot")
+	check_equal(simulation.teams[PLAYER].count_aircraft(), 3, "en niemand neergehaald")
+
+
+func test_the_siege_gun_shells_the_town() -> void:
+	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+	var simulation: Simulation = _start(scenario)
+	scenario._fire_siege_gun(simulation)
+	check(simulation.barrages.is_empty(), "niemand bij Montreval")
+	_add(simulation, TestScenario.RIFLEMAN, Vector2(105, 60))
+	scenario._fire_siege_gun(simulation)
+	check_equal(simulation.barrages.size(), 1, "wie daar staat, krijgt granaten")
+	for gun: Building in simulation.teams[ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN:
+			gun.combat.health = 0.0
+	_advance(simulation, 20 * 8)
+	scenario._fire_siege_gun(simulation)
+	check(simulation.barrages.is_empty(), "zonder kanon is het stil")
+
+
 func test_the_castle_map_is_complete() -> void:
 	for level: Difficulty.Level in Difficulty.NAMES:
 		var scenario: CastleScenario = _load(level)
@@ -107,7 +233,7 @@ func test_the_castle_map_is_complete() -> void:
 			CastleScenario.TOWN_SQUARE, CastleScenario.COURTYARD, CastleScenario.CLEARING,
 			CastleScenario.AIRFIELD_GOAL, CastleScenario.AIRFIELD_DETOUR[0],
 			CastleScenario.AIRFIELD_DETOUR[1], CastleScenario.NORTH_FLANK, CastleScenario.PLATOON_ENTRY,
-			Vector2i(171, 101), Vector2i(198, 102), scenario.layout.get_entry("northeast"),
+			Vector2i(147, 101), Vector2i(174, 102), scenario.layout.get_entry("northeast"),
 			scenario.layout.get_entry("castle"), scenario.layout.get_entry("town"),
 		]:
 			var path: Array[Vector2i] = finder.find_path(scenario.get_home(), goal)
@@ -117,7 +243,7 @@ func test_the_castle_map_is_complete() -> void:
 func test_the_castle_can_be_reached_without_the_bridges() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
-	for bridge: Vector2i in [Vector2i(160, 59), Vector2i(160, 15)]:
+	for bridge: Vector2i in [Vector2i(136, 59), Vector2i(136, 15)]:
 		var cells: Array[Vector2i] = MapData.cells_in(Rect2i(bridge, Vector2i.ONE).grow(8)).filter(
 			func(cell: Vector2i) -> bool:
 				return simulation.map.get_terrain_id(cell) == TerrainCatalog.Id.BRIDGE
@@ -151,7 +277,7 @@ func test_attacks_follow_the_town_and_the_fuel() -> void:
 	scenario._send_attack(simulation, 2)
 	check(places[0].distance_to(CastleScenario.COURTYARD) < 10.0, "daarna uit het kasteel")
 	places.clear()
-	_add(simulation, TestScenario.SHERMAN, Vector2(222, 72))
+	_add(simulation, TestScenario.SHERMAN, Vector2(198, 72))
 	places.clear()
 	scenario._send_attack(simulation, 4)
 	check(places.is_empty(), "wie het kasteel bestormt, houdt iedereen daar")
@@ -205,6 +331,9 @@ func test_the_radar_announces_attacks() -> void:
 func test_a_lost_airfield_stops_the_planes() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
+	for unit: Unit in simulation.get_team_units(PLAYER):
+		unit.combat.health = 0.0
+	_advance(simulation, 1)
 	var enemy: Unit = _add(simulation, CastleScenario.GERMAN, Vector2(66, 58), ENEMY)
 	scenario.command_enemy(simulation)
 	check(not simulation.air.is_available(PLAYER), "bezet")
@@ -256,7 +385,7 @@ func test_the_mission_is_won_when_the_park_is_clear() -> void:
 			entity.combat.health = 0.0
 	_play(simulation, runner, 3.0)
 	check(results.is_empty(), "er moet iemand staan")
-	_add(simulation, TestScenario.RIFLEMAN, Vector2(223, 62))
+	_add(simulation, TestScenario.RIFLEMAN, Vector2(199, 62))
 	_play(simulation, runner, 3.0)
 	check_equal(results, [true] as Array[bool], "gewonnen")
 
@@ -265,8 +394,8 @@ func test_the_mission_is_saved_halfway() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
 	scenario._send_column(simulation)
-	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(140, 60), true))
-	for seconds: float in [2.9, 3.0]:
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(116, 60), true))
+	for seconds: float in [2.9, 5.0, 12.0]:
 		_advance(simulation, roundi(seconds * 20.0))
 		var text: String = SaveGames.encode(SimulationWriter.new(simulation).write())
 		var copy: Simulation = SimulationReader.new(SaveGames.decode(text)).create_simulation(

@@ -7,6 +7,7 @@ from vehicles import star
 
 METERS = 1 / 6.4
 FRAMES = 4
+DIRECTIONS = 16
 SIZE, ANCHOR = (300, 230), (150, 120)
 # Vliegrichting in cellen; op het scherm schuin naar rechtsboven.
 HEADING = math.atan2(-1.0, 0.0)
@@ -88,6 +89,18 @@ def draw(sheet, shot):
         kit.root.rotation_euler.z = -HEADING
         frames.append(shot(SIZE, ANCHOR))
     sheet("p47", frames)
+
+
+def draw_ground(sheet, shot):
+    """Zestien richtingen op zijn wielen, om te taxiën en op te stijgen. De eerste is het oosten."""
+    frames = []
+    for i in range(DIRECTIONS):
+        studio.reset(24)
+        kit = thunderbolt(0.3)
+        landing_gear(kit)
+        kit.root.rotation_euler.z = -i * 2 * math.pi / DIRECTIONS
+        frames.append(shot(SIZE, ANCHOR))
+    sheet("p47_ground", frames)
 
 
 def draw_landing(sheet, shot):

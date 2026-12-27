@@ -102,6 +102,7 @@ func _drop_lost_target(entity: Entity) -> void:
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
 	var is_too_close: bool = distance < entity.get_weapon().min_range
 	var is_gone: bool = combat.target.combat.is_dead() or combat.target.combat.is_aboard
+	is_gone = is_gone or combat.target.is_protected()
 	is_gone = is_gone or _has_changed_hands(entity)
 	if is_gone or has_escaped or is_too_close:
 		if combat.is_pursuing:
