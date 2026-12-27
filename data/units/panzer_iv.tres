@@ -21,6 +21,7 @@ speed = 2.8
 max_health = 320.0
 armor = 2
 weapon = ExtResource("3_weapon")
+has_weak_flanks = true
 can_fire_while_moving = true
 turret_speed = 140.0
 texture = ExtResource("2_texture")

@@ -46,6 +46,7 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.combat.shot_fired.connect(_on_shot_fired)
 	simulation.combat.projectile_launched.connect(_on_projectile_launched)
 	simulation.combat.projectile_hit.connect(_on_projectile_hit)
+	simulation.combat.flank_hit.connect(_on_flank_hit)
 	simulation.combat.shell_landed.connect(_on_shell_landed)
 	simulation.barrage_added.connect(_on_barrage_added)
 	simulation.gun_fired.connect(_on_gun_fired)
@@ -362,6 +363,17 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 			_projectiles.erase(view)
 			view.queue_free()
 			return
+
+
+## Een feller schot en pijltjes laten zien dat omtrekken loont.
+func _on_flank_hit(victim: Entity, face: FlankArmor.Face) -> void:
+	var at: Vector2 = IsoMath.cell_to_screen(victim.position)
+	var is_rear: bool = face == FlankArmor.Face.REAR
+	_add_explosion(at, 0.95 if is_rear else 0.8)
+	_add_debris(at, 7 if is_rear else 4, 240.0)
+	var mark: FlankMark = FlankMark.new()
+	mark.setup(at + Vector2(randf_range(-8.0, 8.0), -62.0), face)
+	_layer.add_child(mark)
 
 
 ## Kogels op een huis slaan in op de muur, ter hoogte van de ramen.
