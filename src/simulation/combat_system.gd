@@ -78,7 +78,9 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 				if combat.is_assaulting():
 					_continue_assault(entity as Unit)
 			elif _has_harmless_target(entity) or _has_blocked_target(entity):
-				_switch_to_threat(entity)
+				_switch_to(entity, _find_target(entity, true))
+			else:
+				_switch_to_better_target(entity)
 		_engage(entity, delta)
 	_advance_projectiles(delta)
 
@@ -100,6 +102,7 @@ func _drop_lost_target(entity: Entity) -> void:
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
 	var is_too_close: bool = distance < entity.get_weapon().min_range
 	var is_gone: bool = combat.target.combat.is_dead() or combat.target.combat.is_aboard
+	is_gone = is_gone or combat.target.is_protected()
 	is_gone = is_gone or _has_changed_hands(entity)
 	if is_gone or has_escaped or is_too_close:
 		if combat.is_pursuing:
@@ -139,9 +142,22 @@ func _is_poor_target(entity: Entity, target: Entity) -> bool:
 	return entity.get_weapon().picks_infantry and target.get_armor() != WeaponType.Armor.NONE
 
 
-## Laat een gebouw, of een doel achter een muur, los voor een gewapende vijand binnen bereik.
-func _switch_to_threat(entity: Entity) -> void:
-	var threat: Entity = _find_target(entity, true)
+## Laat een zelf gekozen doel los voor een gewapende vijand waar dit wapen beter tegen is, zoals
+## een bazooka die op soldaten schiet als er een tank aankomt.
+func _switch_to_better_target(entity: Entity) -> void:
+	var combat: CombatState = entity.combat
+	if combat.is_pursuing and not combat.is_retaliating:
+		return
+	var fit: TargetChoice.Fit = TargetChoice.get_fit(entity.get_weapon(), combat.target)
+	if fit == TargetChoice.Fit.GOOD:
+		return
+	var better: Entity = _find_target(entity, true)
+	if better != null and TargetChoice.get_fit(entity.get_weapon(), better) < fit:
+		_switch_to(entity, better)
+
+
+## Laat het doel los voor deze vijand, als die er is.
+func _switch_to(entity: Entity, threat: Entity) -> void:
 	if threat == null:
 		return
 	entity.combat.clear_target()
@@ -150,8 +166,8 @@ func _switch_to_threat(entity: Entity) -> void:
 		_continue_assault(entity as Unit)
 
 
-## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten
-## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
+## De vijand binnen bereik en zonder muur ertussen die het best bij dit wapen past, en daarvan
+## de dichtstbijzijnde. Wie kan terugschieten gaat altijd voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
 ## kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het
 ## oprukken.
 func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
@@ -178,7 +194,9 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 		var is_poor: bool = _is_poor_target(entity, other)
 		if is_poor and not entity.combat.is_assaulting():
 			continue
-		var score: float = distance if _is_threat(other) else distance + 100.0
+		var score: float = TargetChoice.get_score(weapon, other, distance)
+		if not _is_threat(other):
+			score += 100.0
 		if is_poor:
 			score += 200.0
 		# De muren als laatste, want dat is het duurst.

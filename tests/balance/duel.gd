@@ -181,7 +181,7 @@ func _play_village(level: Difficulty.Level) -> void:
 		if tick >= _late_ticks:
 			player.tick()
 		runner.tick()
-		if tick % 100 == 0:
+		if tick % 100 == 7 * _dice:
 			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
 				func(unit: Unit) -> bool: return unit.type.weapon != null
 			)
@@ -251,7 +251,7 @@ func _advance_to_station(simulation: Simulation, army: Array[Unit]) -> void:
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 ## Eerst Varencourt, dan de radarpost, dan het vliegveld; daar blijft het leger staan.
@@ -282,9 +282,9 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 		goal = CastleScenario.TOWN_SQUARE
 		area = CastleScenario.TOWN_SURROUNDINGS
 	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
-		func(building: Building) -> bool: return building.cell.x > 185 or building.cell.y < 40 or building.cell.y > 80
+		func(building: Building) -> bool: return building.cell.x > 161 or building.cell.y < 40 or building.cell.y > 80
 	):
-		area = Rect2i(159, 44, 26, 30)
+		area = Rect2i(135, 44, 26, 30)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
@@ -295,11 +295,21 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 func _call_planes(simulation: Simulation, army: Array[Unit]) -> void:
 	if not simulation.air.is_ready(Entity.Team.PLAYER):
 		return
+	# Eerst het zware kanon, want daar staat geen luchtafweer bij.
+	for gun: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN and not army.is_empty():
+			simulation.execute(
+				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(gun.position.round()))
+			)
+			return
 	for unit: Unit in army:
 		var target: Entity = unit.combat.target
 		if target == null or target.position.distance_to(unit.position) < 3.0:
 			continue
-		if simulation.air.get_defenders(Entity.Team.PLAYER, target.position).is_empty():
+		# Elk kanon haalt één toestel neer; met meer toestellen komt de rest erdoor.
+		var planes: int = simulation.teams[Entity.Team.PLAYER].get_waiting_aircraft().size()
+		var guns: int = simulation.air.get_defenders(Entity.Team.PLAYER, target.position).size()
+		if guns == 0 or (guns == 1 and planes == 3):
 			var is_soft: bool = target.get_armor() == WeaponType.Armor.NONE
 			simulation.execute(
 				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(target.position.round()), is_soft)
@@ -324,7 +334,7 @@ func _attack_nearest_in(
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
@@ -351,7 +361,7 @@ func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
 		if best == null or building.distance_from(center) < best.distance_from(center):
 			best = building
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(army, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(army, Vector2i(best.position.round())))
 
 
 ## Laat de houwitsers op de dichtstbijzijnde vijand bij het leger schieten.
@@ -414,7 +424,7 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 			return is_free and unit.position.distance_to(goal) > 5.0
 	)
 	if not idle.is_empty():
-		simulation.execute(AttackMoveCommand.new(idle, goal))
+		simulation.execute(_advance_together(idle, goal))
 
 
 ## Laat het schip schieten op het dichtstbijzijnde geschut bij de groep.
@@ -441,7 +451,7 @@ func _push_on(simulation: Simulation) -> void:
 		func(unit: Unit) -> bool: return unit.position.distance_to(units[0].position) < 12.0
 	)
 	if near.size() < units.size() * 0.8:
-		simulation.execute(AttackMoveCommand.new(units, units[0].get_cell()))
+		simulation.execute(_advance_together(units, units[0].get_cell()))
 		return
 	var targets: Array[Entity] = []
 	# Gebied voor gebied, zoals de radio het vraagt; de extra doelen voor de commandopost.
@@ -460,7 +470,7 @@ func _push_on(simulation: Simulation) -> void:
 		if best == null or distance < best.distance_from(units[0].position):
 			best = target
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(units, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(units, Vector2i(best.position.round())))
 
 
 ## Zonder profiel doet de speler niets.
@@ -493,7 +503,7 @@ func _play(
 			profile.infantry = TestScenario.RIFLEMAN if minute % 2 == 0 else CountryScenario.BAZOOKA
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
-			simulation.execute(AttackMoveCommand.new(group, _capture_cells[_script]))
+			simulation.execute(_advance_together(group, _capture_cells[_script]))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
@@ -511,6 +521,13 @@ func _play(
 			print("  UITSLAG na %d min: %s" % [minute, state["result"]])
 			break
 	print("  duur %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+
+
+## Zoals de speler dat met Q doet.
+func _advance_together(units: Array[Unit], goal: Vector2i) -> AttackMoveCommand:
+	var command: AttackMoveCommand = AttackMoveCommand.new(units, goal)
+	command.keeps_together = true
+	return command
 
 
 func _describe(simulation: Simulation, team: Entity.Team) -> String:

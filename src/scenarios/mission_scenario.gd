@@ -7,6 +7,9 @@ const SERGEANT: RadioMessage.Speaker = RadioMessage.Speaker.SERGEANT
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
 const SOLDIERS_PER_ROCKET: int = 5
+const GERMAN_SNIPER: UnitType = preload("res://data/units/german_sniper.tres")
+## Zoveel scherpschutters heeft de vijand vanaf missie 5, per moeilijkheid.
+const SNIPERS: Array[int] = [2, 4, 6]
 
 
 func get_later_products() -> Array[String]:
@@ -79,6 +82,20 @@ func _squad(count: int) -> Array:
 func _scouts(count: int) -> Array:
 	var tanks: int = 0 if difficulty == Difficulty.Level.EASY else maxi(0, count - 1)
 	return _repeat(SCOUT, count - tanks) + _repeat(LUCHS, tanks)
+
+
+## Zet scherpschutters neer op de plek van gewone soldaten, steeds bij de volgende post uit de
+## lijst. Er komt dus niemand bij; de voorste posten gelden ook op Makkelijk.
+func _post_snipers(units: Array[Unit], posts: Array[Vector2i]) -> void:
+	for post: Vector2i in posts.slice(0, SNIPERS[difficulty]):
+		var best: int = -1
+		for i: int in range(units.size()):
+			if units[i].type != GERMAN:
+				continue
+			if best < 0 or units[i].position.distance_to(post) < units[best].position.distance_to(post):
+				best = i
+		if best >= 0:
+			units[best] = Unit.new(GERMAN_SNIPER, units[best].position, Vector2.LEFT, ENEMY)
 
 
 ## Vijandelijke halftracks in dit gebied laten hun soldaten uitstappen zodra ze

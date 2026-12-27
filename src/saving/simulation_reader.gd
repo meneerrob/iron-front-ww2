@@ -79,9 +79,9 @@ func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
 	ai.ticks = data["ticks"]
 	ai.base.skipped.assign(data["skipped"].map(_load_type))
 	ai.army.garrison.clear()
-	for id: int in data["garrison"]:
-		ai.army.garrison[get_entity(id) as Unit] = true
-	ai.army.attackers.assign(data["attackers"].map(get_entity))
+	for member: Variant in data["garrison"]:
+		ai.army.garrison[_get_member(member)] = true
+	ai.army.attackers.assign(data["attackers"].map(_get_member))
 	ai.army.next_attack = data["next_attack"]
 	ai.army.attack_size = data["attack_size"]
 	ai.army.launches = data.get("launches", 0)
@@ -89,7 +89,7 @@ func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
 	ai.army.dice = data.get("dice", 0)
 	for entry: Dictionary in data.get("marches", []):
 		var march: AttackMarch = AttackMarch.new()
-		march.units.assign(entry["units"].map(get_entity))
+		march.units.assign(entry["units"].map(_get_member))
 		march.points.assign(entry["points"])
 		march.has_started = entry["has_started"]
 		march.deadline = entry["deadline"]
@@ -104,6 +104,13 @@ func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
 
 func get_entity(id: int) -> Entity:
 	return _entities[id] if id >= 0 else null
+
+
+## Een nummer, of het voertuig en de plaats van wie meerijdt.
+func _get_member(member: Variant) -> Unit:
+	if member is Vector2i:
+		return (get_entity(member.x) as Unit).passengers[member.y]
+	return get_entity(member) as Unit
 
 
 ## Kapotte huizen zijn weg vóórdat units en gebouwen hun plek krijgen.
@@ -136,6 +143,7 @@ func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 		building.has_yard = entry.get("has_yard", false)
 		building.is_repairing = entry["is_repairing"]
 		building.repair_debt = entry["repair_debt"]
+		building.flight = entry.get("flight", -1.0)
 		return building
 	var type: UnitType = _load_type(entry["unit"])
 	var unit: Unit = Unit.new(type, entry["position"], entry["facing"], team)

@@ -56,6 +56,11 @@ func get_aircraft() -> Array[Building]:
 	return buildings.filter(func(building: Building) -> bool: return building.type.is_aircraft)
 
 
+## Eigen vliegtuigen die nu kunnen vertrekken.
+func get_waiting_aircraft() -> Array[Building]:
+	return get_aircraft().filter(func(plane: Building) -> bool: return not plane.is_flying())
+
+
 ## Of een radar met genoeg stroom aanvallen ziet aankomen.
 func has_radar() -> bool:
 	return not has_low_power() and buildings.any(

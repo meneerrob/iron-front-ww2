@@ -784,11 +784,11 @@ func _castle(game: VisualScenario) -> void:
 	await game.screenshot("70-kasteel-briefing")
 	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["vliegveld", 34, 52], ["basis", 94, 54], ["montreval", 145, 60], ["luchtafweer", 141, 51], ["ondiepte", 171, 101], ["kasteel", 223, 58]]:
+	for place: Array in [["vliegveld", 34, 52], ["basis", 60, 70], ["montreval", 121, 60], ["luchtafweer", 117, 51], ["ondiepte", 147, 101], ["kasteel", 199, 58]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.6)
 		await game.screenshot("71-%s" % place[0])
-	var target: Vector2 = Vector2(132, 40)
+	var target: Vector2 = Vector2(108, 40)
 	var soldiers: Array[Unit] = []
 	for i: int in range(6):
 		var soldier: Unit = Unit.new(CastleScenario.GERMAN, target + Vector2(0, i - 3), Vector2.LEFT, Entity.Team.ENEMY)
@@ -803,6 +803,12 @@ func _castle(game: VisualScenario) -> void:
 		await game.wait(0.3)
 		await game.screenshot("72-kiezen-%s" % ("boordwapens" if with_guns else "bommen"))
 		game.click(root.get_visible_rect().size * 0.5, MOUSE_BUTTON_LEFT)
+		if with_guns:
+			camera.position = IsoMath.cell_to_screen(Vector2(40, 56))
+			await game.wait(2.5)
+			await game.screenshot("73-opstijgen")
+			_expect(planes.all(func(plane: Building) -> bool: return plane.is_flying()), "alle toestellen gaan mee")
+			camera.position = IsoMath.cell_to_screen(target)
 		for i: int in range(100):
 			if not simulation.air.strikes.is_empty() and simulation.air.strikes[0].dropped > 3:
 				break
@@ -812,7 +818,17 @@ func _castle(game: VisualScenario) -> void:
 			_expect(simulation.air.strikes[0].is_strafing == with_guns, "goede lading")
 		await game.screenshot("73-%s" % ("boordwapens" if with_guns else "bommen"))
 		await game.wait(4.0)
+		if with_guns:
+			# De vlucht terug duurt te lang voor deze test; bij de bommen zijn we er wel bij.
+			for plane: Building in planes:
+				plane.flight = -1.0
 	_expect(soldiers.filter(func(unit: Unit) -> bool: return unit.combat.is_dead()).size() > 2, "soldaten geraakt")
+	camera.position = IsoMath.cell_to_screen(Vector2(40, 56))
+	for i: int in range(60):
+		if planes[0].flight > 27.0 or not planes[0].is_flying():
+			break
+		await game.wait(0.5)
+	await game.screenshot("74-landen")
 	_expect(simulation.teams[Entity.Team.PLAYER].get_aircraft().size() == planes.size(), "alle toestellen terug")
 	await _full_build_menu(game)
 

@@ -44,7 +44,13 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var goal: Vector2i = _cell_at(get_viewport().get_mouse_position())
 	if support == Support.AIR or support == Support.GUNS:
-		_draw_strike(AirStrike.create(Entity.Team.PLAYER, goal, support == Support.GUNS))
+		_draw_flak(goal)
+		for strike: AirStrike in _simulation.air.plan_squadron(
+			Entity.Team.PLAYER, goal, support == Support.GUNS
+		):
+			_draw_strike(strike)
+		if support == Support.AIR and _simulation.map.has_bridge_at(goal):
+			_draw_note(goal, "Dit vernielt de brug")
 	elif support == Support.ARTILLERY:
 		var ring: PackedVector2Array = _get_ring(goal, ArtillerySupport.RADIUS + 0.5)
 		draw_colored_polygon(ring.slice(0, 64), Color(STRIKE_COLOR, 0.16))
@@ -52,7 +58,6 @@ func _draw() -> void:
 
 
 func _draw_strike(preview: AirStrike) -> void:
-	_draw_flak(preview.target)
 	if preview.is_strafing:
 		_draw_lane(preview)
 		return
@@ -62,6 +67,15 @@ func _draw_strike(preview: AirStrike) -> void:
 		)
 		draw_circle(Vector2.ZERO, 74.0, Color(STRIKE_COLOR, 0.14))
 		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 36, Color(STRIKE_COLOR, 0.75), 3.0, true)
+
+
+## Korte tekst boven het doel.
+func _draw_note(cell: Vector2i, text: String) -> void:
+	var at: Vector2 = IsoMath.cell_to_screen(cell) + Vector2(-200.0, -130.0)
+	var font: Font = ThemeDB.fallback_font
+	draw_set_transform(Vector2.ZERO)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 34, 10, Color.BLACK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 34, STRIKE_COLOR)
 
 
 ## De strook grond die de boordwapens raken.
@@ -176,7 +190,9 @@ func advance_to(cell: Vector2i, is_queued: bool, enemy: Entity = null) -> void:
 	if enemy != null:
 		_issue(AttackCommand.new(units, enemy), is_queued)
 	else:
-		_issue(AttackMoveCommand.new(units, cell), is_queued)
+		var command: AttackMoveCommand = AttackMoveCommand.new(units, cell)
+		command.keeps_together = true
+		_issue(command, is_queued)
 
 
 func _unhandled_input(event: InputEvent) -> void:

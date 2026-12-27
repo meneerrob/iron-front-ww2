@@ -452,6 +452,7 @@ JOBS = {
     "bofors": lambda: (turning("bofors", airfield.bofors, *TURRET, ground=False), pit_icon()),
     "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
     "fuel_dump_wreck": lambda: structure("fuel_dump_wreck", airfield.fuel_wreck, (3, 2), 80, None),
+    "p47_ground": lambda: aircraft.draw_ground(sheet, shot),
     "p47_landing": lambda: aircraft.draw_landing(sheet, shot),
     **{f"{n}_parked": (lambda n=n, a=a: structure(f"{n}_parked", lambda: luftwaffe.parked(n), a[1], 110, (90, 40))) for n, a in luftwaffe.PARKING.items()},
     **{f"{n}_wreck": (lambda n=n, a=a: structure(f"{n}_wreck", lambda: airfield.plane_wreck(n), a[1], 60, None)) for n, a in luftwaffe.PARKING.items()},

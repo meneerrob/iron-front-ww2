@@ -49,6 +49,7 @@ var air: AirSupport
 var artillery: ArtillerySupport
 var blown_bridges: Array[Rect2i] = []
 var orders: OrderQueue
+var marches: MarchSystem = MarchSystem.new()
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -175,6 +176,7 @@ func tick() -> void:
 	garrisons.tick(units, combat.tick_count)
 	construction.tick(units, TICK_SECONDS)
 	orders.tick(units, combat.tick_count)
+	marches.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
@@ -185,6 +187,7 @@ func tick() -> void:
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
 	air.tick(combat, units, TICK_SECONDS)
+	_break_bridges()
 	artillery.tick(TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
@@ -212,6 +215,14 @@ func blow_bridge(area: Rect2i) -> void:
 	map.remove_bridge(area)
 	blown_bridges.append(area)
 	bridge_blown.emit(area)
+
+
+## Bommen van eigen vliegtuigen die op een brug gericht zijn, slaan hem weg.
+func _break_bridges() -> void:
+	for strike: AirStrike in air.strikes:
+		var cell: Vector2i = Vector2i(strike.aim.round())
+		if strike.has_bombed() and map.has_bridge_at(cell):
+			blow_bridge(map.get_bridge_area(cell))
 
 
 func add_barrage(barrage: Barrage) -> void:
@@ -270,6 +281,7 @@ func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
+		and not air.runway.intersects(area)
 		and _is_free_of_enemies(area, team)
 		and is_near_base(team, type, cell)
 	)
@@ -291,6 +303,7 @@ func is_cell_buildable(cell: Vector2i, team: Entity.Team = Entity.Team.PLAYER) -
 	return (
 		map.is_walkable(cell)
 		and map.get_terrain(cell).buildable
+		and not air.runway.has_point(cell)
 		and _is_free_of_enemies(Rect2i(cell, Vector2i.ONE), team)
 	)
 
@@ -328,12 +341,14 @@ static func can_advance(unit: Unit) -> bool:
 ## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
-	var targets: Dictionary[Unit, Vector2i] = Formation.assign(
-		command.units.filter(can_advance), command.goal, map, _grid
-	)
+	var group: Array[Unit] = command.units.filter(can_advance)
+	var targets: Dictionary[Unit, Vector2i] = Formation.assign(group, command.goal, map, _grid)
+	var pace: float = MarchSystem.get_pace(group)
 	for unit: Unit in targets:
 		_start_moving(unit, targets[unit], last_order_id, true)
-		unit.movement.pace = command.pace
+		if command.keeps_together:
+			unit.movement.pace = pace
+			unit.movement.march_id = last_order_id
 
 
 ## Een vrachtwagen wacht daarna op een nieuw bevel.
@@ -352,6 +367,8 @@ func _start_order(unit: Unit, order: QueuedOrder) -> void:
 	match order.kind:
 		QueuedOrder.Kind.MOVE, QueuedOrder.Kind.ADVANCE:
 			_start_moving(unit, order.cell, order.order_id, order.kind == QueuedOrder.Kind.ADVANCE)
+			unit.movement.pace = order.pace
+			unit.movement.march_id = order.march_id
 		QueuedOrder.Kind.ATTACK:
 			_attack(unit, order.target)
 		QueuedOrder.Kind.ENTER:
@@ -365,6 +382,9 @@ func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool
 		return
 	_forget_transport(unit)
 	unit.movement.pace = 0.0
+	unit.movement.march_id = 0
+	unit.movement.march_left = -1
+	unit.movement.march_step = UnitMovement.MarchStep.STEADY
 	if not is_advancing:
 		unit.combat.clear_target()
 		unit.combat.stop_assault()
@@ -538,7 +558,11 @@ func _sell(building: Building) -> void:
 
 ## Het toestel dat het laatst is neergezet, was in de lucht.
 func _lose_aircraft(team: Entity.Team) -> void:
-	var building: Building = teams[team].get_aircraft()[-1]
+	var planes: Array[Building] = teams[team].get_aircraft()
+	var flying: Array[Building] = planes.filter(
+		func(plane: Building) -> bool: return plane.is_flying()
+	)
+	var building: Building = planes[-1] if flying.is_empty() else flying[-1]
 	_remove_building(building, teams[team])
 	aircraft_lost.emit(building)
 
