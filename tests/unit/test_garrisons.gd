@@ -62,6 +62,7 @@ func test_the_house_takes_all_damage_and_collapses() -> void:
 	check(house.combat.health < house.get_max_health(), "tank schiet vanzelf op een bezet huis")
 	for unit: Unit in inside:
 		check_equal(unit.combat.health, 60.0, "binnen is iedereen veilig")
+	house.combat.health = house.get_max_health()
 	simulation.bombard(PLAYER, house.position, 0.5, 2, 0.5)
 	_advance(simulation, 80)
 	check(inside.all(func(unit: Unit) -> bool: return unit.combat.health == 60.0), "ook voor granaten")
