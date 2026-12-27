@@ -38,7 +38,7 @@ BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
 is_winter = False
 # Zonder namen is dit wat in de herfst een eigen beeld heeft.
-AUTUMN = ("tree_", "bush_", "crops", "ground_props")
+AUTUMN = ("tree_", "bush_", "hill_", "crops", "ground_props")
 # Naaldbomen, de dode eik en gaspeldoorn veranderen niet.
 EVERGREEN = ("tree_2", "tree_4", "tree_12", "bush_gorse")
 is_autumn = False
