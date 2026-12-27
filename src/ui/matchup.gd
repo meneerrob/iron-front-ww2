@@ -7,6 +7,8 @@ const GOOD_FROM: float = 0.9
 const WEAK_UNTIL: float = 0.5
 const GOOD: String = "Goed tegen: "
 const WEAK: String = "Slecht tegen: "
+const WEAK_FLANKS: String = "Kwetsbaar van opzij en van achteren"
+const HITS_FLANKS: String = "Doet tanks meer schade van opzij en van achteren"
 const NAMES: Dictionary[WeaponType.Armor, String] = {
 	WeaponType.Armor.NONE: "infanterie",
 	WeaponType.Armor.LIGHT: "lichte voertuigen",
@@ -16,7 +18,7 @@ const NAMES: Dictionary[WeaponType.Armor, String] = {
 }
 
 
-## Nul tot drie regels voor in een tooltip.
+## Nul tot vier regels voor in een tooltip.
 static func describe(type: ProductType) -> PackedStringArray:
 	var building: BuildingType = type as BuildingType
 	if building != null and building.air_defense_range > 0.0:
@@ -31,6 +33,12 @@ static func describe(type: ProductType) -> PackedStringArray:
 		lines.append(GOOD + _join(good))
 	if not weak.is_empty():
 		lines.append(WEAK + _join(weak))
+	var unit: UnitType = type as UnitType
+	if unit != null and unit.has_weak_flanks:
+		lines.append(WEAK_FLANKS)
+	elif weapon.projectile_speed > 0.0 and not weapon.is_indirect:
+		if weapon.get_damage_against(WeaponType.Armor.HEAVY) >= weapon.damage * GOOD_FROM:
+			lines.append(HITS_FLANKS)
 	if weapon.min_range > 0.0:
 		lines.append("Schiet niet op doelen binnen %d vakjes" % roundi(weapon.min_range))
 	return lines

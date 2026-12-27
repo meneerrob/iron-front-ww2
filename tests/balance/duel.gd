@@ -17,14 +17,18 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	SkirmishCoastScenario: Vector2i(68, 43),
 }
 var _script: GDScript = SkirmishScenario
+var _late_ticks: int = 0
 ## Een ander getal geeft een ander gevecht: -- skirmish 1 7
 var _dice: int = 0
 
 
 func _initialize() -> void:
 	# Alleen één missie of kaart, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Een derde getal laat de speler zoveel seconden later beginnen: -- airfield 1 3. Zo speel
+	# je hetzelfde gevecht een paar keer net anders; één uitslag hangt van toeval af.
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.size() > 2:
+		_late_ticks = roundi(float(arguments[2]) / Simulation.TICK_SECONDS)
 		_dice = int(arguments[2])
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
@@ -142,7 +146,7 @@ func _play_beach(level: Difficulty.Level) -> void:
 		runner.tick()
 		if runner.is_finished:
 			return
-		if tick % 60 == 0 and not simulation.landing.has_cargo():
+		if tick >= _late_ticks and tick % 60 == 0 and not simulation.landing.has_cargo():
 			_push_on(simulation)
 	log_line.call("TIJD OP")
 
@@ -174,7 +178,8 @@ func _play_village(level: Difficulty.Level) -> void:
 	var limit: int = profile.max_army
 	for tick: int in range(MINUTES * TICKS_PER_MINUTE):
 		simulation.tick()
-		player.tick()
+		if tick >= _late_ticks:
+			player.tick()
 		runner.tick()
 		if tick % 100 == 0:
 			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
@@ -493,7 +498,7 @@ func _play(
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
 			ai.tick()
-			if player != null:
+			if player != null and simulation.combat.tick_count > _late_ticks:
 				player.tick()
 			slowest = maxi(slowest, Time.get_ticks_usec() - before)
 			if not state["result"].is_empty():
