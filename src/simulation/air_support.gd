@@ -12,10 +12,10 @@ signal raid_announced(team: Entity.Team, at: Vector2, seconds: float)
 signal landing_added(landing: PlaneLanding)
 
 const COOLDOWN: float = 150.0
-## Wachttijd met één, twee of meer eigen vliegtuigen op de grond.
 ## Eigen toestellen vliegen naast elkaar, zoveel cellen en seconden uit elkaar.
 const SQUADRON_SPACING: float = 3.4
 const SQUADRON_STAGGER: float = 0.35
+## Wachttijd met één, twee of meer eigen vliegtuigen op de grond.
 const FLEET_COOLDOWNS: Array[float] = [300.0, 200.0, COOLDOWN]
 ## Vanaf hier schiet de luchtafweer, en op HIT_TIME is het vliegtuig geraakt. Dat is
 ## net voor de eerste bom valt.

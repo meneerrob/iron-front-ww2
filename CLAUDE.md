@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.30.0 – Onvoorspelbare vijand en gevechtsverslag
+- **Huidige release:** 0.32.0 – Vliegtuigen als onderdeel van missie 8
 
 ## Commando's
 
@@ -230,3 +230,8 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Snelle voertuigen overvallen in vrij gevecht vrachtwagens die niemand bewaakt (`RaidPlanner`): 1, 2 of 3 op Makkelijk, Gemiddeld en Moeilijk, vanaf 12 of 8 minuten; na één vrachtwagen gaan ze terug | Keuze van Rob; een paar soldaten of geschut in de buurt is genoeg om het te voorkomen |
 | 2026-12-27 | Blijft er geld liggen, dan bouwt de computer een groter leger (`surplus_army`), en als de kas later leeg dreigt te raken extra vrachtwagens (`extra_trucks`). Niet op Makkelijk | Keuze van Rob; na een kwartier was hij blut en werden zijn aanvallen kleiner |
 | 2026-12-27 | Elk nieuw gevecht krijgt een eigen getal (`ArmyCommander.dice`) dat in het opgeslagen spel staat | Aanvallen verschillen per potje, terwijl een geladen spel gelijk blijft verlopen |
+| 2026-12-27 | In missie 8 ligt de basis binnen de hekken van het vliegveld; elke derde aanval komt door de zuidpoort. De kaart is daardoor smaller | Wens van Rob: het vliegveld nam veel ruimte in |
+| 2026-12-27 | Alle eigen Thunderbolts vliegen samen naast elkaar, stijgen zichtbaar op en landen weer (`FlightPath`). Onderweg zijn ze op de grond niet te raken, en op de startbaan mag niet gebouwd worden | Akkoord van Rob: het vliegtuig voegde te weinig toe |
+| 2026-12-27 | De luchtafweer bij Montreval uitschakelen is een extra doel; daarna volgt een gratis aanval zonder wachttijd, net als bij het kasteel | Akkoord van Rob |
+| 2026-12-27 | Een zwaar kanon achter het kasteel (`german_siege_gun`) beschiet troepen bij Montreval tot het vernietigd is | Akkoord van Rob: een doel dat vooral met vliegtuigen te bereiken is |
+| 2026-12-27 | Eigen bommen die op een brug gericht zijn, slaan hem weg (`_break_bridges`), in elk gevecht met eigen vliegtuigen; zonder de brug bij Montreval komen de aanvallen uit het kasteel | Akkoord van Rob; de speler kan er zelf ook niet meer over |

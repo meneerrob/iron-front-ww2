@@ -116,12 +116,12 @@ func get_season() -> Season.Kind:
 
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'De Duitsers zijn door onze linies gebroken. Hun hoofdkwartier zit in "
-		+ "het KASTEEL in het oosten, buiten bereik van onze houwitsers. Verover het.\n"
-		+ "Je basis ligt op het vliegveld, bij je drie THUNDERBOLTS. Ze vliegen samen, dus "
-		+ "bewaak ze goed. Schakel hun LUCHTAFWEER uit, dan vallen ze meteen extra aan.\n"
-		+ "Hun aanvallen komen uit MONTREVAL. Over de rivier kom je daar, door het noordelijke "
-		+ "bos of in het zuiden. Een brug kun je bombarderen, maar dan ben je hem zelf ook kwijt.'"
+		"Kapitein Walker: 'De Duitsers zijn door onze linies gebroken. Verover hun hoofdkwartier, "
+		+ "het KASTEEL in het oosten. Onze houwitsers halen dat niet.\n"
+		+ "Je basis ligt op het vliegveld. De drie THUNDERBOLTS vliegen samen, dus bewaak ze "
+		+ "goed. Waar je de LUCHTAFWEER uitschakelt, vallen ze een keer extra aan.\n"
+		+ "Hun aanvallen komen uit MONTREVAL. Een brug kun je bombarderen, maar dan ben je hem "
+		+ "zelf ook kwijt.'"
 	)
 
 
