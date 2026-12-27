@@ -26,6 +26,7 @@ const SOUTH_ROUTE: Vector2i = Vector2i(67, 57)
 const EASY_ATTACK_SIZE: int = 8
 const EASY_ARMY: int = 11
 const EASY_ARMY_PER_MINUTE: float = 0.8
+const EASY_FIRST_ATTACK_SECONDS: float = 450.0
 
 
 func get_key() -> String:
@@ -90,6 +91,7 @@ func create_enemy_profile() -> AiProfile:
 	if difficulty == Difficulty.Level.EASY:
 		profile.max_attack_size = EASY_ATTACK_SIZE
 		profile.max_army = EASY_ARMY
+		profile.first_attack_seconds = EASY_FIRST_ATTACK_SECONDS
 		profile.army_per_minute = EASY_ARMY_PER_MINUTE
 	return profile
 

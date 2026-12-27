@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.25 – Troepen die luisteren.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.26 – Een vijand die doordrukt.
 
 ## Starten
 
@@ -85,4 +85,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.19](docs/testplan-0.19.md)
 - [Testplan 0.24](docs/testplan-0.24.md)
 - [Testplan 0.25](docs/testplan-0.25.md)
+- [Testplan 0.26](docs/testplan-0.26.md)
 - [Ideeën voor later](docs/ideas.md)

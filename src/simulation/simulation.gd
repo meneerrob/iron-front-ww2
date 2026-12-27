@@ -313,6 +313,7 @@ func _attack_move(command: AttackMoveCommand) -> void:
 	)
 	for unit: Unit in targets:
 		_start_moving(unit, targets[unit], last_order_id, true)
+		unit.movement.pace = command.pace
 
 
 ## Een vrachtwagen wacht daarna op een nieuw bevel.
@@ -340,6 +341,7 @@ func _start_order(unit: Unit, order: QueuedOrder) -> void:
 
 func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool) -> void:
 	_forget_transport(unit)
+	unit.movement.pace = 0.0
 	if not is_advancing:
 		unit.combat.clear_target()
 		unit.combat.stop_assault()

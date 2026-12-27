@@ -44,7 +44,8 @@ func test_ai_builds_a_base_and_earns_money() -> void:
 	check(not state.has_low_power(), "genoeg stroom")
 	var trucks: int = simulation.get_team_units(ENEMY).filter(_is_truck).size()
 	check(trucks >= PROFILE.truck_count - 1, "vrachtwagens: %d" % trucks)
-	check(ai.army.get_reserve().size() >= PROFILE.first_attack_size, "leger in opbouw")
+	var army: int = ai.army.get_reserve().size() + ai.army.attackers.size()
+	check(army >= PROFILE.first_attack_size, "leger in opbouw")
 	_check_lanes(simulation)
 
 
@@ -61,7 +62,7 @@ func test_ai_rebuilds_what_is_destroyed() -> void:
 	check(state.owns(PROFILE.power_plant), "centrale herbouwd")
 
 
-func test_ai_attacks_after_four_and_a_half_minutes() -> void:
+func test_ai_attacks_after_four_minutes() -> void:
 	var simulation: Simulation = _create_battle()
 	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, PROFILE)
 	var waves: Array[int] = []
@@ -72,7 +73,7 @@ func test_ai_attacks_after_four_and_a_half_minutes() -> void:
 			if victim.team == PLAYER:
 				hits.append(victim)
 	)
-	_run(simulation, 20 * 265, ai)
+	_run(simulation, 20 * 235, ai)
 	check(waves.is_empty(), "nog geen aanval in het begin")
 	_run(simulation, 20 * 20, ai)
 	check_equal(waves.size(), 1, "eerste aanval")

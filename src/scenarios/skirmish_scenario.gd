@@ -31,5 +31,10 @@ static func get_maps() -> Array[GDScript]:
 	return [SkirmishScenario, SkirmishRiverScenario, SkirmishCoastScenario]
 
 
+## Lichte tanks: de zware moet je eerst verdienen.
+func get_start_tank() -> UnitType:
+	return STUART
+
+
 func get_enemy_profile() -> AiProfile:
 	return ENEMY_PROFILE

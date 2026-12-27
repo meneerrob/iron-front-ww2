@@ -29,8 +29,8 @@ func get_briefing() -> String:
 	return (
 		"West-Europa, najaar 1944. De Duitsers hebben zich achter de rivier ingegraven en houden "
 		+ "alle drie de bruggen bezet. Jij leidt de eerste aanval.\n\n"
-		+ "Zet in het zuidwesten een basis op. Reken na ongeveer vijf minuten op een tegenaanval, "
-		+ "later ook met mortieren. Er liggen voorraden bij het dorp, bij de molen en in het "
+		+ "Zet in het zuidwesten een basis op. Reken na vier à vijf minuten op een tegenaanval, "
+		+ "later ook met tanks en mortieren. Er liggen voorraden bij het dorp, bij de molen en in het "
 		+ "noordwesten. Ze vullen zich langzaam aan, dus houd ze in handen."
 	)
 
