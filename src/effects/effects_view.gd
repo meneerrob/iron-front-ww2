@@ -365,11 +365,11 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 			return
 
 
-## Een feller schot en pijltjes laten zien dat omtrekken loont.
+## Extra brokstukken en pijltjes laten zien dat omtrekken loont.
 func _on_flank_hit(victim: Entity, face: FlankArmor.Face) -> void:
 	var at: Vector2 = IsoMath.cell_to_screen(victim.position)
 	var is_rear: bool = face == FlankArmor.Face.REAR
-	_add_explosion(at, 0.95 if is_rear else 0.8)
+	_add_flash(at, 170.0 if is_rear else 130.0, 0.2, 0.8)
 	_add_debris(at, 7 if is_rear else 4, 240.0)
 	var mark: FlankMark = FlankMark.new()
 	mark.setup(at + Vector2(randf_range(-8.0, 8.0), -62.0), face)

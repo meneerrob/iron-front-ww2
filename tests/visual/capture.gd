@@ -29,7 +29,7 @@ func _run() -> void:
 		"last_stand": [LastStandScenario, _last_stand], "forest": [ForestScenario, _forest],
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
-		"artillery": [SkirmishScenario, _artillery],
+		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -330,6 +330,58 @@ func _village(game: VisualScenario) -> void:
 
 ## Een huis bezetten met de muis, erin blijven, vechten en er weer uit.
 ## Engineering Centre, M12 en Hummel: bouwen, rijden, richten en schieten.
+## De vrije rechthoek die het dichtst bij het midden van de kaart ligt.
+func _find_open_field(map: MapData, size: Vector2i) -> Vector2i:
+	var middle: Vector2i = (map.size - size) / 2
+	var best: Vector2i = Vector2i.ZERO
+	for start: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size - size)):
+		if start.distance_to(middle) >= best.distance_to(middle):
+			continue
+		if MapData.cells_in(Rect2i(start, size)).all(map.is_walkable):
+			best = start
+	return best
+
+
+## Drie Panzers krijgen elk een raket: van voren, van opzij en van achteren.
+func _flanks(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var camera: Camera2D = game.main.get_node("Camera")
+	for unit: Unit in simulation.units:
+		unit.combat.health = 0.0
+	await game.wait(0.3)
+	var field: Vector2i = _find_open_field(simulation.map, Vector2i(9, 12))
+	var tanks: Array[Unit] = []
+	for i: int in range(3):
+		var cell: Vector2i = field + Vector2i(i * 4, 7 - i * 3)
+		var facing: Vector2 = [Vector2.DOWN, Vector2.RIGHT, Vector2.UP][i]
+		var tank: Unit = Unit.new(TestScenario.PANZER, Vector2(cell), facing, Entity.Team.ENEMY)
+		tank.combat.reload_left = 999.0
+		var soldier: Unit = Unit.new(
+			TestScenario.BAZOOKA, Vector2(cell + Vector2i(0, 4)), Vector2.UP, Entity.Team.PLAYER
+		)
+		if simulation.add_unit(tank) and simulation.add_unit(soldier):
+			simulation.execute(AttackCommand.new([soldier] as Array[Unit], tank))
+			tanks.append(tank)
+	_expect(tanks.size() == 3, "drie tanks staan klaar")
+	var faces: Array[FlankArmor.Face] = []
+	simulation.combat.flank_hit.connect(
+		func(_victim: Entity, face: FlankArmor.Face) -> void: faces.append(face)
+	)
+	camera.position = IsoMath.cell_to_screen(tanks[1].position)
+	(camera as RtsCamera).restore(camera.position, 1.3)
+	for i: int in range(100):
+		if tanks.all(func(tank: Unit) -> bool: return tank.combat.health < tank.type.max_health):
+			break
+		await game.wait(0.05)
+	await game.wait(0.3)
+	await game.screenshot("100-zwakke-kant")
+	_expect(faces.has(FlankArmor.Face.FLANK), "treffer van opzij")
+	_expect(faces.has(FlankArmor.Face.REAR), "treffer van achteren")
+	var front: float = tanks[0].combat.health
+	_expect(front > tanks[1].combat.health, "van opzij doet meer schade")
+	_expect(tanks[1].combat.health > tanks[2].combat.health, "van achteren nog meer")
+
+
 func _artillery(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
 	var player: Entity.Team = Entity.Team.PLAYER
