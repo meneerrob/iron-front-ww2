@@ -4,6 +4,7 @@ extends RefCounted
 ## achtergrond. Werkt in elke scene en ook tijdens een pauze.
 
 const CLICK: AudioStream = preload("res://assets/audio/ui_click.wav")
+const MENU_CLICK: AudioStream = preload("res://assets/audio/ui_menu_click.wav")
 const SELECT: AudioStream = preload("res://assets/audio/ui_select.wav")
 const ORDER: AudioStream = preload("res://assets/audio/ui_order.wav")
 const DENIED: AudioStream = preload("res://assets/audio/ui_denied.wav")
@@ -18,7 +19,7 @@ const RADIO: AudioStream = preload("res://assets/audio/ui_radio.wav")
 const OBJECTIVE: AudioStream = preload("res://assets/audio/ui_objective.wav")
 const VICTORY: AudioStream = preload("res://assets/audio/victory.wav")
 const DEFEAT: AudioStream = preload("res://assets/audio/defeat.wav")
-const MARCH: AudioStream = preload("res://assets/audio/march_loop.wav")
+const MENU_MUSIC: AudioStream = preload("res://assets/audio/menu_music.ogg")
 const AMBIENCE: AudioStream = preload("res://assets/audio/ambience_loop.wav")
 
 const VOICES: int = 6
@@ -41,6 +42,15 @@ static func play(stream: AudioStream) -> void:
 			_players.append(_create_player(GameSettings.INTERFACE_BUS))
 	_play_on(_players[_next], LocalSounds.replace([stream]).pick_random())
 	_next = (_next + 1) % VOICES
+
+
+## In het hoofdmenu klinkt een klik als een korte roffel; in het gevecht zou dat afleiden.
+static func play_click() -> void:
+	play(MENU_CLICK if is_in_menu() else CLICK)
+
+
+static func is_in_menu() -> bool:
+	return _loop != null and _loop.stream == MENU_MUSIC
 
 
 static func play_loop(stream: AudioStream, bus: StringName) -> void:

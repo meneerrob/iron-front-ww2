@@ -45,9 +45,20 @@ func test_a_local_loop_repeats_until_its_end() -> void:
 
 
 func test_without_a_local_loop_the_normal_one_stays() -> void:
-	check(LocalSounds.replace_loop(UiSound.MARCH) == UiSound.MARCH, "gewone lus blijft")
+	check(LocalSounds.replace_loop(UiSound.AMBIENCE) == UiSound.AMBIENCE, "gewone lus blijft")
 
 
 func test_a_whistle_ends_at_the_impact() -> void:
 	check_equal(BattleSound.get_whistle_start(2.0, 0.5), 1.5, "korte vlucht: alleen het laatste stuk")
 	check_equal(BattleSound.get_whistle_start(2.0, 3.0), 0.0, "lange vlucht: de hele fluit")
+
+
+func test_the_menu_has_its_own_click() -> void:
+	UiSound.play_loop(UiSound.MENU_MUSIC, GameSettings.MUSIC_BUS)
+	check(UiSound.is_in_menu(), "hoofdmenu: roffel")
+	UiSound.play_loop(UiSound.AMBIENCE, GameSettings.MUSIC_BUS)
+	check(not UiSound.is_in_menu(), "gevecht: gewone klik")
+
+
+func test_the_menu_music_repeats() -> void:
+	check((UiSound.MENU_MUSIC as AudioStreamOggVorbis).loop, "herhaalt")

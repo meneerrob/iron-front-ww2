@@ -60,5 +60,6 @@ WAT WIL IK GRAAG WETEN
 GELUID EN LETTERTYPEN
 
 Een deel van de geluiden is gemaakt met ElevenLabs (elevenlabs.io). De geweren
-komen uit The Free Firearm Sound Library (CC0). Lettertypen: Black Ops One en
-Barlow Semi Condensed (SIL Open Font License).
+komen uit The Free Firearm Sound Library (CC0), de instrumenten in de menumuziek
+uit VSCO 2 CE (CC0). Lettertypen: Black Ops One en Barlow Semi Condensed (SIL
+Open Font License).
