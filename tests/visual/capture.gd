@@ -339,13 +339,12 @@ func _artillery(game: VisualScenario) -> void:
 	simulation.teams[player].credits = 9000
 	var near: Vector2i = simulation.teams[player].buildings[0].cell
 	var centre: Building = null
-	for place: Array in [
-		["barracks", 5, -1], ["war_factory", 5, 4], ["ammunition_depot", 0, -5],
-		["power_plant", -4, 0], ["power_plant", -4, 4], ["engineering_centre", 0, 5],
+	for file_name: String in [
+		"engineering_centre", "barracks", "war_factory", "ammunition_depot", "power_plant", "power_plant",
 	]:
-		var type: BuildingType = load("res://data/buildings/%s.tres" % place[0])
-		centre = Building.new(type, near + Vector2i(place[1], place[2]), player)
-		_expect(simulation.add_building(centre), "%s past" % place[0])
+		var added: Building = _add_near(simulation, file_name, near)
+		_expect(added != null, "%s past" % file_name)
+		centre = added if centre == null else centre
 	camera.position = IsoMath.cell_to_screen(centre.position)
 	await game.wait(0.6)
 	await game.screenshot("95-engineering-centre")
@@ -373,6 +372,7 @@ func _artillery(game: VisualScenario) -> void:
 		gun.combat.health = 100000.0
 	camera.position = IsoMath.cell_to_screen(guns[0].position)
 	await game.wait(0.3)
+	(camera as RtsCamera).restore(camera.position, 1.3)
 	await game.screenshot("97-loop-omlaag")
 	simulation.execute(MoveCommand.new([guns[0]] as Array[Unit], guns[0].get_cell() + Vector2i(-2, 2)))
 	await game.wait(1.0)
@@ -410,6 +410,18 @@ func _artillery(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(guns[1].position)
 	await game.wait(3.0)
 	await game.screenshot("99-wrakken")
+
+
+## Zet een eigen gebouw op de eerste vrije plek rond een cel, of geeft null.
+func _add_near(simulation: Simulation, file_name: String, near: Vector2i) -> Building:
+	var type: BuildingType = load("res://data/buildings/%s.tres" % file_name)
+	for reach: int in range(4, 16):
+		for y: int in range(-reach, reach + 1):
+			for x: int in [-reach, reach]:
+				var building: Building = Building.new(type, near + Vector2i(x, y), Entity.Team.PLAYER)
+				if simulation.add_building(building):
+					return building
+	return null
 
 
 func _garrisons(game: VisualScenario) -> void:

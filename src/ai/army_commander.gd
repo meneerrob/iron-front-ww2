@@ -13,6 +13,8 @@ const RALLY_RADIUS: float = 7.0
 const PATIENCE_SECONDS: float = 45.0
 ## Vanaf zoveel soldaten loont een hospik of een halftrack.
 const SQUAD_SIZE: int = 6
+## Zoveel tanks horen er te zijn voor elke houwitser; anders staat hij er onbeschermd bij.
+const TANKS_PER_HOWITZER: int = 1
 
 var garrison: Dictionary[Unit, bool] = {}
 var attackers: Array[Unit] = []
@@ -150,9 +152,11 @@ func _train(has_room: bool, reserved_credits: int, elapsed: float) -> void:
 	if not has_room:
 		return
 	if not _profile.combines_arms or _count_vehicles(counts) < soldiers + mortars:
-		if _wants_howitzer(counts, elapsed):
-			# Even geen andere voertuigen, anders komt het geld er nooit.
+		if _wants_howitzer(counts, tanks, elapsed):
 			_enqueue(_profile.howitzer, reserved_credits)
+			if soldiers >= _profile.base_infantry and find_threat() == null:
+				# Even niets anders maken, anders komt het geld er nooit.
+				return
 		else:
 			_train_vehicles(counts, soldiers, reserved_credits)
 	var has_mortars: bool = elapsed >= _profile.mortar_seconds
@@ -187,13 +191,14 @@ func _train_vehicles(
 		_enqueue(_profile.tank, reserved_credits)
 
 
-func _wants_howitzer(counts: Dictionary[UnitType, int], elapsed: float) -> bool:
+func _wants_howitzer(counts: Dictionary[UnitType, int], tanks: int, elapsed: float) -> bool:
 	if _profile.howitzer == null or elapsed < _profile.howitzer_seconds:
 		return false
 	var queue: ProductionQueue = _simulation.production.get_queue(_team, _profile.howitzer.category)
 	var owned: int = counts.get(_profile.howitzer, 0) + queue.count(_profile.howitzer)
 	return (
 		owned < _profile.max_howitzers
+		and tanks >= (owned + 1) * TANKS_PER_HOWITZER
 		and _simulation.production.is_unlocked(_team, _profile.howitzer)
 	)
 

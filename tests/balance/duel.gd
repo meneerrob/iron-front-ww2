@@ -504,8 +504,12 @@ func _describe(simulation: Simulation, team: Entity.Team) -> String:
 	var tanks: int = units.filter(
 		func(unit: Unit) -> bool: return unit.type.armor == WeaponType.Armor.HEAVY
 	).size()
-	return "$%5d %2d gebouwen %2d units (%d tanks)" % [
-		simulation.teams[team].credits, simulation.teams[team].buildings.size(), units.size(), tanks
+	var howitzers: int = units.filter(
+		func(unit: Unit) -> bool: return unit.type.gun_poses > 0
+	).size()
+	return "$%5d %2d gebouwen %2d units (%d tanks, %d houwitsers)" % [
+		simulation.teams[team].credits, simulation.teams[team].buildings.size(), units.size(), tanks,
+		howitzers,
 	]
 
 

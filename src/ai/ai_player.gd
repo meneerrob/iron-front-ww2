@@ -41,6 +41,7 @@ func tick() -> void:
 	var home: Vector2 = _get_center(true)
 	var direction: Vector2 = home.direction_to(_get_center(false))
 	var rally: Vector2 = home + direction * RALLY_DISTANCE
+	base.elapsed = ticks * Simulation.TICK_SECONDS
 	base.think(rally)
 	if _scenario != null:
 		_scenario.direct_army(_simulation, army)
