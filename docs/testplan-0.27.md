@@ -12,3 +12,7 @@ Speel een vrij gevecht en bouw een Barracks en een Ammunition Depot.
 Nieuw is ook de Field Generator, een dieselaggregaat op een aanhanger, in plaats van de Power Plant. Kosten en stroom zijn gelijk.
 
 - [ ] Het aggregaat past bij een basis in oorlogstijd.
+
+Een gebouw mag nu ook op een plek waar eigen eenheden staan. Ze gaan eerst aan de kant en daarna begint het bouwen.
+
+- [ ] Zet een gebouw neer boven op een groepje eigen soldaten: ze lopen weg en het gebouw komt er.
