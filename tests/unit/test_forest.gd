@@ -351,7 +351,14 @@ func test_a_command_post_calls_the_howitzers() -> void:
 	check(simulation.add_building(Building.new(yard, Vector2i(24, 2))), "yard past")
 	check(simulation.add_building(Building.new(DEPOT, Vector2i(2, 2))), "depot past")
 	check(simulation.production.is_unlocked(PLAYER, COMMAND_POST), "vrij na het munitiedepot")
+	_advance(simulation, 1)
 	check(simulation.add_building(Building.new(COMMAND_POST, Vector2i(2, 8))), "post past")
+	check(simulation.artillery.is_available(PLAYER), "de knop is er meteen")
+	check(not simulation.artillery.is_ready(PLAYER), "maar eerst aftellen")
+	_advance(simulation, roundi(ArtillerySupport.COOLDOWN * 20.0) - 20)
+	check(not simulation.artillery.is_ready(PLAYER), "bijna klaar")
+	_advance(simulation, 40)
+	check(simulation.artillery.is_ready(PLAYER), "klaar na de hele wachttijd")
 	var victim: Unit = _add(simulation, TestScenario.GERMAN, Vector2(20, 20), ENEMY)
 	victim.combat.health = 1000.0
 	var salvos: Array[Barrage] = []

@@ -26,6 +26,7 @@ var _power_bar: ProgressBar
 var _power_icon: TextureRect
 var _shortage: Label
 var _sections: Array[BuildSection] = []
+var _room: float = 0.0
 
 
 func setup(faction: Faction) -> void:
@@ -50,8 +51,26 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	_power_icon.modulate = color
 	_power_bar.max_value = maxf(state.power_produced, 1.0)
 	_power_bar.value = state.power_used
+	var room: float = get_viewport_rect().size.y - Minimap.SIZE.y
+	var needs_fitting: bool = room != _room
+	_room = room
 	for section: BuildSection in _sections:
-		section.refresh(simulation, team)
+		needs_fitting = section.refresh(simulation, team) or needs_fitting
+	if needs_fitting:
+		_fit()
+
+
+## Maakt de knoppen lager als de onderste rij anders achter de minimap valt.
+func _fit() -> void:
+	_set_compact(false)
+	if get_combined_minimum_size().y > _room + 1.0:
+		_set_compact(true)
+	reset_size()
+
+
+func _set_compact(is_compact: bool) -> void:
+	for section: BuildSection in _sections:
+		section.set_compact(is_compact)
 
 
 func _add_section(

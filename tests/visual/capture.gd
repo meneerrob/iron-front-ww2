@@ -580,6 +580,31 @@ func _castle(game: VisualScenario) -> void:
 		await game.wait(4.0)
 	_expect(soldiers.filter(func(unit: Unit) -> bool: return unit.combat.is_dead()).size() > 2, "soldaten geraakt")
 	_expect(simulation.teams[Entity.Team.PLAYER].get_aircraft().size() == planes.size(), "alle toestellen terug")
+	await _full_build_menu(game)
+
+
+## Met alles gebouwd is het bouwmenu het langst; de onderste rij moet dan te zien blijven.
+func _full_build_menu(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var player: Entity.Team = Entity.Team.PLAYER
+	var base: Vector2i = simulation.teams[player].buildings[0].cell
+	for key: String in ["war_factory", "ammunition_depot", "first_aid_post", "radar_post"]:
+		var type: BuildingType = load("res://data/buildings/%s.tres" % key)
+		_expect(_build_near(simulation, type, base), "%s past" % key)
+	await game.wait(0.5)
+	var menu: Rect2 = game.main.get_node("UI/BuildPanel").get_global_rect()
+	var minimap: Rect2 = game.main.get_node("UI/Minimap").get_global_rect()
+	_expect(menu.end.y <= minimap.position.y + 1.0, "bouwmenu boven de minimap: %s" % menu)
+	await game.screenshot("74-vol-bouwmenu")
+
+
+func _build_near(simulation: Simulation, type: BuildingType, base: Vector2i) -> bool:
+	for down: int in range(3, 40):
+		for right: int in range(-down, down + 1):
+			var cell: Vector2i = base + Vector2i(right, down)
+			if simulation.can_place(Entity.Team.PLAYER, type, cell):
+				return simulation.add_building(Building.new(type, cell))
+	return false
 
 
 ## Stuurt een vrachtwagen weg en zet hem met de muis weer aan het werk. Toont ook of
@@ -628,7 +653,9 @@ func _call_howitzers(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 4))
 	await game.wait(0.5)
 	_expect(panel.visible and _is_on_screen(panel), "knop: %s" % panel.get_global_rect())
+	_expect(simulation.teams[player].artillery_wait > 140.0, "houwitsers tellen eerst af")
 	await game.screenshot("55-command-post")
+	simulation.teams[player].artillery_wait = 0.0
 	camera.position = IsoMath.cell_to_screen(Vector2(59, 58))
 	await game.wait(0.4)
 	await game.key(KEY_H)
