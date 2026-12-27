@@ -9,6 +9,8 @@ const MINIMUM_SECONDS: float = 60.0
 var play_seconds: float = 0.0
 ## Tijdens de prestatietest of na afloop valt er niets op te slaan.
 var is_blocked: bool = false
+## Gaat mee in het opgeslagen spel, zodat het verslag na afloop compleet is.
+var report: BattleReport
 
 var _scenario: Scenario
 var _simulation: Simulation
@@ -61,7 +63,7 @@ func save_automatically() -> void:
 
 
 func save(slot: String) -> bool:
-	return can_save() and SaveGames.write(slot, _create_header(), create_state())
+	return can_save() and SaveGames.write(slot, create_header(), create_state())
 
 
 func create_state() -> Dictionary:
@@ -75,6 +77,7 @@ func create_state() -> Dictionary:
 		"zoom": _camera.zoom.x,
 		"objectives": _mission.objectives.map(func(goal: Objective) -> bool: return goal.is_done),
 		"mission": _mission.get_state(),
+		"report": report.get_state(),
 		"tutorial": _guide.index,
 		"groups": groups,
 		"enemy": writer.write_ai(_enemy) if _enemy != null else {},
@@ -89,6 +92,7 @@ func restore(state: Dictionary, reader: SimulationReader) -> void:
 	_camera.restore(state["camera"], state["zoom"])
 	_mission.restore(state["mission"])
 	_guide.index = state["tutorial"]
+	report.restore(state.get("report", {}))
 	for i: int in range(_mission.objectives.size()):
 		_mission.objectives[i].is_done = state["objectives"][i]
 	for number: int in state["groups"]:
@@ -122,7 +126,8 @@ static func _read_group(members: Array, reader: SimulationReader) -> Array:
 	return units
 
 
-func _create_header() -> Dictionary:
+## Beschrijving van dit gevecht, voor een opgeslagen spel en voor het verslag.
+func create_header() -> Dictionary:
 	return {
 		"scenario": _scenario.get_key(),
 		"map": _scenario.get_map_hash(),

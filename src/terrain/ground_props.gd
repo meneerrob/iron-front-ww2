@@ -50,7 +50,7 @@ func setup(map: MapData) -> void:
 		var pick: int = random.randi()
 		var offset: Vector2 = Vector2(random.randf_range(-0.3, 0.3), random.randf_range(-0.3, 0.3))
 		# In de sneeuw staat alleen het dorre riet er nog.
-		if Season.is_winter and frames != REEDS:
+		if Season.is_winter() and frames != REEDS:
 			continue
 		if not frames.is_empty():
 			_add(frames[pick % frames.size()], Vector2(cell) + offset, random.randf_range(0.8, 1.1))
@@ -132,7 +132,8 @@ func _draw() -> void:
 		var pit_size: Vector2 = PIT_SIZE / Art.SCALE
 		var pit: Rect2 = Rect2(Vector2(i % PIT_VARIANTS * pit_size.x, 0.0), pit_size)
 		draw_texture_rect_region(PIT, _pits[i], pit)
+	var texture: Texture2D = Season.dress(TEXTURE)
 	var source_size: Vector2 = FRAME_SIZE / Art.SCALE
 	for i: int in range(_items.size()):
 		var at: Vector2 = Vector2(_frames[i] % Art.COLUMNS, _frames[i] / Art.COLUMNS)
-		draw_texture_rect_region(TEXTURE, _items[i], Rect2(at * source_size, source_size))
+		draw_texture_rect_region(texture, _items[i], Rect2(at * source_size, source_size))

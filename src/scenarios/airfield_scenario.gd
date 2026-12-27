@@ -1,7 +1,7 @@
 class_name AirfieldScenario
 extends MissionScenario
-## Campagne, missie 7: verover het vliegveld bij Varencourt. De speler komt per trein
-## aan en wordt steeds gebombardeerd. De radarpost veroveren en toestellen op de grond
+## Campagne, missie 7: verover in de herfst het vliegveld bij Varencourt, in de
+## Ardennen. De speler komt per trein aan en wordt steeds gebombardeerd. De radarpost veroveren en toestellen op de grond
 ## kapotschieten maakt dat minder. Daarna moet het vliegveld een tegenaanval doorstaan,
 ## tot de eerste eigen vliegtuigen er landen.
 
@@ -79,21 +79,25 @@ func get_title() -> String:
 
 
 func get_date_line() -> String:
-	return "22 juni 1944, Varencourt"
+	return "14 oktober 1944, Varencourt in de Ardennen"
 
 
-## Schemering: koel, laag licht, maar troepen blijven goed te zien.
+## Schemering in de herfst: laag licht, net warm genoeg voor de kleur van het blad.
 func get_mood() -> Mood:
-	var mood: Mood = Mood.create(Color(0.74, 0.69, 0.79), 0.1, Color(0.46, 0.48, 0.62), 0.08)
+	var mood: Mood = Mood.create(Color(0.86, 0.74, 0.72), 0.1, Color(0.58, 0.49, 0.5), 0.08)
 	mood.vignette = 0.32
 	return mood
 
 
+func get_season() -> Season.Kind:
+	return Season.Kind.AUTUMN
+
+
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'Vanaf dit vliegveld bij Varencourt bombarderen ze ons. Dat zal ook jou "
-		+ "gebeuren: eerst hoor je een sirene, dan zie je op de grond waar de bommen vallen. Zorg "
-		+ "dat daar niemand staat en bouw luchtafweer.\n"
+		"Kapitein Walker: 'Vier maanden na het strand staan we in de Ardennen. Vanaf dit vliegveld "
+		+ "bij Varencourt bombarderen ze ons, en straks ook jou. Eerst hoor je een sirene, "
+		+ "dan zie je waar de bommen vallen. Haal daar iedereen weg en bouw luchtafweer.\n"
 		+ "De RADARPOST in het noorden wijst hun de weg. Verover hem, dan komen er minder aanvallen "
 		+ "en zie jij ze eerder. Ook elk VLIEGTUIG dat je op de grond kapotschiet, is er een minder "
 		+ "in de lucht.\n"
@@ -113,7 +117,8 @@ func get_epilogue(has_won: bool) -> String:
 			+ "piloot klimt eruit en vraagt aan Riley waar hier de koffie is. In de radarpost zit "
 			+ "een technicus met een zaklamp tussen zijn tanden. 'Dit is goed spul, kapitein. Geef me "
 			+ "een paar dagen, dan bouw ik er zelf een.' Walker kijkt naar de lucht. 'Vanaf nu, "
-			+ "luitenant, is die van ons.'\n\nWordt vervolgd."
+			+ "luitenant, is die van ons.' Riley zet zijn kraag op tegen de wind. 'Met kerst "
+			+ "thuis, kapitein?'\n\nWordt vervolgd."
 		)
 	return "De sirene loeit nog een keer. Boven de rook draaien de bommenwerpers alweer om."
 
@@ -122,7 +127,7 @@ func get_later_products() -> Array[String]:
 	return ["radar_post", "p47", "engineering_centre", "m12_gmc"]
 
 
-## Met een Command Post schieten de houwitsers uit missie 5 mee.
+## Met een Command Post schieten de houwitsers uit missie 5 mee; ze kwamen met de trein.
 func has_artillery_support() -> bool:
 	return true
 
@@ -234,7 +239,7 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			CAPTAIN,
-			"De lijn met de batterij werkt. Druk op H en wijs een plek aan, dan schieten de houwitsers.",
+			"De houwitsers zijn met ons meegereisd en de lijn werkt. Druk op H en wijs een plek aan, dan schieten de houwitsers.",
 			_has_command_post, 1.0
 		),
 		say(

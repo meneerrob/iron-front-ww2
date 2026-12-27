@@ -314,7 +314,7 @@ func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
 func _add_apron(area: Rect2i) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = APRON
-	if Season.is_winter:
+	if Season.is_winter():
 		sprite.modulate = WINTER_APRON
 	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
 	sprite.position = IsoMath.cell_to_screen(center)

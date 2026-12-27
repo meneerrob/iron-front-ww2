@@ -62,6 +62,7 @@ func test_the_house_takes_all_damage_and_collapses() -> void:
 	check(house.combat.health < house.get_max_health(), "tank schiet vanzelf op een bezet huis")
 	for unit: Unit in inside:
 		check_equal(unit.combat.health, 60.0, "binnen is iedereen veilig")
+	house.combat.health = house.get_max_health()
 	simulation.bombard(PLAYER, house.position, 0.5, 2, 0.5)
 	_advance(simulation, 80)
 	check(inside.all(func(unit: Unit) -> bool: return unit.combat.health == 60.0), "ook voor granaten")
@@ -86,17 +87,18 @@ func test_rifles_need_an_order_but_can_win() -> void:
 	check_equal(house.combat.health, house.get_max_health(), "niet vanzelf")
 	simulation.execute(AttackCommand.new(squad, house))
 	var seconds: float = _advance_until_ruined(simulation, house)
-	check(seconds > 8.0 and seconds < 25.0, "vier geweren: %.1f seconden" % seconds)
+	check(seconds > 3.0 and seconds < 10.0, "vier geweren: %.1f seconden" % seconds)
 
 
-func test_a_common_house_holds_a_tank_for_a_while() -> void:
-	var simulation: Simulation = _create()
-	var house: Obstacle = _add_house(simulation)
-	_put_inside(simulation, house, MEDIC, 1, ENEMY)
-	var tank: Unit = _add_unit(simulation, SHERMAN, Vector2i(16, 20))
-	simulation.execute(AttackCommand.new([tank], house))
-	var seconds: float = _advance_until_ruined(simulation, house)
-	check(seconds > 18.0 and seconds < 30.0, "één Sherman: %.1f seconden" % seconds)
+func test_every_held_house_falls_soon_to_a_single_tank() -> void:
+	for type: ObstacleType in [HOUSE, FARM]:
+		var simulation: Simulation = _create()
+		var house: Obstacle = _add_house(simulation, type)
+		_put_inside(simulation, house, MEDIC, 1, ENEMY)
+		var tank: Unit = _add_unit(simulation, SHERMAN, Vector2i(16, 20))
+		simulation.execute(AttackCommand.new([tank], house))
+		var seconds: float = _advance_until_ruined(simulation, house)
+		check(seconds > 6.0 and seconds < 14.0, "%s: %.1f seconden" % [type.display_name, seconds])
 
 
 func test_soldiers_fire_further_from_inside() -> void:

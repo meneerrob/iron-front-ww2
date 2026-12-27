@@ -2,7 +2,8 @@
 """Rendert alle sprites naar assets/sprites. Vereist: pip install bpy pillow numpy
 
 Gebruik: render_all.py [naam ...]   zonder namen wordt alles gerenderd.
-Met --snow [naam ...] komen besneeuwde versies in assets/sprites/snow, zie snow.py.
+Met --snow [naam ...] komen besneeuwde versies in assets/sprites/snow, zie snow.py; met
+--autumn [naam ...] herfstversies in assets/sprites/autumn, zie autumn.py.
 Alles wordt op dubbele grootte gerenderd (zie Art.SCALE in de game). Maten en
 ankers hieronder zijn in pixels op enkele grootte en staan ook in data/.
 """
@@ -15,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, artillery, base_camp, battle, buildings, castle, countryside, crops, engineering, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, artillery, autumn, base_camp, battle, buildings, castle, countryside, crops, engineering, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -36,6 +37,11 @@ SETTLED = (
 BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
 is_winter = False
+# Zonder namen is dit wat in de herfst een eigen beeld heeft.
+AUTUMN = ("tree_", "bush_", "crops", "ground_props")
+# Naaldbomen, de dode eik en gaspeldoorn veranderen niet.
+EVERGREEN = ("tree_2", "tree_4", "tree_12", "bush_gorse")
+is_autumn = False
 
 
 def shot(size, anchor, scale=SCALE):
@@ -64,6 +70,8 @@ def structure(name, build, footprint, top, shadow=(110, 40)):
     if is_winter:
         snow.cover()
         shadow = shadow if name.startswith(BARE) else None
+    # Een dunnere kroon houdt gewoon zijn schaduw.
+    shadow = None if is_autumn else shadow
     grounding.soften(kit)
     is_grounded = not name.startswith(LANDSCAPE)
     soil = studio.ground_light() if is_grounded else None
@@ -595,8 +603,18 @@ def winter():
     trees.crown = wildwood.crown = snow.bare_trees()
 
 
+def fall():
+    """Alles wat hierna gerenderd wordt, staat in herfstkleuren."""
+    global OUTPUT, is_autumn
+    OUTPUT, is_autumn = OUTPUT / "autumn", True
+    autumn.dress()
+
+
 def main():
     names = sys.argv[1:]
+    if names[:1] == ["--autumn"]:
+        names = names[1:] or [name for name in JOBS if name.startswith(AUTUMN) and name not in EVERGREEN]
+        fall()
     if names[:1] == ["--snow"]:
         names = names[1:]
         winter()

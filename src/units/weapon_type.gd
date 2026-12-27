@@ -4,8 +4,8 @@ extends Resource
 
 enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 
-## Conditie van een gewoon huis.
-const COMMON_HOUSE: float = 520.0
+## Zoveel conditie telt een bezet huis, ongeacht zijn grootte. Leeg houdt een huis meer uit.
+const HELD_HOUSE_HEALTH: float = 240.0
 ## Vanaf deze schade is een granaat uit een houwitser zwaar: grotere vuurflits en inslag.
 const HEAVY_SHELL: float = 80.0
 
@@ -53,11 +53,10 @@ func is_heavy_shell() -> bool:
 	return is_indirect and damage >= HEAVY_SHELL
 
 
-## Schade aan een bezet huis. Een groter huis is niet beter bestand tegen kogels door de ramen.
+## Schade aan een bezet huis, dat hoe groot het ook is even snel instort.
 func get_damage_against_garrison(house: Obstacle) -> float:
-	if against_garrison < 0.0:
-		return get_damage_against(Armor.BUILDING)
-	return damage * against_garrison * maxf(1.0, house.get_max_health() / COMMON_HOUSE)
+	var factor: float = against_garrison if against_garrison >= 0.0 else against_building
+	return damage * factor * house.get_max_health() / HELD_HOUSE_HEALTH
 
 
 func get_damage_against(armor: Armor) -> float:

@@ -85,6 +85,21 @@ func restore_ai(ai: AiPlayer, data: Dictionary, simulation: Simulation) -> void:
 	ai.army.next_attack = data["next_attack"]
 	ai.army.attack_size = data["attack_size"]
 	ai.army.launches = data.get("launches", 0)
+	ai.army.last_side = data.get("last_side", -1)
+	ai.army.dice = data.get("dice", 0)
+	for entry: Dictionary in data.get("marches", []):
+		var march: AttackMarch = AttackMarch.new()
+		march.units.assign(entry["units"].map(get_entity))
+		march.points.assign(entry["points"])
+		march.has_started = entry["has_started"]
+		march.deadline = entry["deadline"]
+		ai.army.marches.append(march)
+	if data.has("raid"):
+		var raid: Dictionary = data["raid"]
+		ai.army.raids.raiders.assign(raid["raiders"].map(get_entity))
+		ai.army.raids.prey = get_entity(raid["prey"]) as Unit
+		ai.army.raids.next_raid = raid["next"]
+		ai.army.raids.deadline = raid["deadline"]
 
 
 func get_entity(id: int) -> Entity:
