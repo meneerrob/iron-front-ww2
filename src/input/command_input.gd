@@ -1,11 +1,11 @@
 class_name CommandInput
 extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
-## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
-## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
-## doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
-## het schip. Met Shift komt een bevel achter de vorige bevelen aan. X laat units stoppen
-## en met C houden ze hun positie.
+## wat er onder de muis ligt. Na Q is dat een bevel om op te rukken: units vechten dan onderweg
+## met alles wat ze tegenkomen. De linkermuisknop kiest gewoon weer troepen. Met F kiest hij
+## het doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
+## het schip. Met Shift komt een bevel achter de vorige bevelen aan. X laat units stoppen en
+## met C houden ze hun positie.
 
 signal command_issued(command: Command)
 
@@ -13,6 +13,10 @@ enum Support { NONE, AIR, GUNS, ARTILLERY }
 
 const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
 const LANE_WIDTH: float = 3.2
+## Eigen muisaanwijzer bij het oprukken, op een vorm die verder nergens gebruikt wordt.
+const ADVANCE_CURSOR: Texture2D = preload("res://assets/ui/cursor_advance.png")
+const ADVANCE_SHAPE: Input.CursorShape = Input.CURSOR_MOVE
+const ADVANCE_HOTSPOT: Vector2 = Vector2(2, 2)
 const FLAK_COLOR: Color = Color(1.0, 0.16, 0.12)
 
 var is_advancing: bool = false
@@ -28,6 +32,7 @@ var _simulation: Simulation
 func setup(selection: Selection, simulation: Simulation) -> void:
 	_selection = selection
 	_simulation = simulation
+	Input.set_custom_mouse_cursor(ADVANCE_CURSOR, ADVANCE_SHAPE, ADVANCE_HOTSPOT)
 
 
 ## Of de speler een doel voor steun aanwijst.
@@ -170,7 +175,7 @@ func start_advance() -> void:
 	is_advancing = _selection.get_units().any(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
-	_show_cursor(is_advancing)
+	_show_cursor(false)
 
 
 func stop_advance() -> void:
@@ -223,7 +228,11 @@ func _handle_key(key: InputEventKey) -> void:
 		return
 	match key.physical_keycode:
 		KEY_Q:
-			start_advance()
+			# Nog een keer Q zet het oprukken weer uit.
+			if is_advancing:
+				stop_advance()
+			else:
+				start_advance()
 		KEY_F:
 			start_strike()
 		KEY_G:
@@ -268,14 +277,15 @@ func _handle_advance(event: InputEvent) -> bool:
 		return true
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed:
-		if button.button_index == MOUSE_BUTTON_LEFT:
+		if button.button_index == MOUSE_BUTTON_RIGHT:
 			advance_to(
 				_cell_at(button.position), button.shift_pressed, _attackable_at(button.position)
 			)
 			return true
-		if button.button_index == MOUSE_BUTTON_RIGHT:
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			# De klik zelf gaat door naar SelectionInput.
 			stop_advance()
-			return true
+			return false
 	if event.is_action_pressed("ui_cancel"):
 		stop_advance()
 		return true
@@ -334,10 +344,14 @@ func _update_cursor(view_position: Vector2) -> void:
 	if can_use and not can_attack and not is_advancing and not is_targeting():
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
 		return
-	_show_cursor(can_attack or is_advancing or is_targeting())
+	_show_cursor(can_attack or is_targeting())
 
 
+## Zolang de speler oprukt, blijft de cursor van het oprukken staan.
 func _show_cursor(is_cross: bool) -> void:
+	if is_advancing:
+		Input.set_default_cursor_shape(ADVANCE_SHAPE)
+		return
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_cross else Input.CURSOR_ARROW)
 
 

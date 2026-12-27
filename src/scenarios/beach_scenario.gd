@@ -264,7 +264,7 @@ func create_tutorial() -> Array[TutorialStep]:
 			AttackCommand
 		),
 		TutorialStep.after_command(
-			"Druk op Q en klik verderop. Je troepen rukken op en vechten met alles wat ze "
+			"Druk op Q en klik verderop met de rechtermuisknop. Je troepen rukken op en vechten met alles wat ze "
 			+ "onderweg tegenkomen.", AttackMoveCommand
 		),
 		TutorialStep.new(

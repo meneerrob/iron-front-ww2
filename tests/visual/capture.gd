@@ -140,7 +140,7 @@ func _orders(game: VisualScenario) -> void:
 	await game.click(game.view_of(place + Vector2(2, -3)), MOUSE_BUTTON_RIGHT)
 	await game.click(game.view_of(place + Vector2(-1, -8)), MOUSE_BUTTON_RIGHT, true)
 	await game.key(KEY_Q)
-	await game.click(game.view_of(place + Vector2(-8, 1)), MOUSE_BUTTON_LEFT, true)
+	await game.click(game.view_of(place + Vector2(-8, 1)), MOUSE_BUTTON_RIGHT, true)
 	_expect(units[0].orders.size() == 2, "Shift zet bevelen achter elkaar: %d" % units[0].orders.size())
 	await game.wait(0.5)
 	await game.screenshot("81-bevelen-achter-elkaar")
@@ -1113,8 +1113,16 @@ func _base_management(game: VisualScenario) -> void:
 	await game.key(KEY_Q)
 	var input: CommandInput = game.main.find_children("*", "CommandInput", true, false)[0]
 	_expect(input.is_advancing, "Q kiest een plek om op te rukken")
-	await game.click(game.view_of(goal))
-	_expect(not input.is_advancing, "klik geeft het bevel")
+	_expect(Input.get_current_cursor_shape() == CommandInput.ADVANCE_SHAPE, "cursor van het oprukken")
+	await game.click(game.view_of(goal), MOUSE_BUTTON_RIGHT)
+	_expect(not input.is_advancing, "rechtsklik geeft het bevel")
+	_expect(
+		game.main.simulation.get_team_units(Entity.Team.PLAYER).any(
+			func(unit: Unit) -> bool: return unit.combat.is_assaulting()
+		), "troepen rukken op"
+	)
+	_expect(Input.get_current_cursor_shape() != CommandInput.ADVANCE_SHAPE, "gewone cursor terug")
+	await game.key(KEY_Q)
 	await game.click(game.view_of(barracks.position))
 	var count: int = state.buildings.size()
 	await _press(panel, "Verkopen", true)

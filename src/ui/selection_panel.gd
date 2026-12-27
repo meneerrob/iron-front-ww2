@@ -131,7 +131,7 @@ func _add_card(type: UnitType) -> void:
 func _add_advance_button() -> void:
 	_add_button(
 		"Oprukken\n(Q)",
-		"Klik daarna op de kaart: de groep blijft bij elkaar en vecht onderweg met wie ze tegenkomt",
+		"Klik daarna met de rechtermuisknop op de kaart: de groep blijft bij elkaar en vecht onderweg met wie ze tegenkomt",
 		ADVANCE_ICON, advance_requested.emit
 	)
 
