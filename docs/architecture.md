@@ -88,7 +88,7 @@ Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 - **Producten:** gebouwen en units zijn allebei een `ProductType` met kosten, bouwtijd en vereiste gebouwen. Een `Faction` bepaalt wat een partij kan maken.
 - **Productie:** elke categorie heeft een eigen wachtrij. De speler betaalt direct en krijgt bij annuleren alles terug.
-- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw.
+- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw. Staan er eigen units, dan wordt de plek een `ConstructionSite`: `SiteSystem` stuurt ze opzij, `MovementSystem` laat niemand van die partij er nog op, en daarna komt het gebouw. Lukt dat niet binnen `MAX_SECONDS`, dan blijft het gebouw klaarstaan.
 - **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.

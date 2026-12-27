@@ -22,6 +22,7 @@ const TRAIN_FIELDS: Array[String] = [
 	"step", "team", "cars", "row", "start", "goal", "position", "previous_position", "speed",
 	"is_staying", "exit", "rally", "time_left", "closed_area",
 ]
+const SITE_FIELDS: Array[String] = ["team", "cell", "time_left"]
 const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
@@ -100,6 +101,7 @@ func write() -> Dictionary:
 		),
 		"landing": _simulation.landing.crafts.map(_write_craft),
 		"trains": _simulation.trains.trains.map(_write_train),
+		"sites": _simulation.construction.sites.map(_write_site),
 		"is_line_closed": _simulation.trains.is_line_closed,
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
@@ -215,6 +217,12 @@ func _write_craft(craft: LandingCraft) -> Dictionary:
 func _write_train(train: Train) -> Dictionary:
 	var data: Dictionary = copy_fields(train, TRAIN_FIELDS)
 	data["cargo"] = train.cargo.map(_get_path)
+	return data
+
+
+func _write_site(site: ConstructionSite) -> Dictionary:
+	var data: Dictionary = copy_fields(site, SITE_FIELDS)
+	data["type"] = _get_path(site.type)
 	return data
 
 

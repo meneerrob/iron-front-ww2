@@ -203,3 +203,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Voertuigen en infanterie van één aanval houden het tempo van de langzaamste (`AttackMoveCommand.pace`) tot ze een vijand zien, en minstens de helft is infanterie | Wens van Rob: voertuigen kwamen eerder aan dan de soldaten |
 | 2026-12-27 | M4 Sherman en Panzer IV kosten 20 seconden bouwtijd, ook in de missies | Akkoord van Rob; bij 15 seconden bleef geld de rem en veranderde er bijna niets |
 | 2026-12-27 | In vrij gevecht begint de speler met twee M5 Stuarts in plaats van M4's | Wens van Rob |
+| 2026-12-27 | Eigen units houden een gebouw niet tegen: ze gaan eerst van de bouwplek af en daarna begint het bouwen (`SiteSystem`). Vijanden houden het wel tegen; de computer kiest zelf nog steeds een lege plek | Wens van Rob; zo verandert de balans niet |

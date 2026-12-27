@@ -52,6 +52,7 @@ func _test_map(game: VisualScenario) -> void:
 
 func _base(game: VisualScenario) -> void:
 	await _base_building(game)
+	await _build_over_units(game)
 	await _base_management(game)
 	await _victory(game)
 
@@ -602,7 +603,8 @@ func _build_near(simulation: Simulation, type: BuildingType, base: Vector2i) -> 
 	for down: int in range(3, 40):
 		for right: int in range(-down, down + 1):
 			var cell: Vector2i = base + Vector2i(right, down)
-			if simulation.can_place(Entity.Team.PLAYER, type, cell):
+			var area: Rect2i = Rect2i(cell, type.get_size())
+			if simulation.can_place(Entity.Team.PLAYER, type, cell) and simulation.is_free_of_units(area):
 				return simulation.add_building(Building.new(type, cell))
 	return false
 
@@ -798,6 +800,42 @@ func _base_building(game: VisualScenario) -> void:
 	await game.build("mg_post", Vector2(27, 38))
 	_expect(state.buildings.size() == count + 1, "mitrailleurpost staat buiten de basis")
 	await game.screenshot("13-mitrailleurpost")
+
+
+## Zet een gebouw neer op een plek vol eigen troepen.
+func _build_over_units(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var state: TeamState = simulation.teams[Entity.Team.PLAYER]
+	state.credits += 1000
+	var type: BuildingType = load("res://data/buildings/power_plant.tres")
+	var cell: Vector2i = Vector2i.MIN
+	for candidate: Vector2i in MapData.cells_in(Rect2i(8, 30, 25, 25)):
+		var area: Rect2i = Rect2i(candidate, type.get_size())
+		if simulation.can_place(Entity.Team.PLAYER, type, candidate):
+			if simulation.is_free_of_units(area) and simulation.map.is_area_walkable(area.grow(2)):
+				cell = candidate
+				break
+	_expect(cell != Vector2i.MIN, "vrije plek voor de proef")
+	for at: Vector2i in MapData.cells_in(Rect2i(cell, type.get_size())):
+		var soldier: UnitType = load("res://data/units/rifle_infantry.tres")
+		simulation.add_unit(Unit.new(soldier, at, Vector2.RIGHT))
+	game.main.get_node("Camera").position = IsoMath.cell_to_screen(cell)
+	await game.wait(0.5)
+	var count: int = state.buildings.size()
+	await game.click(game.button_of("power_plant"))
+	for i: int in range(80):
+		await game.wait(0.5)
+		if simulation.production.get_ready_building(Entity.Team.PLAYER) != null:
+			break
+	await game.screenshot("14-bouwplek-vol")
+	await game.click(game.button_of("power_plant"))
+	await game.click(game.view_of(Vector2(cell) + Vector2(type.footprint - Vector2i.ONE) * 0.5))
+	_expect(simulation.construction.get_site(Entity.Team.PLAYER) != null, "troepen gaan opzij")
+	await game.wait(0.4)
+	await game.screenshot("14-bouwplek-wijken")
+	await game.wait(6.0)
+	_expect(state.buildings.size() == count + 1, "gebouw staat nadat iedereen weg is")
+	await game.screenshot("14-bouwplek-klaar")
 
 
 func _base_management(game: VisualScenario) -> void:

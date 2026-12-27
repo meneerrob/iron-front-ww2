@@ -66,6 +66,9 @@ func find_cell(type: BuildingType, front: Vector2) -> Vector2i:
 		var area: Rect2i = Rect2i(cell, type.get_size())
 		if not _simulation.can_place(_team, type, cell) or not _has_room(area):
 			continue
+		# De computer kiest zoals altijd een plek waar niemand staat.
+		if not _simulation.is_free_of_units(area):
+			continue
 		var score: float = _score(type, Vector2(area.position) + Vector2(area.size) * 0.5, front)
 		if score < best_score:
 			best = cell

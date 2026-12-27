@@ -21,6 +21,8 @@ const SWAP_TICKS: int = 30
 const MAX_DETOUR: int = 10
 
 var path_queue: Array[Unit] = []
+## Bouwplekken die vrij moeten komen; de eigen partij loopt eromheen.
+var sites: Array[ConstructionSite] = []
 
 var _map: MapData
 var _grid: UnitGrid
@@ -43,6 +45,12 @@ func set_target(unit: Unit, target: Vector2i, order_id: int) -> void:
 ## Stopt zodra een lopende stap klaar is.
 func halt(unit: Unit) -> void:
 	_stop(unit)
+
+
+## Laat een stilstaande unit plaatsmaken zonder dat hij zijn doel of opdracht vergeet.
+func step_aside(unit: Unit, cell: Vector2i) -> void:
+	set_target(unit, cell, 0)
+	unit.movement.is_making_way = true
 
 
 ## Haalt een unit van het veld en geeft zijn cellen vrij.
@@ -96,8 +104,10 @@ func _find_path(unit: Unit) -> void:
 		return # Intussen gestopt.
 	var start: Vector2i = movement.get_upcoming_cell()
 	var finder: PathFinder = _foot_finder if unit.is_on_foot() else _path_finder
+	var closed: Array[Vector2i] = _get_closed_cells(unit, start)
 	if movement.avoid_units:
 		var avoid: Array[Vector2i] = _grid.get_stationary_cells(unit)
+		avoid.append_array(closed)
 		avoid.erase(movement.target)
 		var detour: Array[Vector2i] = finder.find_path(start, movement.target, avoid)
 		# Geen korte omweg mogelijk: de oude route houden en blijven wachten.
@@ -105,7 +115,7 @@ func _find_path(unit: Unit) -> void:
 		if is_short and not detour.is_empty() and detour[-1] == movement.target:
 			movement.path = detour
 		return
-	movement.path = finder.find_path(start, movement.target)
+	movement.path = finder.find_path(start, movement.target, closed)
 	if not movement.path.is_empty():
 		movement.target = movement.path[-1]
 	else:
@@ -149,8 +159,8 @@ func _begin_step(unit: Unit) -> bool:
 		if not fence.combat.is_dead():
 			obstacle_crushed.emit(fence)
 		return false
-	if not _map.is_walkable(next, unit.is_on_foot()):
-		# Er is intussen iets gebouwd: nieuwe route.
+	if not _map.is_walkable(next, unit.is_on_foot()) or _is_closed(unit, movement.cell, next):
+		# Er is intussen iets gebouwd of er komt iets: nieuwe route.
 		movement.path.clear()
 		_request_path(unit, false)
 		return false
@@ -161,6 +171,23 @@ func _begin_step(unit: Unit) -> bool:
 	movement.path.remove_at(0)
 	_start_step(unit, next)
 	return true
+
+
+## Cellen van bouwplekken waar deze unit omheen moet. Wie er al op staat, mag eroverheen weg.
+func _get_closed_cells(unit: Unit, from: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for site: ConstructionSite in sites:
+		if site.team == unit.team and not site.get_area().has_point(from):
+			cells.append_array(MapData.cells_in(site.get_area()))
+	return cells
+
+
+func _is_closed(unit: Unit, from: Vector2i, to: Vector2i) -> bool:
+	for site: ConstructionSite in sites:
+		if site.team == unit.team and site.get_area().has_point(to):
+			if not site.get_area().has_point(from):
+				return true
+	return false
 
 
 func _start_step(unit: Unit, next: Vector2i) -> void:
@@ -237,9 +264,10 @@ func _ask_for_room(unit: Unit, blocker: Unit) -> bool:
 
 func _retarget_to_free_cell(unit: Unit) -> void:
 	var goal: Vector2i = unit.movement.target
+	var closed: Array[Vector2i] = _get_closed_cells(unit, Vector2i.MIN)
 	var free: Array[Vector2i] = Formation.find_free_cells(
-		goal, 1, _map, _grid, [unit], unit.is_on_foot()
-	)
+		goal, 1 + closed.size(), _map, _grid, [unit], unit.is_on_foot()
+	).filter(func(cell: Vector2i) -> bool: return not closed.has(cell))
 	if free.is_empty():
 		_stop(unit)
 	else:
