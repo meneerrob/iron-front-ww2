@@ -176,7 +176,7 @@ func _play_village(level: Difficulty.Level) -> void:
 		simulation.tick()
 		player.tick()
 		runner.tick()
-		if tick % 100 == 0:
+		if tick % 100 == 7 * _dice:
 			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
 				func(unit: Unit) -> bool: return unit.type.weapon != null
 			)
