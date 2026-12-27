@@ -11,3 +11,4 @@ Speel een missie met tanks (3, 5, 6, 7 of 8) of een vrij gevecht.
 - [ ] Geweren, mortieren, houwitsers en vliegtuigen maken geen verschil per kant. Halftracks, pantserwagens en vrachtwagens ook niet.
 - [ ] Loont omtrekken genoeg, of gaat het juist te hard?
 - [ ] Zijn de missies nog ongeveer even zwaar?
+- [ ] Bezette huizen houden iets langer stand: ongeveer 14 seconden tegen één Sherman, eerst 11. Is dat nu goed?

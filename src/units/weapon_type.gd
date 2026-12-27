@@ -5,7 +5,7 @@ extends Resource
 enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 
 ## Zoveel conditie telt een bezet huis, ongeacht zijn grootte. Leeg houdt een huis meer uit.
-const HELD_HOUSE_HEALTH: float = 240.0
+const HELD_HOUSE_HEALTH: float = 300.0
 ## Vanaf deze schade is een granaat uit een houwitser zwaar: grotere vuurflits en inslag.
 const HEAVY_SHELL: float = 80.0
 
