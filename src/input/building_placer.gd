@@ -80,7 +80,7 @@ func _draw() -> void:
 		var is_valid: bool = is_near and _simulation.is_cell_buildable(cell)
 		var outline: PackedVector2Array = PackedVector2Array()
 		for point: Vector2 in IsoMath.cell_outline():
-			outline.append(point * 0.96 + IsoMath.ground_to_screen(cell))
+			outline.append(IsoMath.ground_to_screen(Vector2(cell) + IsoMath.screen_to_cell(point) * 0.96))
 		draw_colored_polygon(outline, VALID_COLOR if is_valid else INVALID_COLOR)
 	_draw_ghost(_type, _cell)
 	if _type.weapon != null:

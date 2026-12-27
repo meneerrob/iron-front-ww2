@@ -1063,7 +1063,7 @@ def heights():
     land.ridge([(34, 90, 1.3, 7), (45, 82, 3.6, 10.5), (52, 92, 1.4, 7.5)])
     land.ridge([(15, 58, 3.6, 10.5), (25, 60, 1.6, 8)])
     # Een heuvel met een vlakke top naast elke basis, groot genoeg om op te bouwen.
-    land.ridge([(30, 77, 2.5, 10), (33, 74, 2.5, 10)], 3.2)
+    land.ridge([(30, 78, 2.6, 12), (34, 74, 2.6, 12)], 5.0)
     land.ridge([(87, 13, 2.5, 10), (88, 17, 2.5, 10)], 3.2)
     m.patch(15, 91, 10, 8)
     m.patch(107, 14, 10, 8)
