@@ -90,6 +90,10 @@ func update(weight: float) -> void:
 				_after(i * 0.12, add_dust.bind(view.position))
 
 
+func get_planes() -> Array[AirStrikeView]:
+	return _planes
+
+
 func _process(delta: float) -> void:
 	_wreck_wait -= delta
 	if _wreck_wait <= 0.0 and _simulation != null:

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.31.0 – Zwakke flanken
+- **Huidige release:** 0.31.1 – Kleinere luchtafweer met zoeklicht
 
 ## Commando's
 
@@ -233,3 +233,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | M4, M5, Panzer IV en Luchs zijn kwetsbaar van opzij (30% meer schade) en van achteren (60%), voor beide partijen (`FlankArmor`, `has_weak_flanks`). Alleen kanonnen en raketten tellen mee, en de rompstand telt, niet de koepel | Keuze van Rob, zodat omtrekken loont; de getallen zijn keuzes van Claude. In proefgevechten bleven de missies even zwaar |
 | 2026-12-27 | Een stilstaande tank draait 40 graden per seconde zijn voorkant naar zijn doel | Keuze van Claude: anders bepaalt de laatste rijrichting toevallig hoe kwetsbaar een verdediging is. Van twee kanten aanvallen blijft lonen |
 | 2026-12-27 | Oranje pijltjes boven een geraakte tank: één van opzij, twee van achteren (`FlankMark`) | De speler moet zien dat omtrekken werkt |
+| 2026-12-27 | Luchtafweer van beide partijen neemt één cel in, net als ander geschut, en heeft een klein zoeklicht (`FlakLamp`) dat de lucht afzoekt en een vijandelijk vliegtuig in de buurt volgt. Bereik, prijs en conditie zijn gelijk gebleven | Wens van Rob: de stelling was te groot op de kaart. Het zoeklicht is alleen beeld; zonder stroom gaat het uit (keuze van Claude) |

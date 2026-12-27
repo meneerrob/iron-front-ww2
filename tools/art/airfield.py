@@ -451,16 +451,19 @@ def country_station():
 
 
 def bofors(tilt=48):
-    """Amerikaans 40 mm-kanon op een kruisaffuit. Voorkant richting +x."""
-    kit = Kit("bofors", 1.3)
+    """Amerikaans 40 mm-kanon op een kruisaffuit. Voorkant richting +x.
+
+    Het spel tekent het kanon over de zandzakken heen; daarom staat het hoog, met korte poten."""
+    kit = Kit("bofors", 0.72)
+    kit.root.location.z = 0.12
     olive = material("us_gun", (100, 102, 60), (78, 82, 46), scale=5, contrast=0.8, wear=0.3, dirt=0.8, chips=0.9, chip_size=0.006, streaks=0.5, streak_scale=14, dust=0.3)
     dark = material("us_gun_dark", (60, 62, 44), scale=6, wear=0.3, metallic=0.5, roughness=0.42, chips=0.9, chip_color=(178, 174, 162), chip_size=0.005)
     brass = material("brass", (176, 138, 66), metallic=0.8, roughness=0.35)
     for i in range(4):
         t = i * math.pi / 2 + math.pi / 4
         c, s = math.cos(t), math.sin(t)
-        kit.tube((0.08 * c, 0.08 * s, 0.1), (0.42 * c, 0.42 * s, 0.05), 0.036, 0.028, olive, 10)
-        kit.tube((0.42 * c, 0.42 * s, 0), (0.42 * c, 0.42 * s, 0.05), 0.065, 0.055, dark, 14)
+        kit.tube((0.08 * c, 0.08 * s, 0.1), (0.24 * c, 0.24 * s, 0.05), 0.036, 0.028, olive, 10)
+        kit.tube((0.24 * c, 0.24 * s, 0), (0.24 * c, 0.24 * s, 0.05), 0.065, 0.055, dark, 14)
     kit.tube((0, 0, 0.08), (0, 0, 0.2), 0.15, 0.13, olive, 22, bevel=0.01)
     kit.tube((0, 0, 0.2), (0, 0, 0.225), 0.24, 0.24, dark, 26, bevel=0.005)
     a = math.radians(tilt)

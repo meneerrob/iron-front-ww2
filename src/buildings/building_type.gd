@@ -83,6 +83,9 @@ extends ProductType
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)
+## Draaipunt van het zoeklicht: cel vanaf de achterste hoek en hoogte in pixels. Nul is geen
+## zoeklicht.
+@export var lamp: Vector3 = Vector3.ZERO
 
 
 ## Geschut en wat alleen op de kaart staat, tellen niet als basis.

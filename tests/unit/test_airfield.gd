@@ -289,3 +289,19 @@ func test_only_the_airfield_is_in_autumn() -> void:
 	check(Season.dress(tree).resource_path.contains("/snow/"), "daarna sneeuw")
 	Season.change_to(Season.Kind.SUMMER)
 	check(Season.dress(tree) == tree, "en weer zomer")
+
+
+func test_anti_air_guns_are_as_large_as_other_guns() -> void:
+	for pair: Array in [["anti_air_gun", "gun_turret"], ["german_flak", "german_gun"]]:
+		var gun: BuildingType = load("res://data/buildings/%s.tres" % pair[0])
+		var other: BuildingType = load("res://data/buildings/%s.tres" % pair[1])
+		check_equal(gun.footprint, other.footprint, "%s neemt evenveel plaats in" % pair[0])
+		check(gun.lamp != Vector3.ZERO, "%s heeft een zoeklicht" % pair[0])
+
+
+func test_the_searchlight_points_at_a_plane() -> void:
+	check_equal(SearchlightBeam.get_lean(Vector2(0, -300)), 0.0, "recht erboven")
+	check(absf(SearchlightBeam.get_lean(Vector2(200, -200)) - PI / 4.0) < 0.001, "schuin rechts")
+	check_equal(SearchlightBeam.get_lean(Vector2(-300, 50)), -SearchlightBeam.MAX_LEAN, "niet de grond in")
+	check_equal(FlakLamp.get_frame(-FlakLamp.MAX_LEAN), 0, "eerste stand wijst naar links")
+	check_equal(FlakLamp.get_frame(FlakLamp.MAX_LEAN), FlakLamp.FRAMES - 1, "laatste naar rechts")
