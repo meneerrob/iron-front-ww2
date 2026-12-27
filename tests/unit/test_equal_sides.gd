@@ -14,6 +14,7 @@ const UNITS: Dictionary[String, String] = {
 	"rifle_infantry": "german_infantry",
 	"bazooka_infantry": "german_rocket",
 	"mortar_infantry": "german_mortar",
+	"sniper": "german_sniper",
 	"medic": "german_medic",
 	"m8_greyhound": "sdkfz_222",
 	"m3_halftrack": "sdkfz_251",
@@ -57,8 +58,8 @@ func test_free_battles_offer_everything_to_the_enemy() -> void:
 		var profile: AiProfile = scenario.create_enemy_profile()
 		check_equal(profile.start_credits, scenario.get_start_credits(), "zelfde startgeld")
 		var types: Array[ProductType] = [
-			profile.infantry, profile.rocket, profile.mortar, profile.medic, profile.scout,
-			profile.transport, profile.light_tank, profile.tank, profile.truck
+			profile.infantry, profile.rocket, profile.mortar, profile.sniper, profile.medic,
+			profile.scout, profile.transport, profile.light_tank, profile.tank, profile.truck
 		]
 		types.append_array(profile.build_order)
 		for file_name: String in UNITS.values() + BUILDINGS.values():
@@ -78,7 +79,9 @@ func test_the_computer_trains_its_new_units() -> void:
 		simulation.teams[ENEMY].credits = maxi(simulation.teams[ENEMY].credits, 1500)
 		simulation.tick()
 		ai.tick()
-	for type: UnitType in [profile.rocket, profile.medic, profile.light_tank, profile.transport]:
+	for type: UnitType in [
+		profile.rocket, profile.sniper, profile.medic, profile.light_tank, profile.transport
+	]:
 		check(seen.has(type), "%s getraind" % type.display_name)
 	check(simulation.teams[ENEMY].owns(COMMAND_POST), "commandopost gebouwd")
 

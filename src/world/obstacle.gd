@@ -24,6 +24,10 @@ func can_be_attacked_by(_other: Entity) -> bool:
 	return is_destructible()
 
 
+func blocks_fire_at(_at_cell: Vector2i) -> bool:
+	return type.blocks_fire
+
+
 func get_area() -> Rect2i:
 	return Rect2i(cell, type.footprint)
 

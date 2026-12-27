@@ -9,6 +9,7 @@
 script = ExtResource("1_type")
 display_name = "Hoektoren"
 footprint = Vector2i(2, 2)
+blocks_fire = true
 texture = ExtResource("2_t")
 anchor = Vector2(152, 275)
 shadow_texture = ExtResource("3_s")

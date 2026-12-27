@@ -28,6 +28,11 @@ func get_area() -> Rect2i:
 	return Rect2i(cell, type.get_size() if has_yard else type.footprint)
 
 
+## Over het erf heen kan gewoon geschoten worden.
+func blocks_fire_at(at_cell: Vector2i) -> bool:
+	return type.blocks_fire and Rect2i(cell, type.footprint).has_point(at_cell)
+
+
 func get_display_name() -> String:
 	return type.display_name
 

@@ -32,6 +32,13 @@ func get_blocker(from: Vector2i, to: Vector2i) -> Unit:
 	return null
 
 
+## Of niemand in dit gebied staat of er net in stapt.
+func is_free(area: Rect2i) -> bool:
+	return MapData.cells_in(area).all(
+		func(cell: Vector2i) -> bool: return not _unit_by_cell.has(cell)
+	)
+
+
 ## Cellen van units die niet aan het bewegen zijn.
 func get_stationary_cells(except: Unit) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []

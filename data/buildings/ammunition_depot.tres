@@ -16,6 +16,7 @@ build_time = 10.0
 prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
 icon = ExtResource("2_x")
 footprint = Vector2i(3, 2)
+blocks_fire = true
 max_health = 450.0
 power = -15
 texture = ExtResource("2_x")

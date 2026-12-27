@@ -13,6 +13,7 @@
 script = ExtResource("1_type")
 display_name = "Ruïne"
 footprint = Vector2i(3, 2)
+blocks_fire = true
 texture = ExtResource("2_texture")
 anchor = Vector2(152, 125)
 shadow_texture = ExtResource("3_shadow")

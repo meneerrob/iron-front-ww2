@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sniper.png" id="2_texture"]
+[ext_resource type="Resource" path="res://data/weapons/springfield_scoped.tres" id="3_weapon"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="3_x"]
+[ext_resource type="Resource" path="res://data/buildings/ammunition_depot.tres" id="4_x"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sniper_icon.png" id="9_icon"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Sniper"
+category = 2
+cost = 250
+build_time = 8.0
+prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
+icon = ExtResource("9_icon")
+speed = 2.0
+max_health = 30.0
+armor = 0
+weapon = ExtResource("3_weapon")
+texture = ExtResource("2_texture")
+walk_frames = 12
+direction_count = 16
+anchor = Vector2(32, 58)
+body_rect = Rect2(-14, -50, 28, 56)
+ring_radius = 17.0
+muzzle_height = 29.0
+muzzle_length = 0.34
+has_combat_poses = true

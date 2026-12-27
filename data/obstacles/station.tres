@@ -8,6 +8,7 @@
 script = ExtResource("1_type")
 display_name = "Station Saint-Vaast"
 footprint = Vector2i(8, 3)
+blocks_fire = true
 texture = ExtResource("2_texture")
 anchor = Vector2(216, 220)
 shadow_texture = ExtResource("3_shadow")

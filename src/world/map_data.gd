@@ -119,5 +119,11 @@ func get_occupant(cell: Vector2i) -> RefCounted:
 	return _occupant_by_cell.get(cell)
 
 
+## Wat op deze cel schoten tegenhoudt, of null.
+func get_fire_blocker(cell: Vector2i) -> Entity:
+	var entity: Entity = _occupant_by_cell.get(cell) as Entity
+	return entity if entity != null and entity.blocks_fire_at(cell) else null
+
+
 func _index(cell: Vector2i) -> int:
 	return cell.y * size.x + cell.x

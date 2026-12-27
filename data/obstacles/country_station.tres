@@ -9,6 +9,7 @@
 script = ExtResource("1_type")
 display_name = "Halte Les Ormes"
 footprint = Vector2i(4, 2)
+blocks_fire = true
 texture = ExtResource("2_t")
 anchor = Vector2(152, 165)
 shadow_texture = ExtResource("3_s")

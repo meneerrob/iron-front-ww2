@@ -20,6 +20,7 @@ can_be_sold = false
 build_time = 40.0
 icon = SubResource("AtlasTexture_icon")
 footprint = Vector2i(3, 3)
+blocks_fire = true
 max_health = 1500.0
 power = 40
 produces = 1

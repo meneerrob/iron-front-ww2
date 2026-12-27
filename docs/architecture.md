@@ -57,6 +57,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 `CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
+- **Schootsveld:** `LineOfFire` loopt de cellen tussen schutter en doel langs. Staat daar een gebouw of muur met `blocks_fire`, dan kiest een unit dat doel niet, en wie moet aanvallen loopt eromheen tot hij vrij kan schieten. Indirecte wapens (`is_indirect`) schieten eroverheen, net als alles wat van boven komt. Lage dingen, zoals hekken, heggen en zandzakken, houden niets tegen. Een nieuw gebouw of huis heeft `blocks_fire` zelf nodig.
 - **Omschakelen:** wie uit zichzelf op een doel zonder wapen schiet, neemt een gewapende vijand die binnen bereik komt eerst.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
@@ -72,6 +73,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
+- **Scherpschutter:** een wapen met `picks_infantry` zoekt zelf alleen infanterie uit (`CombatSystem._find_target`) en schakelt van een ander doel om zodra er infanterie binnen bereik komt.
 - **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. In missie 1 geeft een schip dezelfde steun zonder gebouw (`has_naval_support`). `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
@@ -88,7 +90,7 @@ Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 - **Producten:** gebouwen en units zijn allebei een `ProductType` met kosten, bouwtijd en vereiste gebouwen. Een `Faction` bepaalt wat een partij kan maken.
 - **Productie:** elke categorie heeft een eigen wachtrij. De speler betaalt direct en krijgt bij annuleren alles terug.
-- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw.
+- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw. Staan er eigen units, dan wordt de plek een `ConstructionSite`: `SiteSystem` stuurt ze opzij, `MovementSystem` laat niemand van die partij er nog op, en daarna komt het gebouw. Lukt dat niet binnen `MAX_SECONDS`, dan blijft het gebouw klaarstaan.
 - **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
