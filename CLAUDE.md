@@ -196,3 +196,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Wie positie houdt (`is_holding`) schuift ook niet op voor bondgenoten; alleen in een doodlopende situatie wisselen ze van plaats | Anders duwt je eigen colonne een verdediging weg |
 | 2026-12-27 | Brons, zilver en goud staan voor Makkelijk, Gemiddeld en Moeilijk; extra doelen zijn sterren. Beste tijden staan per niveau in een eigen bestand (`MissionRecords`) | De voortgang van de campagne blijft los en verandert niet van vorm |
 | 2026-12-27 | Vrij gevecht kiest uit drie kaarten: die van het oude vrije gevecht, van First Strike en van missie 2 | Keuze van Rob; deze kaarten hebben al plaats voor twee bases |
+| 2026-12-27 | Op Drie bruggen en Achter de kust begint de speler met twee tanks en bouwt de computer rustiger op (`medium_large_map.tres`) | Keuze van Claude: met de waarden van Akkerland verloor de testspeler daar bijna altijd op Gemiddeld |
