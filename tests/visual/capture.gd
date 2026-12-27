@@ -379,7 +379,7 @@ func _forest(game: VisualScenario) -> void:
 	await game.wait(2.0)
 	_expect(game.button_of("medic") != Vector2.ZERO, "hospik in het menu")
 	var menu: Rect2 = (ui.get_node("BuildPanel") as Control).get_global_rect()
-	for file_name: String in ["medic", "m3_halftrack"]:
+	for file_name: String in ["medic", "sniper", "m3_halftrack"]:
 		var at: Vector2 = game.button_of(file_name)
 		_expect(menu.has_point(at) and at.y < 880.0, "%s boven de minimap: %s" % [file_name, at])
 	await game.screenshot("41-bos-basis")
