@@ -187,6 +187,9 @@ func test_the_bridgehead_has_a_short_build_menu() -> void:
 	check_equal(limited.buildings.size() + limited.units.size(), names.size(), "alles bestaat")
 	check(limited.units.size() < faction.units.size(), "minder dan normaal")
 	check(not limited.units.has(TestScenario.SHERMAN), "geen zware tanks")
+	check(limited.units.has(BridgeheadScenario.HALFTRACK), "wel een halftrack")
+	for later: Scenario in [VillageScenario.new(), LastStandScenario.new()]:
+		check(not later.get_later_products().has("m3_halftrack"), "ook in missie 3 en 4")
 	check_equal(faction.limited_to([]), faction, "zonder lijst blijft alles beschikbaar")
 
 
@@ -242,10 +245,61 @@ func test_the_southern_post_closes_a_bridge() -> void:
 			entity.combat.health = 0.0
 	_advance(simulation, null, 40)
 	check_equal(army.routes.size(), 2, "leeg is nog niet veroverd")
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
 	simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, Vector2i(79, 56), Vector2.RIGHT, PLAYER))
-	_advance(simulation, null, 40)
+	_advance(simulation, runner, 60)
 	scenario.direct_army(simulation, army)
-	check_equal(army.routes, [scenario.NORTH_ROUTE] as Array[Vector2i], "alleen nog het noorden")
+	check(runner.objectives[3].is_done, "extra doel gehaald")
+	check_equal(army.routes.size(), 2, "de versterking is nog onderweg")
+	var halftracks: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return unit.type == BridgeheadScenario.HALFTRACK
+	)
+	check_equal(halftracks.size(), 1, "één halftrack")
+	check_equal(halftracks[0].passengers.size(), 8, "acht man aan boord")
+	# Halverwege opslaan en laden mag niets veranderen.
+	_advance(simulation, runner, 200)
+	var data: Dictionary = SimulationWriter.new(simulation).write()
+	var copy: Simulation = SimulationReader.new(data).create_simulation(scenario, load(CATALOG_PATH))
+	var copy_runner: MissionRunner = MissionRunner.new(scenario, copy)
+	copy_runner.restore(runner.get_state())
+	for pair: Array in [[simulation, runner], [copy, copy_runner]]:
+		_advance(pair[0], pair[1], 20 * 60)
+		var men: Array[Unit] = (pair[0] as Simulation).get_team_units(PLAYER).filter(
+			func(unit: Unit) -> bool: return unit.shelter != null
+		)
+		check_equal(men.size(), 8, "acht man in de huizen")
+		for unit: Unit in men:
+			check(unit.type in [scenario.RIFLEMAN, scenario.BAZOOKA], "alleen geweren en bazooka's")
+			check(unit.shelter.occupants.size() == 4, "vier per huis")
+		army.routes.clear()
+		scenario.direct_army(pair[0], army)
+		check_equal(army.routes, [scenario.NORTH_ROUTE] as Array[Vector2i], "alleen nog het noorden")
+	var inside: Array[Unit] = simulation.get_team_units(PLAYER).filter(
+		func(unit: Unit) -> bool: return unit.shelter != null
+	)
+	simulation.execute(MoveCommand.new(inside, Vector2i(60, 57)))
+	_advance(simulation, runner, 200)
+	scenario.direct_army(simulation, army)
+	check_equal(army.routes.size(), 2, "zonder bewaking is de brug weer open")
+	check(runner.messages[-1].text.contains("zijn leeg"), "waarschuwing")
+
+
+func test_without_houses_the_relief_holds_the_southern_post() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		if scenario.SOUTH_HOUSES.merge(scenario.SOUTH_POST).has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	for house: Obstacle in BridgeheadScenario._get_south_houses(simulation):
+		house.combat.health = 0.0
+	var scout: Unit = Unit.new(TestScenario.RIFLEMAN, Vector2i(79, 56), Vector2.RIGHT, PLAYER)
+	simulation.add_unit(scout)
+	_advance(simulation, runner, 60)
+	scout.combat.health = 0.0
+	_advance(simulation, runner, 20 * 60)
+	check(BridgeheadScenario._get_south_houses(simulation).is_empty(), "alle huizen zijn weg")
+	check(BridgeheadScenario._is_south_guarded(simulation), "soldaten bij de post")
 
 
 func test_without_fuel_no_more_scout_cars() -> void:

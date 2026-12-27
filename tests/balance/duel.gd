@@ -482,6 +482,11 @@ func _play(
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var enemy: AiProfile = scenario.create_enemy_profile()
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy, scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	runner.message_sent.connect(
+		func(message: RadioMessage) -> void:
+			print("    %4d s  radio: %s" % [simulation.get_seconds(), message.text])
+	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	ai.army.dice = _dice
 	var player: AiPlayer = null
@@ -507,6 +512,7 @@ func _play(
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
+			runner.tick()
 			ai.tick()
 			if player != null and simulation.combat.tick_count > _late_ticks:
 				player.tick()

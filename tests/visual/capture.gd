@@ -334,6 +334,56 @@ func _bridgehead(game: VisualScenario) -> void:
 	await game.wait(5.0)
 	await game.screenshot("32-brandstof-weg")
 	_expect(game.main.get("_mission").objectives[4].is_done, "extra doel brandstof is gehaald")
+	await _southern_bridge(game)
+
+
+## Na de post bij de zuidelijke brug bezet de versterking de huizen daar.
+func _southern_bridge(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var enemies: Array[Entity] = []
+	enemies.assign(simulation.get_team_units(Entity.Team.ENEMY))
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	for entity: Entity in enemies:
+		if BridgeheadScenario.SOUTH_POST.has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	simulation.add_unit(
+		Unit.new(BridgeheadScenario.RIFLEMAN, Vector2i(79, 58), Vector2.RIGHT, Entity.Team.PLAYER)
+	)
+	var find: Callable = func() -> Unit:
+		for unit: Unit in simulation.get_team_units(Entity.Team.PLAYER):
+			if unit.type == BridgeheadScenario.HALFTRACK:
+				return unit
+		return null
+	await game.wait(3.0)
+	_expect(find.call() != null, "de versterking is onderweg")
+	var halftrack: Unit = find.call()
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(80, 56))
+	_skip_until(game, func() -> bool: return halftrack.position.x > 72.0)
+	await game.wait(0.6)
+	await game.screenshot("33-halftrack-op-de-brug")
+	_skip_until(game, func() -> bool: return halftrack.is_unloading)
+	await game.wait(1.6)
+	await game.screenshot("33-uitstappen")
+	_skip_until(
+		game, func() -> bool:
+			return simulation.get_team_units(Entity.Team.PLAYER).filter(
+				func(unit: Unit) -> bool: return unit.shelter != null
+			).size() == 8
+	)
+	await game.wait(2.0)
+	await game.screenshot("33-huizen-bezet")
+	_expect(game.button_of("m3_halftrack") != Vector2.ZERO, "halftrack in het menu")
+
+
+## Speelt zonder beeld door, hooguit twee minuten speltijd.
+func _skip_until(game: VisualScenario, is_done: Callable) -> void:
+	for i: int in range(20 * 120):
+		if is_done.call():
+			return
+		game.main.simulation.tick()
+		game.main.get("_mission").tick()
+	_expect(false, "wachten duurde te lang")
 
 
 func _village(game: VisualScenario) -> void:
