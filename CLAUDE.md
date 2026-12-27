@@ -54,7 +54,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
 | 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |
 | 2026-12-23 | Schade hangt af van wapen en pantserklasse (geen, licht, zwaar) | Eenvoudig te balanceren, duidelijke rolverdeling |
-| 2026-12-23 | Schoten worden niet door terrein geblokkeerd | Snel en toegankelijk; past bij een vlakke kaart |
+| 2026-12-23 | Schoten worden niet door terrein geblokkeerd (vervallen voor gebouwen en muren, zie 2026-12-27) | Snel en toegankelijk; past bij een vlakke kaart |
 | 2026-12-23 | Voertuigen hebben een losse koepel met 32 richtingen en vuren rijdend; infanterie vuurt stilstaand | Herkenbaar verschil tussen tanks en infanterie |
 | 2026-12-23 | Simulatie meldt gebeurtenissen via signalen; effecten luisteren mee | Gevechtslogica blijft zonder weergave te testen |
 | 2026-12-23 | Geld komt van Supply Trucks die vaste voorraadpunten leeghalen | Geeft de speler iets om te veroveren en te beschermen |
