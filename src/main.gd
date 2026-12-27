@@ -203,7 +203,7 @@ func _show_aircraft() -> void:
 
 
 func _show_world() -> void:
-	Season.is_winter = scenario.has_snow()
+	Season.change_to(scenario.get_season())
 	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint(), scenario.has_calm_water())
 	_ground_details.setup(simulation.map)

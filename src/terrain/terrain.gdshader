@@ -26,6 +26,8 @@ uniform vec3 haze = vec3(0.3, 0.32, 0.32);
 uniform vec4 mirror = vec4(1000.0);
 // Hoeveel sneeuw er ligt, van 0 tot 1.
 uniform float snow = 0.0;
+// Verkleurd gras, afgevallen blad en stoppels in plaats van graan, van 0 tot 1.
+uniform float autumn = 0.0;
 // Gelijk aan REACH in outskirts.gd.
 const float REACH = 26.0;
 
@@ -125,6 +127,22 @@ vec3 snowed(vec3 ground, float bare, float grain, float medium, float small, flo
 	return mix(ground, color, smoothstep(0.02, 0.4, cover));
 }
 
+// Los blad op de grond: in elk vakje hooguit één blaadje. Amount is van 0 tot 1 hoeveel.
+vec3 fallen_leaves(vec3 ground, vec2 cell, float amount) {
+	for (int i = 0; i < 2; i++) {
+		vec2 at = cell * (9.0 + float(i) * 2.7) + float(i) * 5.3;
+		vec2 id = floor(at);
+		vec3 dice = fract(sin(vec3(dot(id, vec2(12.9898, 78.233)), dot(id, vec2(39.346, 11.135)), dot(id, vec2(73.156, 52.235)))) * 43758.5453);
+		vec2 off = fract(at) - 0.5 - (dice.xy - 0.5) * 0.4;
+		float turn = dice.y * 6.283;
+		off = vec2(off.x * cos(turn) + off.y * sin(turn), (off.y * cos(turn) - off.x * sin(turn)) * 1.7);
+		vec3 leaf = mix(rgb(200, 84, 30), rgb(232, 172, 48), dice.x);
+		leaf = mix(leaf, rgb(138, 70, 36), step(0.7, dice.y));
+		ground = mix(ground, leaf, smoothstep(0.36, 0.26, length(off)) * step(dice.z, amount) * 0.85);
+	}
+	return ground;
+}
+
 void fragment() {
 	vec2 cell = vec2(world.x / 64.0 + world.y / 32.0, world.y / 32.0 - world.x / 64.0) * 0.5;
 
@@ -154,11 +172,23 @@ void fragment() {
 	color = mix(color, rgb(104, 122, 48), clamp(middle.r * 0.45 - 0.3, 0.0, 0.7));
 	color *= 1.0 + grain * 0.05 + blades * 0.06;
 
+	if (autumn > 0.0) {
+		// Dorre plekken in vaal gras.
+		vec3 faded = mix(color * vec3(1.16, 1.0, 0.86), rgb(132, 112, 66), clamp(0.3 + medium * 0.22 + large * 0.16, 0.05, 0.7));
+		color = mix(color, faded * (1.0 + grain * 0.05 + blades * 0.05), autumn);
+	}
+
 	// Bosgrond: dode bladeren en naalden, met mos ertussen
 	vec3 litter = mix(rgb(84, 68, 44), rgb(62, 52, 34), clamp(medium * 0.5 + 0.5, 0.0, 1.0));
 	litter = mix(litter, rgb(66, 78, 36), clamp(small * 0.55 - 0.1, 0.0, 0.75));
+	litter = mix(litter, mix(rgb(118, 76, 42), rgb(86, 60, 36), clamp(0.5 + small * 0.4, 0.0, 1.0)), autumn * 0.7);
 	litter *= 1.0 + grain * 0.13;
-	color = mix(color, litter, smoothstep(0.25, 0.75, lanes.a + small * 0.07) * 0.88);
+	float woods = smoothstep(0.25, 0.75, lanes.a + small * 0.07);
+	color = mix(color, litter, woods * 0.88);
+	if (autumn > 0.0) {
+		// Het meeste blad ligt in het bos en onder losse bomen; de wind neemt wat mee.
+		color = fallen_leaves(color, cell, autumn * clamp(0.035 + 0.5 * woods + 0.8 * lanes.b + 0.035 * medium, 0.0, 0.65));
+	}
 
 	// Aarde
 	vec3 dirt = mix(rgb(126, 100, 68), rgb(100, 78, 52), clamp(medium * 0.5 + 0.4, 0.0, 1.0));
@@ -191,6 +221,10 @@ void fragment() {
 	// Op de kaart staan er halmen op, zie crop_field.gd; daartussen is het donker.
 	vec2 inside = min(cell + 0.5, map_size - 0.5 - cell);
 	wheat *= mix(1.0, 0.62, smoothstep(0.0, 0.6, min(inside.x, inside.y)) * smoothstep(0.55, 0.65, fields.r));
+	// Gemaaid: vale rijen stoppels met de aarde ertussen.
+	vec3 mown = mix(rgb(112, 86, 56), rgb(166, 138, 84), clamp(0.5 + row * 0.55, 0.0, 1.0)) * (1.0 + grain * 0.09 + medium * 0.04);
+	mown = mix(mown, rgb(104, 80, 54), smoothstep(0.09, 0.03, abs(tram - 0.24)) * 0.6);
+	wheat = mix(wheat, mown, autumn);
 	float ripe = smoothstep(0.42, 0.58, fields.r);
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));

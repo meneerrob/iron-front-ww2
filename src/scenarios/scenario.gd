@@ -155,9 +155,9 @@ func get_paint() -> Array[Texture2D]:
 	return []
 
 
-## Of er sneeuw ligt. Alleen beeld.
-func has_snow() -> bool:
-	return false
+## Kleur van het blad, stoppels of sneeuw. Alleen beeld.
+func get_season() -> Season.Kind:
+	return Season.Kind.SUMMER
 
 
 ## Of het water op deze kaart nauwelijks golft.

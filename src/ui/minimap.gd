@@ -26,6 +26,7 @@ const TERRAIN_COLORS: Dictionary[TerrainCatalog.Id, Color] = {
 ## Sneeuw blijft niet liggen op water.
 const ICE_FREE: Array[TerrainCatalog.Id] = [TerrainCatalog.Id.WATER, TerrainCatalog.Id.BRIDGE]
 const SNOW_COLOR: Color = Color(0.8, 0.84, 0.9)
+const AUTUMN_COLOR: Color = Color(0.5, 0.4, 0.22)
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
 
 var is_choosing_goal: bool = false
@@ -77,8 +78,10 @@ static func create_terrain_texture(map: MapData) -> ImageTexture:
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
 		var id: TerrainCatalog.Id = map.get_terrain_id(cell)
 		var color: Color = TERRAIN_COLORS[id]
-		if Season.is_winter and id not in ICE_FREE:
+		if Season.is_winter() and id not in ICE_FREE:
 			color = color.lerp(SNOW_COLOR, 0.45 if id == TerrainCatalog.Id.ROAD else 0.72)
+		elif Season.is_autumn() and id == TerrainCatalog.Id.GRASS:
+			color = color.lerp(AUTUMN_COLOR, 0.4)
 		image.set_pixelv(cell, OBSTACLE_COLOR if map.get_occupant(cell) is Obstacle else color)
 	return ImageTexture.create_from_image(image)
 

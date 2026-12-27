@@ -90,7 +90,8 @@ func get_epilogue(has_won: bool) -> String:
 			"Sissend staat de locomotief langs het perron. Er worden kisten uitgeladen, en brieven "
 			+ "van thuis. Riley leest de zijne twee keer. Walker staat bij de grote kaart in de "
 			+ "wachtkamer en volgt de rails met zijn vinger, naar het oosten. 'Vanaf hier, "
-			+ "luitenant, gaan we met de trein.'\n\nWordt vervolgd."
+			+ "luitenant, gaan we met de trein.' Het wordt een lange reis. Als ze weer uitstappen, "
+			+ "is de zomer voorbij.\n\nWordt vervolgd."
 		)
 	return "In de verte klinkt een fluit. Weer een trein vol troepen, en niemand die hem tegenhoudt."
 

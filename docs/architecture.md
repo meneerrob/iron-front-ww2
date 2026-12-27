@@ -83,7 +83,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Omstanders:** gebouwen met `is_bystander`, zoals geparkeerde vliegtuigen, tellen niet als basis.
 - **Luchtaanval van de speler** (missie 8)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen, of beschiet een strook met boordwapens (`is_strafing`). `AirStrikeView` tekent het vliegtuig. Gebouwen met `is_aircraft` zijn de eigen toestellen: hun aantal bepaalt de wachttijd, en wie wordt neergehaald, verdwijnt van de grond (`aircraft_lost`).
 - **Radar:** een gebouw met `detects_attacks` en genoeg stroom (`TeamState.has_radar`). De missie bepaalt wat hij meldt.
-- **Sneeuw:** alleen beeld. `main.gd` zet `Season.is_winter` volgens `Scenario.has_snow()`; daarna kiest `Season.dress` overal de besneeuwde afbeelding.
+- **Seizoenen:** alleen beeld. `main.gd` zet het seizoen volgens `Scenario.get_season()`; daarna kiest `Season.dress` overal de afbeelding uit de map `autumn` of `snow`, en anders de gewone. `terrain.gdshader` kleurt de grond.
 
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
