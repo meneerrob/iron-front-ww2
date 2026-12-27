@@ -39,7 +39,7 @@ static func find_path(asker: Unit, blocker: Unit, map: MapData, grid: UnitGrid) 
 		var next_ring: Array[Vector2i] = []
 		var best: Vector2i = start
 		for cell: Vector2i in ring:
-			for next: Vector2i in _get_neighbours(cell, map, blocker.is_on_foot()):
+			for next: Vector2i in get_neighbours(cell, map, blocker.is_on_foot()):
 				if came_from.has(next) or grid.get_unit(next) != null:
 					continue
 				if not _keeps_target(blocker, next):
@@ -57,7 +57,7 @@ static func find_path(asker: Unit, blocker: Unit, map: MapData, grid: UnitGrid) 
 	return _trace(came_from, ahead)
 
 
-static func _get_neighbours(cell: Vector2i, map: MapData, on_foot: bool) -> Array[Vector2i]:
+static func get_neighbours(cell: Vector2i, map: MapData, on_foot: bool) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	for y: int in range(-1, 2):
 		for x: int in range(-1, 2):
