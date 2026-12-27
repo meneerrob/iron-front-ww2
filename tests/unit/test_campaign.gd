@@ -4,7 +4,7 @@ extends "res://tests/test_case.gd"
 const CATALOG_PATH: String = "res://data/terrain/terrain_catalog.tres"
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
-const LANDED: int = 21
+const LANDED: int = 22
 
 
 func test_everything_on_the_beach_fits_and_can_be_reached() -> void:
@@ -57,13 +57,13 @@ func test_a_medic_lands_but_cannot_win_alone() -> void:
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
 	check_equal(
-		simulation.get_team_units(PLAYER).size() - fighters.size(), 1, "één hospik aan land"
+		simulation.get_team_units(PLAYER).size() - fighters.size(), 2, "één hospik en één engineer aan land"
 	)
 	for unit: Unit in fighters:
 		unit.combat.health = 0.0
 	simulation.tick()
 	check_equal(
-		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen een hospik over"
+		BeachScenario.new().get_outcome(simulation), Scenario.Outcome.LOST, "alleen hospik en engineer over"
 	)
 
 

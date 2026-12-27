@@ -185,6 +185,7 @@ SOLDIER_ICONS = {
     "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
     "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
     "german_mortar": ("de", "mortar", 20, True), "german_medic": ("de", "medic", 62),
+    "engineer": ("us", "engineer", 62), "german_engineer": ("de", "engineer", 62),
     "sniper": ("us", "sniper", 20, True), "german_sniper": ("de", "sniper", 20, True),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
@@ -436,6 +437,8 @@ JOBS = {
     "semaphore": lambda: structure("semaphore", railway.semaphore, (1, 1), 150, (110, 50)),
     "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
     "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
+    "engineer": lambda: infantry("engineer", "us", "engineer"),
+    "german_engineer": lambda: infantry("german_engineer", "de", "engineer"),
     "medic": lambda: infantry("medic", "us", "medic"),
     "german_medic": lambda: infantry("german_medic", "de", "medic"),
     "sniper": lambda: infantry("sniper", "us", "sniper"),

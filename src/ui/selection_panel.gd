@@ -93,6 +93,8 @@ static func describe(unit: Unit) -> String:
 		lines.append("Aan boord %d / %d" % [unit.passengers.size(), unit.type.seats])
 	if unit.type.heal_rate > 0.0:
 		lines.append("Verzorgt gewonde soldaten")
+	if unit.type.repair_rate > 0.0:
+		lines.append("Repareert voertuigen in de buurt")
 	if unit.shelter != null:
 		lines.append("Veilig zolang het huis er staat")
 	if unit.is_holding:
