@@ -32,7 +32,7 @@ const EASY_LEAVES_OUT: int = 4
 const HOLD_SECONDS: float = 60.0
 ## Aanvallen op de basis van de speler, per moeilijkheid. Ze gaan door tot het dorp leeg is.
 const FIRST_RAID: Array[float] = [240.0, 210.0, 200.0]
-const RAID_INTERVAL: Array[float] = [140.0, 120.0, 115.0]
+const RAID_INTERVAL: Array[float] = [140.0, 120.0, 120.0]
 const RAIDS: int = 40
 const RAID_SOLDIERS: Array[int] = [2, 4, 5]
 const MAX_RAID_SOLDIERS: Array[int] = [6, 9, 9]
@@ -44,7 +44,7 @@ const FIRST_PANZER_RAID: Array[int] = [6, 4, 4]
 const MAX_RAID_PANZERS: Array[int] = [1, 1, 1]
 ## Zolang de Duitsers het dorp hebben, vullen ze hun verdediging aan.
 ## Per moeilijkheid.
-const REFILL_INTERVAL: Array[float] = [120.0, 110.0, 95.0]
+const REFILL_INTERVAL: Array[float] = [120.0, 110.0, 105.0]
 const REFILLS: int = 12
 const BUNKER_GROUPS: Array[String] = ["west_bunkers", "south_bunkers", "bunkers"]
 const POST_GROUPS: Array[String] = ["west_posts", "south_posts", "posts", "supply_posts", "crossroads_posts"]
