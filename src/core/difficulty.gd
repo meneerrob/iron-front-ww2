@@ -52,6 +52,13 @@ static func _make_easy(profile: AiProfile) -> void:
 	profile.max_attack_size = roundi(profile.max_attack_size * 0.7)
 	profile.offensive_scale = minf(profile.offensive_scale, 1.5)
 	profile.artillery_worth *= 2
+	profile.extra_trucks = 0
+	profile.surplus_army = 0
+	profile.flank_chance *= 0.5
+	profile.splits_offensives = false
+	profile.raid_size = mini(profile.raid_size, 1)
+	profile.first_raid_seconds += 240.0
+	profile.raid_interval *= 2.0
 	var order: Array[BuildingType] = []
 	var guns: Array[BuildingType] = []
 	for type: BuildingType in profile.build_order:
@@ -75,6 +82,10 @@ static func _make_hard(profile: AiProfile) -> void:
 	profile.army_per_minute *= 2.2
 	profile.max_army = roundi(profile.max_army * 1.9)
 	profile.home_guard = 10
+	if profile.raid_size > 0:
+		profile.raid_size += 1
+	profile.raid_interval *= 0.75
+	profile.flank_chance = minf(1.0, profile.flank_chance * 1.3)
 	profile.first_attack_size += 4
 	profile.attack_growth += 4
 	profile.max_attack_size *= 2
