@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.29.0 – Zware houwitsers
+- **Huidige release:** 0.29.1 – Missie 7 in de herfst
 
 ## Commando's
 
@@ -217,3 +217,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Het Engineering Centre vraagt een War Factory en een Ammunition Depot en geeft alleen de M12 vrij. Te bouwen in vrij gevecht, First Strike en missie 8 | Akkoord van Rob; missie 1 tot en met 7 blijven even zwaar |
 | 2026-12-27 | De computer heeft in vrij gevecht en First Strike vanaf twaalf minuten hoogstens 1, 2 of 3 Hummels; hij bouwt het gebouw ervoor pas dan, en spaart alleen als hij al een tank en genoeg infanterie heeft en niemand zijn basis aanvalt. In missie 8 heeft hij ze niet | Aantallen akkoord van Rob; het tijdstip en het sparen zijn keuzes van Claude |
 | 2026-12-27 | Een voertuig met wapen maar zonder koepel draait helemaal naar zijn doel (`_turn_hull`); de stand van de loop (`gun_poses`) is alleen beeld | Zo staan deze houwitsers ook echt opgesteld |
+| 2026-12-27 | Missie 7 speelt op 14 oktober 1944 in de Ardennen; de campagne heet "Van Normandië tot de Ardennen" | Keuze van Rob: missie 7 in juni en missie 8 in december lagen op hetzelfde vliegveld een half jaar uit elkaar. De precieze datum is een keuze van Claude |
+| 2026-12-27 | Elk scenario heeft een seizoen (`Scenario.get_season`); de herfst heeft eigen beelden in `assets/sprites/autumn/` en is alleen beeld. Graan is dan gemaaid | Wens van Rob: herfstachtige bomen. Kaart, balans en opgeslagen spellen blijven gelijk |
+| 2026-12-27 | De schemering in missie 7 is iets warmer van kleur | Keuze van Claude: in het koele licht werd het herfstblad grauw |
