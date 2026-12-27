@@ -64,7 +64,8 @@ FOOTPRINTS = {
 }
 
 # Maten van grote gebouwen in een beginopstelling, met het erf aan de voorkant (`yard` in
-# BuildingType) erbij.
+# BuildingType) erbij. Luchtafweer is zelf 1x1, maar houdt hier de oude ruimte: zo blijven de
+# kaarten gelijk als je ze opnieuw maakt.
 LARGE = {"siege": (3, 3), "bunkers": (2, 2), "power": (2, 3), "barracks": (2, 3), "depots": (3, 3), "ammunition": (3, 3), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 3), "dumps": (3, 3), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2), "p47s": (3, 3)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")

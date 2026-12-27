@@ -136,6 +136,7 @@ func _process(delta: float) -> void:
 	_object_layer.update(weight)
 	_show_base_life()
 	_effects.update(weight)
+	_object_layer.light_up(_effects.get_planes())
 	_track_marks.update(simulation.units)
 	_crops.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)

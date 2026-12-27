@@ -92,6 +92,10 @@ func update(weight: float) -> void:
 				_after(i * 0.12, add_dust.bind(view.position))
 
 
+func get_planes() -> Array[AirStrikeView]:
+	return _planes
+
+
 ## Wie vertrekt krijgt een eigen beeld, tot het toestel terug is of verloren ging.
 func _show_flights(extra: float) -> void:
 	var runway: Rect2i = _simulation.air.runway

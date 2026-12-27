@@ -38,7 +38,7 @@ BARE = ("tree", "bush", "grove", "hedge_")
 TEMP = Path(tempfile.mkdtemp())
 is_winter = False
 # Zonder namen is dit wat in de herfst een eigen beeld heeft.
-AUTUMN = ("tree_", "bush_", "crops", "ground_props")
+AUTUMN = ("tree_", "bush_", "hill_", "crops", "ground_props")
 # Naaldbomen, de dode eik en gaspeldoorn veranderen niet.
 EVERGREEN = ("tree_2", "tree_4", "tree_12", "bush_gorse")
 is_autumn = False
@@ -190,6 +190,8 @@ SOLDIER_ICONS = {
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
 HOWITZER = ((176, 136), (80, 86))
 WRECK = ((184, 124), (80, 72))
+# Standen van het zoeklicht bij luchtafweer, en hoe ver het hooguit opzij wijst.
+LAMP_FRAMES, LAMP_LEAN = 24, 69
 FARM = {
     "farmhouse": (countryside.farmhouse, (4, 2), 125), "barn": (countryside.barn, (3, 2), 115),
     "townhouse_1": (lambda: countryside.townhouse(0), (2, 2), 160), "townhouse_2": (lambda: countryside.townhouse(1), (2, 2), 160),
@@ -418,8 +420,9 @@ JOBS = {
     "tent_y": lambda: structure("tent_y", lambda: countryside.swapped(forest.tent()), (2, 2), 70, (70, 40)),
     "lookout_tower": lambda: structure("lookout_tower", forest.lookout_tower, (2, 2), 276, (190, 60)),
     "howitzer_pit": lambda: structure("howitzer_pit", forest.howitzer_pit, (3, 3), 50, (50, 30)),
-    "flak_pit": lambda: structure("flak_pit", forest.flak_pit, (2, 2), 44, (44, 26)),
-    "flak_gun": lambda: turning("flak_gun", forest.flak, (150, 176), (75, 134), 32, ground=False),
+    "flak_pit": lambda: structure("flak_pit", forest.flak_pit, (1, 1), 24, (30, 20)),
+    "flak_gun": lambda: turning("flak_gun", forest.flak, *TURRET, ground=False),
+    "flak_lamp": lambda: lamp_sheet("flak_lamp"),
     "howitzer_gun": lambda: turning("howitzer_gun", forest.howitzer, (240, 200), (120, 130), 32, ground=False),
     **{f"locomotive_{side}": (lambda side=side, turn=turn: structure(f"locomotive_{side}", lambda: railway.turned(railway.locomotive(side), 5) if turn else railway.locomotive(side), (5, 1), 80, (70, 40)))
        for side, turn in (("de", True), ("us", False))},
@@ -446,7 +449,7 @@ JOBS = {
     "castle_wall_rubble": lambda: structure("castle_wall_rubble", castle.wall_rubble, (4, 1), 40, None),
     "castle_wall_y_rubble": lambda: structure("castle_wall_y_rubble", lambda: countryside.swapped(castle.wall_rubble()), (1, 4), 40, None),
     "airfield_fence_y": lambda: structure("airfield_fence_y", lambda: countryside.swapped(airfield.airfield_fence()), (1, 4), 55, (50, 24)),
-    "bofors": lambda: (turning("bofors", airfield.bofors, (150, 176), (75, 134), 32, ground=False), pit_icon()),
+    "bofors": lambda: (turning("bofors", airfield.bofors, *TURRET, ground=False), pit_icon()),
     "radar_dish": lambda: turning("radar_dish", airfield.radar_dish, (120, 110), (60, 76), 32, ground=False),
     "fuel_dump_wreck": lambda: structure("fuel_dump_wreck", airfield.fuel_wreck, (3, 2), 80, None),
     "p47_ground": lambda: aircraft.draw_ground(sheet, shot),
@@ -564,14 +567,25 @@ def nest_icon():
     image.crop(image.getbbox()).save(OUTPUT / "gun_turret_icon.png")
 
 
+def lamp_sheet(name):
+    """Zoeklicht van links naar rechts, zie FlakLamp in het spel."""
+    frames = []
+    for i in range(LAMP_FRAMES):
+        studio.reset(32)
+        forest.flak_lamp(LAMP_LEAN * (2 * i / (LAMP_FRAMES - 1) - 1))
+        frames.append(shot((40, 40), (20, 20)))
+    sheet(name, frames)
+
+
 def pit_icon():
     """Luchtafweer in zijn stelling, voor het bouwmenu."""
     studio.reset(40)
     forest.flak_pit()
     gun = airfield.bofors()
-    gun.root.location = studio.P(1.0, 1.0)
+    gun.root.location = studio.P(0.5, 0.5, 0.12)
     gun.root.rotation_euler.z = -math.radians(-20)
-    image = shot((320, 260), (160, 130))
+    forest.flak_lamp(-20).root.location = studio.P(*forest.LAMP)
+    image = shot((176, 160), (88, 76))
     image.crop(image.getbbox()).save(OUTPUT / "anti_air_icon.png")
 
 

@@ -736,11 +736,13 @@ func _airfield(game: VisualScenario) -> void:
 		await game.screenshot("61-%s" % place[0])
 	var player: Entity.Team = Entity.Team.PLAYER
 	var near: Vector2i = simulation.teams[player].buildings[0].cell
-	for place: Array in [["radar_post", 0], ["anti_air_gun", 5]]:
+	for place: Array in [["radar_post", 0], ["anti_air_gun", 5], ["gun_turret", 7], ["mg_post", 9]]:
 		var type: BuildingType = load("res://data/buildings/%s.tres" % place[0])
 		var cell: Vector2i = near + Vector2i(place[1], 6)
 		_expect(simulation.add_building(Building.new(type, cell, player)), "%s past" % place[0])
 	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 6))
+	await game.wait(0.5)
+	await game.screenshot("62-geschut")
 	simulation.air.send_raid(Entity.Team.ENEMY, Vector2(near) + Vector2(8, 8), 2, Vector2.LEFT, 5.0)
 	await game.wait(1.5)
 	await game.screenshot("62-luchtalarm")
@@ -782,7 +784,7 @@ func _castle(game: VisualScenario) -> void:
 	await game.screenshot("70-kasteel-briefing")
 	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["vliegveld", 34, 52], ["basis", 60, 70], ["montreval", 121, 60], ["ondiepte", 147, 101], ["kasteel", 199, 58]]:
+	for place: Array in [["vliegveld", 34, 52], ["basis", 60, 70], ["montreval", 121, 60], ["luchtafweer", 117, 51], ["ondiepte", 147, 101], ["kasteel", 199, 58]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.6)
 		await game.screenshot("71-%s" % place[0])
