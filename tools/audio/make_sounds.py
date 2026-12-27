@@ -73,24 +73,6 @@ def save(name, x, level=0.9, drive=1.0, fade=0.01):
         f.writeframes(data.tobytes())
 
 
-def sniper(pitch):
-    """Zwaarder en scherper dan een gewoon geweer, met een lange echo over het veld."""
-    t = time(0.6)
-    crack = band(noise(0.6), 1300 * pitch, 9000) * decay(t, 0.018)
-    body = band(noise(0.6), 120, 1100 * pitch) * decay(t, 0.09)
-    thump = sweep(t, 230 * pitch, 48, 0.03) * decay(t, 0.11)
-    return echo(unit(crack) * 1.1 + unit(body) * 0.9 + thump * 0.9, ((0.12, 0.34), (0.27, 0.26), (0.46, 0.18), (0.7, 0.1)), 0.9)
-
-
-def machine_gun(pitch):
-    """Eén schot; de game speelt er een paar per seconde achter elkaar."""
-    t = time(0.2)
-    crack = band(noise(0.2), 700 * pitch, 6000) * decay(t, 0.009)
-    body = band(noise(0.2), 140, 1100 * pitch) * decay(t, 0.03)
-    thump = sweep(t, 210 * pitch, 60, 0.015) * decay(t, 0.04)
-    return echo(unit(crack) * 0.8 + unit(body) + thump * 0.9, ((0.08, 0.16),), 0.12)
-
-
 def cannon(size):
     t = time(0.9)
     crack = band(noise(0.9), 500, 6000) * decay(t, 0.02)
@@ -358,8 +340,6 @@ def main():
                            (1.26, 1.1, 392), (1.26, 1.1, 523)]), 0.75, 1.3)
     save("defeat", brass([(0, 0.4, 294), (0.5, 0.4, 277), (1.0, 0.4, 262), (1.5, 1.3, 220), (1.5, 1.3, 131), (1.5, 1.3, 156)]), 0.7, 1.3)
 
-    for i, pitch in enumerate((1.0, 0.94, 1.06)):
-        save(f"machine_gun_{i + 1}", machine_gun(pitch), 0.5, 2.0)
     save("shell_whistle", whistle(), 0.5, 1.4)
     save("ui_radio", squelch(), 0.45, 1.5)
     save("plane", plane(), 0.85, 1.5)
@@ -368,8 +348,6 @@ def main():
     save("train_whistle", train_whistle(), 0.7, 1.4)
     save("train_arrival", train_arrival(), 0.75, 1.4)
     save("train_steam", train_steam(), 0.55, 1.2)
-    for i, pitch in enumerate((1.0, 0.92)):
-        save(f"sniper_{i + 1}", sniper(pitch), 0.85, 1.8)
     save("howitzer", howitzer(), 0.95, 2.3)
 
 
