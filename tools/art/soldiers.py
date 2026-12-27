@@ -1,6 +1,8 @@
 """Infanterie. Maten in meters, voorkant richting +x."""
 import math
+import random
 
+from hay import halms
 from studio import Kit, material
 
 METERS = 0.33  # iets groter dan op schaal, voor de leesbaarheid
@@ -10,6 +12,49 @@ def limb(k, a, b, r0, r1, mat):
     k.tube(a, b, r0, r1, mat, 12)
     k.ball(a, r0, mat, 1, 2)
     k.ball(b, r1, mat, 1, 2)
+
+
+def camouflage(k, side, head, hip, lean, helmet_z):
+    """Lappen en gras van een scherpschutter, over helm, schouders en rug."""
+    colors = ((104, 108, 58), (138, 126, 74), (76, 84, 44), (96, 78, 50)) if side == "us" else (
+        (92, 104, 72), (122, 116, 84), (66, 78, 58), (92, 74, 56))
+    mats = [material(f"{side}_strand_{i}", color, roughness=1, dirt=0.25, bump=0) for i, color in enumerate(colors)]
+    rng = random.Random(1944)
+    spots = []
+    for _ in range(230):  # het net om de helm
+        t, up = rng.uniform(0, 2 * math.pi), rng.uniform(0.0, 1.0)
+        flat = math.sqrt(1 - up * up)
+        if up < 0.45 and math.cos(t) > 0.5:
+            continue  # het gezicht blijft vrij
+        normal = (flat * math.cos(t), flat * math.sin(t), up + 0.1)
+        point = (head[0] + 0.17 * normal[0], 0.16 * normal[1], helmet_z + 0.13 * up)
+        spots.append((point, (normal[0] * 0.5, normal[1] * 0.5, -0.8), normal))
+    for _ in range(520):  # een cape over schouders en rug
+        t = rng.uniform(0.3 * math.pi, 1.7 * math.pi)
+        f = rng.random()
+        out = 0.14 + 0.12 * math.sqrt(f)
+        normal = (math.cos(t), math.sin(t), 0.4)
+        x = lean + (out + 0.1 * max(0, -math.cos(t))) * math.cos(t)
+        spots.append(((x, (out + 0.03) * math.sin(t), hip + 0.56 - 0.42 * f), (0.3 * normal[0], 0.3 * normal[1], -1), normal))
+    halms(k, spots, mats, rng, 0.13, 0.013)
+
+
+def scoped_rifle(k, a, b, up, wood, steel, web, glass):
+    """Lang geweer met richtkijker van a (kolf) naar b (monding); up wijst naar de kijker."""
+    at = lambda f, h=0.0: tuple(p + (q - p) * f + u * h for p, q, u in zip(a, b, up))
+    k.tube(at(0, -0.045), at(0.26), 0.05, 0.032, wood, 10)
+    k.tube(at(0.24), at(0.66, 0.004), 0.034, 0.022, wood, 10)
+    k.tube(at(0.55, 0.015), at(1.0, 0.015), 0.017, 0.014, steel, 8)
+    k.tube(at(0.25, 0.03), at(0.42, 0.03), 0.026, 0.024, steel, 8)
+    k.tube(at(0.22, 0.085), at(0.5, 0.085), 0.021, 0.021, steel, 10)
+    k.tube(at(0.19, 0.085), at(0.24, 0.085), 0.034, 0.026, steel, 12)
+    k.tube(at(0.47, 0.085), at(0.55, 0.085), 0.024, 0.038, steel, 12)
+    k.tube(at(0.55, 0.085), at(0.555, 0.085), 0.031, 0.031, glass, 12)
+    for f in (0.29, 0.42):
+        k.tube(at(f, 0.02), at(f, 0.085), 0.015, 0.015, steel, 6)
+    for f in (0.5, 0.58, 0.74):  # jute om de loop breekt de rechte lijn
+        k.tube(at(f, 0.008), at(f + 0.05, 0.008), 0.032, 0.03, web, 8)
+    k.tube(at(0.08, -0.06), at(0.6, -0.04), 0.012, 0.012, web, 5)
 
 
 def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
@@ -27,6 +72,10 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
         legs = material("de_legs", (92, 98, 106), (68, 74, 82), scale=6, mud=(0.3, 0.8), **folds)
         helmet = material("de_helmet", (88, 98, 100), (58, 66, 68), scale=9, contrast=0.9, dirt=0.4, dust=0.35)
         pack = material("de_pack", (112, 94, 64), (78, 64, 44), scale=7, dirt=0.9, bump=0.7, bump_scale=10)
+    if weapon == "sniper":
+        # Een wijde jas met camouflagevlekken over het uniform.
+        spots = ((128, 122, 70), (78, 82, 44)) if side == "us" else ((126, 122, 92), (74, 88, 62))
+        cloth = material(f"{side}_smock", *spots, scale=9, **{**folds, "contrast": 0.95})
     lining = material(f"{side}_lining", (62, 58, 42) if side == "us" else (48, 58, 52), scale=8, dirt=0.4)
     buckle = material("buckle", (206, 190, 140), metallic=0.4, roughness=0.4, dirt=0.2)
     web = material(f"{side}_web", *(((196, 182, 138), (166, 150, 110)) if side == "us" else ((58, 48, 38), (42, 36, 30))), scale=9, dirt=0.4)
@@ -38,8 +87,8 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
     lift = max(0.0, math.cos(2 * math.pi * step)) if step else 0.0
     bob = 0.03 * abs(math.cos(2 * math.pi * step)) if step else 0.0
     lean = 0.09 if step else 0.02
-    # De mortierschutter knielt naast zijn wapen.
-    kneels = weapon in ("mortar", "mg", "medic") and aim
+    # De mortierschutter knielt naast zijn wapen, de scherpschutter om rustig te richten.
+    kneels = weapon in ("mortar", "mg", "medic", "sniper") and aim
     hip = 0.5 if kneels else 0.92 + bob
     for s in (-1, 1):
         phase = s * swing
@@ -177,6 +226,18 @@ def soldier(side="us", weapon="rifle", step=0.0, aim=False, fire=False):
             hands = ((0.2 + 0.18 * swing, -0.25, hip + 0.2), (0.2 - 0.18 * swing, 0.25, hip + 0.2))
         else:
             hands = ((0.12, -0.27, hip + 0.02), (0.14, 0.26, hip + 0.04))
+    elif weapon == "sniper":
+        glass = material("scope_glass", (150, 190, 214), roughness=0.15, dirt=0, bump=0)
+        if aim:
+            z = shoulder + 0.12
+            a, b = (-0.06, -0.14, z - 0.02), (1.05, -0.09, z + 0.03)
+            scoped_rifle(k, a, b, (0, 0, 1), wood, steel, web, glass)
+            hands = ((0.17, -0.14, z - 0.05), (0.52, -0.11, z - 0.02))
+        else:
+            a, b = (0.12, -0.28, hip + 0.02), (0.36, 0.3, hip + 0.7)
+            scoped_rifle(k, a, b, (0.94, 0, -0.33), wood, steel, web, glass)
+            hands = (tuple(a[i] + (b[i] - a[i]) * 0.24 for i in range(3)), tuple(a[i] + (b[i] - a[i]) * 0.6 for i in range(3)))
+        camouflage(k, side, head, hip, lean, head[2] + 0.05)
     elif aim:
         z = shoulder + 0.12
         k.tube((-0.02, -0.14, z - 0.04), (0.35, -0.12, z), 0.04, 0.032, wood, 10)

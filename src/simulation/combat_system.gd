@@ -103,13 +103,20 @@ func _drop_lost_target(entity: Entity) -> void:
 		combat.clear_target()
 
 
-## Of deze unit uit zichzelf op iets schiet dat niet terugschiet, zoals een fabriek. Een doel
-## dat de speler aanwees, telt niet mee.
+## Of deze unit uit zichzelf op iets schiet dat niet terugschiet, zoals een fabriek. Voor een
+## scherpschutter is ook een tank verspilde moeite. Een doel dat de speler aanwees, telt niet mee.
 func _has_harmless_target(entity: Entity) -> bool:
 	var combat: CombatState = entity.combat
-	if combat.target == null or _is_threat(combat.target):
+	if combat.target == null:
+		return false
+	if _is_threat(combat.target) and not _is_poor_target(entity, combat.target):
 		return false
 	return not combat.is_pursuing or combat.is_retaliating
+
+
+## Of dit een wapen is dat op infanterie wacht, terwijl het doel iets anders is.
+func _is_poor_target(entity: Entity, target: Entity) -> bool:
+	return entity.get_weapon().picks_infantry and target.get_armor() != WeaponType.Armor.NONE
 
 
 ## Laat een gebouw los voor een gewapende vijand binnen bereik.
@@ -124,7 +131,8 @@ func _switch_to_threat(entity: Entity) -> void:
 
 
 ## De dichtstbijzijnde vijand binnen bereik. Wie kan terugschieten gaat voor. Met only_threats
-## tellen alleen gewapende vijanden mee waar dit wapen iets tegen kan beginnen.
+## tellen alleen gewapende vijanden mee waar dit wapen iets tegen kan beginnen. Een
+## scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het oprukken.
 func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 	var unit: Unit = entity as Unit
 	if unit != null and not unit.type.can_fire_while_moving and not unit.movement.is_idle():
@@ -146,7 +154,12 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 			not _is_threat(other) or not weapon.is_effective_against(other.get_armor())
 		):
 			continue
+		var is_poor: bool = _is_poor_target(entity, other)
+		if is_poor and not entity.combat.is_assaulting():
+			continue
 		var score: float = distance if _is_threat(other) else distance + 100.0
+		if is_poor:
+			score += 200.0
 		if score < best_score:
 			best = other
 			best_score = score

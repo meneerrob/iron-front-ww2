@@ -40,6 +40,7 @@ static func _make_easy(profile: AiProfile) -> void:
 	profile.truck_count = mini(profile.truck_count, 2)
 	profile.max_scouts = 1
 	profile.max_mortars = 2
+	profile.max_snipers = 1
 	profile.mortar_seconds += 240.0
 	profile.army_per_minute *= 0.75
 	profile.max_army = roundi(profile.max_army * 0.75)
@@ -66,6 +67,7 @@ static func _make_hard(profile: AiProfile) -> void:
 	profile.truck_count += 2
 	profile.max_scouts += 2
 	profile.max_mortars += 2
+	profile.max_snipers += 1
 	profile.mortar_seconds *= 0.7
 	profile.starting_army += 4.0
 	profile.army_per_minute *= 2.2

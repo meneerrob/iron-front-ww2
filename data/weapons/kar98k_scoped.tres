@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" path="res://assets/audio/sniper_1.wav" id="s0"]
+[ext_resource type="AudioStream" path="res://assets/audio/sniper_2.wav" id="s1"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Kar98k met kijker"
+damage = 150.0
+attack_range = 9.0
+reload_time = 4.0
+projectile_speed = 0.0
+picks_infantry = true
+against_none = 1.0
+against_light = 0.05
+against_heavy = 0.02
+against_building = 0.05
+against_gun = 0.1
+against_garrison = 0.1
+against_dug_in = 1.0
+sounds = Array[AudioStream]([ExtResource("s0"), ExtResource("s1")])

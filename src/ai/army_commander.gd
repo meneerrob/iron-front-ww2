@@ -155,6 +155,8 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 		_enqueue(_profile.mortar, reserved_credits)
 	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):
 		_enqueue(_profile.medic, reserved_credits)
+	if _needs(_profile.sniper, _profile.max_snipers, soldiers, counts):
+		_enqueue(_profile.sniper, reserved_credits)
 	if soldiers >= _profile.base_infantry + tanks * _profile.infantry_per_tank:
 		return
 	if _profile.rocket != null and (rockets + 1) * _profile.soldiers_per_rocket <= soldiers + 1:

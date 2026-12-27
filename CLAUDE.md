@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.26.0 – Een vijand die doordrukt
+- **Huidige release:** 0.27.0 – De scherpschutter
 
 ## Commando's
 
@@ -203,3 +203,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Voertuigen en infanterie van één aanval houden het tempo van de langzaamste (`AttackMoveCommand.pace`) tot ze een vijand zien, en minstens de helft is infanterie | Wens van Rob: voertuigen kwamen eerder aan dan de soldaten |
 | 2026-12-27 | M4 Sherman en Panzer IV kosten 20 seconden bouwtijd, ook in de missies | Akkoord van Rob; bij 15 seconden bleef geld de rem en veranderde er bijna niets |
 | 2026-12-27 | In vrij gevecht begint de speler met twee M5 Stuarts in plaats van M4's | Wens van Rob |
+| 2026-12-27 | Sniper en Scharfschütze: één schot is raak op elke soldaat, ook ingegraven of in het bos, op 9 cellen en met 4 seconden herladen; met 30 conditie sterven ze snel. Beide partijen, in vrij gevecht, First Strike en vanaf missie 5; de vijand in missies krijgt ze nog niet | Wens van Rob; prijs, eis (Ammunition Depot) en missies zijn keuzes van Claude |
+| 2026-12-27 | Een scherpschutter kiest uit zichzelf alleen infanterie (`picks_infantry`) en bewaart anders zijn schot; op tanks en gebouwen schiet hij alleen op bevel of bij het oprukken | Anders staat hij te herladen als de soldaten komen |

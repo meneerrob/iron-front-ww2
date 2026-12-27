@@ -9,6 +9,7 @@ const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const GERMAN: UnitType = preload("res://data/units/german_infantry.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
 const MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
+const SNIPER: UnitType = preload("res://data/units/sniper.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
 const SHERMAN: UnitType = preload("res://data/units/m4_sherman.tres")
 const PANZER: UnitType = preload("res://data/units/panzer_iv.tres")
@@ -42,7 +43,7 @@ func test_four_soldiers_enter_and_the_rest_waits_outside() -> void:
 
 func test_only_some_soldiers_and_houses_qualify() -> void:
 	var simulation: Simulation = _create()
-	for type: UnitType in [RIFLEMAN, BAZOOKA, MEDIC]:
+	for type: UnitType in [RIFLEMAN, BAZOOKA, SNIPER, MEDIC]:
 		check(GarrisonSystem.can_shelter(Unit.new(type, SPOT, Vector2.RIGHT)), type.display_name)
 	for type: UnitType in [MORTAR, SHERMAN]:
 		check(not GarrisonSystem.can_shelter(Unit.new(type, SPOT, Vector2.RIGHT)), type.display_name)
@@ -189,6 +190,19 @@ func test_the_house_is_free_again_when_nobody_is_left_inside() -> void:
 	_advance(simulation, 1)
 	check(house.occupants.is_empty(), "plekken vrij")
 	check(GarrisonSystem.is_open_to(house, PLAYER), "open voor iedereen")
+
+
+func test_a_sniper_fires_from_a_house_without_extra_reach() -> void:
+	var simulation: Simulation = _create()
+	var house: Obstacle = _add_house(simulation)
+	var sniper: Unit = _add_unit(simulation, SNIPER, Vector2i(16, 20))
+	simulation.execute(EnterCommand.new([sniper] as Array[Unit], house))
+	_advance(simulation, 200)
+	check_equal(sniper.shelter, house, "de sniper zit binnen")
+	check_equal(sniper.get_attack_range(), SNIPER.weapon.attack_range, "gewoon bereik")
+	var victim: Unit = _add_unit(simulation, GERMAN, house.get_area().end + Vector2i(7, 0), ENEMY)
+	_advance(simulation, 100)
+	check(victim.combat.is_dead(), "schiet vanuit het raam")
 
 
 func test_the_enemy_holds_more_houses_on_a_higher_level() -> void:
