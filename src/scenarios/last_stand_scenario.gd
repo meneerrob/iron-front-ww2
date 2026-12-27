@@ -334,3 +334,8 @@ func _blow_bridge(simulation: Simulation) -> void:
 
 static func _is_square_taken(simulation: Simulation) -> bool:
 	return not simulation.zones.is_empty() and simulation.zones[0].is_running()
+
+
+## Hier verdedigt de speler het dorp; de waarnemers blijven buiten.
+func count_held_houses() -> int:
+	return 0

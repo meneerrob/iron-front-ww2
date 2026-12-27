@@ -10,6 +10,7 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector, noise
 
+import artillery
 import vehicles
 from studio import Kit, P, material
 
@@ -168,7 +169,7 @@ def scatter(kit, mats, rng, reach, count=16):
 
 
 def wreck(hull, turret=None, side="us", seed=1, track=1, turret_at=(0.25, -0.5, -0.12), turret_turn=(0.2, 0.12, 0.7),
-          holes=(), sink=0.0, lean=0.05):
+          holes=(), sink=0.0, lean=0.05, has_bows=False):
     """Holes zijn (midden, straal, richting waarin de plaat openstaat)."""
     rng = random.Random(seed)
     kit = hull()
@@ -188,7 +189,7 @@ def wreck(hull, turret=None, side="us", seed=1, track=1, turret_at=(0.25, -0.5, 
         top.root.scale = (1, 1, 1)
         top.root.location = P(*turret_at)
         top.root.rotation_euler = turret_turn
-    if turret is None:
+    if has_bows:
         # Van de huif staan alleen de kale bogen nog overeind.
         for x, bend in ((-2.6, 0.3), (-1.85, -0.1), (-1.1, 0.25), (-0.35, 0.05)):
             points = [(x + bend * math.sin(math.pi * j / 8), -1.02 * math.cos(math.pi * j / 8), 1.0 + (1.3 - abs(bend)) * math.sin(math.pi * j / 8) ** 0.6 - sink) for j in range(9)]
@@ -226,6 +227,10 @@ WRECKS = {
                                      [((0.75, 0.35, 1.5), (0.55, 0.55, 0.4), (0, 0, 1)), ((-0.9, 1.05, 1.2), 0.34, (0, 1, 0)), ((-0.9, -1.05, 1.2), 0.34, (0, -1, 0))]),
     "sdkfz_251": lambda: wreck(V.sdkfz_251_hull, V.sdkfz_251_turret, "de", 23, -1, (0.0, 0.0, -0.2), (0.1, 0.1, -0.4),
                                [((-1.4, 0.95, 1.4), (0.75, 0.4, 0.5), (0, 1, 0)), ((2.0, 0.0, 1.25), (0.45, 0.45, 0.35), (0, 0, 1))], 0.06),
-    "supply_truck": lambda: wreck(V.truck, None, "us", 15, 0, holes=[((1.9, 0.1, 1.45), (0.4, 0.42, 0.3), (0, 0, 1))], sink=0.2, lean=0.08),
-    "german_truck": lambda: wreck(lambda: V.truck("de"), None, "de", 17, 0, holes=[((1.9, 0.1, 1.45), (0.4, 0.42, 0.3), (0, 0, 1))], sink=0.2, lean=0.08),
+    "m12_gmc": lambda: wreck(artillery.m12, None, "us", 27, 1, holes=[
+        ((-0.05, 0.4, 1.55), (0.6, 0.6, 0.4), (0, 0, 1)), ((-2.0, 1.25, 1.35), (0.45, 0.3, 0.35), (0, 1, 0)), ((1.3, -0.6, 1.75), 0.34, (0, 0, 1))], sink=0.06),
+    "hummel": lambda: wreck(artillery.hummel, None, "de", 31, -1, holes=[
+        ((-0.9, 1.25, 2.0), (0.6, 0.35, 0.5), (0, 1, 0.2)), ((-1.9, -1.25, 1.9), (0.5, 0.35, 0.45), (0, -1, 0.2)), ((0.5, 0.4, 1.6), (0.5, 0.5, 0.35), (0, 0, 1))], sink=0.06),
+    "supply_truck": lambda: wreck(V.truck, None, "us", 15, 0, holes=[((1.9, 0.1, 1.45), (0.4, 0.42, 0.3), (0, 0, 1))], sink=0.2, lean=0.08, has_bows=True),
+    "german_truck": lambda: wreck(lambda: V.truck("de"), None, "de", 17, 0, holes=[((1.9, 0.1, 1.45), (0.4, 0.42, 0.3), (0, 0, 1))], sink=0.2, lean=0.08, has_bows=True),
 }

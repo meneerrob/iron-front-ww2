@@ -34,6 +34,11 @@ extends Resource
 ## Schakelt van ver soldaten uit. Leeg voor een tegenstander zonder.
 @export var sniper: UnitType
 @export var max_snipers: int = 2
+## Houwitser op rupsbanden, voor later in het gevecht. Leeg voor een tegenstander zonder.
+@export var howitzer: UnitType
+@export var max_howitzers: int = 2
+## Vanaf dit moment spaart de computer voor houwitsers.
+@export var howitzer_seconds: float = 720.0
 ## Brengt infanterie snel naar het front.
 @export var transport: UnitType
 @export var max_transports: int = 1
@@ -63,6 +68,9 @@ extends Resource
 @export var offensive_scale: float = 1.7
 ## Zoveel units blijven bij een aanval altijd thuis.
 @export var home_guard: int = 0
+## Zoveel huizen bij de basis worden bezet door wie op de volgende aanval wacht.
+@export var held_houses: int = 4
+@export var house_squad: int = 3
 
 
 func get_army_limit(seconds: float) -> int:

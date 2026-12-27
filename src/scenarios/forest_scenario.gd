@@ -108,7 +108,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["command_post", "anti_air_gun", "radar_post", "p47"]
+	return ["command_post", "anti_air_gun", "radar_post", "p47", "engineering_centre", "m12_gmc"]
 
 
 func get_start_credits() -> int:
@@ -444,3 +444,8 @@ static func _has_wounded(simulation: Simulation) -> bool:
 ## Er ligt iemand in een hinderlaagvak die niet meer verborgen is.
 static func _has_met_ambush(simulation: Simulation) -> bool:
 	return simulation.combat.ambush.revealed_count > 0
+
+
+## Geen dorp, alleen een paar schuren in het bos.
+func count_held_houses() -> int:
+	return 0

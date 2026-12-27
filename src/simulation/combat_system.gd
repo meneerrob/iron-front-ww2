@@ -33,6 +33,8 @@ var tick_count: int = 0
 
 ## Huizen die deze tik kapotgegaan zijn. De simulatie ruimt ze op.
 var ruined: Array[Obstacle] = []
+## Partijen waarvan geweren vanzelf op bezette huizen schieten. De speler geeft dat bevel zelf.
+var storming_teams: Array[Entity.Team] = [Entity.Team.ENEMY]
 var ambush: AmbushSystem = AmbushSystem.new()
 var line_of_fire: LineOfFire
 
@@ -52,6 +54,7 @@ func order_attack(unit: Unit, target: Entity) -> void:
 	if unit.type.weapon == null or target.combat.is_dead() or not target.can_be_attacked_by(unit):
 		return
 	unit.combat.stop_assault()
+	unit.entering = null
 	_pursue(unit, target, false)
 
 
@@ -81,9 +84,9 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 ## Inslag van artillerie van deze partij.
 func strike(at: Vector2, weapon: WeaponType, team: Entity.Team) -> void:
 	for entity: Entity in _entities:
-		if entity.team != team:
+		if entity.team != team and not entity is Obstacle:
 			_damage_within(entity, at, weapon, null)
-	_damage_houses(at, weapon, null)
+	_damage_houses(at, weapon, null, team)
 	shell_landed.emit(at, weapon)
 
 
@@ -91,10 +94,11 @@ func _drop_lost_target(entity: Entity) -> void:
 	var combat: CombatState = entity.combat
 	if combat.target == null:
 		return
-	var distance: float = combat.target.distance_from(entity.position)
+	var distance: float = _get_distance(entity, combat.target)
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
 	var is_too_close: bool = distance < entity.get_weapon().min_range
 	var is_gone: bool = combat.target.combat.is_dead() or combat.target.combat.is_aboard
+	is_gone = is_gone or _has_changed_hands(entity)
 	if is_gone or has_escaped or is_too_close:
 		if combat.is_pursuing:
 			_movement.halt(entity as Unit)
@@ -103,7 +107,7 @@ func _drop_lost_target(entity: Entity) -> void:
 
 ## Of dit wapen het doel vanaf hier kan raken: dichtbij genoeg en geen muur ertussen.
 func _can_hit(entity: Entity, target: Entity) -> bool:
-	if target.distance_from(entity.position) > entity.get_weapon().attack_range:
+	if _get_distance(entity, target) > entity.get_attack_range():
 		return false
 	return line_of_fire.is_clear(entity, target)
 
@@ -123,7 +127,7 @@ func _has_harmless_target(entity: Entity) -> bool:
 	var combat: CombatState = entity.combat
 	if combat.target == null:
 		return false
-	if combat.target.get_weapon() != null and not _is_poor_target(entity, combat.target):
+	if _is_threat(combat.target) and not _is_poor_target(entity, combat.target):
 		return false
 	return not combat.is_pursuing or combat.is_retaliating
 
@@ -158,18 +162,21 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 	for other: Entity in _entities:
 		if not entity.is_enemy_of(other) or other.combat.is_dead() or other.combat.is_hidden:
 			continue
-		var distance: float = other.distance_from(entity.position)
+		var distance: float = _get_distance(entity, other)
 		var weapon: WeaponType = entity.get_weapon()
-		if distance > weapon.attack_range or distance < weapon.min_range:
+		if distance > entity.get_attack_range() or distance < weapon.min_range:
+			continue
+		var is_house: bool = other is Obstacle
+		if is_house and not _shoots_at_houses(entity):
 			continue
 		if only_threats and (
-			other.get_weapon() == null or not weapon.is_effective_against(other.get_armor())
+			not _is_threat(other) or not weapon.is_effective_against(other.get_armor())
 		):
 			continue
 		var is_poor: bool = _is_poor_target(entity, other)
 		if is_poor and not entity.combat.is_assaulting():
 			continue
-		var score: float = distance if other.get_weapon() != null else distance + 100.0
+		var score: float = distance if _is_threat(other) else distance + 100.0
 		if is_poor:
 			score += 200.0
 		# De muren als laatste, want dat is het duurst.
@@ -187,7 +194,7 @@ func _engage(entity: Entity, delta: float) -> void:
 		return
 
 	if not _can_hit(entity, combat.target):
-		if combat.is_pursuing:
+		if combat.is_pursuing and not _is_sheltered(entity):
 			_chase(entity as Unit)
 		else:
 			combat.clear_target()
@@ -238,8 +245,18 @@ func _aim(entity: Entity, offset: Vector2, delta: float) -> bool:
 	if unit != null:
 		if unit.movement.is_stepping:
 			return false
+		if unit.type.is_vehicle():
+			return _turn_hull(unit, offset.angle(), delta)
 		unit.facing = offset
 	return true
+
+
+## Een houwitser op rupsbanden heeft geen koepel en draait dus helemaal naar zijn doel.
+func _turn_hull(unit: Unit, angle: float, delta: float) -> bool:
+	var step: float = deg_to_rad(unit.get_turret_speed()) * delta
+	var hull_angle: float = rotate_toward(unit.facing.angle(), angle, step)
+	unit.facing = Vector2.from_angle(hull_angle)
+	return absf(angle_difference(hull_angle, angle)) <= AIM_TOLERANCE
 
 
 func _turn_turret(entity: Entity, angle: float, delta: float) -> void:
@@ -276,8 +293,9 @@ func _explode(projectile: Projectile) -> void:
 	for entity: Entity in _entities:
 		if entity == direct_target or not entity.is_enemy_of(projectile.shooter):
 			continue
-		_damage_within(entity, projectile.position, weapon, projectile.shooter)
-	_damage_houses(projectile.position, weapon, direct_target)
+		if not entity is Obstacle:
+			_damage_within(entity, projectile.position, weapon, projectile.shooter)
+	_damage_houses(projectile.position, weapon, direct_target, projectile.shooter.team)
 	projectile_hit.emit(projectile)
 
 
@@ -288,7 +306,10 @@ func _damage_within(victim: Entity, at: Vector2, weapon: WeaponType, attacker: E
 		_damage(victim, weapon, 1.0 - 0.7 * distance / weapon.splash_radius, attacker)
 
 
-func _damage_houses(at: Vector2, weapon: WeaponType, direct_target: Entity) -> void:
+## Huizen vlak bij een inslag, behalve die waar de eigen partij in zit.
+func _damage_houses(
+	at: Vector2, weapon: WeaponType, direct_target: Entity, team: Entity.Team
+) -> void:
 	var radius: float = maxf(weapon.splash_radius, HOUSE_RADIUS)
 	var reach: Vector2i = Vector2i.ONE * ceili(radius)
 	var hit: Array[Obstacle] = []
@@ -296,6 +317,8 @@ func _damage_houses(at: Vector2, weapon: WeaponType, direct_target: Entity) -> v
 	for cell: Vector2i in MapData.cells_in(area):
 		var house: Obstacle = _map.get_occupant(cell) as Obstacle
 		if house == null or not house.is_destructible() or house == direct_target:
+			continue
+		if house.team == team:
 			continue
 		if not hit.has(house) and house.distance_from(at) < radius:
 			hit.append(house)
@@ -318,12 +341,14 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 	share *= protection
 	if victim.combat.is_hidden:
 		ambush.reveal(victim as Unit, _get_units())
-	victim.combat.health -= weapon.get_damage_against(victim.get_armor()) * share
+	victim.combat.health -= _get_damage(victim, weapon) * share
 	_dig_in.report_hit(victim, attacker)
 	entity_damaged.emit(victim)
 	if victim is Obstacle:
 		if victim.combat.is_dead():
 			ruined.append(victim as Obstacle)
+		elif victim.team != Entity.Team.NEUTRAL:
+			_retaliate(victim, attacker)
 		return
 	if not victim.combat.is_dead():
 		_retaliate(victim, attacker)
@@ -336,20 +361,66 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 func _retaliate(victim: Entity, attacker: Entity) -> void:
 	if attacker == null or attacker.combat.is_dead():
 		return
+	# Wie vanuit een huis schiet, is alleen via dat huis te raken.
+	var source: Entity = attacker
+	if _is_sheltered(attacker):
+		source = (attacker as Unit).shelter
 	for entity: Entity in _entities:
 		var unit: Unit = entity as Unit
 		if unit == null or unit.team != victim.team or unit.type.weapon == null:
 			continue
-		if unit.combat.is_dead() or unit.combat.is_hidden or unit.is_holding:
+		if unit.combat.is_dead() or unit.combat.is_hidden or unit.is_holding or unit.shelter != null:
 			continue
 		if unit.combat.target != null and not _has_harmless_target(unit):
 			continue
 		if not unit.movement.is_idle() and not unit.combat.is_assaulting():
 			continue
-		if not unit.type.weapon.is_effective_against(attacker.get_armor()):
+		if source is Obstacle and not _shoots_at_houses(unit):
+			continue
+		if not source is Obstacle and not unit.type.weapon.is_effective_against(source.get_armor()):
 			continue
 		if victim.distance_from(unit.position) <= ASSIST_RADIUS:
-			_pursue(unit, attacker, true)
+			_pursue(unit, source, true)
+
+
+func _is_sheltered(entity: Entity) -> bool:
+	var unit: Unit = entity as Unit
+	return unit != null and unit.shelter != null
+
+
+func _get_distance(entity: Entity, target: Entity) -> float:
+	return target.distance_from(entity.get_fire_point(target))
+
+
+## Of dit doel terugschiet. Een bezet huis doet dat ook.
+func _is_threat(target: Entity) -> bool:
+	return target.get_weapon() != null or (target is Obstacle and (target as Obstacle).is_armed())
+
+
+## Of deze schutter zonder bevel op een bezet huis schiet. Geweren doen dat alleen als de
+## computer ze aanvoert.
+func _shoots_at_houses(entity: Entity) -> bool:
+	return (
+		entity.get_weapon().is_effective_against(WeaponType.Armor.BUILDING)
+		or (entity is Unit and storming_teams.has(entity.team))
+	)
+
+
+## Of het huis waar deze schutter op mikt intussen verlaten is, of van de eigen partij. Een
+## leeg huis dat de speler aanwees, blijft een doel.
+func _has_changed_hands(entity: Entity) -> bool:
+	var house: Obstacle = entity.combat.target as Obstacle
+	if house == null or house.team == Entity.Team.NEUTRAL:
+		var is_ordered: bool = entity.combat.is_pursuing and not entity.combat.is_retaliating
+		return house != null and not is_ordered
+	return house.team == entity.team
+
+
+func _get_damage(victim: Entity, weapon: WeaponType) -> float:
+	var house: Obstacle = victim as Obstacle
+	if house != null and not house.occupants.is_empty():
+		return weapon.get_damage_against_garrison(house)
+	return weapon.get_damage_against(victim.get_armor())
 
 
 func _get_units() -> Array[Unit]:
@@ -363,6 +434,7 @@ func _get_units() -> Array[Unit]:
 func _pursue(unit: Unit, target: Entity, is_retaliating: bool) -> void:
 	unit.combat.clear_target()
 	unit.boarding = null
+	unit.entering = null
 	unit.combat.target = target
 	unit.combat.is_pursuing = true
 	unit.combat.is_retaliating = is_retaliating

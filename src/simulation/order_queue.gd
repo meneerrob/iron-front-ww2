@@ -21,14 +21,14 @@ func _init(start_order: Callable, map: MapData, grid: UnitGrid) -> void:
 static func can_queue(command: Command) -> bool:
 	return (
 		command is MoveCommand or command is AttackMoveCommand or command is AttackCommand
-		or command is UnloadCommand
+		or command is UnloadCommand or command is EnterCommand
 	)
 
 
 ## Of een unit niets meer te doen heeft van een eerder bevel.
 static func is_ready(unit: Unit) -> bool:
 	return (
-		unit.movement.is_idle() and unit.boarding == null and not unit.is_unloading
+		unit.movement.is_idle() and unit.boarding == null and unit.entering == null and not unit.is_unloading
 		and not unit.combat.is_assaulting() and not unit.combat.is_pursuing
 	)
 
@@ -48,6 +48,10 @@ func add(command: Command, order_id: int) -> void:
 		for unit: Unit in command.units:
 			if unit.type.weapon != null:
 				_append(unit, QueuedOrder.Kind.ATTACK, Vector2i(target.position.round()), target)
+	elif command is EnterCommand:
+		var house: Obstacle = (command as EnterCommand).house
+		for unit: Unit in command.units:
+			_append(unit, QueuedOrder.Kind.ENTER, Vector2i(house.position.round()), house)
 	elif command is UnloadCommand:
 		for unit: Unit in command.units:
 			if unit.type.seats > 0:

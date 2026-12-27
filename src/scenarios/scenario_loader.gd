@@ -12,6 +12,9 @@ static func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Si
 	for unit: Unit in scenario.create_units():
 		if not simulation.add_unit(unit):
 			_report(unit.type.display_name, unit.get_cell())
+	HousePlanner.new(simulation, Entity.Team.ENEMY).occupy_now(
+		scenario.count_held_houses(), Difficulty.HOUSE_SQUAD[scenario.difficulty]
+	)
 	scenario.start(simulation)
 	return simulation
 

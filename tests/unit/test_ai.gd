@@ -40,7 +40,8 @@ func test_ai_builds_a_base_and_earns_money() -> void:
 	_run(simulation, 20 * 255, ai)
 	var state: TeamState = simulation.teams[ENEMY]
 	for type: BuildingType in PROFILE.build_order:
-		check(state.owns(type), "%s staat" % type.display_name)
+		var is_for_howitzers: bool = PROFILE.howitzer.prerequisites.has(type)
+		check(state.owns(type) != is_for_howitzers, "%s op tijd" % type.display_name)
 	check(not state.has_low_power(), "genoeg stroom")
 	var trucks: int = simulation.get_team_units(ENEMY).filter(_is_truck).size()
 	check(trucks >= PROFILE.truck_count - 1, "vrachtwagens: %d" % trucks)

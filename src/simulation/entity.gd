@@ -65,6 +65,16 @@ func get_muzzle() -> Vector2:
 	return Vector2(0.3, 20.0)
 
 
+## Plek vanwaar dit object op een doel schiet.
+func get_fire_point(_target: Entity) -> Vector2:
+	return position
+
+
+## Hoever dit object kan schieten, in cellen.
+func get_attack_range() -> float:
+	return get_weapon().attack_range
+
+
 ## Of dit een schot tegenhoudt dat over deze cel gaat.
 func blocks_fire_at(_at_cell: Vector2i) -> bool:
 	return false

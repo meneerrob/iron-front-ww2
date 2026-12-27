@@ -12,7 +12,7 @@ const SOLDIERS_PER_ROCKET: int = 5
 func get_later_products() -> Array[String]:
 	return [
 		"medic", "sniper", "m3_halftrack", "first_aid_post", "command_post", "anti_air_gun", "radar_post",
-		"p47",
+		"p47", "engineering_centre", "m12_gmc",
 	]
 
 

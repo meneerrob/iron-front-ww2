@@ -126,10 +126,10 @@ func stop_targeting() -> void:
 	_show_cursor(false)
 
 
-## Alleen voertuigen met plaatsen; de anderen gaan door met wat ze deden.
+## Alleen voertuigen met plaatsen en soldaten in een huis; de anderen gaan door met wat ze deden.
 func unload(is_queued: bool = false) -> void:
 	var transports: Array[Unit] = _selection.get_units().filter(
-		func(unit: Unit) -> bool: return unit.type.seats > 0
+		func(unit: Unit) -> bool: return unit.type.seats > 0 or unit.shelter != null
 	)
 	if not transports.is_empty():
 		_issue(UnloadCommand.new(transports), is_queued)
@@ -275,6 +275,9 @@ func _create_command(view_position: Vector2) -> Command:
 	var transport: Unit = _transport_at(view_position)
 	if transport != null:
 		return BoardCommand.new(units, transport)
+	var house: Obstacle = _shelter_at(view_position)
+	if house != null:
+		return EnterCommand.new(units, house)
 	var supply: RefCounted = _supply_at(view_position)
 	if supply is SupplyPoint:
 		return HarvestCommand.new(units, supply as SupplyPoint)
@@ -291,14 +294,26 @@ func _supply_at(view_position: Vector2) -> RefCounted:
 	return SupplyPicker.pick(_simulation.map, _to_world(view_position)) if has_truck else null
 
 
-## Een kruis laat zien dat rechtsklikken aanvalt, een hand dat units instappen of een
-## vrachtwagen aan het werk gaat.
+## Een huis waar minstens één gekozen soldaat in kan, of null.
+func _shelter_at(view_position: Vector2) -> Obstacle:
+	var soldiers: Array[Unit] = _selection.get_units().filter(GarrisonSystem.can_shelter)
+	if soldiers.is_empty():
+		return null
+	var house: Obstacle = HousePicker.pick(_simulation.map, _to_world(view_position))
+	if house == null or not GarrisonSystem.is_open_to(house, Entity.Team.PLAYER):
+		return null
+	return house if GarrisonSystem.has_room(house) else null
+
+
+## Een kruis laat zien dat rechtsklikken aanvalt, een hand dat units instappen, een huis
+## bezetten of dat een vrachtwagen aan het werk gaat.
 func _update_cursor(view_position: Vector2) -> void:
 	var can_attack: bool = not _selection.is_empty() and (
 		_attackable_at(view_position) if _is_forced() else _enemy_at(view_position)
 	) != null
 	var can_use: bool = (
 		_transport_at(view_position) != null or _supply_at(view_position) != null
+		or _shelter_at(view_position) != null
 	)
 	if can_use and not can_attack and not is_advancing and not is_targeting():
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
@@ -329,6 +344,9 @@ func _enemy_at(view_position: Vector2) -> Entity:
 	var unit: Unit = UnitPicker.pick(enemies, _to_world(view_position))
 	if unit != null:
 		return unit
+	var house: Obstacle = HousePicker.pick(_simulation.map, _to_world(view_position))
+	if house != null and house.team == Entity.Team.ENEMY:
+		return house
 	var building: Building = _simulation.map.get_occupant(_cell_at(view_position)) as Building
 	if building == null or building.team != Entity.Team.ENEMY or building.is_protected():
 		return null
@@ -341,7 +359,9 @@ func _attackable_at(view_position: Vector2) -> Entity:
 	if enemy != null:
 		return enemy
 	var house: Obstacle = _simulation.map.get_occupant(_cell_at(view_position)) as Obstacle
-	return house if house != null and house.is_destructible() else null
+	if house == null or not house.is_destructible() or house.team == Entity.Team.PLAYER:
+		return null
+	return house
 
 
 ## Met Ctrl of Cmd ingedrukt val je ook huizen aan.

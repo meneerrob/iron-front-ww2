@@ -55,7 +55,7 @@ func setup(simulation: Simulation) -> void:
 	_engine.play()
 	simulation.combat.shot_fired.connect(_on_shot_fired)
 	simulation.combat.projectile_hit.connect(
-		func(projectile: Projectile) -> void: _play(SMALL, projectile.position, -4.0)
+		func(projectile: Projectile) -> void: _play_impact(projectile)
 	)
 	simulation.unit_died.connect(_on_unit_died)
 	simulation.building_destroyed.connect(_on_building_destroyed)
@@ -117,6 +117,13 @@ func _count_moving_vehicles() -> int:
 
 func _on_shot_fired(shooter: Entity, _target: Entity) -> void:
 	_play(shooter.get_weapon().sounds, shooter.position, 0.0)
+
+
+func _play_impact(projectile: Projectile) -> void:
+	if projectile.weapon.is_heavy_shell():
+		_play(LARGE, projectile.position, -1.0)
+	else:
+		_play(SMALL, projectile.position, -4.0)
 
 
 func _on_unit_died(unit: Unit) -> void:

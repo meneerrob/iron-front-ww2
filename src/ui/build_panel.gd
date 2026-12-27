@@ -62,15 +62,16 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 
 ## Maakt de knoppen lager als de onderste rij anders achter de minimap valt.
 func _fit() -> void:
-	_set_compact(false)
-	if get_combined_minimum_size().y > _room + 1.0:
-		_set_compact(true)
+	for height: float in ProductButton.HEIGHTS:
+		_set_button_height(height)
+		if get_combined_minimum_size().y <= _room + 1.0:
+			break
 	reset_size()
 
 
-func _set_compact(is_compact: bool) -> void:
+func _set_button_height(height: float) -> void:
 	for section: BuildSection in _sections:
-		section.set_compact(is_compact)
+		section.set_button_height(height)
 
 
 func _add_section(

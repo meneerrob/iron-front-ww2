@@ -50,6 +50,9 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if projectile.weapon.is_heavy_shell():
+		draw_line(-_offset * 15.0, _offset * 5.0, MORTAR_COLOR, 7.0, true)
+		return
 	if projectile.weapon.is_indirect:
 		draw_line(-_offset * 11.0, _offset * 3.0, MORTAR_COLOR, 5.0, true)
 		return

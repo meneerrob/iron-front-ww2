@@ -17,8 +17,10 @@ extends ProductType
 @export var max_health: float = 100.0
 @export var armor: WeaponType.Armor = WeaponType.Armor.NONE
 @export var weapon: WeaponType
+## Of deze soldaat vanuit een huis verder schiet. Een sniper schiet al ver.
+@export var gains_reach_indoors: bool = true
 @export var can_fire_while_moving: bool = false
-## Graden per seconde. Alleen voor units met een koepel.
+## Graden per seconde waarmee een koepel richt, of een heel voertuig zonder koepel.
 @export var turret_speed: float = 180.0
 
 @export_group("Weergave")
@@ -30,6 +32,9 @@ extends ProductType
 @export var walk_frames: int = 0
 ## Na de looppassen volgen een richtende en een gevallen houding.
 @export var has_combat_poses: bool = false
+## Houdingen van een houwitser op rupsbanden: loop omlaag, half omhoog, omhoog en de
+## terugslag. Nul voor alle andere units.
+@export var gun_poses: int = 0
 ## Losse koepel; leeg voor units zonder koepel.
 @export var turret_texture: Texture2D
 @export var turret_direction_count: int = 32

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponType" format=3]
+
+[ext_resource type="Script" uid="uid://jr2luvcota8q" path="res://src/units/weapon_type.gd" id="1_type"]
+[ext_resource type="AudioStream" path="res://assets/audio/howitzer.wav" id="s0"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "155mm-houwitser M1917"
+damage = 110.0
+attack_range = 14.0
+min_range = 5.0
+reload_time = 8.0
+projectile_speed = 9.0
+splash_radius = 2.3
+is_indirect = true
+sounds = Array[AudioStream]([ExtResource("s0")])
+against_none = 1.0
+against_light = 0.7
+against_heavy = 0.5
+against_building = 2.0
+against_gun = 1.6
+against_dug_in = 0.6

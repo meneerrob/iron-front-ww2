@@ -22,6 +22,8 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `vehicles.py`, `soldiers.py`, `buildings.py`, `scenery.py` | De modellen |
 | `countryside.py`, `village.py`, `normandy.py` | Huizen, boerderijen, kerken en bedrijven |
 | `homestead.py` | Spullen en slijtage rond huizen: bankjes, fietsen, brandhout, klimop, goten, losse stenen |
+| `artillery.py` | M12 GMC en Hummel, met vier standen van de loop (`POSES`) |
+| `engineering.py` | Het Engineering Centre |
 | `battle.py` | Puin, ruïnes, munitiedepot, kraan, vlag en aankleding van het dorp |
 | `railway.py` | Treinen, wagons, rails, perron, station, seinhuis en loods |
 | `wrecks.py` | Uitgebrande voertuigen, gemaakt uit de modellen van `vehicles.py` |
@@ -33,7 +35,7 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `shore.py` | Duingras, vloedlijn en wrakstukken op het strand, in dezelfde sheet als `ground.py` |
 | `wildwood.py` | Extra bomen en struiken, als variant in `data/obstacles/` |
 | `ruins.py` | Extra ruïnes, als variant in `data/obstacles/` |
-| `base_camp.py` | Tenten, kisten, hekken en sporen rond gebouwen (`BaseDressing`) |
+| `base_camp.py` | Tenten, kisten, hekken en sporen rond gebouwen (`BaseDressing`), en zandzakken langs een bezet huis (`GarrisonView`) |
 | `yard.py` | Grond van het erf naast een gebouw |
 | `crops.py` | Pollen graan, rechtop en plat (`CropField`) |
 | `hero_tank.py` | De fijn uitgewerkte tank en zijn commandant in het startmenu |

@@ -48,7 +48,7 @@ Mappen ontstaan zodra er inhoud voor is.
 
 ## Units en animatie
 
-Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weergave kiest een frame op basis van richting en toestand. Voertuigen hebben een losse koepel.
+Een unit bestaat uit logica (cel, pad, opdracht) en een aparte weergave. De weergave kiest een frame op basis van richting en toestand. Voertuigen hebben een losse koepel. Een houwitser op rupsbanden heeft die niet: hij draait zelf naar zijn doel en `gun_poses` bevat de standen van de loop.
 
 Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
@@ -63,7 +63,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
 - **Positie houden:** met `StopCommand` staan units stil; met `is_holding` gaan ze daarna ook nergens achteraan.
 - **Bevelen achter elkaar:** een bevel met `is_queued` komt als `QueuedOrder` in `Unit.orders`. `OrderQueue` start het volgende zodra een unit klaar is; elk gewoon bevel wist de rij.
-- **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
+- **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier, de M12 en de Hummel) mikt op een plek en heeft een minimale afstand (`min_range`).
 - **Ingraven:** `DigInSystem` houdt bij wie door een voertuig wordt beschoten. Een stilstaande soldaat is na twee seconden ingegraven; `against_dug_in` van het wapen bepaalt hoeveel schade er dan overblijft.
 
 - **Huizen:** een `Obstacle` is een neutrale `Entity`. Units kiezen het niet zelf als doel, maar een aanvalsbevel of een granaat vlakbij beschadigt het. Bij nul punten maakt `MapData` de cellen vrij en blijft er puin liggen.
@@ -74,6 +74,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
 - **Scherpschutter:** een wapen met `picks_infantry` zoekt zelf alleen infanterie uit (`CombatSystem._find_target`) en schakelt van een ander doel om zodra er infanterie binnen bereik komt.
+- **Huizen bezetten:** `EnterCommand` stuurt infanterie naar een obstakel met `garrison_size`. `GarrisonSystem` haalt wie aankomt van het raster en zet hem in `Unit.shelter` en `Obstacle.occupants`. Het huis hoort zolang bij die partij en is dan zelf een doel; `CombatSystem` laat ieder schieten vanaf de muur (`get_fire_point`). `HousePlanner` doet hetzelfde voor de computer en `GarrisonView` tekent vlag, stippen en zandzakken.
 - **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. In missie 1 geeft een schip dezelfde steun zonder gebouw (`has_naval_support`). `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
@@ -117,7 +118,7 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 `AiPlayer` denkt één keer per seconde na en geeft dezelfde bevelen als een speler. Hij krijgt geen extra geld of snelheid.
 
 - **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
-- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief.
+- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief. Vanaf `howitzer_seconds` spaart hij voor hoogstens `max_howitzers` Hummels.
 - **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
 
 De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.

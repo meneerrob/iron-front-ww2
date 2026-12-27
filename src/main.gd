@@ -248,6 +248,8 @@ func _connect_simulation() -> void:
 	simulation.unit_died.connect(_on_unit_died)
 	simulation.unit_boarded.connect(_on_unit_boarded)
 	simulation.unit_disembarked.connect(_object_layer.add_unit)
+	simulation.garrisons.unit_entered.connect(_on_garrison_changed)
+	simulation.garrisons.unit_left.connect(_on_garrison_changed)
 	simulation.combat.ambush.ambush_revealed.connect(_on_ambush_revealed)
 	simulation.building_added.connect(_on_building_added)
 	simulation.building_destroyed.connect(_on_building_destroyed)
@@ -358,6 +360,9 @@ func _on_command_issued(command: Command) -> void:
 	elif command is BoardCommand:
 		var transport: Unit = (command as BoardCommand).transport
 		_order_marker.show_at(transport.get_cell(), OrderMarker.MOVE_COLOR)
+	elif command is EnterCommand:
+		var house: Obstacle = (command as EnterCommand).house
+		_order_marker.show_at(Vector2i(house.position.round()), OrderMarker.MOVE_COLOR)
 	elif command is RallyCommand:
 		_building_marker.queue_redraw()
 	elif command is AttackCommand:
@@ -434,6 +439,14 @@ func _on_unit_boarded(unit: Unit) -> void:
 		sprite.queue_free()
 
 
+## De knop om naar buiten te gaan, komt en gaat met wie er binnen zit.
+func _on_garrison_changed(unit: Unit) -> void:
+	_track_marks.remove(unit)
+	_crops.remove(unit)
+	if selection.has(unit):
+		_selection_panel.show_units(selection.get_units())
+
+
 func _on_ambush_revealed(at: Vector2, is_spotted: bool) -> void:
 	_last_alert = at
 	_alert_feed.warn("Hinderlaag ontdekt!" if is_spotted else "Hinderlaag!")
@@ -498,7 +511,9 @@ func _on_bridge_blown(area: Rect2i) -> void:
 func _on_entity_damaged(victim: Entity) -> void:
 	if victim is Obstacle:
 		_object_layer.show_obstacle_damage(victim as Obstacle)
-		return
+		if victim.team != PLAYER:
+			return
+		victim = (victim as Obstacle).occupants[0]
 	var message: String = _alarm.report(
 		victim, simulation.get_seconds(), _camera.can_see(victim.position)
 	)

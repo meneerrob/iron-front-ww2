@@ -373,3 +373,8 @@ static func _launch_counter_attack(simulation: Simulation) -> void:
 	)
 	if not group.is_empty():
 		simulation.execute(AttackMoveCommand.new(group, COUNTER_GOAL))
+
+
+## Bunkers zijn hier al sterk genoeg tegen infanterie.
+func count_held_houses() -> int:
+	return 0

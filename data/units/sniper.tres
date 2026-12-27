@@ -19,6 +19,7 @@ speed = 2.0
 max_health = 30.0
 armor = 0
 weapon = ExtResource("3_weapon")
+gains_reach_indoors = false
 texture = ExtResource("2_texture")
 walk_frames = 12
 direction_count = 16

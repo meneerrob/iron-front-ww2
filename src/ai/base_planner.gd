@@ -12,6 +12,11 @@ const MAX_DISTANCE: int = 7
 const REPAIR_BELOW: float = 0.7
 const REPAIR_CREDITS: int = 600
 
+## Zoveel eerder dan de eerste houwitser begint de computer aan het gebouw ervoor.
+const HOWITZER_LEAD: float = 90.0
+
+## Speeltijd in seconden, bijgehouden door AiPlayer.
+var elapsed: float = 0.0
 ## Gebouwen waar geen plek voor was; die slaan we over.
 var skipped: Array[BuildingType] = []
 
@@ -46,10 +51,19 @@ func get_next() -> BuildingType:
 		return _profile.power_plant
 	var needed: Dictionary[BuildingType, int] = {}
 	for type: BuildingType in _profile.build_order:
+		if _is_too_early(type):
+			continue
 		needed[type] = needed.get(type, 0) + 1
 		if state.count(type) < needed[type] and not skipped.has(type):
 			return type
 	return null
+
+
+## Wat alleen voor houwitsers nodig is, kan wachten: eerder kost het vooral tanks.
+func _is_too_early(type: BuildingType) -> bool:
+	if _profile.howitzer == null or elapsed >= _profile.howitzer_seconds - HOWITZER_LEAD:
+		return false
+	return _profile.howitzer.prerequisites.has(type)
 
 
 ## Geld dat het leger niet mag uitgeven, omdat er eerst gebouwd moet worden.

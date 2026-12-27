@@ -17,7 +17,10 @@ func _init(map: MapData) -> void:
 func is_clear(shooter: Entity, target: Entity) -> bool:
 	if shooter.get_weapon().is_indirect:
 		return true
-	return is_path_clear(shooter.position, target, shooter)
+	# Wie in een huis zit, schiet door een raam: zijn eigen huis houdt niets tegen.
+	var unit: Unit = shooter as Unit
+	var own: Entity = unit.shelter if unit != null and unit.shelter != null else shooter
+	return is_path_clear(shooter.get_fire_point(target), target, own)
 
 
 ## Of een recht schot vanaf een punt het doel haalt. Het doel zelf en ignored houden niets
