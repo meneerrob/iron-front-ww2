@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.31.0 – Zwakke flanken
+- **Huidige release:** 0.32.0 – Slimmere troepen
 
 ## Commando's
 
@@ -233,3 +233,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | M4, M5, Panzer IV en Luchs zijn kwetsbaar van opzij (30% meer schade) en van achteren (60%), voor beide partijen (`FlankArmor`, `has_weak_flanks`). Alleen kanonnen en raketten tellen mee, en de rompstand telt, niet de koepel | Keuze van Rob, zodat omtrekken loont; de getallen zijn keuzes van Claude. In proefgevechten bleven de missies even zwaar |
 | 2026-12-27 | Een stilstaande tank draait 40 graden per seconde zijn voorkant naar zijn doel | Keuze van Claude: anders bepaalt de laatste rijrichting toevallig hoe kwetsbaar een verdediging is. Van twee kanten aanvallen blijft lonen |
 | 2026-12-27 | Oranje pijltjes boven een geraakte tank: één van opzij, twee van achteren (`FlankMark`) | De speler moet zien dat omtrekken werkt |
+| 2026-12-27 | Troepen kiezen eerst een doel waar hun wapen goed tegen is, ook als iets anders dichterbij staat (`TargetChoice`), en schakelen daar ook naar om. De keuze volgt uit de schadefactoren: goed vanaf 65% van het beste effect, slecht onder 20%. Geldt voor beide partijen; een doel dat de speler aanwijst, blijft staan | Keuze van Rob: een bazooka eerst op tanks, een geweer eerst op infanterie. De grenzen zijn keuzes van Claude |
+| 2026-12-27 | Wie samen oprukt (Q) houdt het tempo van de langzaamste en wacht op wie achterblijft (`AttackMoveCommand.keeps_together`, `MarchSystem`), ook voorbij tussenpunten. Bij een gat rijdt de voorhoede op 35% en haalt de rest op eigen snelheid in; niemand staat ooit helemaal stil | Keuze van Rob. Helemaal wachten kan een groep laten vastlopen op een brug |
+| 2026-12-27 | Gewoon verplaatsen en aanvallen met de rechtermuisknop laten iedereen zijn eigen snelheid houden. De computer houdt groepen bij elkaar in vrij gevecht en First Strike; de aanvallen in de missies blijven zoals ze waren | Keuze van Claude: terugtrekken moet snel kunnen, en de zwaarte van de missies wordt apart afgesteld |
+| 2026-12-27 | Soldaten in een halftrack blijven na het laden bij hun aanval (`SimulationWriter._write_members`) | De computer raakte ze kwijt, waardoor een geladen spel anders verliep |

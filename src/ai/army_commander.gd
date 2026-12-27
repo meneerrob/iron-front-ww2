@@ -385,7 +385,7 @@ func _lead_marches(elapsed: float) -> void:
 		var walking: Array[Unit] = march.units.filter(
 			func(unit: Unit) -> bool: return not unit.combat.is_aboard
 		)
-		_order(walking, march.points[0], _get_slowest(walking))
+		_order(walking, march.points[0], true)
 
 
 func _is_marching(unit: Unit) -> bool:
@@ -404,15 +404,7 @@ func _lead_attackers() -> void:
 		return
 	var target: Entity = _find_target(waiting[0].position)
 	if target != null:
-		var pace: float = _get_slowest(waiting) if _profile.combines_arms else 0.0
-		_order(waiting, Vector2i(target.position.round()), pace)
-
-
-static func _get_slowest(units: Array[Unit]) -> float:
-	var slowest: float = INF
-	for unit: Unit in units:
-		slowest = minf(slowest, unit.type.speed)
-	return slowest
+		_order(waiting, Vector2i(target.position.round()), _profile.combines_arms)
 
 
 ## Het dichtstbijzijnde gebouw van de tegenstander, anders een unit.
@@ -432,11 +424,11 @@ func _find_target(from: Vector2) -> Entity:
 	return best
 
 
-func _order(units: Array[Unit], cell: Vector2i, pace: float = 0.0) -> void:
+func _order(units: Array[Unit], cell: Vector2i, keeps_together: bool = false) -> void:
 	if units.is_empty():
 		return
 	var command: AttackMoveCommand = AttackMoveCommand.new(units, cell)
-	command.pace = pace
+	command.keeps_together = keeps_together
 	_simulation.execute(command)
 
 

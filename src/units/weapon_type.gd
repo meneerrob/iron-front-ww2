@@ -55,18 +55,33 @@ func is_heavy_shell() -> bool:
 
 ## Schade aan een bezet huis, dat hoe groot het ook is even snel instort.
 func get_damage_against_garrison(house: Obstacle) -> float:
-	var factor: float = against_garrison if against_garrison >= 0.0 else against_building
-	return damage * factor * house.get_max_health() / HELD_HOUSE_HEALTH
+	return damage * get_garrison_factor() * house.get_max_health() / HELD_HOUSE_HEALTH
+
+
+func get_garrison_factor() -> float:
+	return against_garrison if against_garrison >= 0.0 else against_building
 
 
 func get_damage_against(armor: Armor) -> float:
+	return damage * get_factor_against(armor)
+
+
+func get_factor_against(armor: Armor) -> float:
 	match armor:
 		Armor.LIGHT:
-			return damage * against_light
+			return against_light
 		Armor.HEAVY:
-			return damage * against_heavy
+			return against_heavy
 		Armor.BUILDING:
-			return damage * against_building
+			return against_building
 		Armor.GUN:
-			return damage * (against_gun if against_gun >= 0.0 else against_building)
-	return damage * against_none
+			return against_gun if against_gun >= 0.0 else against_building
+	return against_none
+
+
+## Het effect op het doel waar dit wapen het sterkst tegen is.
+func get_best_factor() -> float:
+	return maxf(
+		maxf(against_none, against_light),
+		maxf(against_heavy, maxf(against_building, against_gun))
+	)
