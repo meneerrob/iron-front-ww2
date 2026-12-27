@@ -152,4 +152,6 @@ func _score(type: BuildingType, center: Vector2, front: Vector2) -> float:
 	if type.weapon != null:
 		return center.distance_to(front)
 	var home: Building = _simulation.teams[_team].get_producer(ProductType.Category.BUILDING)
-	return center.distance_to(home.position) - 0.2 * center.distance_to(front)
+	# Is de bouwplaats net vernietigd, dan komt het laatste gebouw zo ver mogelijk naar achteren.
+	var from_home: float = 0.0 if home == null else center.distance_to(home.position)
+	return from_home - 0.2 * center.distance_to(front)

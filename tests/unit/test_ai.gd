@@ -63,6 +63,26 @@ func test_ai_rebuilds_what_is_destroyed() -> void:
 	check(state.owns(PROFILE.power_plant), "centrale herbouwd")
 
 
+## Een gebouw dat al klaar was toen de bouwplaats viel, krijgt nog een plek.
+func test_ai_places_a_building_without_construction_yard() -> void:
+	var simulation: Simulation = _create_battle()
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, PROFILE)
+	_run(simulation, 20 * 150, ai)
+	for building: Building in simulation.teams[ENEMY].buildings:
+		if building.type.resource_path.contains("construction_yard"):
+			building.combat.health = 0.0
+	_run(simulation, 1)
+	check(
+		simulation.teams[ENEMY].get_producer(ProductType.Category.BUILDING) == null, "bouwplaats weg"
+	)
+	var planner: BasePlanner = BasePlanner.new(simulation, ENEMY, PROFILE)
+	var front: Vector2 = Vector2.ZERO
+	var near: Vector2i = planner.find_cell(PROFILE.power_plant, front)
+	var far: Vector2i = planner.find_cell(PROFILE.power_plant, Vector2(simulation.map.size))
+	check(near != Vector2i.MIN and far != Vector2i.MIN, "er is plek")
+	check(near.length() > far.length(), "zo ver mogelijk van het front: %s en %s" % [near, far])
+
+
 func test_ai_attacks_after_four_minutes() -> void:
 	var simulation: Simulation = _create_battle()
 	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, PROFILE)
