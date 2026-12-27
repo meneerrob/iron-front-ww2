@@ -277,9 +277,9 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 		goal = CastleScenario.TOWN_SQUARE
 		area = CastleScenario.TOWN_SURROUNDINGS
 	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
-		func(building: Building) -> bool: return building.cell.x > 185 or building.cell.y < 40 or building.cell.y > 80
+		func(building: Building) -> bool: return building.cell.x > 161 or building.cell.y < 40 or building.cell.y > 80
 	):
-		area = Rect2i(159, 44, 26, 30)
+		area = Rect2i(135, 44, 26, 30)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
@@ -294,7 +294,10 @@ func _call_planes(simulation: Simulation, army: Array[Unit]) -> void:
 		var target: Entity = unit.combat.target
 		if target == null or target.position.distance_to(unit.position) < 3.0:
 			continue
-		if simulation.air.get_defenders(Entity.Team.PLAYER, target.position).is_empty():
+		# Elk kanon haalt één toestel neer; met meer toestellen komt de rest erdoor.
+		var planes: int = simulation.teams[Entity.Team.PLAYER].get_waiting_aircraft().size()
+		var guns: int = simulation.air.get_defenders(Entity.Team.PLAYER, target.position).size()
+		if guns == 0 or (guns == 1 and planes == 3):
 			var is_soft: bool = target.get_armor() == WeaponType.Armor.NONE
 			simulation.execute(
 				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(target.position.round()), is_soft)

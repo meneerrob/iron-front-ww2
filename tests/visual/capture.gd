@@ -730,11 +730,11 @@ func _castle(game: VisualScenario) -> void:
 	await game.screenshot("70-kasteel-briefing")
 	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["vliegveld", 34, 52], ["basis", 94, 54], ["montreval", 145, 60], ["ondiepte", 171, 101], ["kasteel", 223, 58]]:
+	for place: Array in [["vliegveld", 34, 52], ["basis", 60, 70], ["montreval", 121, 60], ["ondiepte", 147, 101], ["kasteel", 199, 58]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.6)
 		await game.screenshot("71-%s" % place[0])
-	var target: Vector2 = Vector2(132, 40)
+	var target: Vector2 = Vector2(108, 40)
 	var soldiers: Array[Unit] = []
 	for i: int in range(6):
 		var soldier: Unit = Unit.new(CastleScenario.GERMAN, target + Vector2(0, i - 3), Vector2.LEFT, Entity.Team.ENEMY)

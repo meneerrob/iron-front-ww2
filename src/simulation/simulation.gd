@@ -185,6 +185,7 @@ func tick() -> void:
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
 	air.tick(combat, units, TICK_SECONDS)
+	_break_bridges()
 	artillery.tick(TICK_SECONDS)
 	_remove_ruined_obstacles()
 	_remove_dead_units()
@@ -212,6 +213,14 @@ func blow_bridge(area: Rect2i) -> void:
 	map.remove_bridge(area)
 	blown_bridges.append(area)
 	bridge_blown.emit(area)
+
+
+## Bommen van eigen vliegtuigen die op een brug gericht zijn, slaan hem weg.
+func _break_bridges() -> void:
+	for strike: AirStrike in air.strikes:
+		var cell: Vector2i = Vector2i(strike.aim.round())
+		if strike.has_bombed() and map.has_bridge_at(cell):
+			blow_bridge(map.get_bridge_area(cell))
 
 
 func add_barrage(barrage: Barrage) -> void:
@@ -270,6 +279,7 @@ func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
+		and not air.runway.intersects(area)
 		and _is_free_of_enemies(area, team)
 		and is_near_base(team, type, cell)
 	)
@@ -291,6 +301,7 @@ func is_cell_buildable(cell: Vector2i, team: Entity.Team = Entity.Team.PLAYER) -
 	return (
 		map.is_walkable(cell)
 		and map.get_terrain(cell).buildable
+		and not air.runway.has_point(cell)
 		and _is_free_of_enemies(Rect2i(cell, Vector2i.ONE), team)
 	)
 
@@ -538,7 +549,11 @@ func _sell(building: Building) -> void:
 
 ## Het toestel dat het laatst is neergezet, was in de lucht.
 func _lose_aircraft(team: Entity.Team) -> void:
-	var building: Building = teams[team].get_aircraft()[-1]
+	var planes: Array[Building] = teams[team].get_aircraft()
+	var flying: Array[Building] = planes.filter(
+		func(plane: Building) -> bool: return plane.is_flying()
+	)
+	var building: Building = planes[-1] if flying.is_empty() else flying[-1]
 	_remove_building(building, teams[team])
 	aircraft_lost.emit(building)
 

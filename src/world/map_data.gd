@@ -107,6 +107,26 @@ func remove_bridge(area: Rect2i) -> void:
 	area_changed.emit(area)
 
 
+func has_bridge_at(cell: Vector2i) -> bool:
+	return is_in_bounds(cell) and get_terrain_id(cell) == TerrainCatalog.Id.BRIDGE
+
+
+## Het kleinste vlak om de hele brug waar deze cel bij hoort.
+func get_bridge_area(cell: Vector2i) -> Rect2i:
+	var area: Rect2i = Rect2i(cell, Vector2i.ONE)
+	var todo: Array[Vector2i] = [cell]
+	var seen: Dictionary[Vector2i, bool] = {cell: true}
+	while not todo.is_empty():
+		var next: Vector2i = todo.pop_back()
+		area = area.merge(Rect2i(next, Vector2i.ONE))
+		for side: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var near: Vector2i = next + side
+			if not seen.has(near) and has_bridge_at(near):
+				seen[near] = true
+				todo.append(near)
+	return area
+
+
 func add_obstacle(obstacle: Obstacle) -> bool:
 	if not occupy(obstacle.get_area(), obstacle):
 		return false

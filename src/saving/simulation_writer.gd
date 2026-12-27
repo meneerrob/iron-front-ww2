@@ -29,7 +29,7 @@ const BARRAGE_FIELDS: Array[String] = [
 ]
 const STRIKE_FIELDS: Array[String] = [
 	"team", "target", "elapsed", "dropped", "downed_at", "plane", "heading", "exit_seconds",
-	"is_strafing",
+	"is_strafing", "aim",
 ]
 const LANDING_PLANE_FIELDS: Array[String] = ["touchdown", "stop", "elapsed"]
 const CATEGORIES: Array[ProductType.Category] = [
@@ -160,6 +160,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 		data["has_yard"] = building.has_yard
 		data["is_repairing"] = building.is_repairing
 		data["repair_debt"] = building.repair_debt
+		data["flight"] = building.flight
 		return data
 	var unit: Unit = entity as Unit
 	data["unit"] = unit.type.resource_path
