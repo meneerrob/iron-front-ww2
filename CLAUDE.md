@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.38.0 – Bewaakte brug in missie 2
+- **Huidige release:** 0.40.0 – Heuvels waar je overheen rijdt
 
 ## Commando's
 
@@ -45,7 +45,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | Datum | Besluit | Reden |
 |---|---|---|
 | 2026-12-23 | Godot 4.8 vastgezet | Nieuw project, dus geen migratielast |
-| 2026-12-23 | Vlakke kaart, kliffen als obstakel | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
+| 2026-12-23 | Vlakke kaart, kliffen als obstakel (vervallen voor kaarten met heuvels, zie 0.40.0) | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
 | 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
 | 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
 | 2026-12-23 | Resources voor speldata, JSON voor instellingen | Typecontrole in de editor |
@@ -257,3 +257,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | In missie 3 tot en met 8 is op Gemiddeld en Moeilijk bij elke aanval met een Panzer één soldaat een pionier (`_with_engineer`); in vrij gevecht en First Strike traint de computer er hoogstens 1, 2 of 3, na zijn Engineering Centre | Wens van Rob dat de vijand hem ook heeft; aantallen zijn keuzes van Claude, en er komt in de missies niemand bij |
 | 2026-12-27 | In missie 2 brengt een halftrack na de verovering van de zuidelijke post vijf geweren en drie bazooka's, die twee huizen bij de brug bezetten. De vijand mijdt die brug alleen zolang daar iemand van de speler in een huis zit | Wens van Rob: eerst was er geen zichtbare reden, en zo leert de speler huizen bezetten. Dat de brug weer opengaat als de huizen leeg zijn, is een keuze van Claude |
 | 2026-12-27 | De halftrack is te bouwen vanaf missie 2, dus ook in missie 3 en 4 | Wens van Rob voor missie 2; missie 3 en 4 zijn een keuze van Claude, anders verdwijnt hij weer uit het menu |
+| 2026-12-27 | Heuvels waar je overheen rijdt (`Relief`, 0.40.0) alleen op kaarten met `relief` in het bestand; de andere kaarten blijven vlak | Rob wil eerst op Heuvelland proberen hoe het speelt |
+| 2026-12-27 | Vanaf de top schiet een direct wapen één cel verder, omhoog gaat een kwart langzamer, bouwen kan alleen op vlakke grond | Keuzes van Rob |
+| 2026-12-27 | Een heuvel houdt schoten tegen, maar wat erachter staat blijft zichtbaar; rotsheuvels op alle kaarten houden ook schoten tegen, kliffen aan het strand niet | Keuze van Rob; op de kliffen staat geschut dat naar beneden schiet |
+| 2026-12-27 | Een helling van de kijker af is hooguit 0,62 cel per cel (`relief.py` controleert dat) | Anders verdwijnt er grond achter de top en is een klik niet meer één cel |

@@ -189,8 +189,8 @@ void fragment() {
 		// Boven is het gras korter en droger, en op een steile helling komt de aarde erdoor.
 		float high = smoothstep(0.2, 0.7, land.g + medium * 0.03);
 		color = mix(color, mix(rgb(140, 128, 72), rgb(116, 116, 58), clamp(0.5 + small * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.06 + blades * 0.05), high * 0.62);
-		float worn_slope = smoothstep(0.34, 0.62, land.b + small * 0.035 + medium * 0.03);
-		color = mix(color, mix(rgb(124, 104, 70), rgb(98, 84, 58), clamp(0.5 + medium * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.09), worn_slope * clamp(0.3 + small * 0.3, 0.0, 0.6));
+		float worn_slope = smoothstep(0.3, 0.52, land.b + small * 0.05 + medium * 0.05);
+		color = mix(color, mix(rgb(124, 104, 70), rgb(98, 84, 58), clamp(0.5 + medium * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.09), worn_slope * clamp(0.5 + small * 0.4, 0.0, 0.85));
 	}
 
 	if (autumn > 0.0) {

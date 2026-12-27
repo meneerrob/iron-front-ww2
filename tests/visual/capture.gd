@@ -184,7 +184,7 @@ func _hills(game: VisualScenario) -> void:
 	var top: Vector2i = Vector2i(29, 36)
 	var tanks: Array[Unit] = []
 	for i: int in range(4):
-		var tank: Unit = Unit.new(HeavyScenario.SHERMAN, Vector2i(18 + 2 * (i % 2), 42 + 2 * (i / 2)), Vector2.RIGHT)
+		var tank: Unit = Unit.new(TestScenario.SHERMAN, Vector2i(18 + 2 * (i % 2), 42 + 2 * (i / 2)), Vector2.RIGHT)
 		_expect(simulation.add_unit(tank), "tank past onderaan de heuvel")
 		tanks.append(tank)
 	game.main.selection.replace(tanks)
@@ -192,7 +192,7 @@ func _hills(game: VisualScenario) -> void:
 	await game.wait(0.3)
 	await game.screenshot("95-heuvel-onderaan")
 	await game.click(game.view_of(top), MOUSE_BUTTON_RIGHT)
-	_expect(tanks[0].movement.goal.distance_to(top) < 3.0, "klik op de top geeft de top: %s" % tanks[0].movement.goal)
+	_expect(tanks[0].movement.target.distance_to(top) < 3.0, "klik op de top geeft de top: %s" % tanks[0].movement.target)
 	await game.wait(3.5)
 	await game.screenshot("95-heuvel-klimmen")
 	await game.wait(9.0)

@@ -3,7 +3,7 @@
 ## Tegels
 
 - Een cel is op het scherm een ruit van 128×64 pixels (2:1).
-- De kaart is vlak. Kliffen en water zijn obstakels.
+- De meeste kaarten zijn vlak. Kliffen en water zijn obstakels. Zie Heuvels voor kaarten met hoogte.
 - De testkaart is 64×64 cellen en staat vast in `src/world/test_map_builder.gd`: een rivier met brug, kliffen met een smalle doorgang en een paar losse obstakels.
 - De tegel is een wit masker dat de terreinshader inkleurt, en is 2 pixels ruimer getekend dan zijn cel, zodat er bij zoomen geen naden ontstaan.
 
@@ -57,3 +57,11 @@ Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met d
   4. een bondgenoot laten opschuiven als er een voertuig bij betrokken is (`GiveWay`): eerst opzij, en wie aanvalt desnoods verder naar voren, al vurend en met zijn doel binnen bereik;
   5. van plaats wisselen, als laatste redmiddel in een smalle doorgang.
 - Een onbereikbaar doel wordt de dichtstbijzijnde plek die wel bereikbaar is.
+
+## Heuvels
+
+- Een kaart met `"relief": true` heeft een `Relief`: de hoogte in cellen, vier waarden per cel. `MapData.relief` is leeg op een vlakke kaart, en dan verandert er niets.
+- De simulatie rekent in vlakke cellen. Afstanden en routes zijn dus gewoon die van het grid; hoogte telt alleen mee via `Relief`.
+- Op het scherm ligt een punt `Relief.PIXELS_PER_HEIGHT` pixels hoger per cel hoogte. Gebruik `IsoMath.ground_to_screen` en `screen_to_ground` voor alles wat op de grond staat of waar je op klikt. `cell_to_screen` blijft vlak en is voor richtingen, afmetingen en de minimap.
+- `tools/maps/relief.py` maakt de hoogte uit heuvelruggen, legt wegen en gebouwen vlak en bewaakt de helling. Van de kijker af mag die niet steiler zijn dan 0,62, anders verdwijnt er grond achter de top.
+- `terrain.gdshader` zoekt per pixel op welke grond er te zien is (`_l.png`) en kleurt met licht, hoogte en steilte (`_s.png`).
