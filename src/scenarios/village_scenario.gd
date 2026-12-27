@@ -74,14 +74,12 @@ func get_mood() -> Mood:
 
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'Elke weg in deze streek loopt over het plein van Sainte-Marguerite. "
-		+ "Wie het dorp heeft, bepaalt wie er rijdt. De Duitsers hebben de westkant dichtgezet "
-		+ "met bunkers en geschut; aan de zuidkant staat minder. Bouw eerst een stevige basis. "
-		+ "Shermans heb ik nog niet: het moet met Stuarts, bazooka's en mortieren. Houd ook je basis "
-		+ "bezet, want ze blijven komen tot het dorp van ons is. "
-		+ "Hun verse troepen komen over het KRUISPUNT in het noorden: bezet dat, dan houdt het op. "
-		+ "En in een hoeve aan de overkant van de rivier zit het VERZET. De Duitsers zitten in de "
-		+ "huizen eromheen. Kom je erdoor, dan wijst het verzet hun mortieren aan.'"
+		"Kapitein Walker: 'Wie Sainte-Marguerite heeft, bepaalt wie er rijdt. De westkant zit "
+		+ "dicht met bunkers en geschut; aan de zuidkant staat minder. Shermans heb ik nog niet: "
+		+ "het moet met Stuarts, bazooka's en mortieren. Houd je basis bezet, want ze blijven "
+		+ "komen tot het dorp van ons is. Hun verse troepen komen over het KRUISPUNT: bezet dat, "
+		+ "dan houdt het op. Over de rivier zit het VERZET, met Duitsers in de huizen eromheen. "
+		+ "Kom je erdoor, dan wijst het hun mortieren aan.'"
 	)
 
 
