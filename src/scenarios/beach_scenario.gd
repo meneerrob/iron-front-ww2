@@ -8,6 +8,7 @@ const MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
 const GERMAN_MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const MEDIC: UnitType = preload("res://data/units/medic.tres")
+const ENGINEER: UnitType = preload("res://data/units/engineer.tres")
 const BUNKER: BuildingType = preload("res://data/buildings/german_bunker.tres")
 
 const BEACH: Rect2i = Rect2i(0, 0, 23, 91)
@@ -156,7 +157,7 @@ func start(simulation: Simulation) -> void:
 		simulation.zones.append(ZoneHold.create(PLAYER, area, area, 1.0))
 	var cargos: Array[Array] = [
 		_repeat(RIFLEMAN, 7), _repeat(RIFLEMAN, 4) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2),
-		_repeat(GREYHOUND, 2) + _repeat(MORTAR, 2) + _repeat(MEDIC, 1),
+		_repeat(GREYHOUND, 2) + _repeat(MORTAR, 2) + _repeat(MEDIC, 1) + _repeat(ENGINEER, 1),
 	]
 	var shores: Array[Vector2i] = layout.get_landing_cells()
 	for i: int in range(shores.size()):
@@ -238,6 +239,14 @@ func create_events() -> Array[MissionEvent]:
 			_has_landed, 18.0
 		)
 	)
+	events.append(
+		say(
+			SERGEANT,
+			"Een Greyhound is geraakt! We hebben een engineer bij ons. Zet de wagen stil bij hem in "
+			+ "de buurt, dan lapt hij hem op.",
+			_needs_repair, 1.0
+		)
+	)
 	return events
 
 
@@ -281,7 +290,7 @@ func get_outcome(simulation: Simulation) -> Outcome:
 	)
 	if is_west_clear and _has_zone(simulation, 0):
 		return Outcome.WON
-	# Een hospik alleen kan de missie niet meer winnen.
+	# Een hospik of engineer alleen kan de missie niet meer winnen.
 	var is_wiped_out: bool = not simulation.get_team_units(PLAYER).any(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
@@ -302,7 +311,7 @@ func _send_second_wave(simulation: Simulation) -> void:
 	var cargo: Array[UnitType] = []
 	cargo.assign(_repeat(RIFLEMAN, 7) + _repeat(BAZOOKA, 3) + _repeat(MORTAR, 2) + _repeat(MEDIC, 1))
 	var vehicles: Array[UnitType] = []
-	vehicles.assign(_repeat(GREYHOUND, 3 if difficulty == Difficulty.Level.EASY else 2))
+	vehicles.assign(_repeat(GREYHOUND, 3 if difficulty == Difficulty.Level.EASY else 2) + _repeat(ENGINEER, 1))
 	var shores: Array[Vector2i] = layout.get_landing_cells()
 	simulation.landing.send(shores[0], cargo, VILLAGE_CENTER)
 	simulation.landing.send(shores[2], vehicles, VILLAGE_CENTER + Vector2i(0, 2), 1.5)
@@ -333,6 +342,15 @@ func _send_reinforcement(simulation: Simulation) -> void:
 ## Een gebied is veroverd, of er is nergens meer een vijand.
 static func _has_zone(simulation: Simulation, index: int) -> bool:
 	return simulation.zones[index].is_held() or _is_everyone_gone(simulation)
+
+
+## Een flink beschadigd voertuig, terwijl er nog een engineer is.
+static func _needs_repair(simulation: Simulation) -> bool:
+	var own: Array[Unit] = simulation.get_team_units(PLAYER)
+	return own.any(func(unit: Unit) -> bool: return unit.type == ENGINEER) and own.any(
+		func(unit: Unit) -> bool:
+			return HealSystem.is_damaged(unit) and unit.combat.health < unit.type.max_health * 0.7
+	)
 
 
 ## Granaten van het eigen schip tellen niet.

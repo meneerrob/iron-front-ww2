@@ -393,7 +393,7 @@ static func is_airfield_attack(index: int) -> bool:
 func get_attack(index: int, has_fuel: bool) -> Array[UnitType]:
 	var types: Array[UnitType] = []
 	if index == 0:
-		types.assign(_squad([8, 10, 13][difficulty]) + _scouts(2) + _repeat(PANZER, [1, 1, 2][difficulty]))
+		types.assign(_with_engineer(_squad([8, 10, 13][difficulty]) + _scouts(2) + _repeat(PANZER, [1, 1, 2][difficulty])))
 		return types
 	var panzers: int = mini((index + 1) / 2, MAX_PANZERS[difficulty])
 	if not has_fuel:
@@ -404,9 +404,11 @@ func get_attack(index: int, has_fuel: bool) -> Array[UnitType]:
 		soldiers = ceili(soldiers * 0.6)
 		panzers = ceili(panzers * 0.5)
 	types.assign(
-		_squad(soldiers)
-		+ _repeat(SCOUT, index % 2) + _repeat(PANZER, panzers)
-		+ _repeat(GERMAN_HALFTRACK, int(index % 5 == 4 and difficulty != Difficulty.Level.EASY))
+		_with_engineer(
+			_squad(soldiers)
+			+ _repeat(SCOUT, index % 2) + _repeat(PANZER, panzers)
+			+ _repeat(GERMAN_HALFTRACK, int(index % 5 == 4 and difficulty != Difficulty.Level.EASY))
+		)
 	)
 	return types
 
@@ -448,8 +450,10 @@ func _lead_to_airfield(simulation: Simulation, unit: Unit) -> void:
 func _send_reserves(simulation: Simulation) -> void:
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(RESERVE_SOLDIERS[difficulty]) + _repeat(PANZER, RESERVE_PANZERS[difficulty])
-		+ _repeat(GERMAN_MEDIC, 1)
+		_with_engineer(
+			_squad(RESERVE_SOLDIERS[difficulty]) + _repeat(PANZER, RESERVE_PANZERS[difficulty])
+			+ _repeat(GERMAN_MEDIC, 1)
+		)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("castle"), COURTYARD)
 
@@ -532,7 +536,9 @@ func _send_platoon(simulation: Simulation) -> void:
 func _send_column(simulation: Simulation) -> void:
 	var types: Array[UnitType] = []
 	types.assign(
-		_repeat(PANZER, COLUMN_TANKS[difficulty]) + _repeat(LUCHS, 1) + _squad(3 + int(difficulty))
+		_with_engineer(
+			_repeat(PANZER, COLUMN_TANKS[difficulty]) + _repeat(LUCHS, 1) + _squad(3 + int(difficulty))
+		)
 	)
 	for unit: Unit in simulation.spawn_group(
 		ENEMY, types, layout.get_entry("northeast"), CLEARING

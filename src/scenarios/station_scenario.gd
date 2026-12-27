@@ -97,7 +97,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["anti_air_gun", "radar_post", "p47", "engineering_centre", "m12_gmc"]
+	return ["anti_air_gun", "radar_post", "p47", "m12_gmc"]
 
 
 ## Met een Command Post schieten de houwitsers uit missie 5 mee.
@@ -281,9 +281,11 @@ func _get_counter_attacks() -> Array[EnemyWave]:
 			entries.assign(COUNTER_ENTRIES[i])
 			var types: Array[UnitType] = []
 			types.assign(
-				_repeat(GERMAN, [6, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT if i % 2 == 0 or difficulty == Difficulty.Level.EASY else GERMAN_HALFTRACK, 1)
-				+ _repeat(PANZER, [0, 1, 2][difficulty] + i / 2)
-				+ _repeat(ROCKET, int(difficulty)) + _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
+				_with_engineer(
+					_repeat(GERMAN, [6, 7, 9][difficulty] + 2 * i) + _repeat(SCOUT if i % 2 == 0 or difficulty == Difficulty.Level.EASY else GERMAN_HALFTRACK, 1)
+					+ _repeat(PANZER, [0, 1, 2][difficulty] + i / 2)
+					+ _repeat(ROCKET, int(difficulty)) + _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
+				)
 			)
 			_counter_attacks.append(EnemyWave.new(COUNTER_ATTACKS[i], entries, types))
 	return _counter_attacks
@@ -309,8 +311,10 @@ func _get_cargo(index: int) -> Array[UnitType]:
 	var types: Array[UnitType] = []
 	var soldiers: int = [4, 5, 7][difficulty] + index / 2
 	types.assign(
-		_repeat(GERMAN, soldiers) + _scouts(mini(2, index / 2))
-		+ _repeat(PANZER, mini(2, index / 3)) + _repeat(ROCKET, int(difficulty))
+		_with_engineer(
+			_repeat(GERMAN, soldiers) + _scouts(mini(2, index / 2))
+			+ _repeat(PANZER, mini(2, index / 3)) + _repeat(ROCKET, int(difficulty))
+		)
 	)
 	return types
 
@@ -321,8 +325,10 @@ func _send_raid(simulation: Simulation, index: int) -> void:
 		return
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad([3, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
-		+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
+		_with_engineer(
+			_squad([3, 3, 5][difficulty] + index / 2) + _repeat(SCOUT, mini(1, index))
+			+ _repeat(PANZER, mini(1, index / 3) * mini(1, int(difficulty)))
+		)
 	)
 	simulation.spawn_group(ENEMY, types, VILLAGE_SQUARE, get_home())
 

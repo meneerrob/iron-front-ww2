@@ -369,6 +369,13 @@ func _find_plane(strike: AirStrike) -> AirStrikeView:
 
 
 func _on_unit_treated(patient: Unit) -> void:
+	if patient.type.is_vehicle():
+		var wrench: RepairMark = RepairMark.new()
+		var top: float = patient.type.body_rect.position.y
+		wrench.position = IsoMath.ground_to_screen(patient.position) + Vector2(randf_range(-10.0, 10.0), top)
+		wrench.z_index = 1
+		_layer.add_child(wrench)
+		return
 	var mark: HealMark = HealMark.new()
 	mark.position = IsoMath.ground_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
 	mark.z_index = 1
