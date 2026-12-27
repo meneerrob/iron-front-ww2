@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 	_order_path.update(selection.get_units())
 	_building_panel.refresh()
 	_refresh_support()
-	_minimap.is_choosing_goal = _command_input.is_advancing
+	_minimap.is_advancing = _command_input.is_advancing
 	_guide.update()
 	_update_status()
 

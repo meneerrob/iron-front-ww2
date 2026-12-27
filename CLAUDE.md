@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.35.0 – Muziek in het hoofdmenu
+- **Huidige release:** 0.35.1 – Oprukken met de rechtermuisknop
 
 ## Commando's
 
@@ -250,3 +250,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Het hoofdmenu heeft muziek met een trompet en zachte trommels, en een klik is er een korte roffel (`UiSound.play_click`). In het gevecht blijft de gewone klik | Keuze van Rob uit drie stukken en vijf klikken; de gewone klik in het gevecht is een keuze van Claude |
 | 2026-12-27 | Die muziek is een eigen melodie met opnames van echte instrumenten uit VSCO 2 CE (CC0), gemaakt met `tools/audio/make_menu_music.py` | Mag in de openbare repository en in een download |
 | 2026-12-27 | De download bevat ook de geluiden van ElevenLabs. GitHub Actions heeft die niet, dus `tools/release/build_with_sounds.sh` bouwt de zips die bij de release komen; `elevenlabs.io` staat in de titel van de release | Binnen een spel verspreiden mag, met naamsvermelding en zonder ermee te verdienen (gratis account) |
+| 2026-12-27 | Oprukken gaat met Q en dan de rechtermuisknop, ook op de minimap; zolang het aanstaat heeft de cursor een dubbele pijl (`cursor_advance`). Nog eens Q, Escape of een linkermuisklik zet het uit, en die klik kiest gewoon troepen | Wens van Rob: bevelen geef je altijd met rechts, dus links voelde verkeerd. Het uitzetten is een keuze van Claude |

@@ -5,7 +5,7 @@ extends Control
 
 ## Met Shift komt het bevel achter de vorige aan.
 signal order_requested(cell: Vector2i, is_queued: bool)
-## Bij oprukken geeft een linkermuisklik het bevel.
+## Hetzelfde bevel terwijl de speler oprukt.
 signal advance_requested(cell: Vector2i, is_queued: bool)
 
 const SIZE: Vector2 = Vector2(326, 190)
@@ -29,7 +29,10 @@ const SNOW_COLOR: Color = Color(0.8, 0.84, 0.9)
 const AUTUMN_COLOR: Color = Color(0.5, 0.4, 0.22)
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
 
-var is_choosing_goal: bool = false
+var is_advancing: bool = false:
+	set(value):
+		is_advancing = value
+		mouse_default_cursor_shape = CURSOR_MOVE if value else CURSOR_ARROW
 
 var _simulation: Simulation
 var _camera: RtsCamera
@@ -104,12 +107,10 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
 		var goal: Vector2i = Vector2i(cell.round())
 		if _simulation.map.is_in_bounds(goal):
-			order_requested.emit(goal, button.shift_pressed)
+			var order: Signal = advance_requested if is_advancing else order_requested
+			order.emit(goal, button.shift_pressed)
 	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		if is_choosing_goal and _simulation.map.is_in_bounds(Vector2i(cell.round())):
-			advance_requested.emit(Vector2i(cell.round()), button.shift_pressed)
-		else:
-			_camera.center_on(cell)
+		_camera.center_on(cell)
 	elif button == null and mouse.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_camera.center_on(cell)
 
