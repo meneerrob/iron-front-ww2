@@ -4,7 +4,8 @@ extends Node2D
 ## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
 ## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
 ## doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
-## het schip.
+## het schip. Met Shift komt een bevel achter de vorige bevelen aan. X laat units stoppen
+## en met C houden ze hun positie.
 
 signal command_issued(command: Command)
 
@@ -18,6 +19,8 @@ var is_advancing: bool = false
 ## De steun waar de speler nu een plek voor kiest.
 var support: Support = Support.NONE
 
+## Er is met Shift al een plek gekozen; bij loslaten van Shift stopt het oprukken.
+var _is_chaining: bool = false
 var _selection: Selection
 var _simulation: Simulation
 
@@ -123,8 +126,29 @@ func stop_targeting() -> void:
 	_show_cursor(false)
 
 
-func unload() -> void:
-	command_issued.emit(UnloadCommand.new(_selection.get_units()))
+## Alleen voertuigen met plaatsen; de anderen gaan door met wat ze deden.
+func unload(is_queued: bool = false) -> void:
+	var transports: Array[Unit] = _selection.get_units().filter(
+		func(unit: Unit) -> bool: return unit.type.seats > 0
+	)
+	if not transports.is_empty():
+		_issue(UnloadCommand.new(transports), is_queued)
+
+
+func stop_units(is_holding: bool = false) -> void:
+	stop_advance()
+	if not _selection.is_empty():
+		_issue(StopCommand.new(_selection.get_units(), is_holding), false)
+
+
+func move_to(cell: Vector2i, is_queued: bool = false) -> void:
+	if not _selection.is_empty():
+		_issue(MoveCommand.new(_selection.get_units(), cell), is_queued)
+
+
+func _issue(command: Command, is_queued: bool) -> void:
+	command.is_queued = is_queued
+	command_issued.emit(command)
 
 
 func start_advance() -> void:
@@ -137,17 +161,22 @@ func start_advance() -> void:
 
 func stop_advance() -> void:
 	is_advancing = false
+	_is_chaining = false
 	_show_cursor(false)
 
 
-## Rukt op naar deze cel, of valt een vijand op die plek direct aan.
-func advance_to(cell: Vector2i, enemy: Entity) -> void:
-	stop_advance()
+## Rukt op naar deze cel, of valt een vijand op die plek direct aan. In een rij bevelen kan de
+## speler meteen de volgende plek aanklikken.
+func advance_to(cell: Vector2i, is_queued: bool, enemy: Entity = null) -> void:
+	if is_queued:
+		_is_chaining = true
+	else:
+		stop_advance()
 	var units: Array[Unit] = _selection.get_units()
 	if enemy != null:
-		command_issued.emit(AttackCommand.new(units, enemy))
+		_issue(AttackCommand.new(units, enemy), is_queued)
 	else:
-		command_issued.emit(AttackMoveCommand.new(units, cell))
+		_issue(AttackMoveCommand.new(units, cell), is_queued)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -165,7 +194,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_RIGHT:
 		return
 	if not _selection.is_empty():
-		command_issued.emit(_create_command(button.position))
+		_issue(_create_command(button.position), button.shift_pressed)
 	elif _selection.building != null and BuildingPanel.can_rally(_selection.building):
 		var category: ProductType.Category = _selection.building.type.produces
 		command_issued.emit(
@@ -186,7 +215,11 @@ func _handle_key(key: InputEventKey) -> void:
 		KEY_H:
 			start_artillery()
 		KEY_U:
-			unload()
+			unload(key.shift_pressed)
+		KEY_X:
+			stop_units()
+		KEY_C:
+			stop_units(true)
 
 
 ## Geeft true als deze invoer bij het aanwijzen van een doel hoort.
@@ -213,10 +246,16 @@ func _handle_support(event: InputEvent) -> bool:
 
 ## Geeft true als deze invoer bij het oprukken hoort.
 func _handle_advance(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	if key != null and not key.pressed and key.physical_keycode == KEY_SHIFT and _is_chaining:
+		stop_advance()
+		return true
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed:
 		if button.button_index == MOUSE_BUTTON_LEFT:
-			advance_to(_cell_at(button.position), _attackable_at(button.position))
+			advance_to(
+				_cell_at(button.position), button.shift_pressed, _attackable_at(button.position)
+			)
 			return true
 		if button.button_index == MOUSE_BUTTON_RIGHT:
 			stop_advance()

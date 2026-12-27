@@ -86,7 +86,7 @@ func test_advance_order_needs_armed_units() -> void:
 	check(input.is_advancing, "wacht op een plek")
 	var commands: Array[Command] = []
 	input.command_issued.connect(func(command: Command) -> void: commands.append(command))
-	input.advance_to(Vector2i(30, 20), null)
+	input.advance_to(Vector2i(30, 20), false)
 	check(commands.size() == 1 and commands[0] is AttackMoveCommand, "rukt op")
 	check(not input.is_advancing, "daarna klaar")
 	input.free()

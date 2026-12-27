@@ -16,7 +16,7 @@ const LANE_CELLS: int = 6
 static func can_ask(asker: Unit, blocker: Unit) -> bool:
 	if asker.team != blocker.team or blocker.harvest != null or blocker.is_unloading:
 		return false
-	if blocker.combat.is_hidden or not blocker.movement.is_idle():
+	if blocker.combat.is_hidden or blocker.is_holding or not blocker.movement.is_idle():
 		return false
 	return not asker.is_on_foot() or not blocker.is_on_foot() or asker.movement.is_making_way
 

@@ -72,6 +72,8 @@ func _approach(unit: Unit, tick_count: int) -> void:
 func take_aboard(unit: Unit, transport: Unit) -> void:
 	unit.boarding = null
 	unit.patient = null
+	unit.is_holding = false
+	unit.orders.clear()
 	unit.combat.clear_target()
 	unit.combat.stop_assault()
 	unit.combat.dig_progress = 0.0

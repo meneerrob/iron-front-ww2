@@ -188,7 +188,7 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 			_retarget_to_free_cell(unit)
 			return false
 		var can_pass_on: bool = _map.is_walkable(mine.target, blocker.is_on_foot())
-		if other.order_id == mine.order_id and mine.order_id != 0 and can_pass_on:
+		if _is_same_order(unit, blocker) and can_pass_on:
 			# Een groepsgenoot is al binnen: hij schuift door, ik neem zijn plek.
 			_retarget(blocker, mine.target)
 			mine.target = next
@@ -205,6 +205,12 @@ func _handle_blocked(unit: Unit, next: Vector2i, blocker: Unit) -> bool:
 	if mine.wait_ticks % SWAP_TICKS == DETOUR_TICKS:
 		_request_path(unit, true)
 	return false
+
+
+## Wie zijn positie houdt, schuift niet door voor zijn groep.
+static func _is_same_order(unit: Unit, other: Unit) -> bool:
+	var order_id: int = unit.movement.order_id
+	return order_id != 0 and other.movement.order_id == order_id and not other.is_holding
 
 
 ## Geeft true als de blokkade opschuift.

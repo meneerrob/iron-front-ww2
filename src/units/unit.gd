@@ -15,6 +15,10 @@ var is_unloading: bool = false
 var boarding: Unit
 ## Wie deze hospik nu verzorgt, of null.
 var patient: Unit
+## Blijft op zijn plek: schiet op wat binnen bereik komt, maar gaat er niet achteraan.
+var is_holding: bool = false
+## Bevelen die nog komen, in volgorde. Zie OrderQueue.
+var orders: Array[QueuedOrder] = []
 ## Groep waar een missie deze unit later aan herkent, of leeg.
 var tag: String = ""
 

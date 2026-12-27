@@ -2,7 +2,7 @@ class_name StressTest
 extends Node
 ## Laat twee legers van 50 units vechten en meet de FPS. Verliezen worden
 ## aangevuld, zodat er steeds ongeveer 100 units zijn.
-## Starten en stoppen met de toets P.
+## Starten en stoppen met de toets P, alleen op de testkaart. In een echt gevecht is P pauze.
 
 const UNITS_PER_TEAM: int = 50
 const WEST: Vector2i = Vector2i(10, 47)
@@ -11,6 +11,7 @@ const WARM_UP_SECONDS: float = 3.0
 const MEASURE_SECONDS: float = 20.0
 const ORDER_SECONDS: float = 1.0
 
+var is_enabled: bool = false
 var is_running: bool = false
 
 var _simulation: Simulation
@@ -21,13 +22,16 @@ var _statistics: FrameStatistics
 var _result: String = ""
 
 
-func setup(simulation: Simulation, label: Label) -> void:
+func setup(simulation: Simulation, label: Label, on_test_map: bool) -> void:
+	is_enabled = on_test_map
 	_simulation = simulation
 	_label = label
 	_label.hide()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if not is_enabled:
+		return
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_P:
 		if is_running:

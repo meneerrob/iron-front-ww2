@@ -13,16 +13,18 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	SkirmishScenario: Vector2i(48, 22),
 	FirstStrikeScenario: Vector2i(31, 53),
 	BridgeheadScenario: Vector2i(68, 43),
+	SkirmishRiverScenario: Vector2i(31, 53),
+	SkirmishCoastScenario: Vector2i(68, 43),
 }
 var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 1, 2, 5, 6, 7 of 8, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Alleen één missie of kaart, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
-		"castle": CastleScenario,
+		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
 	}
 	if not arguments.is_empty() and later_missions.has(arguments[0]):
 		_script = later_missions[arguments[0]]
@@ -33,6 +35,18 @@ func _initialize() -> void:
 		return
 	if arguments.has("bridgehead"):
 		_script = BridgeheadScenario
+		for level: Difficulty.Level in Difficulty.NAMES:
+			if arguments.size() < 2 or arguments[1] == str(int(level)):
+				print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
+				_play(_create_strong_profile(), level)
+		quit()
+		return
+	var maps: Dictionary[String, GDScript] = {
+		"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
+		"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+	}
+	if not arguments.is_empty() and maps.has(arguments[0]):
+		_script = maps[arguments[0]]
 		for level: Difficulty.Level in Difficulty.NAMES:
 			if arguments.size() < 2 or arguments[1] == str(int(level)):
 				print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
@@ -56,9 +70,10 @@ func _initialize() -> void:
 		print("== Campagne: %s" % (script.new() as Scenario).get_title())
 		for level: Difficulty.Level in Difficulty.NAMES:
 			_play_village(level)
-	print("== Vrij gevecht")
-	_script = SkirmishScenario
-	_play_all()
+	for script: GDScript in SkirmishScenario.get_maps():
+		_script = script
+		print("== %s" % (script.new() as Scenario).get_title())
+		_play_all()
 	print("== Operation First Strike")
 	_script = FirstStrikeScenario
 	_play_all()
@@ -500,7 +515,9 @@ func _create_player_profile() -> AiProfile:
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
-	var is_free_battle: bool = _script in [SkirmishScenario, FirstStrikeScenario]
+	var is_free_battle: bool = (
+		_script == FirstStrikeScenario or _script in SkirmishScenario.get_maps()
+	)
 	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:

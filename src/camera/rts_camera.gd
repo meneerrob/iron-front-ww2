@@ -48,6 +48,12 @@ func center_on(cell: Vector2) -> void:
 	_velocity = Vector2.ZERO
 
 
+## Of deze cel nu in beeld is.
+func can_see(cell: Vector2) -> bool:
+	var view: Vector2 = get_viewport_rect().size / zoom
+	return Rect2(position - view * 0.5, view).has_point(IsoMath.cell_to_screen(cell))
+
+
 ## Trilt harder naarmate de klap dichterbij is. At is een plek in de wereld.
 func shake(at: Vector2, strength: float) -> void:
 	var near: float = 1.0 - at.distance_to(position) / SHAKE_REACH

@@ -24,7 +24,7 @@
 [ext_resource type="Texture2D" uid="uid://76rcsy3dq2wn" path="res://assets/sprites/noise_fine.png" id="21_fine"]
 [ext_resource type="Script" uid="uid://akqj61edmssh" path="res://src/terrain/ground_details.gd" id="22_details"]
 [ext_resource type="Script" uid="uid://hdngwvt3rnkc" path="res://src/terrain/track_marks.gd" id="23_tracks"]
-[ext_resource type="Script" uid="uid://1ntnhv62kusy" path="res://src/ui/alert_label.gd" id="24_alert"]
+[ext_resource type="Script" uid="uid://1ntnhv62kusy" path="res://src/ui/alert_feed.gd" id="24_alert"]
 [ext_resource type="Script" uid="uid://p6i7tpjgl0ra" path="res://src/ui/end_screen.gd" id="25_end"]
 [ext_resource type="Script" uid="uid://bje4vno3n8b1" path="res://src/ui/minimap.gd" id="26_minimap"]
 [ext_resource type="Script" uid="uid://eth5ebkhnmid" path="res://src/ui/selection_panel.gd" id="27_selection"]
@@ -42,6 +42,7 @@
 [ext_resource type="Texture2D" path="res://assets/ui/icon_air.png" id="61_air"]
 [ext_resource type="Texture2D" path="res://assets/ui/icon_artillery.png" id="62_artillery"]
 [ext_resource type="Script" path="res://src/world/outskirts.gd" id="63_outskirts"]
+[ext_resource type="Script" path="res://src/ui/order_path.gd" id="64_path"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("19_shader")
@@ -80,6 +81,9 @@ script = ExtResource("4_highlight")
 
 [node name="OrderMarker" type="Node2D" parent="World"]
 script = ExtResource("13_marker")
+
+[node name="OrderPath" type="Node2D" parent="World"]
+script = ExtResource("64_path")
 
 [node name="ObjectLayer" type="Node2D" parent="World" node_paths=PackedStringArray("ground")]
 script = ExtResource("10_objects")
@@ -190,7 +194,7 @@ title = "Houwitsers (H)"
 icon = ExtResource("62_artillery")
 hint = "Klik daarna op de kaart: vier houwitsers beschieten die plek"
 
-[node name="AlertLabel" type="Label" parent="UI"]
+[node name="AlertFeed" type="VBoxContainer" parent="UI"]
 script = ExtResource("24_alert")
 
 [node name="EndScreen" type="PanelContainer" parent="UI"]

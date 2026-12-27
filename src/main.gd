@@ -19,6 +19,7 @@ var _enemy: AiPlayer
 var _mission: MissionRunner
 var _guide: TutorialGuide
 var _crops: CropField = CropField.new()
+var _alarm: AttackAlarm = AttackAlarm.new()
 ## Plek van de laatste waarschuwing; de spatiebalk springt erheen.
 var _last_alert: Vector2 = Vector2.INF
 var _tick_time: float = 0.0
@@ -34,6 +35,7 @@ var _had_warning: bool = false
 @onready var _object_layer: ObjectLayer = $World/ObjectLayer
 @onready var _cell_highlight: CellHighlight = $World/CellHighlight
 @onready var _order_marker: OrderMarker = $World/OrderMarker
+@onready var _order_path: OrderPath = $World/OrderPath
 @onready var _selection_input: SelectionInput = $World/SelectionInput
 @onready var _command_input: CommandInput = $World/CommandInput
 @onready var _building_placer: BuildingPlacer = $World/BuildingPlacer
@@ -52,7 +54,7 @@ var _had_warning: bool = false
 @onready var _building_marker: BuildingMarker = $World/BuildingMarker
 @onready var _battle_sound: BattleSound = $World/BattleSound
 @onready var _build_panel: BuildPanel = $UI/BuildPanel
-@onready var _alert_label: AlertLabel = $UI/AlertLabel
+@onready var _alert_feed: AlertFeed = $UI/AlertFeed
 @onready var _radio_panel: RadioPanel = $UI/RadioPanel
 @onready var _tutorial_panel: TutorialPanel = $UI/TutorialPanel
 @onready var _air_panel: SupportPanel = $UI/AirSupportPanel
@@ -104,7 +106,7 @@ func _ready() -> void:
 	_objective_panel.setup(_mission.objectives)
 	_tutorial_panel.setup(_guide)
 	_battle_sound.setup(simulation)
-	_stress_test.setup(simulation, _stress_label)
+	_stress_test.setup(simulation, _stress_label, scenario is TestScenario)
 	_connect_input()
 	UiSound.play_loop(UiSound.AMBIENCE, GameSettings.MUSIC_BUS)
 	if reader == null and not scenario.get_briefing().is_empty():
@@ -132,6 +134,7 @@ func _process(delta: float) -> void:
 	_crops.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
 	_selection_panel.refresh()
+	_order_path.update(selection.get_units())
 	_building_panel.refresh()
 	_refresh_support()
 	_minimap.is_choosing_goal = _command_input.is_advancing
@@ -148,11 +151,11 @@ func _refresh_support() -> void:
 	var planes: int = state.count_aircraft()
 	_air_panel.set_note("" if planes == 0 else "Toestellen: %d, wachttijd %d s" % [planes, cooldown])
 	if _air_panel.refresh(has_air, state.air_wait, cooldown):
-		_alert_label.alert("Luchtsteun gereed")
+		_alert_feed.announce("Luchtsteun gereed")
 	var has_guns: bool = simulation.artillery.is_available(PLAYER)
 	if _artillery_panel.refresh(has_guns, state.artillery_wait, ArtillerySupport.COOLDOWN):
 		var has_ship: bool = simulation.artillery.has_ship
-		_alert_label.alert("Scheepsgeschut gereed" if has_ship else "Houwitsers gereed")
+		_alert_feed.announce("Scheepsgeschut gereed" if has_ship else "Houwitsers gereed")
 	# De zichtbare knoppen staan zonder gat op elkaar.
 	var row: int = 0
 	for panel: SupportPanel in [_artillery_panel, _strafe_panel, _air_panel]:
@@ -163,7 +166,9 @@ func _refresh_support() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") or (
+		PauseMenu.is_pause_key(event) and not _stress_test.is_enabled
+	):
 		_pause_menu.open()
 	elif key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F3:
 		_build_info_label.visible = not _build_info_label.visible
@@ -277,11 +282,14 @@ func _connect_input() -> void:
 	_build_panel.product_chosen.connect(_on_product_chosen)
 	_build_panel.product_cancelled.connect(_on_product_cancelled)
 	_cell_cursor.hovered_cell_changed.connect(_on_hovered_cell_changed)
-	_minimap.order_requested.connect(_on_minimap_order)
-	_minimap.advance_requested.connect(_command_input.advance_to.bind(null))
+	_selection_input.group_focused.connect(_camera.center_on)
+	_minimap.order_requested.connect(_command_input.move_to)
+	_minimap.advance_requested.connect(_command_input.advance_to)
 	_selection_panel.type_chosen.connect(_on_type_chosen)
 	_selection_panel.advance_requested.connect(_command_input.start_advance)
 	_selection_panel.unload_requested.connect(_command_input.unload)
+	_selection_panel.stop_requested.connect(_command_input.stop_units)
+	_selection_panel.hold_requested.connect(_command_input.stop_units.bind(true))
 	_air_panel.support_requested.connect(_command_input.start_strike)
 	_strafe_panel.support_requested.connect(_command_input.start_strafing)
 	_artillery_panel.support_requested.connect(_command_input.start_artillery)
@@ -304,7 +312,7 @@ func _update_status() -> void:
 	_status_panel.show_status(status)
 	var is_warning: bool = status != null and status.is_warning
 	if is_warning and not _had_warning:
-		_alert_label.alert(status.title)
+		_alert_feed.warn(status.title)
 		UiSound.play(UiSound.ALERT)
 	_had_warning = is_warning
 
@@ -332,11 +340,6 @@ func _on_type_chosen(type: UnitType) -> void:
 	selection.replace(
 		selection.get_units().filter(func(unit: Unit) -> bool: return unit.type == type)
 	)
-
-
-func _on_minimap_order(cell: Vector2i) -> void:
-	if not selection.is_empty():
-		_on_command_issued(MoveCommand.new(selection.get_units(), cell))
 
 
 func _on_command_issued(command: Command) -> void:
@@ -416,7 +419,7 @@ func _on_unit_died(unit: Unit) -> void:
 
 
 func _on_unit_boarded(unit: Unit) -> void:
-	selection.remove(unit)
+	selection.deselect(unit)
 	_track_marks.remove(unit)
 	_crops.remove(unit)
 	for sprite: Sprite2D in _object_layer.remove_unit(unit):
@@ -425,7 +428,7 @@ func _on_unit_boarded(unit: Unit) -> void:
 
 func _on_ambush_revealed(at: Vector2, is_spotted: bool) -> void:
 	_last_alert = at
-	_alert_label.alert("Hinderlaag ontdekt!" if is_spotted else "Hinderlaag!")
+	_alert_feed.warn("Hinderlaag ontdekt!" if is_spotted else "Hinderlaag!")
 	_minimap.ping(at)
 	UiSound.play(UiSound.ALERT)
 
@@ -488,13 +491,14 @@ func _on_entity_damaged(victim: Entity) -> void:
 	if victim is Obstacle:
 		_object_layer.show_obstacle_damage(victim as Obstacle)
 		return
-	var is_truck: bool = victim is Unit and (victim as Unit).harvest != null
-	if victim.team == PLAYER and (victim is Building or is_truck):
-		var message: String = "Vrachtwagen onder vuur!" if is_truck else "Je basis wordt aangevallen!"
-		if _alert_label.alert(message):
-			_last_alert = victim.position
-			_minimap.ping(victim.position)
-			UiSound.play(UiSound.ALERT)
+	var message: String = _alarm.report(
+		victim, simulation.get_seconds(), _camera.can_see(victim.position)
+	)
+	if not message.is_empty():
+		_alert_feed.warn(message)
+		_last_alert = victim.position
+		_minimap.ping(victim.position)
+		UiSound.play(UiSound.ALERT)
 
 
 func _on_team_defeated(team: Entity.Team) -> void:
@@ -507,11 +511,15 @@ func _finish(has_won: bool) -> void:
 		return
 	_is_over = true
 	_saver.is_blocked = true
+	var result: MissionResult = null
 	if has_won:
 		Campaign.complete(scenario.get_key())
+		result = MissionResult.save(scenario, _mission.objectives, _saver.play_seconds)
 	_tutorial_panel.hide()
 	var has_next: bool = has_won and Campaign.get_next(scenario.get_key()) != null
-	_end_screen.show_result(has_won, _saver.play_seconds, scenario.get_epilogue(has_won), has_next)
+	_end_screen.show_result(
+		has_won, _saver.play_seconds, scenario.get_epilogue(has_won), has_next, result
+	)
 	UiSound.play(UiSound.VICTORY if has_won else UiSound.DEFEAT)
 
 

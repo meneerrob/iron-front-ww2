@@ -46,6 +46,7 @@ var healing: HealSystem
 var air: AirSupport
 var artillery: ArtillerySupport
 var blown_bridges: Array[Rect2i] = []
+var orders: OrderQueue
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -65,6 +66,7 @@ func _init(map_data: MapData) -> void:
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement, teams)
+	orders = OrderQueue.new(_start_order, map, _grid)
 	air = AirSupport.new(teams, _leave_runway, _lose_aircraft)
 	artillery = ArtillerySupport.new(teams, bombard)
 
@@ -109,7 +111,15 @@ func add_supply_point(point: SupplyPoint) -> bool:
 	return true
 
 
+## Een nieuw bevel vervangt wat er nog in de wacht stond, tenzij het zelf moet wachten.
 func execute(command: Command) -> void:
+	if command.is_queued and OrderQueue.can_queue(command):
+		last_order_id += 1
+		orders.add(command, last_order_id)
+		return
+	for unit: Unit in command.units:
+		unit.orders.clear()
+		unit.is_holding = false
 	if command is MoveCommand:
 		_move(command as MoveCommand)
 	elif command is AttackMoveCommand:
@@ -119,6 +129,9 @@ func execute(command: Command) -> void:
 		for unit: Unit in attack.units:
 			unit.is_unloading = false
 			combat.order_attack(unit, attack.target)
+	elif command is StopCommand:
+		for unit: Unit in command.units:
+			_stop(unit, (command as StopCommand).is_holding)
 	elif command is BoardCommand:
 		_board(command as BoardCommand)
 	elif command is UnloadCommand:
@@ -152,6 +165,7 @@ func tick() -> void:
 	trains.tick(units, TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	transport.tick(units, combat.tick_count)
+	orders.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
@@ -284,25 +298,55 @@ func _move(command: MoveCommand) -> void:
 		command.units, command.goal, map, _grid
 	)
 	for unit: Unit in targets:
-		unit.combat.clear_target()
-		unit.combat.stop_assault()
-		harvest.pause(unit)
-		_forget_transport(unit)
-		movement.set_target(unit, targets[unit], last_order_id)
+		_start_moving(unit, targets[unit], last_order_id, false)
+
+
+static func can_advance(unit: Unit) -> bool:
+	return unit.type.weapon != null or unit.type.heal_rate > 0.0
 
 
 ## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
-	var armed: Array[Unit] = command.units.filter(
-		func(unit: Unit) -> bool: return unit.type.weapon != null or unit.type.heal_rate > 0.0
+	var targets: Dictionary[Unit, Vector2i] = Formation.assign(
+		command.units.filter(can_advance), command.goal, map, _grid
 	)
-	var targets: Dictionary[Unit, Vector2i] = Formation.assign(armed, command.goal, map, _grid)
 	for unit: Unit in targets:
-		_forget_transport(unit)
-		if unit.type.weapon != null:
-			unit.combat.start_assault(targets[unit])
-		movement.set_target(unit, targets[unit], last_order_id)
+		_start_moving(unit, targets[unit], last_order_id, true)
+
+
+## Een vrachtwagen wacht daarna op een nieuw bevel.
+func _stop(unit: Unit, is_holding: bool) -> void:
+	unit.combat.clear_target()
+	unit.combat.stop_assault()
+	harvest.pause(unit)
+	_forget_transport(unit)
+	movement.halt(unit)
+	unit.is_holding = is_holding
+
+
+## Voert het volgende bevel uit de wachtrij van één unit uit.
+func _start_order(unit: Unit, order: QueuedOrder) -> void:
+	unit.is_holding = false
+	match order.kind:
+		QueuedOrder.Kind.MOVE, QueuedOrder.Kind.ADVANCE:
+			_start_moving(unit, order.cell, order.order_id, order.kind == QueuedOrder.Kind.ADVANCE)
+		QueuedOrder.Kind.ATTACK:
+			unit.is_unloading = false
+			combat.order_attack(unit, order.target)
+		QueuedOrder.Kind.UNLOAD:
+			_unload(UnloadCommand.new([unit]))
+
+
+func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool) -> void:
+	_forget_transport(unit)
+	if not is_advancing:
+		unit.combat.clear_target()
+		unit.combat.stop_assault()
+		harvest.pause(unit)
+	elif unit.type.weapon != null:
+		unit.combat.start_assault(cell)
+	movement.set_target(unit, cell, order_id)
 
 
 func _forget_transport(unit: Unit) -> void:
@@ -501,6 +545,7 @@ func _remove_dead_units() -> void:
 			unit.combat.clear_target()
 			unit.boarding = null
 			unit.patient = null
+			unit.orders.clear()
 			movement.remove(unit)
 			transport.bail_out(unit)
 			unit_died.emit(unit)
