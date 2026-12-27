@@ -75,13 +75,18 @@ func _release(is_adding: bool) -> void:
 	if _is_dragging:
 		_is_dragging = false
 		queue_redraw()
-		_apply(UnitPicker.pick_in_rect(_own_units(), _drag_rect()), is_adding)
+		_apply(UnitPicker.pick_in_rect(_units_outside(), _drag_rect()), is_adding)
 	else:
 		_click(_to_world(_mouse_view), is_adding)
 
 
 func _click(world: Vector2, is_adding: bool) -> void:
-	var unit: Unit = UnitPicker.pick(_own_units(), world)
+	var unit: Unit = UnitPicker.pick(_units_outside(), world)
+	if unit == null:
+		var inside: Array[Unit] = _own_garrison_at(world)
+		if not inside.is_empty():
+			_apply(inside, is_adding)
+			return
 	var building: Building = _own_building_at(world) if unit == null and not is_adding else null
 	if building != null:
 		_selection.choose_building(building)
@@ -94,12 +99,12 @@ func _click(world: Vector2, is_adding: bool) -> void:
 
 
 func _select_same_type(world: Vector2, is_adding: bool) -> bool:
-	var unit: Unit = UnitPicker.pick(_own_units(), world)
+	var unit: Unit = UnitPicker.pick(_units_outside(), world)
 	if unit == null:
 		return false
 	var to_world: Transform2D = get_canvas_transform().affine_inverse()
 	var visible_area: Rect2 = to_world * get_viewport_rect()
-	_apply(UnitPicker.pick_same_type(_own_units(), unit.type, visible_area), is_adding)
+	_apply(UnitPicker.pick_same_type(_units_outside(), unit.type, visible_area), is_adding)
 	return true
 
 
@@ -114,7 +119,7 @@ func _handle_key(key: InputEventKey) -> void:
 	if not key.pressed or key.echo:
 		return
 	if key.physical_keycode == KEY_E:
-		_selection.replace(find_troops(_own_units()))
+		_selection.replace(find_troops(_units_outside()))
 		return
 	var number: int = key.physical_keycode - KEY_0
 	if number < 1 or number > 9:
@@ -142,6 +147,14 @@ static func find_troops(units: Array[Unit]) -> Array[Unit]:
 	return units.filter(func(unit: Unit) -> bool: return unit.harvest == null)
 
 
+## Wie er in het huis onder de muis zit.
+func _own_garrison_at(world: Vector2) -> Array[Unit]:
+	var house: Obstacle = HousePicker.pick(_simulation.map, world)
+	if house == null or house.team != Entity.Team.PLAYER:
+		return []
+	return house.occupants.duplicate()
+
+
 func _own_building_at(world: Vector2) -> Building:
 	# Muren en daken steken omhoog, dus kijk ook lager in beeld.
 	for height: int in range(0, 97, 16):
@@ -156,6 +169,12 @@ func _own_building_at(world: Vector2) -> Building:
 
 func _own_units() -> Array[Unit]:
 	return _simulation.get_team_units(Entity.Team.PLAYER)
+
+
+## Wie een huis bezet, wordt alleen gekozen met een klik op dat huis of met zijn groep. Anders
+## loopt iedereen zijn huis uit bij een bevel voor de troepen ernaast.
+func _units_outside() -> Array[Unit]:
+	return _own_units().filter(func(unit: Unit) -> bool: return unit.shelter == null)
 
 
 func _drag_rect() -> Rect2:

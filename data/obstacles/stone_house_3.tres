@@ -15,6 +15,7 @@ anchor = Vector2(152, 175)
 shadow_texture = ExtResource("3_shadow")
 shadow_anchor = Vector2(152, 195)
 max_health = 520.0
+garrison_size = 4
 rubble_texture = ExtResource("9_rubble")
 rubble_anchor = Vector2(152, 30)
 damaged_texture = ExtResource("31_damaged")

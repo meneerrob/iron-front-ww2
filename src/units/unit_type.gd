@@ -17,6 +17,8 @@ extends ProductType
 @export var max_health: float = 100.0
 @export var armor: WeaponType.Armor = WeaponType.Armor.NONE
 @export var weapon: WeaponType
+## Of deze soldaat vanuit een huis verder schiet. Een sniper schiet al ver.
+@export var gains_reach_indoors: bool = true
 @export var can_fire_while_moving: bool = false
 ## Graden per seconde. Alleen voor units met een koepel.
 @export var turret_speed: float = 180.0

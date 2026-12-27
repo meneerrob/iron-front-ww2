@@ -19,6 +19,7 @@ var attackers: Array[Unit] = []
 var next_attack: float
 var attack_size: int
 var transports: TransportPlanner
+var houses: HousePlanner
 ## Zoveel aanvallen zijn er al vertrokken; bepaalt langs welke route de volgende gaat.
 var launches: int = 0
 ## Tussenpunten waarlangs aanvallen om de beurt gaan. Leeg betekent de kortste weg.
@@ -38,6 +39,7 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	next_attack = profile.first_attack_seconds
 	attack_size = profile.first_attack_size
 	transports = TransportPlanner.new(simulation)
+	houses = HousePlanner.new(simulation, team)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
@@ -53,7 +55,7 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
-		_order(reserve.filter(_is_free), threat.get_cell())
+		_order(reserve.filter(_is_free).filter(_is_outside), threat.get_cell())
 		return
 	var group: Array[Unit] = pick_group(reserve, elapsed)
 	if _is_time_to_attack(elapsed, group.size()):
@@ -61,9 +63,12 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 		return
 	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
 		func(unit: Unit) -> bool:
-			return _is_free(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
+			return _is_free(unit) and _is_outside(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
 	)
 	_order(stragglers, rally)
+	houses.think(
+		reserve.filter(_is_free).filter(_is_outside), rally, _profile.held_houses, _profile.house_squad
+	)
 
 
 ## Nieuwe units die nog niet zijn uitgestuurd.
@@ -301,6 +306,11 @@ func _is_infantry(unit: Unit) -> bool:
 
 func _is_armed(unit: Unit) -> bool:
 	return unit.type.weapon != null
+
+
+## Wie een huis bij de basis bezet, komt er alleen voor een aanval uit.
+func _is_outside(unit: Unit) -> bool:
+	return unit.shelter == null
 
 
 func _is_free(unit: Unit) -> bool:

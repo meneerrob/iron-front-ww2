@@ -94,6 +94,7 @@ func write() -> Dictionary:
 		),
 		"runway": _simulation.air.runway,
 		"obstacles": _write_obstacles(),
+		"garrisons": _write_garrisons(),
 		"blown_bridges": _simulation.blown_bridges.duplicate(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
@@ -153,6 +154,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["is_unloading"] = unit.is_unloading
 	data["tag"] = unit.tag
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
+	data["entering"] = _simulation.map.obstacles.find(unit.entering) if is_living else -1
 	data["is_holding"] = unit.is_holding
 	data["orders"] = unit.orders.map(_write_order) if is_living else []
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
@@ -177,6 +179,16 @@ func _write_obstacles() -> Dictionary:
 		if obstacles[i].combat.health < obstacles[i].get_max_health():
 			damaged[i] = obstacles[i].combat.health
 	return damaged
+
+
+## Per bezet huis de bewoners, in volgorde van binnenkomst.
+func _write_garrisons() -> Dictionary:
+	var garrisons: Dictionary = {}
+	for unit: Unit in _simulation.units:
+		if unit.shelter != null:
+			var index: int = _simulation.map.obstacles.find(unit.shelter)
+			garrisons[index] = unit.shelter.occupants.map(get_id)
+	return garrisons
 
 
 func _write_team(team: Entity.Team) -> Dictionary:

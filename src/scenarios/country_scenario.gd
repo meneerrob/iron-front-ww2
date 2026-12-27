@@ -95,3 +95,7 @@ func _add_units(units: Array[Unit], side: String, group: String, type: UnitType)
 	var facing: Vector2 = Vector2.RIGHT if side == "player" else Vector2.LEFT
 	for cell: Vector2i in layout.get_cells(side, group):
 		units.append(Unit.new(type, cell, facing, team))
+
+
+func count_held_houses() -> int:
+	return Difficulty.HELD_HOUSES[difficulty]

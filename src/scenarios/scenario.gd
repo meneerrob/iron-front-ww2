@@ -136,6 +136,11 @@ func start(_simulation: Simulation) -> void:
 	pass
 
 
+## Zoveel huizen zijn bij het begin al bezet door vijandelijke soldaten die er vlakbij staan.
+func count_held_houses() -> int:
+	return 0
+
+
 func create_map(catalog: TerrainCatalog) -> MapData:
 	return TestMapBuilder.build(catalog)
 

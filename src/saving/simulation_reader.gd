@@ -21,6 +21,7 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		simulation.blown_bridges.append(area)
 	for entry: Dictionary in _data["entities"]:
 		_entities.append(_create_entity(entry, simulation))
+	_restore_garrisons(simulation)
 	_add_living(simulation)
 	for i: int in range(_entities.size()):
 		_link(_entities[i], _data["entities"][i], simulation)
@@ -94,6 +95,18 @@ func _restore_obstacles(simulation: Simulation) -> void:
 			simulation.map.vacate(obstacle.get_area())
 
 
+## Voordat units hun plek krijgen, want wie binnen zit, heeft er geen.
+func _restore_garrisons(simulation: Simulation) -> void:
+	var garrisons: Dictionary = _data.get("garrisons", {})
+	for index: int in garrisons:
+		var house: Obstacle = simulation.map.obstacles[index]
+		for id: int in garrisons[index]:
+			var unit: Unit = get_entity(id) as Unit
+			unit.shelter = house
+			house.occupants.append(unit)
+			house.team = unit.team
+
+
 func _create_entity(entry: Dictionary, simulation: Simulation) -> Entity:
 	if entry.has("obstacle"):
 		return simulation.map.obstacles[entry["obstacle"]]
@@ -137,6 +150,8 @@ func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
 	if unit == null:
 		return
 	unit.boarding = get_entity(entry["boarding"]) as Unit
+	var goal: int = entry.get("entering", -1)
+	unit.entering = simulation.map.obstacles[goal] if goal >= 0 else null
 	unit.is_holding = entry.get("is_holding", false)
 	for data: Dictionary in entry.get("orders", []):
 		var order: QueuedOrder = QueuedOrder.new()

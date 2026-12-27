@@ -17,7 +17,7 @@ func _init(from: Entity, at: Entity) -> void:
 	weapon = from.get_weapon()
 	shooter = from
 	target = at
-	position = from.position
+	position = from.get_fire_point(at)
 	previous_position = position
 	goal = at.position
 

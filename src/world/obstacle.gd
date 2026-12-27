@@ -1,10 +1,13 @@
 class_name Obstacle
 extends Entity
 ## Een geplaatst obstakel, zoals een huis of een boom. De cel is de achterste cel
-## van de voetafdruk. Hoort bij geen partij; sommige kunnen kapotgeschoten worden.
+## van de voetafdruk. Hoort bij geen partij, behalve zolang er soldaten in zitten; sommige
+## kunnen kapotgeschoten worden.
 
 var type: ObstacleType
 var cell: Vector2i
+## Wie er binnen zit, op volgorde van binnenkomst. Alleen GarrisonSystem wijzigt dit.
+var occupants: Array[Unit] = []
 
 
 func _init(obstacle_type: ObstacleType, at_cell: Vector2i) -> void:
@@ -20,8 +23,13 @@ func is_destructible() -> bool:
 	return type.max_health > 0.0
 
 
-func can_be_attacked_by(_other: Entity) -> bool:
-	return is_destructible()
+func can_be_attacked_by(other: Entity) -> bool:
+	return is_destructible() and team != other.team
+
+
+## Of er iemand binnen zit die terugschiet.
+func is_armed() -> bool:
+	return occupants.any(func(unit: Unit) -> bool: return unit.type.weapon != null)
 
 
 func get_area() -> Rect2i:

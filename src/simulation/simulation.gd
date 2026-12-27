@@ -42,6 +42,7 @@ var movement: MovementSystem
 var landing: LandingSystem
 var trains: TrainSystem
 var transport: TransportSystem
+var garrisons: GarrisonSystem
 var healing: HealSystem
 var air: AirSupport
 var artillery: ArtillerySupport
@@ -65,6 +66,7 @@ func _init(map_data: MapData) -> void:
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
+	garrisons = GarrisonSystem.new(movement, map, _place_near)
 	healing = HealSystem.new(movement, teams)
 	orders = OrderQueue.new(_start_order, map, _grid)
 	air = AirSupport.new(teams, _leave_runway, _lose_aircraft)
@@ -85,8 +87,10 @@ func add_unit(unit: Unit) -> bool:
 ## Zet units uit een opgeslagen spel terug, ook als ze midden in een stap zijn.
 func restore_units(restored: Array[Unit]) -> void:
 	for unit: Unit in restored:
-		_grid.reserve(unit.movement.cell, unit)
 		units.append(unit)
+		# Wie in een huis zit, staat niet op het raster.
+		if unit.shelter == null:
+			_grid.reserve(unit.movement.cell, unit)
 	# Daarna pas de volgende cel: twee units kunnen van plaats aan het wisselen zijn.
 	for unit: Unit in restored:
 		if unit.movement.is_stepping:
@@ -127,13 +131,14 @@ func execute(command: Command) -> void:
 	elif command is AttackCommand:
 		var attack: AttackCommand = command as AttackCommand
 		for unit: Unit in attack.units:
-			unit.is_unloading = false
-			combat.order_attack(unit, attack.target)
+			_attack(unit, attack.target)
 	elif command is StopCommand:
 		for unit: Unit in command.units:
 			_stop(unit, (command as StopCommand).is_holding)
 	elif command is BoardCommand:
 		_board(command as BoardCommand)
+	elif command is EnterCommand:
+		_enter(command as EnterCommand)
 	elif command is UnloadCommand:
 		_unload(command as UnloadCommand)
 	elif command is AirStrikeCommand:
@@ -165,6 +170,7 @@ func tick() -> void:
 	trains.tick(units, TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	transport.tick(units, combat.tick_count)
+	garrisons.tick(units, combat.tick_count)
 	orders.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
@@ -172,6 +178,7 @@ func tick() -> void:
 	entities.append_array(units)
 	for state: TeamState in teams.values():
 		entities.append_array(state.buildings)
+	entities.append_array(_get_held_houses())
 	combat.tick(entities, units, TICK_SECONDS)
 	_advance_barrages()
 	air.tick(combat, units, TICK_SECONDS)
@@ -333,13 +340,16 @@ func _start_order(unit: Unit, order: QueuedOrder) -> void:
 		QueuedOrder.Kind.MOVE, QueuedOrder.Kind.ADVANCE:
 			_start_moving(unit, order.cell, order.order_id, order.kind == QueuedOrder.Kind.ADVANCE)
 		QueuedOrder.Kind.ATTACK:
-			unit.is_unloading = false
-			combat.order_attack(unit, order.target)
+			_attack(unit, order.target)
+		QueuedOrder.Kind.ENTER:
+			_enter(EnterCommand.new([unit], order.target as Obstacle))
 		QueuedOrder.Kind.UNLOAD:
 			_unload(UnloadCommand.new([unit]))
 
 
 func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool) -> void:
+	if unit.shelter != null and not garrisons.leave(unit, cell):
+		return
 	_forget_transport(unit)
 	unit.movement.pace = 0.0
 	if not is_advancing:
@@ -353,18 +363,62 @@ func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool
 
 func _forget_transport(unit: Unit) -> void:
 	unit.boarding = null
+	unit.entering = null
 	unit.is_unloading = false
 
 
 ## Wie niet kan instappen, blijft waar hij is.
 func _board(command: BoardCommand) -> void:
 	for unit: Unit in command.units:
+		if unit.shelter != null and not garrisons.leave(unit, command.transport.position):
+			continue
 		if TransportSystem.can_board(unit, command.transport):
+			unit.entering = null
 			transport.order_boarding(unit, command.transport)
 
 
+## Vanuit een huis blijft een soldaat binnen als het doel in bereik is.
+func _attack(unit: Unit, target: Entity) -> void:
+	unit.is_unloading = false
+	if unit.shelter != null and unit.type.weapon != null:
+		var distance: float = target.distance_from(unit.get_fire_point(target))
+		if distance > unit.get_attack_range() and not garrisons.leave(unit, target.position):
+			return
+	combat.order_attack(unit, target)
+
+
+## Wie er niet meer bij past of niet naar binnen kan, gaat naast het huis staan.
+func _enter(command: EnterCommand) -> void:
+	var house: Obstacle = command.house
+	var inside: Array[Unit] = garrisons.choose(command.units, house, units)
+	var others: Array[Unit] = []
+	for unit: Unit in command.units:
+		if unit.shelter == house:
+			continue
+		if not inside.has(unit):
+			others.append(unit)
+		elif unit.shelter == null or garrisons.leave(unit, house.position):
+			_forget_transport(unit)
+			harvest.pause(unit)
+			garrisons.order_entering(unit, house)
+	if not others.is_empty():
+		_move(MoveCommand.new(others, Vector2i(house.position.round())))
+
+
+func _get_held_houses() -> Array[Entity]:
+	var houses: Array[Entity] = []
+	for unit: Unit in units:
+		if unit.shelter != null and not houses.has(unit.shelter):
+			houses.append(unit.shelter)
+	return houses
+
+
+## Ook voor wie in een huis zit: die komt naar buiten.
 func _unload(command: UnloadCommand) -> void:
 	for unit: Unit in command.units:
+		if unit.shelter != null:
+			garrisons.leave(unit, unit.position + unit.facing * 10.0)
+			continue
 		if not unit.passengers.is_empty():
 			unit.is_unloading = true
 			unit.combat.stop_assault()
@@ -379,8 +433,17 @@ func _take_aboard(unit: Unit) -> void:
 
 ## Zet een passagier zo dicht mogelijk bij deze cel neer.
 func _set_down(unit: Unit, near: Vector2i) -> bool:
+	if not _place_near(unit, near, 4.0):
+		return false
+	units.append(unit)
+	unit_disembarked.emit(unit)
+	return true
+
+
+## Geeft een unit weer een eigen cel op de kaart.
+func _place_near(unit: Unit, near: Vector2i, most: float) -> bool:
 	var cells: Array[Vector2i] = find_free_cells(near, 1, true)
-	if cells.is_empty() or Vector2(cells[0]).distance_to(near) > 4.0:
+	if cells.is_empty() or Vector2(cells[0]).distance_to(near) > most:
 		return false
 	unit.position = cells[0]
 	unit.previous_position = unit.position
@@ -388,8 +451,6 @@ func _set_down(unit: Unit, near: Vector2i) -> bool:
 	if cells[0] != near:
 		unit.facing = Vector2(cells[0] - near)
 	_grid.reserve(cells[0], unit)
-	units.append(unit)
-	unit_disembarked.emit(unit)
 	return true
 
 
@@ -533,6 +594,7 @@ func _advance_barrages() -> void:
 func _remove_ruined_obstacles() -> void:
 	for obstacle: Obstacle in combat.ruined:
 		map.vacate(obstacle.get_area())
+		garrisons.collapse(obstacle)
 		obstacle_destroyed.emit(obstacle)
 	combat.ruined.clear()
 
@@ -546,6 +608,7 @@ func _remove_dead_units() -> void:
 			# Verbreekt verwijzingen over en weer, anders blijft de unit in het geheugen.
 			unit.combat.clear_target()
 			unit.boarding = null
+			unit.entering = null
 			unit.patient = null
 			unit.orders.clear()
 			movement.remove(unit)
