@@ -290,6 +290,13 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 func _call_planes(simulation: Simulation, army: Array[Unit]) -> void:
 	if not simulation.air.is_ready(Entity.Team.PLAYER):
 		return
+	# Eerst het zware kanon, want daar staat geen luchtafweer bij.
+	for gun: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN and not army.is_empty():
+			simulation.execute(
+				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(gun.position.round()))
+			)
+			return
 	for unit: Unit in army:
 		var target: Entity = unit.combat.target
 		if target == null or target.position.distance_to(unit.position) < 3.0:

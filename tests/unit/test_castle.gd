@@ -174,6 +174,18 @@ func test_silent_flak_gives_a_free_strike() -> void:
 		_advance(simulation, 20 * 60)
 
 
+func test_one_strike_destroys_the_siege_gun() -> void:
+	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+	var simulation: Simulation = _start(scenario)
+	for gun: Building in simulation.teams[ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN:
+			check(simulation.air.get_defenders(PLAYER, gun.position).is_empty(), "geen flak erbij")
+			simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(gun.position.round())))
+	_advance(simulation, 20 * 12)
+	check(scenario._is_siege_gun_gone(simulation), "met drie toestellen in één keer kapot")
+	check_equal(simulation.teams[PLAYER].count_aircraft(), 3, "en niemand neergehaald")
+
+
 func test_the_siege_gun_shells_the_town() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
