@@ -4,6 +4,9 @@ extends Resource
 
 enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 
+## Conditie van een gewoon huis.
+const COMMON_HOUSE: float = 520.0
+
 @export var display_name: String = ""
 @export var damage: float = 10.0
 ## Bereik in cellen.
@@ -31,6 +34,9 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 @export var against_building: float = 1.0
 ## Tegen los geschut. Negatief betekent hetzelfde als tegen gebouwen.
 @export var against_gun: float = -1.0
+## Tegen een huis met soldaten erin, door de ramen: even sterk bij elk formaat huis.
+## Negatief betekent hetzelfde als tegen gebouwen.
+@export var against_garrison: float = -1.0
 ## Extra factor tegen ingegraven infanterie.
 @export var against_dug_in: float = 1.0
 
@@ -38,6 +44,13 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 ## Of het zin heeft om met dit wapen op dit pantser af te gaan.
 func is_effective_against(armor: Armor) -> bool:
 	return get_damage_against(armor) >= damage * 0.3
+
+
+## Schade aan een bezet huis. Een groter huis is niet beter bestand tegen kogels door de ramen.
+func get_damage_against_garrison(house: Obstacle) -> float:
+	if against_garrison < 0.0:
+		return get_damage_against(Armor.BUILDING)
+	return damage * against_garrison * maxf(1.0, house.get_max_health() / COMMON_HOUSE)
 
 
 func get_damage_against(armor: Armor) -> float:

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.27.0 – De scherpschutter
+- **Huidige release:** 0.28.0 – Soldaten in de huizen
 
 ## Commando's
 
@@ -208,3 +208,8 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Een scherpschutter kiest uit zichzelf alleen infanterie (`picks_infantry`) en bewaart anders zijn schot; op tanks en gebouwen schiet hij alleen op bevel of bij het oprukken | Anders staat hij te herladen als de soldaten komen |
 | 2026-12-27 | Eigen units houden een gebouw niet tegen: ze gaan eerst van de bouwplek af en daarna begint het bouwen (`SiteSystem`). Vijanden houden het wel tegen; de computer kiest zelf nog steeds een lege plek | Wens van Rob; zo verandert de balans niet |
 | 2026-12-27 | De Power Plant is een aggregaat op een aanhanger geworden (`tools/art/generator.py`), in het menu Field Generator; bestanden en code heten nog `power_plant` | Wens van Rob: een centrale bouwen tijdens een oorlog voelt verkeerd. Kosten, stroom, maat en conditie blijven gelijk, en oude opgeslagen spellen blijven te laden |
+| 2026-12-27 | Infanterie behalve mortieren kan huizen bezetten (`GarrisonSystem`, `garrison_size`), hoogstens vier per huis. Binnen is niemand te raken; het huis vangt alle schade op en wie erin zit komt er bij instorten met de helft van zijn conditie uit | Wens van Rob; hij koos alle spelregels zelf |
+| 2026-12-27 | Geweren en machinegeweren hebben tegen bezette huizen een eigen schadefactor (`against_garrison`), bij elk formaat huis even sterk; de speler geeft dat bevel zelf, de computer doet het vanzelf | Wens van Rob: in de eerste missies mogen huizen geen onneembare forten zijn |
+| 2026-12-27 | Geweer en bazooka schieten vanuit een huis één cel verder, een sniper niet (`gains_reach_indoors`) | Akkoord van Rob; een sniper schiet al ver |
+| 2026-12-27 | De vijand bezet huizen met soldaten die er al waren: hooguit 2, 4 of 6 huizen op Makkelijk, Gemiddeld en Moeilijk, met 2, 3 of 4 man (`HousePlanner`). Niet in missie 1, 4 en 5 | Akkoord van Rob voor missies met dorpen; in missie 4 verdedigt de speler het dorp en in missie 5 is er geen (keuze van Claude) |
+| 2026-12-27 | Een sleepkader of E kiest niemand die in een huis zit; een klik op het huis wel | Keuze van Claude: anders loopt een verdediging bij elk bevel naar buiten |

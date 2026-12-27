@@ -218,6 +218,9 @@ func test_everything_at_the_bridgehead_fits_and_can_be_reached() -> void:
 	var start: Vector2i = Vector2i(scenario.get_start_cell())
 	for unit: Unit in simulation.units:
 		var path: Array[Vector2i] = finder.find_path(start, unit.get_cell())
+		if unit.shelter != null:
+			check(unit.shelter.distance_from(path[-1]) <= Unit.SHELTER_REACH, "naar het huis van %s" % unit.get_cell())
+			continue
 		check(not path.is_empty() and path[-1] == unit.get_cell(), "route naar %s" % unit.get_cell())
 	var base: Vector2i = scenario.layout.get_yard("enemy") + Vector2i(-2, 4)
 	var bridges: Array[bool] = []

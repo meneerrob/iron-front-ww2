@@ -12,6 +12,9 @@ const NAMES: Dictionary[Level, String] = {
 }
 ## Zoveel van elk soort geschut zet de computer er op Makkelijk bij.
 const MAX_EASY_GUNS: int = 2
+## Zoveel huizen houdt de computer bezet, met hooguit zoveel soldaten per huis.
+const HELD_HOUSES: Dictionary[Level, int] = {Level.EASY: 2, Level.NORMAL: 4, Level.HARD: 6}
+const HOUSE_SQUAD: Dictionary[Level, int] = {Level.EASY: 2, Level.NORMAL: 3, Level.HARD: 4}
 const DESCRIPTIONS: Dictionary[Level, String] = {
 	Level.EASY: "Minder vijanden, kleinere aanvallen en weinig geschut.",
 	Level.NORMAL: "Een gelijkwaardige tegenstander.",
@@ -22,6 +25,8 @@ const DESCRIPTIONS: Dictionary[Level, String] = {
 ## Geeft een aangepaste kopie; het profiel zelf blijft zoals het is.
 static func adjust(profile: AiProfile, level: Level) -> AiProfile:
 	var result: AiProfile = profile.duplicate()
+	result.held_houses = HELD_HOUSES[level]
+	result.house_squad = HOUSE_SQUAD[level]
 	match level:
 		Level.EASY:
 			_make_easy(result)

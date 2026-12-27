@@ -403,3 +403,20 @@ FRAMES = [
     map_table, stretchers, shells, sand_heap, fence, lambda: fence("y"), bags, lambda: swapped(tent()),
     ruts, lambda: ruts("y", 2), duckboards, lambda: duckboards("y"), puddle, litter, lambda: ruts("x", 5), lambda: ruts("y", 7),
 ]
+
+
+def house_bags(seed):
+    """Lage wal van zandzakken langs de muur van een bezet huis, iets korter dan een cel."""
+    k, m, rng = Kit("house_bags"), mats(), random.Random(seed)
+    path = [(-0.4 + i * 0.134, 0.012 * math.sin(i * 1.7 + seed), rng.gauss(0, 0.05)) for i in range(7)]
+    sandbags(k, m, path, 2, seed)
+    # De bovenste rij is nooit helemaal af.
+    first = rng.randrange(2)
+    sandbags(k, m, [(x, y, a) for x, y, a in path[first:first + 5]], 3, seed + 9)
+    if seed % 2:
+        crate(k, m, 0.14, 0.1, 0, 0.12)
+    return k
+
+
+# Bezette huizen: drie stukken langs x en drie langs y, zie GarrisonView.
+HOUSE_BAGS = [lambda s=s: house_bags(s) for s in (3, 4, 6)] + [lambda s=s: swapped(house_bags(s)) for s in (3, 4, 6)]

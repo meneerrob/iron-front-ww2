@@ -51,6 +51,8 @@ func show_units(units: Array[Unit]) -> void:
 		_add_advance_button()
 	if units.any(func(unit: Unit) -> bool: return unit.type.seats > 0):
 		_add_button("Uitstappen\n(U)", "Iedereen stapt uit", UNLOAD_ICON, unload_requested.emit)
+	elif units.any(func(unit: Unit) -> bool: return unit.shelter != null):
+		_add_button("Naar buiten\n(U)", "Verlaat het huis", UNLOAD_ICON, unload_requested.emit)
 	_add_stop_buttons(units.any(func(unit: Unit) -> bool: return unit.harvest == null))
 	# Krimpt niet vanzelf na een bredere selectie.
 	reset_size()
@@ -85,12 +87,14 @@ static func describe(unit: Unit) -> String:
 			lines.append("Wacht: rechtsklik op voorraad of depot")
 	elif unit.type.weapon != null:
 		lines.append("%s, bereik %.1f" % [
-			unit.type.weapon.display_name, unit.type.weapon.attack_range
+			unit.type.weapon.display_name, unit.get_attack_range()
 		])
 	if unit.type.seats > 0:
 		lines.append("Aan boord %d / %d" % [unit.passengers.size(), unit.type.seats])
 	if unit.type.heal_rate > 0.0:
 		lines.append("Verzorgt gewonde soldaten")
+	if unit.shelter != null:
+		lines.append("Veilig zolang het huis er staat")
 	if unit.is_holding:
 		lines.append("Houdt positie")
 	if not unit.orders.is_empty():

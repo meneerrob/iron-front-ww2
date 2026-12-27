@@ -21,6 +21,7 @@ var _obstacle_views: Dictionary[Obstacle, ObstacleView] = {}
 var _building_views: Dictionary[Building, BuildingView] = {}
 var _craft_views: Dictionary[LandingCraft, LandingCraftView] = {}
 var _train_views: Dictionary[Train, TrainView] = {}
+var _garrison_views: Dictionary[Obstacle, GarrisonView] = {}
 ## De bruggen die langs x lopen, per achterste cel.
 var _bridges: Dictionary[Vector2i, Sprite2D] = {}
 var _supply_views: Array[SupplyPointView] = []
@@ -192,6 +193,9 @@ func update(weight: float) -> void:
 		var view: UnitView = _unit_views[unit]
 		view.has_cover = view.is_selected and unit.is_on_foot() and _map.is_forest(unit.get_cell())
 		view.refresh(weight)
+		# Wie in een huis zit, is alleen aan dat huis te zien.
+		view.visible = view.visible and unit.shelter == null
+	_show_garrisons()
 	for view: BuildingView in _building_views.values():
 		view.refresh()
 	for view: SupplyPointView in _supply_views:
@@ -217,11 +221,31 @@ func show_selection(selected: Array[Unit]) -> void:
 		_unit_views[unit].is_selected = selected.has(unit)
 
 
+## Een huis krijgt zijn vlag zodra er iemand binnen is, en verliest hem met de laatste.
+func _show_garrisons() -> void:
+	var chosen: Dictionary[Obstacle, bool] = {}
+	for unit: Unit in _unit_views:
+		if unit.shelter != null:
+			chosen[unit.shelter] = chosen.get(unit.shelter, false) or _unit_views[unit].is_selected
+	for house: Obstacle in _garrison_views.keys():
+		if not chosen.has(house):
+			_garrison_views[house].remove()
+			_garrison_views.erase(house)
+	for house: Obstacle in chosen:
+		if not _garrison_views.has(house):
+			var view: GarrisonView = GarrisonView.new()
+			add_child(view)
+			view.setup(house, _map, ground)
+			_garrison_views[house] = view
+		_garrison_views[house].is_selected = chosen[house]
+		_garrison_views[house].refresh(get_process_delta_time())
+
+
 ## Bomen die voor een unit langs vallen, worden doorzichtig.
 func _fade_trees() -> void:
 	var near: Dictionary[Obstacle, bool] = {}
 	for unit: Unit in _unit_views:
-		if unit.combat.is_hidden:
+		if unit.combat.is_hidden or unit.shelter != null:
 			continue
 		var cell: Vector2i = unit.get_cell()
 		for step: int in range(3):

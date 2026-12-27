@@ -53,11 +53,11 @@ func _heal(patient: Unit, amount: float) -> void:
 
 func _treat(medic: Unit, units: Array[Unit], tick_count: int, delta: float) -> void:
 	medic.patient = null
-	if not medic.movement.is_idle() or medic.boarding != null:
+	if not medic.movement.is_idle() or medic.boarding != null or medic.entering != null:
 		return
 	var patient: Unit = _find_patient(medic, units, HEAL_RANGE)
 	if patient == null:
-		if tick_count % SEARCH_INTERVAL == 0 and not medic.is_holding:
+		if tick_count % SEARCH_INTERVAL == 0 and not medic.is_holding and medic.shelter == null:
 			var far_away: Unit = _find_patient(medic, units, SEARCH_RANGE)
 			if far_away != null:
 				_movement.set_target(medic, far_away.get_cell(), 0)
@@ -73,6 +73,9 @@ func _treat(medic: Unit, units: Array[Unit], tick_count: int, delta: float) -> v
 func _find_patient(medic: Unit, units: Array[Unit], reach: float) -> Unit:
 	var best: Unit = null
 	for unit: Unit in units:
+		# Wie binnen zit, verzorgt alleen wie er ook in dat huis zit.
+		if unit.shelter != medic.shelter:
+			continue
 		if unit == medic or unit.team != medic.team or unit.combat.is_dead() or not is_wounded(unit):
 			continue
 		if unit.position.distance_to(medic.position) > reach:

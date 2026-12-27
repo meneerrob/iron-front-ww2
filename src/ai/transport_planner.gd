@@ -53,7 +53,7 @@ func think(attackers: Array[Unit], since_launch: float, find_target: Callable) -
 
 ## Of deze unit in- of uitstapt, meerijdt, of op iemand wacht.
 static func is_busy(unit: Unit, simulation: Simulation) -> bool:
-	if unit.boarding != null or unit.combat.is_aboard or unit.is_unloading:
+	if unit.boarding != null or unit.entering != null or unit.combat.is_aboard or unit.is_unloading:
 		return true
 	return unit.type.seats > 0 and simulation.units.any(
 		func(other: Unit) -> bool: return other.boarding == unit

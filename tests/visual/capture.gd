@@ -28,7 +28,7 @@ func _run() -> void:
 		"bridgehead": [BridgeheadScenario, _bridgehead], "village": [VillageScenario, _village],
 		"last_stand": [LastStandScenario, _last_stand], "forest": [ForestScenario, _forest],
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
-		"castle": [CastleScenario, _castle],
+		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -325,6 +325,64 @@ func _village(game: VisualScenario) -> void:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.4)
 		await game.screenshot("35-dorp-%s" % place[0])
+
+
+## Een huis bezetten met de muis, erin blijven, vechten en er weer uit.
+func _garrisons(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	var selection: Selection = game.main.selection
+	var camera: Camera2D = game.main.get_node("Camera")
+	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
+	await game.wait(0.5)
+	var held: Array[Obstacle] = simulation.map.obstacles.filter(
+		func(other: Obstacle) -> bool: return other.team == Entity.Team.ENEMY
+	)
+	_expect(not held.is_empty(), "de vijand zit al in huizen")
+	camera.position = IsoMath.cell_to_screen(held[0].position)
+	await game.wait(0.5)
+	await game.screenshot("90-vijand-in-huis")
+	var enemies: Array[Entity] = []
+	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	for enemy: Entity in enemies:
+		enemy.combat.health = 0.0
+	await game.wait(0.5)
+	_expect(held[0].team == Entity.Team.NEUTRAL, "zonder soldaten is het huis van niemand")
+
+	var house: Obstacle = held[0]
+	var squad: Array[Unit] = []
+	for i: int in range(5):
+		squad.append(simulation.spawn_group(
+			Entity.Team.PLAYER, [TestScenario.RIFLEMAN] as Array[UnitType],
+			house.get_area().end + Vector2i(1, i - 2), house.get_area().end + Vector2i(1, i - 2)
+		)[0])
+	await game.wait(0.3)
+	selection.replace(squad)
+	var wall: Vector2 = game.view_of(house.position) - Vector2(0.0, 40.0) * camera.zoom
+	await game.click(wall, MOUSE_BUTTON_RIGHT)
+	await game.wait(5.0)
+	_expect(house.occupants.size() == 4, "rechtsklik stuurt er vier naar binnen: %d" % house.occupants.size())
+	await game.screenshot("91-huis-bezet")
+	selection.replace([])
+	await game.click(wall)
+	_expect(selection.get_units().size() == 4, "klik op het huis kiest wie er binnen zit")
+	await game.wait(0.2)
+	var info: SelectionPanel = ui.get_node("SelectionPanel")
+	_expect(_is_on_screen(info), "knop naar buiten past: %s" % info.get_global_rect())
+	await game.screenshot("92-huis-gekozen")
+	simulation.spawn_group(
+		Entity.Team.ENEMY, [BaseScenario.PANZER] as Array[UnitType],
+		house.get_area().end + Vector2i(4, 0), house.get_area().end + Vector2i(4, 0)
+	)
+	await game.wait(1.7)
+	await game.screenshot("93-huis-onder-vuur")
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		unit.combat.health = 0.0
+	await game.key(KEY_U)
+	await game.wait(0.3)
+	_expect(house.occupants.is_empty(), "U stuurt iedereen naar buiten")
+	await game.screenshot("94-huis-verlaten")
 
 
 func _last_stand(game: VisualScenario) -> void:

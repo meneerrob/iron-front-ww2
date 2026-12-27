@@ -7,6 +7,9 @@ signal ground_shaken(at: Vector2, strength: float)
 ## Een lichtflits, zodat ook de mist kan oplichten.
 signal light_flashed(at: Vector2, radius: float, seconds: float, strength: float)
 
+const WINDOW_HEIGHT: float = 42.0
+## Afstand tussen twee schietende ramen, in cellen.
+const WINDOW_SPACING: float = 0.45
 const EXPLOSION: Texture2D = preload("res://assets/sprites/explosion.png")
 const BLAST: Texture2D = preload("res://assets/sprites/blast.png")
 const EARTH: Texture2D = preload("res://assets/sprites/earth_burst.png")
@@ -174,7 +177,7 @@ func _on_shot_fired(shooter: Entity, target: Entity) -> void:
 	if shooter.get_weapon().projectile_speed > 0.0:
 		tracer.setup(from, from, 17.0)
 	else:
-		tracer.setup(from, IsoMath.cell_to_screen(target.position) + Vector2(0.0, -20.0), 8.0)
+		tracer.setup(from, _get_hit_point(shooter, target), 8.0)
 	_layer.add_child(tracer)
 	# Een scherpschutter richt veel schade aan, maar heeft gewoon een geweer.
 	if shooter.get_weapon().damage >= HEAVY_SHOT and not shooter.get_weapon().picks_infantry:
@@ -346,7 +349,29 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 			return
 
 
+## Kogels op een huis slaan in op de muur, ter hoogte van de ramen.
+func _get_hit_point(shooter: Entity, target: Entity) -> Vector2:
+	if target is Obstacle:
+		var wall: Vector2 = target.get_closest_point(shooter.position)
+		return IsoMath.cell_to_screen(wall) + Vector2(randf_range(-24.0, 24.0), -WINDOW_HEIGHT)
+	return IsoMath.cell_to_screen(target.position) + Vector2(0.0, -20.0)
+
+
+## Een raam in de muur aan de kant van het doel; iedereen in het huis heeft een eigen raam.
+func _get_window(soldier: Unit, target: Entity) -> Vector2:
+	var area: Rect2 = Rect2(soldier.shelter.get_area())
+	area.position -= Vector2(0.5, 0.5)
+	var wall: Vector2 = soldier.get_fire_point(target)
+	var is_along_x: bool = is_equal_approx(wall.y, area.position.y) or is_equal_approx(wall.y, area.end.y)
+	var step: float = (soldier.shelter.occupants.find(soldier) - 1.5) * WINDOW_SPACING
+	wall += Vector2(step, 0.0) if is_along_x else Vector2(0.0, step)
+	return IsoMath.cell_to_screen(wall.clamp(area.position, area.end)) - Vector2(0.0, WINDOW_HEIGHT)
+
+
 func _get_muzzle(shooter: Entity, target: Entity) -> Vector2:
+	var soldier: Unit = shooter as Unit
+	if soldier != null and soldier.shelter != null:
+		return _get_window(soldier, target)
 	var direction: Vector2 = (target.position - shooter.position).normalized()
 	var muzzle: Vector2 = shooter.get_muzzle()
 	var ground: Vector2 = IsoMath.cell_to_screen(shooter.position + direction * muzzle.x)

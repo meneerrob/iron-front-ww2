@@ -63,6 +63,9 @@ extends Resource
 @export var offensive_scale: float = 1.7
 ## Zoveel units blijven bij een aanval altijd thuis.
 @export var home_guard: int = 0
+## Zoveel huizen bij de basis worden bezet door wie op de volgende aanval wacht.
+@export var held_houses: int = 4
+@export var house_squad: int = 3
 
 
 func get_army_limit(seconds: float) -> int:

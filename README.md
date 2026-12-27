@@ -29,7 +29,8 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek. Eigen eenheden gaan vanzelf aan de kant |
 | Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
-| Uitstappen | U, met de halftrack gekozen |
+| Huis bezetten | Rechtermuisknop op het huis, met infanterie gekozen (hoogstens vier, geen mortieren) |
+| Uitstappen of naar buiten | U, met de halftrack of het bezette huis gekozen |
 | Thunderbolt laten bombarderen (missie 8) | F, daarna klikken op de kaart |
 | Thunderbolt met boordwapens laten schieten (missie 8) | G, daarna klikken op de kaart |
 | Houwitsers laten schieten (met een Command Post), of in missie 1 het schip | H, daarna klikken op de kaart |

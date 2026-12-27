@@ -2,6 +2,9 @@ class_name Unit
 extends Entity
 ## Toestand van één unit, zonder iets te weten van sprites of pixels.
 
+## Zoveel cellen verder schiet een geweer of bazooka vanuit een huis.
+const SHELTER_REACH: float = 1.0
+
 var type: UnitType
 ## Kijkrichting in celruimte.
 var facing: Vector2
@@ -13,6 +16,10 @@ var passengers: Array[Unit] = []
 var is_unloading: bool = false
 ## Het transport waar deze soldaat naartoe loopt, of null.
 var boarding: Unit
+## Het huis waar deze soldaat naartoe loopt, of null.
+var entering: Obstacle
+## Het huis waar deze soldaat in zit, of null. Zie GarrisonSystem.
+var shelter: Obstacle
 ## Wie deze hospik nu verzorgt, of null.
 var patient: Unit
 ## Blijft op zijn plek: schiet op wat binnen bereik komt, maar gaat er niet achteraan.
@@ -49,6 +56,11 @@ func is_on_foot() -> bool:
 	return not type.is_vehicle()
 
 
+## In een huis is niemand te raken; alle schade gaat naar het huis.
+func is_protected() -> bool:
+	return shelter != null
+
+
 func can_be_attacked_by(other: Entity) -> bool:
 	return super(other) and not combat.is_hidden and not combat.is_aboard
 
@@ -83,3 +95,13 @@ func get_rest_angle() -> float:
 
 func get_muzzle() -> Vector2:
 	return Vector2(type.muzzle_length, type.muzzle_height)
+
+
+## Vanuit een huis telt de muur aan de kant van het doel.
+func get_fire_point(target: Entity) -> Vector2:
+	return position if shelter == null else shelter.get_closest_point(target.position)
+
+
+func get_attack_range() -> float:
+	var is_reaching: bool = shelter != null and type.gains_reach_indoors
+	return type.weapon.attack_range + (SHELTER_REACH if is_reaching else 0.0)

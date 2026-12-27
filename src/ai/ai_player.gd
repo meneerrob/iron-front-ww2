@@ -25,6 +25,9 @@ func _init(
 	_simulation = simulation
 	_team = team
 	simulation.teams[team].credits = profile.start_credits
+	# Zijn geweren bestormen ook bezette huizen, zoals een speler dat zou bevelen.
+	if not simulation.combat.storming_teams.has(team):
+		simulation.combat.storming_teams.append(team)
 	base = BasePlanner.new(simulation, team, profile)
 	army = ArmyCommander.new(simulation, team, profile)
 	artillery = ArtilleryPlanner.new(simulation, team, profile.artillery_worth)
