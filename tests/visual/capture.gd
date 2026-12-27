@@ -125,7 +125,7 @@ func _orders(game: VisualScenario) -> void:
 	var camera: Camera2D = game.main.get_node("Camera")
 	await game.key(KEY_E)
 	var units: Array[Unit] = selection.get_units()
-	_expect(units.size() == 8, "E kiest alle troepen: %d" % units.size())
+	_expect(units.size() == 10, "E kiest alle troepen: %d" % units.size())
 	await game.key(KEY_1, true)
 	await game.key(KEY_C)
 	_expect(units.all(func(unit: Unit) -> bool: return unit.is_holding), "C houdt positie")
