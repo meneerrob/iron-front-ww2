@@ -3,6 +3,7 @@ Maten in cellen, oorsprong op de achterste hoek van de voetafdruk."""
 import math
 import random
 
+import buildings
 from scenery import boulder, leaf_mats, pine, tree
 from studio import Kit, P, material
 from wildwood import SPECIES as WILD
@@ -227,36 +228,64 @@ def howitzer(tilt=34):
     return kit
 
 
+# Hier staat het zoeklicht in de stelling, met de hoogte van het draaipunt.
+LAMP = (0.12, 0.88, 0.27)
+
+
 def flak_pit():
-    """Ronde stelling voor luchtafweer, met munitiekisten (2x2)."""
-    rng, kit = random.Random(21), Kit("flakpit")
-    earth = material("pit_earth", (112, 88, 60), (84, 64, 44), scale=5, dirt=0.3, bump=0.9, bump_scale=14)
-    sand = material("sandbag", (164, 146, 106), (140, 122, 86), scale=8, dirt=0.7, bump=0.4)
-    wood = material("crate_wood", (132, 100, 62), (104, 78, 48), scale=9, dirt=0.5)
-    kit.ball((1.0, 1.0, -0.02), (0.86, 0.86), earth, 0.03, 4)
-    for ring, (radius, z) in enumerate(((0.86, 0.06), (0.84, 0.15), (0.87, 0.24))):
-        n = 24
-        for i in range(n):
-            t = 2 * math.pi * (i + ring * 0.5) / n
-            if 0.5 < t < 1.05:
-                continue
-            bag = kit.ball((0, 0, 0), 0.1, sand, 0.55, 2)
-            bag.location, bag.rotation_euler.z = P(1 + radius * math.cos(t), 1 + radius * math.sin(t), z), -t + math.pi / 2 + rng.uniform(-0.1, 0.1)
-            bag.scale = (1.2, 0.72, 1.0)
-    kit.box(0.42, 0.62, 1.38, 1.56, 0.02, 0.16, wood, bevel=0.01)
-    kit.box(1.4, 1.58, 0.42, 0.62, 0.02, 0.14, wood, bevel=0.01)
+    """Stelling voor luchtafweer, even groot als die van ander geschut, met vooraan de
+    voet van het zoeklicht (1x1). De lamp zelf draait en staat in flak_lamp()."""
+    kit = buildings.gun_nest()
+    m = buildings.mats()
+    x, y, z = LAMP
+    kit.tube((x, y, 0), (x, y, 0.03), 0.13, 0.115, m["earth"], 20)
+    for i in range(3):
+        t = i * 2 * math.pi / 3 + 0.4
+        kit.tube((x, y, 0.13), (x + 0.1 * math.cos(t), y + 0.1 * math.sin(t), 0.02), 0.013, 0.011, m["steel"], 8)
+    kit.tube((x, y, 0.1), (x, y, 0.16), 0.03, 0.03, m["steel"], 12)
+    # Kabel naar de stelling.
+    buildings.pipe(kit, m, [(x, y, 0.12), (x + 0.1, y - 0.02, 0.03), (0.3, 0.86, 0.03)], 0.008, "dark")
+    return kit
+
+
+def flak_lamp(lean):
+    """Zoeklicht op een beugel; lean is hoe ver hij op het scherm uit het lood wijst, in graden.
+    Draaipunt op de oorsprong."""
+    m, kit = buildings.mats(), Kit("lamp")
+    grey = material("lamp_grey", (112, 118, 112), (84, 90, 86), scale=5, contrast=0.8, dirt=0.6, chips=0.7, chip_size=0.004)
+    lens = material("lens", (246, 244, 226), dirt=0, bump=0, emission=1.6)
+    a = math.radians(lean)
+    # Omhoog telt op het scherm minder mee dan opzij; zo klopt de hoek met de lichtbundel.
+    side, up = math.sin(a), math.cos(a) / math.cos(math.radians(30))
+    size = math.hypot(side, up)
+    axis = (side / size * math.sqrt(0.5), -side / size * math.sqrt(0.5), up / size)
+    at = lambda d: tuple(d * part for part in axis)
+    # De beugel draait niet mee.
+    kit.tube((0, 0, -0.14), (0, 0, -0.115), 0.05, 0.05, m["steel"], 14)
+    for s in (-1, 1):
+        d = s * 0.128 * math.sqrt(0.5)
+        kit.tube((0, 0, -0.12), (d, d, -0.1), 0.012, 0.012, grey, 8)
+        kit.tube((d, d, -0.1), (d, d, 0.02), 0.013, 0.013, grey, 8)
+    kit.tube(at(-0.075), at(0.085), 0.108, 0.116, grey, 28, bevel=0.006)
+    kit.tube(at(-0.105), at(-0.075), 0.055, 0.106, m["steel"], 22)
+    for d in (-0.05, 0.075):
+        kit.tube(at(d - 0.006), at(d + 0.006), 0.121, 0.121, m["steel"], 28)
+    kit.tube(at(0.08), at(0.092), 0.102, 0.102, lens, 28, smooth=False)
     return kit
 
 
 def flak(tilt=52):
-    """Vierlingsgeschut op een driepoot, schuin omhoog. Voorkant richting +x."""
-    kit = Kit("flak", 1.35)
+    """Vierlingsgeschut op een driepoot, schuin omhoog. Voorkant richting +x.
+
+    Staat hoog en met korte poten, om dezelfde reden als airfield.bofors()."""
+    kit = Kit("flak", 0.8)
+    kit.root.location.z = 0.12
     paint = material("de_gun", (112, 112, 88), (88, 90, 72), scale=6, contrast=0.8, wear=0.3, dirt=0.8, chips=0.9, chip_size=0.006, streaks=0.5, streak_scale=14, dust=0.35)
     dark = material("de_gun_dark", (62, 64, 54), scale=6, wear=0.3, metallic=0.5, roughness=0.42, chips=0.9, chip_color=(178, 174, 162), chip_size=0.005)
     for i in range(3):
         t = i * 2 * math.pi / 3 + math.pi
-        kit.tube((0, 0, 0.12), (0.36 * math.cos(t), 0.36 * math.sin(t), 0.03), 0.04, 0.03, paint, 10)
-        kit.tube((0.36 * math.cos(t), 0.36 * math.sin(t), 0.0), (0.36 * math.cos(t), 0.36 * math.sin(t), 0.05), 0.06, 0.06, dark, 12)
+        kit.tube((0, 0, 0.12), (0.21 * math.cos(t), 0.21 * math.sin(t), 0.03), 0.04, 0.03, paint, 10)
+        kit.tube((0.21 * math.cos(t), 0.21 * math.sin(t), 0.0), (0.21 * math.cos(t), 0.21 * math.sin(t), 0.05), 0.06, 0.06, dark, 12)
     kit.tube((0, 0, 0.08), (0, 0, 0.24), 0.13, 0.1, paint, 18, bevel=0.01)
     kit.box(-0.3, -0.16, -0.07, 0.07, 0.2, 0.25, dark, bevel=0.01)  # zitje
     a = math.radians(tilt)

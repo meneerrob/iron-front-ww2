@@ -28,6 +28,10 @@ func get_mood() -> Mood:
 	return Mood.create(Color(1.0, 0.94, 0.84), 0.12, Color(0.8, 0.78, 0.72), 0.2)
 
 
+func get_season() -> Season.Kind:
+	return Season.Kind.AUTUMN
+
+
 func get_enemy_profile() -> AiProfile:
 	return LARGE_MAP_PROFILE
 

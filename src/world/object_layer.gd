@@ -141,6 +141,12 @@ func show_building_life(building: Building, has_power: bool, is_busy: bool) -> v
 		_building_views[building].show_life(has_power, is_busy)
 
 
+## Zoeklichten bij luchtafweer volgen de vliegtuigen in de lucht.
+func light_up(planes: Array[AirStrikeView]) -> void:
+	for view: BuildingView in _building_views.values():
+		view.light_up(planes)
+
+
 ## Een vliegtuig dat een aanval uitvoert, staat zolang niet op zijn plek.
 func show_aircraft(building: Building, is_home: bool) -> void:
 	if _building_views.has(building):
