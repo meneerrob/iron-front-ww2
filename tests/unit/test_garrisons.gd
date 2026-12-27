@@ -223,7 +223,7 @@ func test_another_house_blocks_the_view_from_a_window() -> void:
 func test_the_enemy_holds_more_houses_on_a_higher_level() -> void:
 	var held: Array[int] = []
 	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:
-		var scenario: VillageScenario = VillageScenario.new()
+		var scenario: StationScenario = StationScenario.new()
 		scenario.difficulty = level
 		var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 		var houses: Array[Obstacle] = simulation.map.obstacles.filter(

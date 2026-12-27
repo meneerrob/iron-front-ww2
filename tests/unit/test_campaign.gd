@@ -420,7 +420,9 @@ func test_the_village_maps_fit_and_can_be_reached() -> void:
 			var simulation: Simulation = _create(scenario)
 			var placed: int = simulation.teams[PLAYER].buildings.size()
 			placed += simulation.teams[ENEMY].buildings.size()
-			check_equal(simulation.units.size(), scenario.create_units().size(), label)
+			# In het dorp zitten er daarnaast nog bewakers in de huizen bij het verzet.
+			var extra: int = simulation.units.size() - scenario.create_units().size()
+			check(extra > 0 if label == "village" else extra == 0, label)
 			check_equal(placed, scenario.create_buildings().size(), label)
 			check_equal(simulation.map.obstacles.size(), scenario.create_obstacles().size(), label)
 			check_equal(simulation.supply_points.size(), 7 if label == "village" else 4, label)
@@ -555,6 +557,64 @@ func test_the_crossroads_and_the_resistance_help_in_the_village() -> void:
 	var count: int = count_enemies(simulation)
 	scenario._refill(simulation, 1)
 	check_equal(count_enemies(simulation), count, "geen verse troepen meer")
+
+
+func test_the_houses_around_the_resistance_are_held() -> void:
+	for level: Difficulty.Level in Difficulty.NAMES:
+		var scenario: VillageScenario = VillageScenario.new()
+		scenario.difficulty = level
+		var simulation: Simulation = _create(scenario)
+		var houses: Array[Obstacle] = VillageScenario.get_guard_houses(simulation)
+		check_equal(houses.size(), VillageScenario.GUARD_HOUSES, "vier huizen")
+		for house: Obstacle in houses:
+			check_equal(house.team, ENEMY, "van de vijand")
+			check(house.occupants.size() >= VillageScenario.HOUSE_GUARDS[level], "bezetting")
+			check(
+				not house.type.resource_path.contains(VillageScenario.RESISTANCE_HOUSE),
+				"niet de hoeve van het verzet"
+			)
+		for unit: Unit in simulation.get_team_units(ENEMY):
+			if unit.shelter == null and VillageScenario.RESISTANCE_FARM.has_point(unit.get_cell()):
+				unit.combat.health = 0.0
+		var cell: Vector2i = scenario.layout.get_entry("resistance")
+		var friend: Unit = Unit.new(TestScenario.RIFLEMAN, cell, Vector2.RIGHT, PLAYER)
+		check(simulation.add_unit(friend), "eigen soldaat bij de hoeve")
+		_advance(simulation, null, 5)
+		check(not simulation.zones[2].is_held(), "eerst de huizen leeg")
+
+
+func test_the_village_keeps_attacking_until_it_is_empty() -> void:
+	var scenario: VillageScenario = VillageScenario.new()
+	var simulation: Simulation = _create(scenario)
+	check(scenario.get_later_products().has("m4_sherman"), "geen Sherman te bouwen")
+	check(
+		simulation.units.all(func(unit: Unit) -> bool: return unit.type != TestScenario.SHERMAN),
+		"en ook niet aan het begin"
+	)
+	check(not LastStandScenario.new().get_later_products().has("m4_sherman"), "wel in missie 4")
+	check(
+		scenario.get_raid_types(2).size() > scenario.get_raid_types(3).size(), "derde is een offensief"
+	)
+	for i: int in [0, 2, 30]:
+		var before: int = simulation.get_team_units(ENEMY).size()
+		scenario._send_raid(simulation, i)
+		var group: Array[Unit] = simulation.get_team_units(ENEMY).slice(before)
+		var count: int = group.size()
+		for unit: Unit in group:
+			count += unit.passengers.size()
+		check_equal(count, scenario.get_raid_types(i).size(), "aanval %d is er" % i)
+		check(
+			group.filter(func(unit: Unit) -> bool: return not unit.combat.is_aboard).all(
+				func(unit: Unit) -> bool: return unit.movement.march_id > 0
+			), "blijft bij elkaar"
+		)
+	for entity: Entity in _get_entities(simulation, ENEMY):
+		if VillageScenario.VILLAGE.has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	simulation.tick()
+	var left: int = simulation.get_team_units(ENEMY).size()
+	scenario._send_raid(simulation, 4)
+	check_equal(simulation.get_team_units(ENEMY).size(), left, "daarna niet meer")
 
 
 func test_the_eastern_bridge_can_be_blown() -> void:

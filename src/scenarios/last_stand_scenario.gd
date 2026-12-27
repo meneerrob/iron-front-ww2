@@ -159,7 +159,9 @@ func create_objectives() -> Array[Objective]:
 func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
-			CAPTAIN, "Ruim een minuut. De eerste groep komt uit het noorden, daarna overal vandaan.",
+			CAPTAIN,
+			"Ruim een minuut. De eerste groep komt uit het noorden, daarna overal vandaan. Er zijn "
+			+ "eindelijk Shermans: bouw een War Factory, dan krijg je ze.",
 			always, 1.5
 		),
 		say(

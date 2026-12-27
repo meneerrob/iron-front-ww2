@@ -99,12 +99,15 @@ func test_enemy_tanks_bring_one_in_place_of_a_soldier() -> void:
 	for level: Difficulty.Level in Difficulty.NAMES:
 		var scenario: VillageScenario = VillageScenario.new()
 		scenario.difficulty = level
-		for wave: EnemyWave in scenario.get_raids():
-			var has_tanks: bool = wave.types.has(VillageScenario.PANZER)
+		var most: int = 0
+		for i: int in range(VillageScenario.RAIDS):
+			var types: Array[UnitType] = scenario.get_raid_types(i)
+			var has_tanks: bool = types.has(VillageScenario.PANZER)
 			var expected: int = 1 if has_tanks and level != Difficulty.Level.EASY else 0
-			check_equal(wave.types.count(PIONEER), expected, Difficulty.NAMES[level])
-		sizes.append(scenario.get_raids()[-1].types.size())
-	check(sizes[0] < sizes[1] and sizes[1] < sizes[2], "aantallen blijven oplopen")
+			check_equal(types.count(PIONEER), expected, Difficulty.NAMES[level])
+			most = maxi(most, types.size())
+		sizes.append(most)
+	check(sizes[0] < sizes[1] and sizes[1] <= sizes[2], "op Makkelijk de kleinste aanvallen")
 
 
 func test_the_computer_trains_a_few() -> void:

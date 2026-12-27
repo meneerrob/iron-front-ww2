@@ -20,6 +20,11 @@ const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
 const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 
+## Scherpschutters: Varencourt, midden van het vliegveld, radarpost, westpoort, dorpsrand, zuidpoort.
+const SNIPER_POSTS: Array[Vector2i] = [
+	Vector2i(83, 65), Vector2i(155, 60), Vector2i(108, 17), Vector2i(123, 62), Vector2i(77, 74),
+	Vector2i(163, 87),
+]
 const CREDITS: int = 5000
 const HOME_AREA: Rect2i = Rect2i(0, 74, 48, 38)
 const VILLAGE: Rect2i = Rect2i(75, 60, 19, 17)
@@ -155,6 +160,7 @@ func create_units() -> Array[Unit]:
 		_thin_out(units, EASY_LEAVES_OUT)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", ROCKET)
+	_post_snipers(units, SNIPER_POSTS)
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "scouts", SCOUT)
 	_add_units(units, "enemy", "mortars", MORTAR)
