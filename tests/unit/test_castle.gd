@@ -174,6 +174,15 @@ func test_silent_flak_gives_a_free_strike() -> void:
 		_advance(simulation, 20 * 60)
 
 
+func test_snipers_replace_soldiers() -> void:
+	var counts: Array[int] = []
+	for level: Difficulty.Level in Difficulty.NAMES:
+		counts.append(_start(_load(level)).get_team_units(ENEMY).filter(
+			func(unit: Unit) -> bool: return unit.type == CastleScenario.GERMAN_SNIPER
+		).size())
+	check_equal(counts, CastleScenario.SNIPERS, "2, 4 en 6 scherpschutters")
+
+
 func test_one_strike_destroys_the_siege_gun() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)

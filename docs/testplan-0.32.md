@@ -10,6 +10,7 @@ Missie 8 heeft een nieuwe kaart: een opgeslagen spel van deze missie is niet mee
 - [ ] Een brug is met bommen te vernielen. Bij het richten staat dat er in beeld bij. Daarna komen de aanvallen uit het kasteel en duurt het langer voor ze er zijn.
 - [ ] Elke derde aanval komt door de poort in het zuiden en gaat naar de Thunderbolts.
 - [ ] De briefing laat het vliegveld, het zware kanon en de routes goed zien.
+- [ ] Er staan enkele vijandelijke scherpschutters bij Montreval en het kasteel: 2, 4 of 6.
 - [ ] Hoe zwaar is de missie op Makkelijk en Gemiddeld, vergeleken met de vorige versie?
 
 In vrij gevecht en de andere missies verandert er niets: daar zijn geen eigen vliegtuigen.
