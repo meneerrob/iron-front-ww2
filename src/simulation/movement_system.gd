@@ -56,7 +56,14 @@ func tick(units: Array[Unit], delta: float) -> void:
 	_find_paths()
 	for unit: Unit in units:
 		unit.previous_position = unit.position
-		_advance(unit, unit.type.speed * delta)
+		_advance(unit, get_speed(unit) * delta)
+
+
+## Wie in een groep oprukt, wacht op de langzaamste. In gevecht telt dat niet meer.
+static func get_speed(unit: Unit) -> float:
+	if unit.movement.pace <= 0.0 or unit.combat.target != null:
+		return unit.type.speed
+	return minf(unit.type.speed, unit.movement.pace)
 
 
 func _retarget(unit: Unit, target: Vector2i) -> void:

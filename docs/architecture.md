@@ -115,7 +115,7 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 `AiPlayer` denkt één keer per seconde na en geeft dezelfde bevelen als een speler. Hij krijgt geen extra geld of snelheid.
 
 - **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
-- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post.
+- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief.
 - **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
 
 De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.

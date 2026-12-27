@@ -35,5 +35,5 @@ func get_enemy_profile() -> AiProfile:
 func create_units() -> Array[Unit]:
 	var units: Array[Unit] = super()
 	for cell: Vector2i in TANKS:
-		units.append(Unit.new(SHERMAN, cell, Vector2.RIGHT))
+		units.append(Unit.new(get_start_tank(), cell, Vector2.RIGHT))
 	return units

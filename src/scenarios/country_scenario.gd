@@ -10,6 +10,7 @@ const GERMAN_POST: BuildingType = preload("res://data/buildings/german_mg_post.t
 const RIFLEMAN: UnitType = preload("res://data/units/rifle_infantry.tres")
 const BAZOOKA: UnitType = preload("res://data/units/bazooka_infantry.tres")
 const SHERMAN: UnitType = preload("res://data/units/m4_sherman.tres")
+const STUART: UnitType = preload("res://data/units/m5_stuart.tres")
 const PANZER: UnitType = preload("res://data/units/panzer_iv.tres")
 const LUCHS: UnitType = preload("res://data/units/panzer_ii_luchs.tres")
 const ROCKET: UnitType = preload("res://data/units/german_rocket.tres")
@@ -69,11 +70,16 @@ func create_units() -> Array[Unit]:
 	var units: Array[Unit] = []
 	_add_units(units, "player", "riflemen", RIFLEMAN)
 	_add_units(units, "player", "bazookas", BAZOOKA)
-	_add_units(units, "player", "shermans", SHERMAN)
+	_add_units(units, "player", "shermans", get_start_tank())
 	_add_units(units, "enemy", "panzers", PANZER)
 	_add_units(units, "enemy", "scouts", SCOUT)
 	_add_units(units, "enemy", "soldiers", GERMAN)
 	return units
+
+
+## De tanks waarmee de speler begint, als de kaart die heeft.
+func get_start_tank() -> UnitType:
+	return SHERMAN
 
 
 func get_start_credits() -> int:

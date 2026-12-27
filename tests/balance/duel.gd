@@ -91,6 +91,10 @@ func _play_all() -> void:
 
 func _create_strong_profile() -> AiProfile:
 	var strong: AiProfile = _create_player_profile()
+	# De testspeler houdt zijn eigen speelstijl.
+	strong.combines_arms = false
+	strong.offensive_every = 0
+	strong.soldiers_per_rocket = 4
 	strong.army_per_minute = 4.5
 	strong.max_army = 45
 	strong.truck_count = 4

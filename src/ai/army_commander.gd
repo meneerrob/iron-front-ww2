@@ -55,8 +55,9 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if threat != null:
 		_order(reserve.filter(_is_free), threat.get_cell())
 		return
-	if _is_time_to_attack(elapsed, reserve.size() - _profile.home_guard):
-		_launch(elapsed, reserve)
+	var group: Array[Unit] = pick_group(reserve, elapsed)
+	if _is_time_to_attack(elapsed, group.size()):
+		_launch(elapsed, group)
 		return
 	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
 		func(unit: Unit) -> bool:
@@ -75,6 +76,40 @@ func get_reserve() -> Array[Unit]:
 				and not attackers.has(unit)
 			)
 	)
+
+
+## Of de eerstvolgende aanval een groot offensief is.
+func is_offensive_next() -> bool:
+	return _profile.offensive_every > 0 and (launches + 1) % _profile.offensive_every == 0
+
+
+## Zo groot hoort de eerstvolgende aanval te zijn.
+func get_next_size() -> int:
+	return roundi(attack_size * _profile.offensive_scale) if is_offensive_next() else attack_size
+
+
+## Wie er met de volgende aanval meegaat. Voertuigen gaan alleen mee met minstens
+## evenveel infanterie, halftracks voorop. Duurt dat te lang, bijvoorbeeld omdat de
+## infanterie nog bij de vijand staat, dan gaat iedereen die er is.
+func pick_group(reserve: Array[Unit], elapsed: float) -> Array[Unit]:
+	var size: int = clampi(reserve.size() - _profile.home_guard, 0, get_next_size())
+	if not _profile.combines_arms:
+		return reserve.slice(0, size)
+	var foot: Array[Unit] = reserve.filter(_is_infantry)
+	var group: Array[Unit] = []
+	if elapsed >= _profile.armor_seconds:
+		var vehicles: Array[Unit] = reserve.filter(
+			func(unit: Unit) -> bool: return not _is_infantry(unit) and unit.type.seats > 0
+		)
+		vehicles.append_array(reserve.filter(
+			func(unit: Unit) -> bool: return not _is_infantry(unit) and unit.type.seats == 0
+		))
+		var most: int = mini(size / 2, foot.size())
+		if _is_overdue(elapsed):
+			most = maxi(most, size - foot.size())
+		group = vehicles.slice(0, most)
+	group.append_array(foot.slice(0, size - group.size()))
+	return group
 
 
 ## Hospikken die niet met een aanval mee zijn.
@@ -100,9 +135,7 @@ func find_threat() -> Unit:
 func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 	var counts: Dictionary[UnitType, int] = _count_units()
 	var trucks: int = counts.get(_profile.truck, 0)
-	var scouts: int = counts.get(_profile.scout, 0)
-	var lights: int = counts.get(_profile.light_tank, 0)
-	var tanks: int = counts.get(_profile.tank, 0) + lights
+	var tanks: int = counts.get(_profile.tank, 0) + counts.get(_profile.light_tank, 0)
 	var mortars: int = counts.get(_profile.mortar, 0)
 	var rockets: int = counts.get(_profile.rocket, 0)
 	var soldiers: int = counts.get(_profile.infantry, 0) + rockets
@@ -111,17 +144,8 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 		_enqueue(_profile.truck, 0)
 	if not has_room:
 		return
-	var scout_limit: int = _profile.max_scouts
-	if _profile.tank != null:
-		scout_limit = mini(scout_limit, tanks)
-	if scouts < scout_limit:
-		_enqueue(_profile.scout, reserved_credits)
-	if _profile.light_tank != null and lights < mini(_profile.max_light_tanks, tanks - lights + 1):
-		_enqueue(_profile.light_tank, reserved_credits)
-	if _needs(_profile.transport, _profile.max_transports, soldiers, counts):
-		_enqueue(_profile.transport, reserved_credits)
-	if trucks > 0 and _profile.tank != null:
-		_enqueue(_profile.tank, reserved_credits)
+	if not _profile.combines_arms or _count_vehicles(counts) < soldiers + mortars:
+		_train_vehicles(counts, soldiers, reserved_credits)
 	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
 		_enqueue(_profile.mortar, reserved_credits)
 	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):
@@ -131,6 +155,34 @@ func _train(has_room: bool, reserved_credits: int, has_mortars: bool) -> void:
 	if _profile.rocket != null and (rockets + 1) * _profile.soldiers_per_rocket <= soldiers + 1:
 		_enqueue(_profile.rocket, reserved_credits)
 	_enqueue(_profile.infantry, reserved_credits)
+
+
+func _train_vehicles(
+	counts: Dictionary[UnitType, int], soldiers: int, reserved_credits: int
+) -> void:
+	var lights: int = counts.get(_profile.light_tank, 0)
+	var tanks: int = counts.get(_profile.tank, 0) + lights
+	var scout_limit: int = _profile.max_scouts
+	if _profile.tank != null:
+		scout_limit = mini(scout_limit, tanks)
+	if counts.get(_profile.scout, 0) < scout_limit:
+		_enqueue(_profile.scout, reserved_credits)
+	if _profile.light_tank != null and lights < mini(_profile.max_light_tanks, tanks - lights + 1):
+		_enqueue(_profile.light_tank, reserved_credits)
+	if _needs(_profile.transport, _profile.max_transports, soldiers, counts):
+		_enqueue(_profile.transport, reserved_credits)
+	if counts.get(_profile.truck, 0) > 0 and _profile.tank != null:
+		_enqueue(_profile.tank, reserved_credits)
+
+
+func _count_vehicles(counts: Dictionary[UnitType, int]) -> int:
+	var total: int = 0
+	for type: UnitType in [
+		_profile.tank, _profile.light_tank, _profile.scout, _profile.transport
+	]:
+		if type != null:
+			total += counts.get(type, 0)
+	return total
 
 
 ## Per soort wat er buiten de vaste wachtposten is, ook wie in een voertuig zit.
@@ -164,18 +216,20 @@ func _enqueue(type: UnitType, reserved_credits: int) -> void:
 func _is_time_to_attack(elapsed: float, available: int) -> bool:
 	if elapsed < next_attack or available <= 0:
 		return false
-	var needed: int = attack_size
+	var needed: int = get_next_size()
 	if elapsed >= next_attack + PATIENCE_SECONDS:
-		needed = ceili(attack_size * 0.5)
-	if _profile.home_guard > 0 and elapsed >= next_attack + 2.0 * PATIENCE_SECONDS:
+		needed = ceili(needed * 0.5)
+	if (_profile.home_guard > 0 or _profile.combines_arms) and _is_overdue(elapsed):
 		# Zonder de wacht thuis wordt het leger niet groter; anders houden de aanvallen op.
 		needed = mini(needed, _profile.first_attack_size)
 	return available >= needed
 
 
-func _launch(elapsed: float, reserve: Array[Unit]) -> void:
-	var available: int = reserve.size() - _profile.home_guard
-	var group: Array[Unit] = reserve.slice(0, mini(attack_size, available))
+func _is_overdue(elapsed: float) -> bool:
+	return elapsed >= next_attack + 2.0 * PATIENCE_SECONDS
+
+
+func _launch(elapsed: float, group: Array[Unit]) -> void:
 	attackers.append_array(group)
 	attackers.append_array(get_waiting_medics())
 	transports.load_group(group)
@@ -189,12 +243,23 @@ func _launch(elapsed: float, reserve: Array[Unit]) -> void:
 
 ## Wie klaar is met zijn vorige doel, gaat door naar het volgende.
 func _lead_attackers() -> void:
+	if _profile.combines_arms and attackers.any(_is_boarding):
+		# Samen vertrekken; het instappen duurt hooguit TransportPlanner.BOARDING_SECONDS.
+		return
 	var waiting: Array[Unit] = attackers.filter(_is_free)
 	if waiting.is_empty():
 		return
 	var target: Entity = _find_target(waiting[0].position)
 	if target != null:
-		_order(waiting, Vector2i(target.position.round()))
+		var pace: float = _get_slowest(waiting) if _profile.combines_arms else 0.0
+		_order(waiting, Vector2i(target.position.round()), pace)
+
+
+static func _get_slowest(units: Array[Unit]) -> float:
+	var slowest: float = INF
+	for unit: Unit in units:
+		slowest = minf(slowest, unit.type.speed)
+	return slowest
 
 
 ## Het dichtstbijzijnde gebouw van de tegenstander, anders een unit.
@@ -214,13 +279,24 @@ func _find_target(from: Vector2) -> Entity:
 	return best
 
 
-func _order(units: Array[Unit], cell: Vector2i) -> void:
-	if not units.is_empty():
-		_simulation.execute(AttackMoveCommand.new(units, cell))
+func _order(units: Array[Unit], cell: Vector2i, pace: float = 0.0) -> void:
+	if units.is_empty():
+		return
+	var command: AttackMoveCommand = AttackMoveCommand.new(units, cell)
+	command.pace = pace
+	_simulation.execute(command)
 
 
 func _is_alive(unit: Unit) -> bool:
 	return not unit.combat.is_dead()
+
+
+func _is_boarding(unit: Unit) -> bool:
+	return unit.boarding != null
+
+
+func _is_infantry(unit: Unit) -> bool:
+	return unit.is_on_foot()
 
 
 func _is_armed(unit: Unit) -> bool:

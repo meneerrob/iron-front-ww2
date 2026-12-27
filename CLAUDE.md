@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.25.1 – Troepen die luisteren
+- **Huidige release:** 0.26.0 – Een vijand die doordrukt
 
 ## Commando's
 
@@ -199,3 +199,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Op Drie bruggen en Achter de kust begint de speler met twee tanks en bouwt de computer rustiger op (`medium_large_map.tres`) | Keuze van Claude: met de waarden van Akkerland verloor de testspeler daar bijna altijd op Gemiddeld |
 | 2026-12-27 | Na het bouwen van een Command Post telt de houwitsersteun eerst de hele wachttijd af; zonder post staat er niets klaar. Geldt voor beide partijen | Wens van Rob |
 | 2026-12-27 | Past het bouwmenu niet boven de minimap, dan worden de knoppen lager (`BuildPanel._fit`) | In missie 7 en 8 viel de onderste rij, met de M4 Sherman, achter het kaartje |
+| 2026-12-27 | In vrij gevecht en First Strike valt de computer eerder aan, eerst met alleen infanterie en vanaf `armor_seconds` ook met voertuigen; elke derde aanval is een groot offensief (`offensive_every`) | Wens van Rob: op Makkelijk was het sparen en in één keer de basis vernietigen. De missies houden hun eigen aanvallen |
+| 2026-12-27 | Voertuigen en infanterie van één aanval houden het tempo van de langzaamste (`AttackMoveCommand.pace`) tot ze een vijand zien, en minstens de helft is infanterie | Wens van Rob: voertuigen kwamen eerder aan dan de soldaten |
+| 2026-12-27 | M4 Sherman en Panzer IV kosten 20 seconden bouwtijd, ook in de missies | Akkoord van Rob; bij 15 seconden bleef geld de rem en veranderde er bijna niets |
+| 2026-12-27 | In vrij gevecht begint de speler met twee M5 Stuarts in plaats van M4's | Wens van Rob |
