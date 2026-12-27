@@ -95,8 +95,8 @@ func get_mood() -> Mood:
 	return mood
 
 
-func has_snow() -> bool:
-	return true
+func get_season() -> Season.Kind:
+	return Season.Kind.WINTER
 
 
 func get_briefing() -> String:
@@ -203,7 +203,7 @@ func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
 			CAPTAIN,
-			"Zo zie je Varencourt terug, luitenant. Onze Thunderbolts staan nog waar ze landden. "
+			"Zo zie je Varencourt terug, luitenant. Van de herfst is niets meer over. De Thunderbolts staan klaar. "
 			+ "Druk op F voor bommen of op G voor hun boordwapens, en wijs een plek aan.",
 			always, 1.5
 		),

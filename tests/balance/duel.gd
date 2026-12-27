@@ -18,6 +18,8 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 }
 var _script: GDScript = SkirmishScenario
 var _late_ticks: int = 0
+## Een ander getal geeft een ander gevecht: -- skirmish 1 7
+var _dice: int = 0
 
 
 func _initialize() -> void:
@@ -27,6 +29,7 @@ func _initialize() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.size() > 2:
 		_late_ticks = roundi(float(arguments[2]) / Simulation.TICK_SECONDS)
+		_dice = int(arguments[2])
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
 		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
@@ -99,11 +102,15 @@ func _create_strong_profile() -> AiProfile:
 	# De testspeler houdt zijn eigen speelstijl.
 	strong.combines_arms = false
 	strong.offensive_every = 0
+	strong.flank_chance = 0.0
+	strong.raid_size = 0
+	strong.extra_trucks = 0
+	strong.surplus_army = 0
 	strong.soldiers_per_rocket = 4
 	strong.army_per_minute = 4.5
 	strong.max_army = 45
 	strong.truck_count = 4
-	strong.first_attack_seconds = 420.0
+	strong.first_attack_seconds = 420.0 + 7.0 * _dice
 	strong.first_attack_size = 22
 	strong.attack_growth = 5
 	strong.max_attack_size = 40
@@ -466,6 +473,7 @@ func _play(
 	var enemy: AiProfile = scenario.create_enemy_profile()
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy, scenario)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
+	ai.army.dice = _dice
 	var player: AiPlayer = null
 	if profile != null:
 		player = AiPlayer.new(simulation, Entity.Team.PLAYER, profile)

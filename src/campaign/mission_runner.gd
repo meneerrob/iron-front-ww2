@@ -12,6 +12,8 @@ const COMMAND_INTERVAL: int = 40
 
 var objectives: Array[Objective] = []
 var is_finished: bool = false
+## Alles wat er over de radio gezegd is, het oudste eerst.
+var messages: Array[RadioMessage] = []
 
 var _scenario: Scenario
 var _simulation: Simulation
@@ -34,6 +36,8 @@ func tick() -> void:
 	update_objectives()
 	for event: MissionEvent in _events:
 		if event.update(_simulation, INTERVAL * Simulation.TICK_SECONDS) and event.message != null:
+			event.message.seconds = _simulation.get_seconds()
+			messages.append(event.message)
 			message_sent.emit(event.message)
 	if _ticks % COMMAND_INTERVAL == 0:
 		_scenario.command_enemy(_simulation)
@@ -56,6 +60,7 @@ func get_status() -> MissionStatus:
 func get_state() -> Dictionary:
 	return {
 		"ticks": _ticks,
+		"messages": messages.map(_write_message),
 		"events": _events.map(
 			func(event: MissionEvent) -> Array: return [event.is_done, event.waited]
 		),
@@ -64,7 +69,16 @@ func get_state() -> Dictionary:
 
 func restore(state: Dictionary) -> void:
 	_ticks = state["ticks"]
+	messages.clear()
+	for entry: Array in state.get("messages", []):
+		var message: RadioMessage = RadioMessage.new(entry[0], entry[1])
+		message.seconds = entry[2]
+		messages.append(message)
 	# Een ouder opgeslagen spel kent de nieuwste gebeurtenissen nog niet.
 	for i: int in range(mini(_events.size(), state["events"].size())):
 		_events[i].is_done = state["events"][i][0]
 		_events[i].waited = state["events"][i][1]
+
+
+static func _write_message(message: RadioMessage) -> Array:
+	return [int(message.speaker), message.text, message.seconds]

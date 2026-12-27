@@ -118,6 +118,21 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 		"next_attack": ai.army.next_attack,
 		"attack_size": ai.army.attack_size,
 		"launches": ai.army.launches,
+		"last_side": ai.army.last_side,
+		"dice": ai.army.dice,
+		"marches": ai.army.marches.map(_write_march),
+		"raid": {
+			"raiders": ai.army.raids.raiders.filter(_is_known).map(get_id),
+			"prey": get_id(ai.army.raids.prey) if _is_known(ai.army.raids.prey) else -1,
+			"next": ai.army.raids.next_raid, "deadline": ai.army.raids.deadline,
+		},
+	}
+
+
+func _write_march(march: AttackMarch) -> Dictionary:
+	return {
+		"units": march.units.filter(_is_known).map(get_id), "points": march.points.duplicate(),
+		"has_started": march.has_started, "deadline": march.deadline,
 	}
 
 

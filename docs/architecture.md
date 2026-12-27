@@ -83,7 +83,10 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Omstanders:** gebouwen met `is_bystander`, zoals geparkeerde vliegtuigen, tellen niet als basis.
 - **Luchtaanval van de speler** (missie 8)**:** `AirSupport` bewaakt de wachttijd; een `AirStrike` vliegt over en laat bommen vallen, of beschiet een strook met boordwapens (`is_strafing`). `AirStrikeView` tekent het vliegtuig. Gebouwen met `is_aircraft` zijn de eigen toestellen: hun aantal bepaalt de wachttijd, en wie wordt neergehaald, verdwijnt van de grond (`aircraft_lost`).
 - **Radar:** een gebouw met `detects_attacks` en genoeg stroom (`TeamState.has_radar`). De missie bepaalt wat hij meldt.
-- **Sneeuw:** alleen beeld. `main.gd` zet `Season.is_winter` volgens `Scenario.has_snow()`; daarna kiest `Season.dress` overal de besneeuwde afbeelding.
+- **Seizoenen:** alleen beeld. `main.gd` zet het seizoen volgens `Scenario.get_season()`; daarna kiest `Season.dress` overal de afbeelding uit de map `autumn` of `snow`, en anders de gewone. `terrain.gdshader` kleurt de grond.
+
+- **Gevechtsverslag:** `BattleReport` luistert mee met de simulatie en meet elke halve minuut. `GameSaver` bewaart het in een opgeslagen spel, `ReportPanel` toont het en `BattleArchive` schrijft het na afloop weg in `battle_reports.json` in de gebruikersmap van Godot (op de Mac `~/Library/Application Support/Godot/app_userdata/`). Per meting staan er zeven getallen: speltijd, legerwaarde, geld en aantal verliezen, telkens eerst speler en dan vijand. Gebruik bij het afstellen alleen gevechten met `verdict` `too_easy`, `right` of `too_hard`.
+- **Wrakken:** `EffectsView` beheert de `Wreck`s en laat ze verdwijnen als er te veel zijn of als ze in de weg liggen.
 
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
@@ -119,6 +122,8 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 
 - **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
 - **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief. Vanaf `howitzer_seconds` spaart hij voor hoogstens `max_howitzers` Hummels.
+- **`FlankPlanner`** zoekt in vrij gevecht een route om de basis van de tegenstander heen naar een van acht kanten, buiten het bereik van zijn verdediging. Een `AttackMarch` brengt de groep van punt naar punt en wacht tot bijna iedereen er is; twee groepen van één offensief vallen tegelijk aan. Welke kant het wordt, volgt uit `ArmyCommander.dice` en de stand van het spel, zodat een geladen spel hetzelfde verloopt.
+- **`RaidPlanner`** stuurt af en toe een paar snelle voertuigen naar een vrachtwagen waar geen troepen of geschut bij staan, en haalt ze na één vrachtwagen terug.
 - **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
 
 De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.

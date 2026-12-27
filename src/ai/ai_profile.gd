@@ -10,6 +10,11 @@ extends Resource
 @export var power_plant: BuildingType
 @export var truck: UnitType
 @export var truck_count: int = 2
+## Zoveel vrachtwagens komen erbij zodra de kas later in het gevecht leeg dreigt te raken.
+@export var extra_trucks: int = 0
+@export var extra_truck_seconds: float = 420.0
+## Meer dan dit in kas is geld dat blijft liggen.
+@export var surplus_credits: int = 2500
 
 @export_group("Leger")
 @export var infantry: UnitType
@@ -49,6 +54,8 @@ extends Resource
 @export var starting_army: float = 4.0
 @export var army_per_minute: float = 2.5
 @export var max_army: int = 32
+## Zoveel groter mag het leger zijn zolang er geld blijft liggen.
+@export var surplus_army: int = 0
 
 @export_group("Aanvallen")
 @export var first_attack_seconds: float = 240.0
@@ -66,6 +73,14 @@ extends Resource
 @export var offensive_every: int = 0
 ## Zoveel keer zo groot als een gewone aanval op dat moment.
 @export var offensive_scale: float = 1.7
+## Kans dat een aanval om de basis heen trekt. Nul betekent altijd de kortste weg.
+@export_range(0.0, 1.0) var flank_chance: float = 0.0
+## Of een groot offensief van twee kanten tegelijk komt.
+@export var splits_offensives: bool = false
+## Zoveel snelle voertuigen jagen af en toe op vrachtwagens. Nul betekent nooit.
+@export var raid_size: int = 0
+@export var first_raid_seconds: float = 480.0
+@export var raid_interval: float = 210.0
 ## Zoveel units blijven bij een aanval altijd thuis.
 @export var home_guard: int = 0
 ## Zoveel huizen bij de basis worden bezet door wie op de volgende aanval wacht.
@@ -73,5 +88,6 @@ extends Resource
 @export var house_squad: int = 3
 
 
-func get_army_limit(seconds: float) -> int:
-	return mini(max_army, floori(starting_army + army_per_minute * seconds / 60.0))
+func get_army_limit(seconds: float, credits: int = 0) -> int:
+	var limit: int = mini(max_army, floori(starting_army + army_per_minute * seconds / 60.0))
+	return limit + surplus_army if credits > surplus_credits else limit

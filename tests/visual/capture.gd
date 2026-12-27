@@ -15,7 +15,8 @@ func _initialize() -> void:
 func _run() -> void:
 	Campaign.path = "user://test_campaign.json"
 	MissionRecords.path = "user://test_records.json"
-	for path: String in [Campaign.path, MissionRecords.path]:
+	BattleArchive.path = "user://test_reports.json"
+	for path: String in [Campaign.path, MissionRecords.path, BattleArchive.path]:
 		DirAccess.remove_absolute(path)
 	var chosen: PackedStringArray = OS.get_cmdline_user_args()
 	if chosen.is_empty() or chosen.has("menu"):
@@ -200,6 +201,11 @@ func _mission(game: VisualScenario) -> void:
 	_expect(pause.visible and paused, "Escape pauzeert")
 	_expect(_is_on_screen(pause), "pauzemenu past in beeld: %s" % pause.get_global_rect())
 	await game.screenshot("19-pauze")
+	await _press(pause, "Briefing teruglezen")
+	_expect(briefing.visible and paused and not pause.visible, "briefing is terug te lezen")
+	await game.screenshot("19-briefing-teruglezen")
+	await game.key(KEY_ESCAPE)
+	_expect(pause.visible and paused and not briefing.visible, "Escape sluit alleen de briefing")
 	await _press(pause, "Instellingen")
 	var settings: SettingsPanel = ui.find_children("*", "SettingsPanel", false, false)[0]
 	_expect(not pause.visible and _is_on_screen(settings), "instellingen openen")
@@ -266,6 +272,16 @@ func _beach(game: VisualScenario) -> void:
 	_expect(not simulation.artillery.is_ready(Entity.Team.PLAYER), "het schip schiet")
 	await game.wait(3.6)
 	await game.screenshot("28-schip")
+	await game.key(KEY_ESCAPE)
+	var pause: PauseMenu = ui.get_node("PauseMenu")
+	await _press(pause, "Radioberichten")
+	var radio_log: RadioLogPanel = ui.find_children("*", "RadioLogPanel", false, false)[0]
+	await process_frame
+	_expect(_is_on_screen(radio_log), "radioberichten passen: %s" % radio_log.get_global_rect())
+	await game.screenshot("28-radioberichten")
+	await game.key(KEY_ESCAPE)
+	await game.key(KEY_ESCAPE)
+	_expect(not pause.visible and not paused, "en weer verder")
 	await _press(tutorial, "Overslaan")
 	_expect(not tutorial.visible, "uitleg is overgeslagen")
 	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
@@ -281,6 +297,15 @@ func _beach(game: VisualScenario) -> void:
 	_expect(texts.has("Volgende missie"), "volgende missie is te kiezen")
 	_expect(Campaign.is_unlocked(1), "tweede missie is vrijgespeeld")
 	await game.screenshot("29-strand-gewonnen")
+	await _press(end, BattleArchive.VERDICTS[BattleArchive.Verdict.RELAXED])
+	_expect(BattleArchive.read()[-1]["verdict"] == "relaxed", "oordeel is bewaard")
+	await _press(end, "Gevechtsverslag")
+	var report: ReportPanel = ui.find_children("*", "ReportPanel", false, false)[0]
+	await process_frame
+	_expect(_is_on_screen(report), "verslag past in beeld: %s" % report.get_global_rect())
+	await game.screenshot("29-verslag")
+	await _press(report, "Terug")
+	_expect(end.visible, "terug naar de uitslag")
 
 
 func _bridgehead(game: VisualScenario) -> void:

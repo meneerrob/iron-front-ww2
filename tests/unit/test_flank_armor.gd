@@ -38,6 +38,14 @@ func test_only_tanks_have_weak_flanks() -> void:
 		check_equal(type.has_weak_flanks, tanks.has(type), type.display_name)
 
 
+func test_buttons_tell_about_flanks() -> void:
+	check(Matchup.describe(TestScenario.SHERMAN).has(Matchup.WEAK_FLANKS), "tank")
+	check(Matchup.describe(TestScenario.BAZOOKA).has(Matchup.HITS_FLANKS), "bazooka")
+	for type: UnitType in [TestScenario.RIFLEMAN, HALFTRACK, load("res://data/units/m12_gmc.tres")]:
+		for line: String in [Matchup.WEAK_FLANKS, Matchup.HITS_FLANKS]:
+			check(not Matchup.describe(type).has(line), type.display_name)
+
+
 func test_rocket_from_behind_hurts_more() -> void:
 	var front: float = _get_first_hit(TestScenario.BAZOOKA, TestScenario.PANZER, Vector2i(5, 0))
 	var side: float = _get_first_hit(TestScenario.BAZOOKA, TestScenario.PANZER, Vector2i(0, 5))
