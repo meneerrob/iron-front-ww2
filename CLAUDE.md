@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.31.1 – Kleinere luchtafweer met zoeklicht
+- **Huidige release:** 0.34.0 – Echte geluiden
 
 ## Commando's
 
@@ -235,3 +235,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Oranje pijltjes boven een geraakte tank: één van opzij, twee van achteren (`FlankMark`) | De speler moet zien dat omtrekken werkt |
 | 2026-12-27 | Luchtafweer van beide partijen neemt één cel in, net als ander geschut, en heeft een klein zoeklicht (`FlakLamp`) dat de lucht afzoekt en een vijandelijk vliegtuig in de buurt volgt. Bereik, prijs en conditie zijn gelijk gebleven | Wens van Rob: de stelling was te groot op de kaart. Het zoeklicht is alleen beeld; zonder stroom gaat het uit (keuze van Claude) |
 | 2026-12-27 | First Strike en Drie bruggen staan in de herfst, met de kleuren van missie 7 en gemaaid graan. Ook de rotsheuvels hebben een herfstbeeld, dus ook die in missie 7 | Akkoord van Rob: beide spelen volgens hun tekst in het najaar. De heuvels zijn een keuze van Claude; ze bleven felgroen tussen de bomen |
+| 2026-12-27 | Geweren en het klaar-signaal van soldaten zijn echte opnames uit The Free Firearm Sound Library (CC0) | Keuze van Rob na luisteren: de gemaakte geluiden klonken blikkerig |
+| 2026-12-27 | Geluiden van ElevenLabs (zwaar kanon, grote explosie) staan alleen op Robs Mac in `assets/audio/local/` (`LocalSounds`), niet in de repository | De voorwaarden verbieden losse geluidsbestanden openbaar aan te bieden. De repository privé maken zou te weinig testminuten bij GitHub overlaten |
+| 2026-12-27 | Soldaten, voertuigen en gebouwen hebben elk een eigen klaar-signaal | Wens van Rob |

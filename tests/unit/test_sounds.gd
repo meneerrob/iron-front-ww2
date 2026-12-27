@@ -1,0 +1,32 @@
+extends "res://tests/test_case.gd"
+
+const FOLDER: String = "user://test_sounds/"
+
+
+func test_sound_names_without_number() -> void:
+	check_equal(LocalSounds.get_sound_name("res://assets/audio/explosion_large_2.wav"), "explosion_large", "nummer valt weg")
+	check_equal(LocalSounds.get_sound_name("res://assets/audio/cannon_heavy.wav"), "cannon_heavy", "zonder nummer")
+
+
+func test_local_sounds_are_found_in_order() -> void:
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	for index: int in [1, 2, 4]:
+		var stream: AudioStreamWAV = AudioStreamWAV.new()
+		stream.format = AudioStreamWAV.FORMAT_16_BITS
+		stream.mix_rate = 32000
+		stream.data = PackedByteArray([0, 0, 1, 0, 2, 0, 3, 0])
+		stream.save_to_wav("%sboom_%d.wav" % [FOLDER, index])
+	check_equal(LocalSounds.load_variants(FOLDER, "boom").size(), 2, "na een gat in de nummers stopt het")
+	check_equal(LocalSounds.load_variants(FOLDER, "stil").size(), 0, "geen bestand")
+	for index: int in [1, 2, 4]:
+		DirAccess.remove_absolute("%sboom_%d.wav" % [FOLDER, index])
+	DirAccess.remove_absolute(FOLDER)
+
+
+func test_without_local_files_the_normal_sound_stays() -> void:
+	var choices: Array[AudioStream] = [UiSound.CLICK]
+	check(LocalSounds.replace(choices)[0] == UiSound.CLICK, "gewone geluid blijft")
+
+
+func test_soldiers_and_vehicles_sound_different() -> void:
+	check(UiSound.UNIT_READY != UiSound.VEHICLE_READY, "eigen signaal")

@@ -23,7 +23,8 @@ const FLAK: Array[AudioStream] = [
 ]
 const ENGINE: AudioStream = preload("res://assets/audio/engine_loop.wav")
 
-const VOICES: int = 24
+## Echte opnames klinken langer na dan de oude geluiden.
+const VOICES: int = 40
 const MAX_DISTANCE: float = 2600.0
 ## Dezelfde soort klinkt niet vaker dan dit, anders wordt het een brij.
 const MIN_INTERVAL: float = 0.05
@@ -175,9 +176,10 @@ func _on_barrage_added(barrage: Barrage) -> void:
 	)
 
 
-func _play(choices: Array[AudioStream], cell: Vector2, volume_db: float) -> void:
-	if choices.is_empty():
+func _play(sounds: Array[AudioStream], cell: Vector2, volume_db: float) -> void:
+	if sounds.is_empty():
 		return
+	var choices: Array[AudioStream] = LocalSounds.replace(sounds)
 	# De eerste variant staat voor de hele soort.
 	if _time - _last_played.get(choices[0], -1.0) < MIN_INTERVAL:
 		return
