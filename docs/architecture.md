@@ -116,7 +116,7 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 - `BattleSound` luistert naar de simulatie en speelt geluid af op de plek van het gevecht. Wapens hebben hun geluid in `data/weapons/`.
 - `UiSound` speelt meldingen en de achtergrondlus, ook in menu's en tijdens een pauze.
 - De meeste geluiden komen uit `tools/audio/make_sounds.py`. Geweren, machinegeweren, scherpschutters en het klaar-signaal van soldaten zijn echte opnames (CC0), geknipt door `tools/audio/make_recordings.py`.
-- `LocalSounds` vervangt een geluid door bestanden uit `assets/audio/local/`, als die er staan: `cannon_heavy_1.wav`, `_2.wav` enzovoort. Die map staat niet in de repository, want geluiden van ElevenLabs mogen niet los openbaar staan. Zonder die bestanden, ook in een download, klinkt het gewone geluid. Voor de motoren, die blijven doorlopen, is er `replace_loop`.
+- `LocalSounds` vervangt een geluid door bestanden uit `assets/audio/local/`, als die er staan: `cannon_heavy_1.wav`, `_2.wav` enzovoort. Die map staat niet in de repository, want geluiden van ElevenLabs mogen niet los openbaar staan. `tools/release/build_with_sounds.sh` neemt ze wel mee in een download. Zonder die bestanden klinkt het gewone geluid. Voor de motoren, die blijven doorlopen, is er `replace_loop`.
 - Volumes staan in `GameSettings`, bewaard in `user://settings.json`.
 
 ## Computertegenstander
