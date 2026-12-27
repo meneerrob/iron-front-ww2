@@ -777,7 +777,7 @@ func _base_building(game: VisualScenario) -> void:
 	await game.screenshot("11-basis-start")
 	_check_menu(game)
 	await game.build("power_plant", Vector2(18, 41))
-	_expect(state.buildings.size() == 2, "Power Plant staat")
+	_expect(state.buildings.size() == 2, "Field Generator staat")
 	await game.build("supply_depot", Vector2(13, 42))
 	_expect(state.buildings.size() == 3, "Supply Depot staat")
 	await game.build("barracks", Vector2(22, 40))
