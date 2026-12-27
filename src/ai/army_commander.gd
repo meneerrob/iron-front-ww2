@@ -15,6 +15,8 @@ const PATIENCE_SECONDS: float = 45.0
 const SQUAD_SIZE: int = 6
 ## Zoveel tanks horen er te zijn voor elke houwitser; anders staat hij er onbeschermd bij.
 const TANKS_PER_HOWITZER: int = 1
+## Zo lang mag een groep onderweg zijn naar een andere kant, daarna valt ze aan.
+const MARCH_SECONDS: float = 150.0
 
 var garrison: Dictionary[Unit, bool] = {}
 var attackers: Array[Unit] = []
@@ -29,6 +31,15 @@ var routes: Array[Vector2i] = []
 ## Wat het leger niet meer kan maken, bijvoorbeeld omdat de brandstof op is.
 var banned: Array[UnitType] = []
 
+## Groepen die via een omweg naar de vijand trekken.
+var marches: Array[AttackMarch] = []
+## Kant waar de vorige aanval vandaan kwam, of -1.
+var last_side: int = -1
+## Ander getal, ander verloop. Hoort bij het opgeslagen spel.
+var dice: int = 0
+var flanks: FlankPlanner
+var raids: RaidPlanner
+
 var _simulation: Simulation
 var _team: Entity.Team
 var _profile: AiProfile
@@ -42,6 +53,8 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	attack_size = profile.first_attack_size
 	transports = TransportPlanner.new(simulation)
 	houses = HousePlanner.new(simulation, team)
+	flanks = FlankPlanner.new(simulation, team)
+	raids = RaidPlanner.new(simulation, team, profile)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
@@ -51,9 +64,15 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if not attackers.any(_is_armed):
 		attackers.clear()
 	var reserve: Array[Unit] = get_reserve()
-	var has_room: bool = reserve.size() + attackers.size() < _profile.get_army_limit(elapsed)
+	raids.think(elapsed, reserve.filter(_is_free).filter(_is_outside), rally)
+	reserve = get_reserve()
+	var size: int = reserve.size() + attackers.size() + raids.raiders.size()
+	var has_room: bool = size < _profile.get_army_limit(
+		elapsed, _simulation.teams[_team].credits
+	)
 	_train(has_room, reserved_credits, elapsed)
 	transports.think(attackers, elapsed - (next_attack - _profile.attack_interval), _find_target)
+	_lead_marches(elapsed)
 	_lead_attackers()
 	var threat: Unit = find_threat()
 	if threat != null:
@@ -81,6 +100,7 @@ func get_reserve() -> Array[Unit]:
 				unit.type.weapon != null
 				and not garrison.has(unit)
 				and not attackers.has(unit)
+				and not raids.raiders.has(unit)
 			)
 	)
 
@@ -149,6 +169,10 @@ func _train(has_room: bool, reserved_credits: int, elapsed: float) -> void:
 	if trucks < _profile.truck_count:
 		# Zonder inkomsten houdt alles op, dus dit gaat vóór gebouwen.
 		_enqueue(_profile.truck, 0)
+	elif _wants_extra_truck(trucks, elapsed):
+		_enqueue(_profile.truck, reserved_credits)
+	if raids.is_due(elapsed) and _count_raiders(counts) < _profile.raid_size:
+		_enqueue(_profile.scout, reserved_credits)
 	if not has_room:
 		return
 	if not _profile.combines_arms or _count_vehicles(counts) < soldiers + mortars:
@@ -189,6 +213,19 @@ func _train_vehicles(
 		_enqueue(_profile.transport, reserved_credits)
 	if counts.get(_profile.truck, 0) > 0 and _profile.tank != null:
 		_enqueue(_profile.tank, reserved_credits)
+
+
+## Op tijd meer inkomsten, want met een lege kas worden de aanvallen kleiner.
+func _wants_extra_truck(trucks: int, elapsed: float) -> bool:
+	return (
+		trucks < _profile.truck_count + _profile.extra_trucks
+		and elapsed >= _profile.extra_truck_seconds
+		and _simulation.teams[_team].credits < _profile.surplus_credits
+	)
+
+
+func _count_raiders(counts: Dictionary[UnitType, int]) -> int:
+	return counts.get(_profile.scout, 0) + counts.get(_profile.light_tank, 0)
 
 
 func _wants_howitzer(counts: Dictionary[UnitType, int], tanks: int, elapsed: float) -> bool:
@@ -259,9 +296,14 @@ func _is_overdue(elapsed: float) -> bool:
 
 
 func _launch(elapsed: float, group: Array[Unit]) -> void:
+	var medics: Array[Unit] = get_waiting_medics()
 	attackers.append_array(group)
-	attackers.append_array(get_waiting_medics())
-	transports.load_group(group)
+	attackers.append_array(medics)
+	var earlier: int = marches.size()
+	for column: Array[Unit] in _plan_columns(elapsed, group):
+		transports.load_group(column)
+	if marches.size() > earlier:
+		marches[-1].units.append_array(medics)
 	if not routes.is_empty():
 		_order(group, routes[launches % routes.size()])
 	launches += 1
@@ -270,12 +312,94 @@ func _launch(elapsed: float, group: Array[Unit]) -> void:
 	attack_launched.emit(group.size())
 
 
+## Verdeelt een aanval over een of twee groepen en kiest per groep van welke kant ze komt.
+## De eerste aanval neemt altijd de kortste weg.
+func _plan_columns(elapsed: float, group: Array[Unit]) -> Array[Array]:
+	if _profile.flank_chance <= 0.0 or launches == 0 or not routes.is_empty():
+		return [group]
+	var from: Vector2i = group[0].get_cell()
+	var direct: int = flanks.get_direct_side(from)
+	# Alles volgt uit de stand van het spel, zodat een geladen spel hetzelfde verloopt.
+	var throw: int = hash([dice, launches, roundi(elapsed), _simulation.teams[_team].credits])
+	var is_split: bool = is_offensive_next() and _profile.splits_offensives
+	var is_direct: bool = posmod(throw, 100) >= roundi(_profile.flank_chance * 100.0)
+	if is_direct and not is_split:
+		last_side = direct
+		return [group]
+	var route: Array = flanks.find_route(
+		from, FlankPlanner.shuffle_sides([direct, last_side], throw)
+	)
+	if route.is_empty():
+		last_side = direct
+		return [group]
+	last_side = route[0]
+	if not is_split:
+		marches.append(AttackMarch.create(group, route[1], elapsed + MARCH_SECONDS))
+		return [group]
+	var columns: Array[Array] = _split(group)
+	var front: Array = flanks.find_route(from, [direct])
+	marches.append(AttackMarch.create(columns[1], route[1], elapsed + MARCH_SECONDS))
+	if not front.is_empty():
+		marches.append(AttackMarch.create(columns[0], front[1], elapsed + MARCH_SECONDS))
+	return columns
+
+
+## Twee groepen met van alles ongeveer de helft.
+static func _split(group: Array[Unit]) -> Array[Array]:
+	var first: Array[Unit] = []
+	var second: Array[Unit] = []
+	var counts: Dictionary[UnitType, int] = {}
+	for unit: Unit in group:
+		counts[unit.type] = counts.get(unit.type, 0) + 1
+		if first.size() < second.size() or (first.size() == second.size() and counts[unit.type] % 2 == 1):
+			first.append(unit)
+		else:
+			second.append(unit)
+	return [first, second]
+
+
+## Brengt groepen van punt naar punt. Wie er is, wacht op groepen die nog onderweg zijn, zodat
+## ze tegelijk aanvallen.
+func _lead_marches(elapsed: float) -> void:
+	for march: AttackMarch in marches:
+		march.units = march.units.filter(_is_alive)
+	marches = marches.filter(
+		func(march: AttackMarch) -> bool:
+			return not march.units.is_empty() and elapsed < march.deadline
+	)
+	# Groepen van dezelfde aanval hebben dezelfde uiterste tijd.
+	var late: Array = marches.filter(
+		func(march: AttackMarch) -> bool: return not march.is_in_position(_is_free)
+	).map(func(march: AttackMarch) -> float: return march.deadline)
+	marches = marches.filter(
+		func(march: AttackMarch) -> bool: return late.has(march.deadline)
+	)
+	for march: AttackMarch in marches:
+		if march.units.any(_is_boarding) or not march.is_gathered(_is_free):
+			continue
+		if march.has_started:
+			if march.points.size() <= 1:
+				continue
+			march.points.remove_at(0)
+		march.has_started = true
+		var walking: Array[Unit] = march.units.filter(
+			func(unit: Unit) -> bool: return not unit.combat.is_aboard
+		)
+		_order(walking, march.points[0], _get_slowest(walking))
+
+
+func _is_marching(unit: Unit) -> bool:
+	return marches.any(func(march: AttackMarch) -> bool: return march.units.has(unit))
+
+
 ## Wie klaar is met zijn vorige doel, gaat door naar het volgende.
 func _lead_attackers() -> void:
 	if _profile.combines_arms and attackers.any(_is_boarding):
 		# Samen vertrekken; het instappen duurt hooguit TransportPlanner.BOARDING_SECONDS.
 		return
-	var waiting: Array[Unit] = attackers.filter(_is_free)
+	var waiting: Array[Unit] = attackers.filter(
+		func(unit: Unit) -> bool: return _is_free(unit) and not _is_marching(unit)
+	)
 	if waiting.is_empty():
 		return
 	var target: Entity = _find_target(waiting[0].position)

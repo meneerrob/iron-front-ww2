@@ -15,6 +15,7 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var ais: Array[AiPlayer] = _create_ais(simulation, scenario)
 	var most_projectiles: int = 0
+	var most_on_the_way: int = 0
 	for minute: int in [1, 5, 8]:
 		while ais[0].ticks < minute * 1200:
 			_advance(simulation, ais, 1)
@@ -24,6 +25,10 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 				break
 			_advance(simulation, ais, 1)
 		most_projectiles = maxi(most_projectiles, simulation.combat.projectiles.size())
+		var on_the_way: int = 0
+		for ai: AiPlayer in ais:
+			on_the_way += ai.army.marches.size() + ai.army.raids.raiders.size()
+		most_on_the_way = maxi(most_on_the_way, on_the_way)
 		var started: int = Time.get_ticks_usec()
 		var text: String = SaveGames.encode(_snapshot(simulation, ais))
 		var spent: float = (Time.get_ticks_usec() - started) / 1000.0
@@ -44,6 +49,7 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 			_snapshot(copy, copy_ais), _snapshot(simulation, ais), "een minuut later, na %d" % minute
 		)
 	check(most_projectiles > 0, "er is ook met granaten in de lucht opgeslagen")
+	check(most_on_the_way > 0, "er is ook tijdens een omtrekking of overval opgeslagen")
 
 
 func test_references_to_destroyed_objects_survive() -> void:

@@ -27,3 +27,9 @@
 
 - [ ] Een bezet huis, ook een grote boerderij of kerk, stort in na ongeveer 11 seconden vuur van één Sherman of 7 seconden van vier geweren.
 - [ ] Troepen in een huis voelen nuttig, maar niet meer te sterk, voor jou en voor de vijand.
+
+## Onvoorspelbare vijand (vrij gevecht)
+
+- [ ] Speel op Gemiddeld een kwartier: na de eerste aanval komen er ook aanvallen van opzij of van achteren, en een groot offensief soms van twee kanten tegelijk.
+- [ ] Laat een vrachtwagen ver van de basis alleen rijden: na ongeveer 8 minuten (Makkelijk 12) wordt hij overvallen. Met een paar soldaten of geschut erbij gebeurt dat niet.
+- [ ] Na twintig minuten blijft de vijand stevig aanvallen in plaats van stil te vallen.

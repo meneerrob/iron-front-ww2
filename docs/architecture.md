@@ -122,6 +122,8 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 
 - **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
 - **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief. Vanaf `howitzer_seconds` spaart hij voor hoogstens `max_howitzers` Hummels.
+- **`FlankPlanner`** zoekt in vrij gevecht een route om de basis van de tegenstander heen naar een van acht kanten, buiten het bereik van zijn verdediging. Een `AttackMarch` brengt de groep van punt naar punt en wacht tot bijna iedereen er is; twee groepen van één offensief vallen tegelijk aan. Welke kant het wordt, volgt uit `ArmyCommander.dice` en de stand van het spel, zodat een geladen spel hetzelfde verloopt.
+- **`RaidPlanner`** stuurt af en toe een paar snelle voertuigen naar een vrachtwagen waar geen troepen of geschut bij staan, en haalt ze na één vrachtwagen terug.
 - **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
 
 De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.

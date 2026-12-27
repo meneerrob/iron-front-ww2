@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.29.0 – Zware houwitsers
+- **Huidige release:** 0.30.0 – Onvoorspelbare vijand en gevechtsverslag
 
 ## Commando's
 
@@ -223,3 +223,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | De laatste veertig voertuigwrakken blijven liggen en gevallen soldaten een minuut. Een wrak verdwijnt als er na 45 seconden een voertuig overheen rijdt, of als er een gebouw, trein of landend vliegtuig op die plek komt | Keuze van Rob; het opruimen is een keuze van Claude, zodat wegen en de basis netjes blijven |
 | 2026-12-27 | Briefing en radioberichten zijn terug te lezen in het pauzemenu; `MissionRunner.messages` gaat mee in het opgeslagen spel | Keuze van Rob: wie een bericht miste, was het kwijt |
 | 2026-12-27 | Een bezet huis telt voor elk wapen als 240 conditie, hoe groot het ook is (`HELD_HOUSE_HEALTH`): één Sherman heeft er 11 seconden voor nodig, vier geweren 7. Geldt voor beide partijen; een leeg huis houdt evenveel uit als eerst | Wens van Rob: troepen in gebouwen waren te sterk. Vooral boerderijen en kerken hielden veel te lang stand |
+| 2026-12-27 | In vrij gevecht trekt een deel van de aanvallen om de basis heen (`flank_chance`, `FlankPlanner`), en op Gemiddeld en Moeilijk komt een groot offensief van twee kanten tegelijk. De eerste aanval neemt altijd de kortste weg | Keuze van Rob uit de beoordeling: de vijand kwam steeds uit dezelfde hoek. First Strike en de missies houden hun aanvallen |
+| 2026-12-27 | Snelle voertuigen overvallen in vrij gevecht vrachtwagens die niemand bewaakt (`RaidPlanner`): 1, 2 of 3 op Makkelijk, Gemiddeld en Moeilijk, vanaf 12 of 8 minuten; na één vrachtwagen gaan ze terug | Keuze van Rob; een paar soldaten of geschut in de buurt is genoeg om het te voorkomen |
+| 2026-12-27 | Blijft er geld liggen, dan bouwt de computer een groter leger (`surplus_army`), en als de kas later leeg dreigt te raken extra vrachtwagens (`extra_trucks`). Niet op Makkelijk | Keuze van Rob; na een kwartier was hij blut en werden zijn aanvallen kleiner |
+| 2026-12-27 | Elk nieuw gevecht krijgt een eigen getal (`ArmyCommander.dice`) dat in het opgeslagen spel staat | Aanvallen verschillen per potje, terwijl een geladen spel gelijk blijft verlopen |

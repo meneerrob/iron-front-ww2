@@ -82,6 +82,8 @@ func _ready() -> void:
 	var profile: AiProfile = scenario.create_enemy_profile()
 	if profile != null:
 		_enemy = AiPlayer.new(simulation, Entity.Team.ENEMY, profile, scenario)
+		# Elk nieuw gevecht verloopt anders; een opgeslagen spel houdt zijn eigen getal.
+		_enemy.army.dice = randi()
 	_camera.setup(simulation.map.size, scenario.get_start_cell())
 	_atmosphere.setup(scenario.get_mood(), _camera)
 	_add_ground_mist()
