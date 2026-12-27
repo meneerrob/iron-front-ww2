@@ -23,6 +23,11 @@ const SOLDIER_TURN: float = 14.0
 const RECOIL_SECONDS: float = 0.2
 const TURRET_RECOIL: float = 4.5
 const HULL_RECOIL: float = 1.6
+## Een houwitser schokt langer en verder achteruit.
+const HOWITZER_RECOIL_SECONDS: float = 0.55
+const HOWITZER_RECOIL: float = 5.0
+## Zo lang duurt het om de loop van een houwitser omhoog of omlaag te draaien.
+const RAISE_SECONDS: float = 0.9
 ## Voertuigen deinen licht over het terrein.
 const SWAY_PIXELS: float = 0.9
 
@@ -48,6 +53,8 @@ var _last_position: Vector2
 var _angle: float = 0.0
 ## Terugslag na een schot, van 1 naar 0.
 var _recoil: float = 0.0
+## Stand van de loop van een houwitser: 0 is omlaag, 1 is omhoog.
+var _raised: float = 0.0
 
 
 func setup(unit: Unit) -> void:
@@ -55,6 +62,9 @@ func setup(unit: Unit) -> void:
 	_last_position = unit.position
 	_angle = unit.facing.angle()
 	var poses: int = unit.type.walk_frames + (POSES_AFTER_WALK if unit.type.has_combat_poses else 1)
+	if unit.type.gun_poses > 0:
+		poses = unit.type.gun_poses
+		_raised = 1.0 if _is_aiming() else 0.0
 	_body = Art.create_sheet_sprite(
 		unit.type.texture, poses * unit.type.direction_count, unit.type.anchor
 	)
@@ -83,10 +93,15 @@ func refresh(weight: float = 1.0) -> void:
 	_walked += cell_position.distance_to(_last_position)
 	_last_position = cell_position
 	var delta: float = get_process_delta_time()
-	_recoil = maxf(0.0, _recoil - delta / RECOIL_SECONDS)
+	var is_howitzer: bool = _unit.type.gun_poses > 0
+	_recoil = maxf(0.0, _recoil - delta / (HOWITZER_RECOIL_SECONDS if is_howitzer else RECOIL_SECONDS))
 	var turn: float = VEHICLE_TURN if _unit.type.is_vehicle() else SOLDIER_TURN
 	_angle = rotate_toward(_angle, _unit.facing.angle(), turn * delta if is_inside_tree() else TAU)
 
+	if is_howitzer:
+		_raised = move_toward(_raised, 1.0 if _is_aiming() else 0.0, delta / RAISE_SECONDS)
+		var kick_back: Vector2 = -IsoMath.cell_to_screen(Vector2.from_angle(_angle)).normalized()
+		_body.position = kick_back * _recoil * HOWITZER_RECOIL + Vector2(0.0, _get_sway())
 	_show_pose(_get_pose())
 	if _turret != null:
 		var direction: Vector2 = Vector2.from_angle(_unit.combat.turret_angle)
@@ -101,6 +116,7 @@ func refresh(weight: float = 1.0) -> void:
 
 func kick() -> void:
 	_recoil = 1.0
+	_raised = 1.0
 
 
 ## Maakt de losse sprites vrij voor een wrak. De view zelf is daarna leeg.
@@ -158,6 +174,8 @@ func _create_foxhole() -> void:
 
 
 func _get_pose() -> int:
+	if _unit.type.gun_poses > 0:
+		return _get_gun_pose()
 	if not _unit.movement.is_stepping:
 		if not _is_aiming():
 			return 0
@@ -166,6 +184,14 @@ func _get_pose() -> int:
 		return 0
 	var phase: float = fposmod(_walked * STRIDES_PER_CELL, 1.0)
 	return 1 + mini(floori(phase * _unit.type.walk_frames), _unit.type.walk_frames - 1)
+
+
+## Omlaag, half omhoog, omhoog, en teruggeschoven vlak na een schot.
+func _get_gun_pose() -> int:
+	var last: int = _unit.type.gun_poses - 1
+	if _recoil > 0.45:
+		return last
+	return mini(roundi(_raised * (last - 1)), last - 1)
 
 
 func _get_sway() -> float:
@@ -178,7 +204,9 @@ func _is_aiming() -> bool:
 	var target: Entity = _unit.combat.target
 	if _unit.patient != null:
 		return true
-	if target == null or not _unit.type.has_combat_poses:
+	if _unit.type.gun_poses > 0 and _unit.movement.is_stepping:
+		return false
+	if target == null or not (_unit.type.has_combat_poses or _unit.type.gun_poses > 0):
 		return false
 	return target.distance_from(_unit.position) <= _unit.type.weapon.attack_range
 

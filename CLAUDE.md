@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.28.0 – Soldaten in de huizen
+- **Huidige release:** 0.29.0 – Zware houwitsers
 
 ## Commando's
 
@@ -54,7 +54,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-23 | Eigen kleine testrunner | Geen externe afhankelijkheid nodig voor eenvoudige tests |
 | 2026-12-23 | Duitse symbolen: alleen Balkenkreuz en neutrale insignes | Voorkomt juridische en platformproblemen |
 | 2026-12-23 | Schade hangt af van wapen en pantserklasse (geen, licht, zwaar) | Eenvoudig te balanceren, duidelijke rolverdeling |
-| 2026-12-23 | Schoten worden niet door terrein geblokkeerd | Snel en toegankelijk; past bij een vlakke kaart |
+| 2026-12-23 | Schoten worden niet door terrein geblokkeerd (vervallen voor gebouwen en muren, zie 2026-12-27) | Snel en toegankelijk; past bij een vlakke kaart |
 | 2026-12-23 | Voertuigen hebben een losse koepel met 32 richtingen en vuren rijdend; infanterie vuurt stilstaand | Herkenbaar verschil tussen tanks en infanterie |
 | 2026-12-23 | Simulatie meldt gebeurtenissen via signalen; effecten luisteren mee | Gevechtslogica blijft zonder weergave te testen |
 | 2026-12-23 | Geld komt van Supply Trucks die vaste voorraadpunten leeghalen | Geeft de speler iets om te veroveren en te beschermen |
@@ -213,3 +213,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Geweer en bazooka schieten vanuit een huis één cel verder, een sniper niet (`gains_reach_indoors`) | Akkoord van Rob; een sniper schiet al ver |
 | 2026-12-27 | De vijand bezet huizen met soldaten die er al waren: hooguit 2, 4 of 6 huizen op Makkelijk, Gemiddeld en Moeilijk, met 2, 3 of 4 man (`HousePlanner`). Niet in missie 1, 4 en 5 | Akkoord van Rob voor missies met dorpen; in missie 4 verdedigt de speler het dorp en in missie 5 is er geen (keuze van Claude) |
 | 2026-12-27 | Een sleepkader of E kiest niemand die in een huis zit; een klik op het huis wel | Keuze van Claude: anders loopt een verdediging bij elk bevel naar buiten |
+| 2026-12-27 | M12 GMC en Hummel: houwitsers op rupsbanden met bereik 14, minimaal 5 en één zware granaat per 8 seconden; ze schieten over gebouwen heen, staan daarbij stil en hebben de helft van de conditie van een M4. Beide partijen zijn gelijk | Wens van Rob; hij koos geen limiet voor de speler, omdat ze traag en kwetsbaar zijn |
+| 2026-12-27 | Het Engineering Centre vraagt een War Factory en een Ammunition Depot en geeft alleen de M12 vrij. Te bouwen in vrij gevecht, First Strike en missie 8 | Akkoord van Rob; missie 1 tot en met 7 blijven even zwaar |
+| 2026-12-27 | De computer heeft in vrij gevecht en First Strike vanaf twaalf minuten hoogstens 1, 2 of 3 Hummels; hij bouwt het gebouw ervoor pas dan, en spaart alleen als hij al een tank en genoeg infanterie heeft en niemand zijn basis aanvalt. In missie 8 heeft hij ze niet | Aantallen akkoord van Rob; het tijdstip en het sparen zijn keuzes van Claude |
+| 2026-12-27 | Een voertuig met wapen maar zonder koepel draait helemaal naar zijn doel (`_turn_hull`); de stand van de loop (`gun_poses`) is alleen beeld | Zo staan deze houwitsers ook echt opgesteld |

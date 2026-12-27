@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, artillery, base_camp, battle, buildings, castle, countryside, crops, engineering, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -180,6 +180,7 @@ SOLDIER_ICONS = {
     "sniper": ("us", "sniper", 20, True), "german_sniper": ("de", "sniper", 20, True),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
+HOWITZER = ((176, 136), (80, 86))
 WRECK = ((184, 124), (80, 72))
 FARM = {
     "farmhouse": (countryside.farmhouse, (4, 2), 125), "barn": (countryside.barn, (3, 2), 115),
@@ -242,7 +243,7 @@ def damaged_job(name, build, footprint, top, turned=False, seed=None):
     return lambda: structure(f"{name}_damaged", broken, size, top, None)
 
 
-SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190), "radar_post": ((2, 2), 110)}
+SUPPORT = {"first_aid_post": ((2, 2), 90), "command_post": ((2, 2), 190), "radar_post": ((2, 2), 110), "engineering_centre": ((3, 2), 115)}
 # Vliegveld van missie 7: bouwfunctie, voetafdruk, hoogte en schaduw.
 FIELD = {
     "hangar": (airfield.hangar, (6, 4), 180, (160, 60)), "control_tower": (airfield.control_tower, (3, 2), 270, (200, 60)),
@@ -261,6 +262,8 @@ def base_building(name):
         return airfield.radar_post
     if name == "power_plant":
         return generator.generator
+    if name == "engineering_centre":
+        return engineering.engineering_centre
     return getattr(support if name in SUPPORT else buildings if name in BASE else battle, name)
 
 
@@ -371,6 +374,7 @@ JOBS = {
     **{n: (lambda n=n, size=size, top=top: structure(n, base_building(n), size, top)) for n, (size, top) in SUPPORT.items()},
     "german_first_aid_post": lambda: german_job(lambda: structure("german_first_aid_post", support.first_aid_post, (2, 2), 90, None)),
     "german_command_post": lambda: german_job(lambda: structure("german_command_post", support.command_post, (2, 2), 190, None)),
+    "german_engineering_centre": lambda: german("engineering_centre", (3, 2), 115),
     **{f"{n}_icon": (lambda n=n, a=a: soldier_icon(n, *a)) for n, a in SOLDIER_ICONS.items()},
     **{f"rubble_{w}x{h}_{s}": (lambda w=w, h=h, s=s: structure(f"rubble_{w}x{h}_{s}", lambda: battle.rubble(w, h, s), (w, h), 30, None))
        for w, h in RUBBLE for s in ("stone", "brick")},
@@ -479,6 +483,8 @@ JOBS = {
     "panzer_iv": lambda: tank("panzer_iv", vehicles.panzer_hull, vehicles.panzer_turret),
     "panzer_ii_luchs": lambda: tank("panzer_ii_luchs", vehicles.luchs_hull, vehicles.luchs_turret),
     "sdkfz_251": lambda: tank("sdkfz_251", vehicles.sdkfz_251_hull, vehicles.sdkfz_251_turret),
+    "m12_gmc": lambda: howitzer("m12_gmc", artillery.m12),
+    "hummel": lambda: howitzer("hummel", artillery.hummel),
     "supply_truck": lambda: (turning("supply_truck", vehicles.truck, *HULL), icon("supply_truck", vehicles.truck)),
     "german_construction_yard": lambda: german("construction_yard", (3, 3), 150),
     "german_power_plant": lambda: german("power_plant", (2, 2), 140),
@@ -523,6 +529,20 @@ def tank(name, hull, turret):
     turning(f"{name}_hull", hull, *HULL)
     turning(f"{name}_turret", turret, *TURRET, ground=False)
     icon(name, hull, turret)
+
+
+def howitzer(name, build):
+    """Houwitser op rupsbanden: per houding uit artillery.POSES alle richtingen."""
+    frames = []
+    for pose in range(len(artillery.POSES)):
+        studio.reset(16)
+        studio.add_ground()
+        kit = build(pose)
+        for i in range(32):
+            kit.root.rotation_euler.z = -2 * math.pi * i / 32
+            frames.append(shot(*HOWITZER))
+    sheet(name, frames)
+    icon(name, lambda: build(1))
 
 
 def nest_icon():

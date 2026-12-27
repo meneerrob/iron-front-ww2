@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitType" format=3]
+
+[ext_resource type="Script" uid="uid://rcxtbmuc5ywk" path="res://src/units/unit_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/m12_gmc.png" id="2_texture"]
+[ext_resource type="Resource" path="res://data/weapons/howitzer_155mm.tres" id="3_weapon"]
+[ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="5_product"]
+[ext_resource type="Texture2D" path="res://assets/sprites/m12_gmc_icon.png" id="9_icon"]
+[ext_resource type="Resource" path="res://data/buildings/engineering_centre.tres" id="20_centre"]
+[ext_resource type="Texture2D" path="res://assets/sprites/m12_gmc_wreck.png" id="30_wreck"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "M12 GMC"
+category = 3
+cost = 1400
+build_time = 30.0
+prerequisites = Array[ExtResource("5_product")]([ExtResource("20_centre")])
+icon = ExtResource("9_icon")
+speed = 2.0
+max_health = 160.0
+armor = 1
+weapon = ExtResource("3_weapon")
+turret_speed = 45.0
+texture = ExtResource("2_texture")
+direction_count = 32
+gun_poses = 4
+anchor = Vector2(80, 86)
+body_rect = Rect2(-48, -44, 96, 66)
+ring_radius = 52.0
+muzzle_height = 50.0
+muzzle_length = 0.445
+track_width = 0.5
+wreck_texture = ExtResource("30_wreck")

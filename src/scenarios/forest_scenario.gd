@@ -108,7 +108,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["command_post", "anti_air_gun", "radar_post", "p47"]
+	return ["command_post", "anti_air_gun", "radar_post", "p47", "engineering_centre", "m12_gmc"]
 
 
 func get_start_credits() -> int:

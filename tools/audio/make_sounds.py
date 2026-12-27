@@ -107,6 +107,17 @@ def cannon(size):
     return echo(unit(crack) * 0.7 + unit(body) + boom * 1.3, ((0.11, 0.3), (0.24, 0.2), (0.39, 0.1)), 0.5)
 
 
+def howitzer():
+    """Zware houwitser: een harde klap met een lange, lage dreun die over het land rolt."""
+    t = time(2.2)
+    crack = band(noise(2.2), 300, 3200) * decay(t, 0.03)
+    body = band(noise(2.2), 45, 520) * decay(t, 0.26)
+    boom = sweep(t, 105, 27, 0.08) * decay(t, 0.4, 0.004)
+    roll = band(noise(2.2), 30, 210) * decay(t, 0.75, 0.12)
+    dry = unit(crack) * 0.55 + unit(body) + boom * 1.5 + unit(roll) * 0.35
+    return echo(dry, ((0.17, 0.3), (0.37, 0.2), (0.61, 0.12)), 0.6)
+
+
 def explosion(size):
     seconds = 0.9 + 1.1 * size
     t = time(seconds)
@@ -369,6 +380,7 @@ def main():
     save("train_steam", train_steam(), 0.55, 1.2)
     for i, pitch in enumerate((1.0, 0.92)):
         save(f"sniper_{i + 1}", sniper(pitch), 0.85, 1.8)
+    save("howitzer", howitzer(), 0.95, 2.3)
 
 
 if __name__ == "__main__":

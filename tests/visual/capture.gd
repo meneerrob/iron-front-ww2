@@ -29,6 +29,7 @@ func _run() -> void:
 		"last_stand": [LastStandScenario, _last_stand], "forest": [ForestScenario, _forest],
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
+		"artillery": [SkirmishScenario, _artillery],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -328,6 +329,101 @@ func _village(game: VisualScenario) -> void:
 
 
 ## Een huis bezetten met de muis, erin blijven, vechten en er weer uit.
+## Engineering Centre, M12 en Hummel: bouwen, rijden, richten en schieten.
+func _artillery(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var player: Entity.Team = Entity.Team.PLAYER
+	var camera: Camera2D = game.main.get_node("Camera")
+	for unit: Unit in simulation.get_team_units(Entity.Team.ENEMY):
+		unit.combat.health = 0.0
+	simulation.teams[player].credits = 9000
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	var centre: Building = null
+	for file_name: String in [
+		"engineering_centre", "barracks", "war_factory", "ammunition_depot", "power_plant", "power_plant",
+	]:
+		var added: Building = _add_near(simulation, file_name, near)
+		_expect(added != null, "%s past" % file_name)
+		centre = added if centre == null else centre
+	camera.position = IsoMath.cell_to_screen(centre.position)
+	await game.wait(0.6)
+	await game.screenshot("95-engineering-centre")
+	await game.click(game.button_of("m12_gmc"))
+	await game.wait(0.3)
+	var queue: ProductionQueue = simulation.production.get_queue(player, ProductType.Category.VEHICLE)
+	_expect(queue.get_current() == load("res://data/units/m12_gmc.tres"), "M12 besteld via het menu")
+	await game.screenshot("96-m12-in-aanbouw")
+
+	var field: Vector2 = Vector2(simulation.map.size) * 0.5
+	var guns: Array[Unit] = []
+	for i: int in range(2):
+		for side: int in range(2):
+			var type: UnitType = load("res://data/units/%s.tres" % ["m12_gmc", "hummel"][side])
+			var cell: Vector2i = Formation.find_nearest_walkable(
+				Vector2i(field) + Vector2i(side * 11, i * 4), simulation.map, false
+			)
+			var team: Entity.Team = [player, Entity.Team.ENEMY][side]
+			var gun: Unit = Unit.new(type, Vector2(cell), Vector2.DOWN, team)
+			gun.combat.reload_left = 5.0
+			if simulation.add_unit(gun):
+				guns.append(gun)
+	_expect(guns.size() == 4, "vier houwitsers staan klaar")
+	for gun: Unit in guns:
+		gun.combat.health = 100000.0
+	camera.position = IsoMath.cell_to_screen(guns[0].position)
+	await game.wait(0.3)
+	(camera as RtsCamera).restore(camera.position, 1.3)
+	await game.screenshot("97-loop-omlaag")
+	simulation.execute(MoveCommand.new([guns[0]] as Array[Unit], guns[0].get_cell() + Vector2i(-2, 2)))
+	await game.wait(1.0)
+	await game.screenshot("97-m12-rijdt")
+	var shots: Array[Unit] = []
+	simulation.combat.shot_fired.connect(
+		func(shooter: Entity, _target: Entity) -> void: shots.append(shooter as Unit)
+	)
+	for i: int in range(200):
+		if not shots.is_empty() and shots[0].type.gun_poses > 0:
+			break
+		await game.wait(0.05)
+	_expect(not shots.is_empty(), "een houwitser schiet")
+	if shots.is_empty():
+		return
+	camera.position = IsoMath.cell_to_screen(shots[0].position)
+	await game.wait(0.05)
+	await game.screenshot("98-schot")
+	await game.wait(0.6)
+	await game.screenshot("98-loop-omhoog")
+	var landed: Array[Vector2] = []
+	simulation.combat.projectile_hit.connect(
+		func(projectile: Projectile) -> void: landed.append(projectile.position)
+	)
+	for i: int in range(100):
+		if not landed.is_empty():
+			break
+		await game.wait(0.05)
+	_expect(not landed.is_empty(), "de granaat komt neer")
+	camera.position = IsoMath.cell_to_screen(landed[0])
+	await game.wait(0.15)
+	await game.screenshot("99-inslag")
+	for gun: Unit in guns:
+		gun.combat.health = 0.0
+	camera.position = IsoMath.cell_to_screen(guns[1].position)
+	await game.wait(3.0)
+	await game.screenshot("99-wrakken")
+
+
+## Zet een eigen gebouw op de eerste vrije plek rond een cel, of geeft null.
+func _add_near(simulation: Simulation, file_name: String, near: Vector2i) -> Building:
+	var type: BuildingType = load("res://data/buildings/%s.tres" % file_name)
+	for reach: int in range(4, 16):
+		for y: int in range(-reach, reach + 1):
+			for x: int in [-reach, reach]:
+				var building: Building = Building.new(type, near + Vector2i(x, y), Entity.Team.PLAYER)
+				if simulation.add_building(building):
+					return building
+	return null
+
+
 func _garrisons(game: VisualScenario) -> void:
 	var ui: Node = game.main.get_node("UI")
 	var simulation: Simulation = game.main.simulation
@@ -654,6 +750,11 @@ func _full_build_menu(game: VisualScenario) -> void:
 	var menu: Rect2 = game.main.get_node("UI/BuildPanel").get_global_rect()
 	var minimap: Rect2 = game.main.get_node("UI/Minimap").get_global_rect()
 	_expect(menu.end.y <= minimap.position.y + 1.0, "bouwmenu boven de minimap: %s" % menu)
+	var centre: BuildingType = load("res://data/buildings/engineering_centre.tres")
+	_expect(_build_near(simulation, centre, base), "engineering_centre past")
+	await game.wait(0.5)
+	menu = game.main.get_node("UI/BuildPanel").get_global_rect()
+	_expect(menu.end.y <= minimap.position.y + 1.0, "ook met de M12: %s" % menu)
 	await game.screenshot("74-vol-bouwmenu")
 
 

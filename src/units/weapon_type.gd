@@ -6,6 +6,8 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 
 ## Conditie van een gewoon huis.
 const COMMON_HOUSE: float = 520.0
+## Vanaf deze schade is een granaat uit een houwitser zwaar: grotere vuurflits en inslag.
+const HEAVY_SHELL: float = 80.0
 
 @export var display_name: String = ""
 @export var damage: float = 10.0
@@ -44,6 +46,11 @@ const COMMON_HOUSE: float = 520.0
 ## Of het zin heeft om met dit wapen op dit pantser af te gaan.
 func is_effective_against(armor: Armor) -> bool:
 	return get_damage_against(armor) >= damage * 0.3
+
+
+## Of dit een houwitser is, in tegenstelling tot een mortier.
+func is_heavy_shell() -> bool:
+	return is_indirect and damage >= HEAVY_SHELL
 
 
 ## Schade aan een bezet huis. Een groter huis is niet beter bestand tegen kogels door de ramen.

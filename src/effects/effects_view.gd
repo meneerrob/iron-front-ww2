@@ -179,6 +179,9 @@ func _on_shot_fired(shooter: Entity, target: Entity) -> void:
 	else:
 		tracer.setup(from, _get_hit_point(shooter, target), 8.0)
 	_layer.add_child(tracer)
+	if shooter.get_weapon().is_heavy_shell():
+		_add_howitzer_shot(from, shooter.position)
+		return
 	# Een scherpschutter richt veel schade aan, maar heeft gewoon een geweer.
 	if shooter.get_weapon().damage >= HEAVY_SHOT and not shooter.get_weapon().picks_infantry:
 		_add_flash(from, 90.0, 0.14, 0.7)
@@ -195,10 +198,14 @@ func _on_gun_fired(gun: Building) -> void:
 	var direction: Vector2 = Vector2.from_angle(gun.combat.turret_angle)
 	var from: Vector2 = IsoMath.cell_to_screen(gun.position + direction * gun.type.muzzle.x)
 	from.y -= gun.type.muzzle.y
+	_add_howitzer_shot(from, gun.position)
+
+
+func _add_howitzer_shot(from: Vector2, cell: Vector2) -> void:
 	_add_flash(from, 260.0, 0.3, 0.95)
 	for i: int in range(4):
 		_after(i * 0.07, _add_smoke.bind(from + _get_scatter(16.0), 1.8))
-	add_dust(IsoMath.cell_to_screen(gun.position))
+	add_dust(IsoMath.cell_to_screen(cell))
 	ground_shaken.emit(from, 0.3)
 
 
@@ -304,6 +311,11 @@ func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
 		return
 	if weapon == AirSupport.BOMB or weapon == AirSupport.RAID_BOMB:
 		_add_blast(place, 0.85 if weapon == AirSupport.BOMB else 0.7)
+	_add_shell_impact(place)
+
+
+## Inslag van een zware granaat.
+func _add_shell_impact(place: Vector2) -> void:
 	_add_explosion(place, 0.9)
 	_add_earth(place, 1.7)
 	_add_ring(place, 110.0)
@@ -332,7 +344,9 @@ func _on_projectile_launched(projectile: Projectile) -> void:
 
 func _on_projectile_hit(projectile: Projectile) -> void:
 	var at: Vector2 = IsoMath.cell_to_screen(projectile.position)
-	if projectile.weapon.is_indirect:
+	if projectile.weapon.is_heavy_shell():
+		_add_shell_impact(at)
+	elif projectile.weapon.is_indirect:
 		_add_earth(at, 1.15)
 		_add_ring(at, 60.0)
 		_add_debris(at, 4, 200.0)
@@ -340,7 +354,8 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 		_add_explosion(at, 0.68)
 		_add_debris(at, 4, 190.0)
 		_add_scorch(at, 0.4)
-	if projectile.weapon.splash_radius > 0.0 or randf() < 0.35:
+	var leaves_crater: bool = projectile.weapon.splash_radius > 0.0 or randf() < 0.35
+	if leaves_crater and not projectile.weapon.is_heavy_shell():
 		_add_crater(IsoMath.cell_to_screen(projectile.position), randf_range(0.4, 0.6))
 	for view: ProjectileView in _projectiles:
 		if view.projectile == projectile:
