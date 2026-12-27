@@ -260,36 +260,6 @@ def brass(notes):
     return echo(x, ((0.09, 0.2), (0.19, 0.12)), 0.3)
 
 
-def snare(seconds=0.16, level=1.0):
-    t = time(seconds)
-    return level * (unit(band(noise(seconds), 900, 6500)) * decay(t, 0.05) + 0.6 * sweep(t, 260, 170, 0.02) * decay(t, 0.05))
-
-
-def march():
-    """Rustige trom met lage tonen, vier maten."""
-    beat = 60 / 84
-    total = beat * 16
-    x = np.zeros(int(total * RATE))
-
-    def add(at, part, level=1.0):
-        n = int(at * RATE) % len(x)
-        index = (n + np.arange(len(part))) % len(x)
-        x[index] += part * level
-
-    for bar in range(4):
-        for step, level in ((0, 0.8), (0.75, 0.3), (1, 0.6), (1.5, 0.3), (1.75, 0.35), (2, 0.8), (2.75, 0.3), (3, 0.6),
-                            (3.25, 0.25), (3.5, 0.4), (3.75, 0.45)):
-            add((bar * 4 + step) * beat, snare(level=level) * 0.32)
-        for step in (0, 2):
-            t = time(0.7)
-            add((bar * 4 + step) * beat, sweep(t, 95, 48, 0.06) * decay(t, 0.22, 0.004), 0.9)
-        f = (73.4, 73.4, 58.3, 65.4)[bar]
-        t = time(beat * 4 + 0.6)
-        pad = sum(np.sin(2 * np.pi * f * k * t + k) / k ** 1.4 for k in (1, 2, 3, 4)) + 0.5 * np.sin(2 * np.pi * f * 1.5 * 2 * t)
-        add(bar * 4 * beat, pad * np.clip(t / 0.5, 0, 1) * np.clip((t[-1] - t) / 0.6, 0, 1), 0.2)
-    return x
-
-
 def ambience():
     """Wind met af en toe een vogel."""
     seconds = 14.0
@@ -318,7 +288,6 @@ def main():
     save("collapse", collapse(), 0.85, 1.8)
     save("engine_loop", engine(), 0.5, 1.4, 0)
     save("ambience_loop", ambience(), 0.35, 1.0, 0)
-    save("march_loop", march(), 0.7, 1.3, 0)
 
     t = time(0.05)
     save("ui_click", unit(band(noise(0.05), 1200, 5000)) * decay(t, 0.006) + sweep(t, 900, 500, 0.01) * decay(t, 0.012), 0.5)

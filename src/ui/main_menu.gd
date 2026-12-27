@@ -15,7 +15,7 @@ var _sub_panel: SubPanel
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	GameSettings.load_from_disk()
-	UiSound.play_loop(UiSound.MARCH, GameSettings.MUSIC_BUS)
+	UiSound.play_loop(UiSound.MENU_MUSIC, GameSettings.MUSIC_BUS)
 	_add_background()
 	_add_embers()
 	_column = VBoxContainer.new()
@@ -118,7 +118,7 @@ func _add_button(text: String, icon: String, action: Callable) -> Button:
 	UiStyle.apply_to_menu_button(button, load("res://assets/ui/icon_%s.png" % icon) as Texture2D)
 	button.custom_minimum_size.x = BUTTON_WIDTH
 	button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	button.pressed.connect(UiSound.play.bind(UiSound.CLICK))
+	button.pressed.connect(UiSound.play_click)
 	button.pressed.connect(action)
 	_column.add_child(button)
 	return button

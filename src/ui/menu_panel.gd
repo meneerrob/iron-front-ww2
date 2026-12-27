@@ -49,7 +49,7 @@ func add_button(text: String, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	UiStyle.apply_to_button(button, 26)
-	button.pressed.connect(UiSound.play.bind(UiSound.CLICK))
+	button.pressed.connect(UiSound.play_click)
 	button.pressed.connect(action)
 	column.add_child(button)
 	return button
