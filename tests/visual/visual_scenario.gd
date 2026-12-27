@@ -28,7 +28,7 @@ func wait(seconds: float) -> void:
 
 ## Plek in beeld van een positie in celruimte.
 func view_of(cell: Vector2) -> Vector2:
-	return tree.root.get_canvas_transform() * IsoMath.cell_to_screen(cell)
+	return tree.root.get_canvas_transform() * IsoMath.ground_to_screen(cell)
 
 
 func click(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, shift: bool = false) -> void:

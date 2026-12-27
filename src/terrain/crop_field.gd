@@ -15,6 +15,8 @@ const FLAT_FRAMES: int = 3
 ## Zoveel pollen naast elkaar op een cel.
 const PER_SIDE: int = 3
 const BANDS_PER_ROW: float = 2.0
+## Lengte van een stuk rij op een kaart met heuvels, in cellen.
+const BAND_PIECE: float = 2.0
 ## Vanaf zoveel graan in de grondverf staat er een pol.
 const RIPE: float = 0.6
 ## Afstand waarna een unit opnieuw graan vertrapt.
@@ -38,19 +40,19 @@ func setup(map: MapData, paint: Array[Texture2D], layer: Node2D) -> void:
 	for image: Image in [fields, lanes]:
 		if image != null and image.is_compressed():
 			image.decompress()
-	var bands: Dictionary[int, Array] = {}
+	var bands: Dictionary[Vector2i, Array] = {}
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):
 		if map.get_occupant(cell) != null:
 			continue
 		for i: int in range(PER_SIDE * PER_SIDE):
 			var tuft: Tuft = _create_tuft(cell, i)
 			if is_ripe(fields, lanes, map.size, tuft.at):
-				bands.get_or_add(floori((tuft.at.x + tuft.at.y) * BANDS_PER_ROW), []).append(tuft)
+				bands.get_or_add(_get_band(tuft.at), []).append(tuft)
 				_tufts.get_or_add(cell, []).append(tuft)
 	var shared: ShaderMaterial = ShaderMaterial.new()
 	shared.shader = SHADER
-	for band: int in bands:
-		layer.add_child(_create_band(band, bands[band], shared))
+	for band: Vector2i in bands:
+		layer.add_child(_create_band(band.y, bands[band], shared))
 
 
 ## Of er op deze plek graan staat; de sporen van de wagen blijven vrij.
@@ -117,6 +119,13 @@ func _create_tuft(cell: Vector2i, index: int) -> Tuft:
 	return tuft
 
 
+## Op een helling ligt niet de hele rij even hoog; daar bestaat hij uit korte stukken die elk
+## op hun eigen hoogte sorteren.
+static func _get_band(at: Vector2) -> Vector2i:
+	var piece: int = 0 if IsoMath.relief == null else floori((at.x - at.y) / BAND_PIECE)
+	return Vector2i(piece, floori((at.x + at.y) * BANDS_PER_ROW))
+
+
 func _create_band(band: int, tufts: Array, shared: ShaderMaterial) -> MultiMeshInstance2D:
 	# Van achter naar voren, want binnen een MultiMesh telt de volgorde.
 	tufts.sort_custom(func(a: Tuft, b: Tuft) -> bool: return a.at.x + a.at.y < b.at.x + b.at.y)
@@ -132,11 +141,14 @@ func _create_band(band: int, tufts: Array, shared: ShaderMaterial) -> MultiMeshI
 	view.texture = Season.dress(TEXTURE)
 	view.material = shared
 	view.position.y = (band + 0.5) / BANDS_PER_ROW * IsoMath.HALF_TILE.y
+	if IsoMath.relief != null:
+		var middle: Tuft = tufts[tufts.size() / 2]
+		view.position.y += (IsoMath.ground_to_screen(middle.at) - IsoMath.cell_to_screen(middle.at)).y
 	for i: int in range(tufts.size()):
 		var tuft: Tuft = tufts[i]
 		tuft.mesh = mesh
 		tuft.index = i
-		tuft.offset = IsoMath.cell_to_screen(tuft.at) - view.position
+		tuft.offset = IsoMath.ground_to_screen(tuft.at) - view.position
 		_show(tuft)
 	return view
 

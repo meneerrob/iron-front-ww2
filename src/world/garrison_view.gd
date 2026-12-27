@@ -45,7 +45,7 @@ func setup(house: Obstacle, map: MapData, ground: Node2D) -> void:
 	y_sort_enabled = true
 	_add_bags(map)
 	_marks.z_index = 1
-	_marks.position = IsoMath.cell_to_screen(house.position) - Vector2(0.0, _get_roof(house))
+	_marks.position = IsoMath.ground_to_screen(house.position) - Vector2(0.0, _get_roof(house))
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
 	_flag = Art.create_sheet_sprite(FLAGS[house.team], FLAG_FRAMES, FLAG_ANCHOR)
@@ -82,7 +82,9 @@ func remove() -> void:
 ## Hoogte van het dak recht boven het midden van het huis, in pixels. Komt uit de afbeelding
 ## zelf, want elk dak is anders.
 static func _get_roof(house: Obstacle) -> float:
-	var from_corner: Vector2 = IsoMath.cell_to_screen(house.position) - StripSprites.get_corner(house.cell)
+	var from_corner: Vector2 = IsoMath.cell_to_screen(house.position) - IsoMath.cell_to_screen(
+		Vector2(house.cell) - Vector2(0.5, 0.5)
+	)
 	var middle: Vector2 = from_corner + house.type.anchor
 	var image: Image = house.type.texture.get_image()
 	if image.is_compressed():
@@ -98,9 +100,9 @@ static func _get_front(house: Obstacle) -> PackedVector2Array:
 	var area: Rect2 = Rect2(house.get_area())
 	area.position -= Vector2(0.5, 0.5)
 	return PackedVector2Array([
-		IsoMath.cell_to_screen(Vector2(area.position.x, area.end.y)),
-		IsoMath.cell_to_screen(area.end),
-		IsoMath.cell_to_screen(Vector2(area.end.x, area.position.y)),
+		IsoMath.ground_to_screen(Vector2(area.position.x, area.end.y)),
+		IsoMath.ground_to_screen(area.end),
+		IsoMath.ground_to_screen(Vector2(area.end.x, area.position.y)),
 	])
 
 
@@ -118,7 +120,7 @@ func _add_bag(map: MapData, cell: Vector2i, offset: Vector2, first: int) -> void
 		return
 	var bag: Sprite2D = Art.create_sheet_sprite(Season.dress(BAGS), BAG_FRAMES, BAG_ANCHOR)
 	bag.frame = first + posmod(hash(cell), BAG_VARIANTS)
-	bag.position = IsoMath.cell_to_screen(Vector2(cell) + offset)
+	bag.position = IsoMath.ground_to_screen(Vector2(cell) + offset)
 	add_child(bag)
 
 

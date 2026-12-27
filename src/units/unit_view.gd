@@ -40,6 +40,8 @@ var is_selected: bool = false:
 var has_cover: bool = false
 
 var _unit: Unit
+## Kantelt bij een voertuig mee met de helling.
+var _chassis: Node2D = Node2D.new()
 var _body: Sprite2D
 var _turret: Sprite2D
 var _health_bar: HealthBar
@@ -49,6 +51,7 @@ var _pit: Sprite2D
 var _sunk: Sprite2D
 var _rim: Sprite2D
 var _walked: float = 0.0
+var _ring_tilt: Transform2D = Transform2D.IDENTITY
 var _last_position: Vector2
 var _angle: float = 0.0
 ## Terugslag na een schot, van 1 naar 0.
@@ -59,6 +62,7 @@ var _raised: float = 0.0
 
 func setup(unit: Unit) -> void:
 	_unit = unit
+	add_child(_chassis)
 	_last_position = unit.position
 	_angle = unit.facing.angle()
 	var poses: int = unit.type.walk_frames + (POSES_AFTER_WALK if unit.type.has_combat_poses else 1)
@@ -68,12 +72,12 @@ func setup(unit: Unit) -> void:
 	_body = Art.create_sheet_sprite(
 		unit.type.texture, poses * unit.type.direction_count, unit.type.anchor
 	)
-	add_child(_body)
+	_chassis.add_child(_body)
 	if unit.type.has_turret():
 		_turret = Art.create_sheet_sprite(
 			unit.type.turret_texture, unit.type.turret_direction_count, unit.type.turret_anchor
 		)
-		add_child(_turret)
+		_chassis.add_child(_turret)
 	_health_bar = HealthBar.new()
 	_health_bar.setup_for(unit, unit.type.body_rect.size.x * 0.8)
 	_health_bar.position.y = unit.type.body_rect.position.y - 12.0
@@ -89,7 +93,9 @@ func setup(unit: Unit) -> void:
 func refresh(weight: float = 1.0) -> void:
 	visible = not _unit.combat.is_hidden
 	var cell_position: Vector2 = _unit.previous_position.lerp(_unit.position, weight)
-	position = IsoMath.cell_to_screen(cell_position)
+	position = IsoMath.ground_to_screen(cell_position)
+	if IsoMath.relief != null:
+		_follow_slope(cell_position)
 	_walked += cell_position.distance_to(_last_position)
 	_last_position = cell_position
 	var delta: float = get_process_delta_time()
@@ -114,6 +120,14 @@ func refresh(weight: float = 1.0) -> void:
 	_marks.update(has_cover and is_selected)
 
 
+func _follow_slope(cell_position: Vector2) -> void:
+	if _unit.type.is_vehicle():
+		_chassis.transform = IsoMath.get_tilt(cell_position)
+	if is_selected:
+		_ring_tilt = IsoMath.get_tilt(cell_position)
+		queue_redraw()
+
+
 func kick() -> void:
 	_recoil = 1.0
 	_raised = 1.0
@@ -128,7 +142,7 @@ func release_sprites() -> Array[Sprite2D]:
 	if _turret != null:
 		sprites.append(_turret)
 	for sprite: Sprite2D in sprites:
-		remove_child(sprite)
+		_chassis.remove_child(sprite)
 	return sprites
 
 
@@ -208,13 +222,15 @@ func _is_aiming() -> bool:
 		return false
 	if target == null or not (_unit.type.has_combat_poses or _unit.type.gun_poses > 0):
 		return false
-	return target.distance_from(_unit.position) <= _unit.type.weapon.attack_range
+	var bonus: float = 0.0 if IsoMath.relief == null else IsoMath.relief.get_extra_reach(_unit.position, target.position)
+	return target.distance_from(_unit.position) <= _unit.type.weapon.attack_range + bonus
 
 
 # De ring ligt op de grond en wordt vóór de sprites getekend, dus eronder.
 func _draw() -> void:
 	if not is_selected:
 		return
+	draw_set_transform_matrix(_ring_tilt)
 	var ring: PackedVector2Array = PackedVector2Array()
 	for i: int in range(RING_POINTS + 1):
 		var angle: float = TAU * i / RING_POINTS

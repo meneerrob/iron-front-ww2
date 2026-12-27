@@ -113,7 +113,7 @@ func _count_moving_vehicles() -> int:
 	var count: int = 0
 	for unit: Unit in _simulation.units:
 		if unit.type.is_vehicle() and unit.movement.is_stepping:
-			count += 1 if view.has_point(IsoMath.cell_to_screen(unit.position)) else 0
+			count += 1 if view.has_point(IsoMath.ground_to_screen(unit.position)) else 0
 	return count
 
 
@@ -203,7 +203,7 @@ func _play(sounds: Array[AudioStream], cell: Vector2, volume_db: float, start: f
 			continue
 		_last_played[choices[0]] = _time
 		player.stream = choices.pick_random()
-		player.position = IsoMath.cell_to_screen(cell)
+		player.position = IsoMath.ground_to_screen(cell)
 		player.volume_db = volume_db + randf_range(-2.0, 1.0)
 		player.pitch_scale = randf_range(0.93, 1.07)
 		player.play(start)

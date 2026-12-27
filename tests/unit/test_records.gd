@@ -64,7 +64,7 @@ func test_each_free_battle_map_works() -> void:
 		]
 		var path: Array[Vector2i] = PathFinder.new(simulation.map).find_path(yards[0], yards[1])
 		check(not path.is_empty() and path[-1] == yards[1], "tanks kunnen elkaar bereiken")
-	check_equal(keys, ["skirmish", "skirmish_river", "skirmish_coast"] as Array[String], "namen")
+	check_equal(keys, ["skirmish", "skirmish_river", "skirmish_coast", "skirmish_hills"] as Array[String], "namen")
 
 
 func _use_test_file() -> void:

@@ -113,7 +113,7 @@ func _create_yard(building: Building) -> Array[Sprite2D]:
 		Season.dress(FLOOR), FLOOR_WIDTHS.size(), FLOOR_ANCHOR
 	)
 	floor_sprite.frame = maxi(0, FLOOR_WIDTHS.find(type.footprint.x))
-	floor_sprite.position = IsoMath.cell_to_screen(first)
+	floor_sprite.position = IsoMath.ground_to_screen(first)
 	_ground.add_child(floor_sprite)
 	var sprites: Array[Sprite2D] = [floor_sprite]
 	for x: int in range(type.yard.size()):
@@ -129,7 +129,7 @@ func _create_yard(building: Building) -> Array[Sprite2D]:
 func _create(frame: int, at: Vector2) -> Sprite2D:
 	var sprite: Sprite2D = Art.create_sheet_sprite(Season.dress(TEXTURE), FRAME_COUNT, ANCHOR)
 	sprite.frame = frame
-	sprite.position = IsoMath.cell_to_screen(at)
+	sprite.position = IsoMath.ground_to_screen(at)
 	(_ground if frame >= FIRST_FLAT else self).add_child(sprite)
 	return sprite
 

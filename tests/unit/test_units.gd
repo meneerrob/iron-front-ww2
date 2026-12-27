@@ -23,7 +23,7 @@ func test_unit_view_shows_position_and_direction() -> void:
 	var view: UnitView = UnitView.new()
 	view.setup(unit)
 	check_equal(view.position, IsoMath.cell_to_screen(Vector2(3, 5)), "positie")
-	var sprite: Sprite2D = view.get_child(0) as Sprite2D
+	var sprite: Sprite2D = view.get_child(0).get_child(0) as Sprite2D
 	check_equal(sprite.frame, 8, "frame")
 	unit.position = Vector2(4, 5)
 	unit.facing = Vector2(1, 0)
@@ -40,7 +40,7 @@ func test_soldier_aims_at_a_target_in_range() -> void:
 	)
 	var view: UnitView = UnitView.new()
 	view.setup(soldier)
-	var sprite: Sprite2D = view.get_child(0) as Sprite2D
+	var sprite: Sprite2D = view.get_child(0).get_child(0) as Sprite2D
 	check_equal(sprite.frame, 4, "staat stil")
 	soldier.combat.target = enemy
 	view.refresh()

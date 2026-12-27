@@ -39,6 +39,7 @@ var last_side: int = -1
 var dice: int = 0
 var flanks: FlankPlanner
 var raids: RaidPlanner
+var hills: HillPlanner
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -55,6 +56,7 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	houses = HousePlanner.new(simulation, team)
 	flanks = FlankPlanner.new(simulation, team)
 	raids = RaidPlanner.new(simulation, team, profile)
+	hills = HillPlanner.new(simulation, team)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
@@ -82,13 +84,19 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if _is_time_to_attack(elapsed, group.size()):
 		_launch(elapsed, group)
 		return
+	var sentries: Array[Unit] = hills.think(reserve.filter(_is_free).filter(_is_outside), rally)
 	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
 		func(unit: Unit) -> bool:
-			return _is_free(unit) and _is_outside(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
+			return (
+				_is_free(unit) and _is_outside(unit) and not sentries.has(unit)
+				and unit.position.distance_to(rally) > RALLY_RADIUS
+			)
 	)
 	_order(stragglers, rally)
 	houses.think(
-		reserve.filter(_is_free).filter(_is_outside), rally, _profile.held_houses, _profile.house_squad
+		reserve.filter(_is_free).filter(_is_outside).filter(
+			func(unit: Unit) -> bool: return not sentries.has(unit)
+		), rally, _profile.held_houses, _profile.house_squad
 	)
 
 

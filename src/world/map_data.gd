@@ -13,6 +13,10 @@ const CRUSH_COST: float = 20.0
 var size: Vector2i
 var catalog: TerrainCatalog
 var obstacles: Array[Obstacle] = []
+## De heuvels, of null op een vlakke kaart.
+var relief: Relief = null
+
+var _rocks: Dictionary[Vector2i, bool] = {}
 
 var _terrain: PackedByteArray = PackedByteArray()
 ## Obstacle, Building, SupplyPoint of Train per cel.
@@ -81,6 +85,16 @@ func get_movement_cost(cell: Vector2i) -> float:
 	return get_terrain(cell).movement_cost * (FOREST_COST if is_forest(cell) else 1.0)
 
 
+## Tijd voor een stap naar een buurcel, met terrein en helling.
+func get_step_cost(from: Vector2i, to: Vector2i) -> float:
+	return get_movement_cost(to) * (1.0 if relief == null else relief.get_climb_cost(from, to))
+
+
+## Of een gebied vlak genoeg is voor een gebouw.
+func is_level(area: Rect2i) -> bool:
+	return relief == null or relief.is_level(area)
+
+
 func is_area_walkable(area: Rect2i) -> bool:
 	return cells_in(area).all(func(cell: Vector2i) -> bool: return is_walkable(cell))
 
@@ -137,6 +151,17 @@ func add_obstacle(obstacle: Obstacle) -> bool:
 ## Wat er op een cel staat: Obstacle, Building, SupplyPoint, Train of null.
 func get_occupant(cell: Vector2i) -> RefCounted:
 	return _occupant_by_cell.get(cell)
+
+
+## Markeert de rotsen van een heuvel uit de scenery, die schoten tegenhouden.
+func add_rocks(area: Rect2i) -> void:
+	for cell: Vector2i in cells_in(area):
+		if is_in_bounds(cell) and get_terrain_id(cell) == TerrainCatalog.Id.CLIFF:
+			_rocks[cell] = true
+
+
+func is_rock(cell: Vector2i) -> bool:
+	return _rocks.has(cell)
 
 
 ## Wat op deze cel schoten tegenhoudt, of null.

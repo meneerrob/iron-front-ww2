@@ -13,6 +13,8 @@ import numpy as np
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+import relief
+
 ROOT = Path(__file__).resolve().parents[2]
 WIDTH, HEIGHT = 1240, 700
 PIXELS = 6  # Van de grondverf, per cel.
@@ -67,6 +69,17 @@ class Sheet:
         for layer, channel, kind in order:
             part = np.clip((layers[layer][j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
             color = color * (1 - part) + np.array(COLORS[kind]) * part
+        if self.data.get("relief"):
+            # Heuvels: licht en schaduw, en hoogtelijnen zoals op een stafkaart.
+            skip = relief.BORDER * relief.PIXELS
+            land = np.asarray(Image.open(ROOT / f"assets/maps/{self.name}_s.png"), float)[skip:, skip:] / 255
+            land = land[(v[inside] * relief.PIXELS).astype(int), (u[inside] * relief.PIXELS).astype(int)]
+            color *= 1 + (land[:, 0:1] - 0.5) * 1.5
+            height = land[:, 1] * 5
+            steep = np.maximum(land[:, 2], 0.05)
+            line = np.abs(height * 2 - np.round(height * 2)) / 2 / steep < 0.13
+            color[line & (height > 0.3)] *= 0.8
+            color = color.clip(0, 255)
         data = np.asarray(self.image).copy()
         data[inside] = color.astype(np.uint8)
         self.image.paste(Image.fromarray(data))
@@ -343,6 +356,7 @@ if __name__ == "__main__":
     skirmish("skirmish", "farmland", (19, 17), (79, 72))
     skirmish("skirmish_river", "first_strike", (20, 87), (88, 16))
     skirmish("skirmish_coast", "bridgehead", (37, 64), (133, 14))
+    skirmish("skirmish_hills", "heights", (15, 90), (107, 14))
     first_strike()
     beach()
     bridgehead()

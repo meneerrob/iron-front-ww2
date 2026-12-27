@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 
 
 func refresh(weight: float) -> void:
-	position = IsoMath.cell_to_screen(_craft.previous_position.lerp(_craft.position, weight))
+	position = IsoMath.ground_to_screen(_craft.previous_position.lerp(_craft.position, weight))
 	modulate.a = smoothstep(MIST_FROM, MIST_TO, _craft.position.x)
 	var is_open: bool = _craft.step != LandingCraft.Step.APPROACHING and not _is_sailing()
 	_sprite.frame = 1 if is_open else 0

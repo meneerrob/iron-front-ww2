@@ -69,7 +69,7 @@ func _dig_pits(map: MapData) -> void:
 		if chance > PIT_CHANCE or map.get_terrain_id(cell) != TerrainCatalog.Id.SAND:
 			continue
 		if not _has_neighbour(map, cell, TerrainCatalog.Id.WATER):
-			var corner: Vector2 = IsoMath.cell_to_screen(Vector2(cell)) - PIT_ANCHOR * size
+			var corner: Vector2 = IsoMath.ground_to_screen(Vector2(cell)) - PIT_ANCHOR * size
 			_pits.append(Rect2(corner, PIT_SIZE * size))
 
 
@@ -123,7 +123,7 @@ static func _is_by_house(map: MapData, cell: Vector2i) -> bool:
 
 
 func _add(frame: int, cell: Vector2, size: float) -> void:
-	_items.append(Rect2(IsoMath.cell_to_screen(cell) - ANCHOR * size, FRAME_SIZE * size))
+	_items.append(Rect2(IsoMath.ground_to_screen(cell) - ANCHOR * size, FRAME_SIZE * size))
 	_frames.append(frame)
 
 

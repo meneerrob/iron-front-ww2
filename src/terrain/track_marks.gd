@@ -56,11 +56,15 @@ func remove(unit: Unit) -> void:
 func _stamp(center: Vector2, direction: Vector2, width: float) -> void:
 	var side: Vector2 = direction.orthogonal().normalized() * width
 	var placement: Transform2D = Transform2D(
-		IsoMath.cell_to_screen(direction * 1.1), IsoMath.cell_to_screen(side),
-		IsoMath.cell_to_screen(center)
+		_get_step(center, direction * 1.1), _get_step(center, side), IsoMath.ground_to_screen(center)
 	)
 	multimesh.set_instance_transform_2d(_next, placement)
 	multimesh.set_instance_custom_data(_next, Color(_time, 0.0, 0.0))
 	_next = (_next + 1) % COUNT
 	if _next % DUST_INTERVAL == 0:
-		dust_raised.emit(IsoMath.cell_to_screen(center - direction))
+		dust_raised.emit(IsoMath.ground_to_screen(center - direction))
+
+
+## Een afstand over de grond, die de helling volgt.
+static func _get_step(center: Vector2, step: Vector2) -> Vector2:
+	return IsoMath.ground_to_screen(center + step * 0.5) - IsoMath.ground_to_screen(center - step * 0.5)

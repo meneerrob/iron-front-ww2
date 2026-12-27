@@ -68,7 +68,7 @@ func _draw_strike(preview: AirStrike) -> void:
 		return
 	for i: int in range(AirStrike.BOMBS):
 		draw_set_transform(
-			IsoMath.cell_to_screen(preview.get_impact(i)), 0.0, Vector2(1.0, 0.5)
+			IsoMath.ground_to_screen(preview.get_impact(i)), 0.0, Vector2(1.0, 0.5)
 		)
 		draw_circle(Vector2.ZERO, 74.0, Color(STRIKE_COLOR, 0.14))
 		draw_arc(Vector2.ZERO, 74.0, 0.0, TAU, 36, Color(STRIKE_COLOR, 0.75), 3.0, true)
@@ -76,7 +76,7 @@ func _draw_strike(preview: AirStrike) -> void:
 
 ## Korte tekst boven het doel.
 func _draw_note(cell: Vector2i, text: String) -> void:
-	var at: Vector2 = IsoMath.cell_to_screen(cell) + Vector2(-200.0, -130.0)
+	var at: Vector2 = IsoMath.ground_to_screen(cell) + Vector2(-200.0, -130.0)
 	var font: Font = ThemeDB.fallback_font
 	draw_set_transform(Vector2.ZERO)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 34, 10, Color.BLACK)
@@ -94,7 +94,7 @@ func _draw_lane(preview: AirStrike) -> void:
 	to = from + along * (to - from).dot(along)
 	var lane: PackedVector2Array = PackedVector2Array()
 	for corner: Vector2 in [from - side, to - side, to + side, from + side, from - side]:
-		lane.append(IsoMath.cell_to_screen(corner))
+		lane.append(IsoMath.ground_to_screen(corner))
 	draw_colored_polygon(lane.slice(0, 4), Color(STRIKE_COLOR, 0.2))
 	draw_polyline(lane, Color(STRIKE_COLOR, 0.85), 4.0, true)
 
@@ -113,7 +113,7 @@ func _draw_flak(target: Vector2) -> void:
 func _get_ring(center: Vector2, radius: float) -> PackedVector2Array:
 	var ring: PackedVector2Array = PackedVector2Array()
 	for i: int in range(65):
-		ring.append(IsoMath.cell_to_screen(center + Vector2.from_angle(TAU * i / 64.0) * radius))
+		ring.append(IsoMath.ground_to_screen(center + Vector2.from_angle(TAU * i / 64.0) * radius))
 	return ring
 
 
@@ -400,7 +400,7 @@ static func _is_forced() -> bool:
 
 
 func _cell_at(view_position: Vector2) -> Vector2i:
-	return IsoMath.screen_to_cell_id(_to_world(view_position))
+	return IsoMath.screen_to_ground_id(_to_world(view_position))
 
 
 func _to_world(view_position: Vector2) -> Vector2:

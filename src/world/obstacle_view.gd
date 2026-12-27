@@ -27,7 +27,7 @@ var _tree: Sprite2D
 func setup(obstacle: Obstacle) -> void:
 	_obstacle = obstacle
 	var type: ObstacleType = obstacle.type
-	position = StripSprites.get_corner(obstacle.cell)
+	position = StripSprites.get_corner(obstacle.cell, type.footprint)
 	if type.is_forest:
 		y_sort_enabled = true
 		_tree = StripSprites.add_whole(

@@ -31,6 +31,10 @@ func show_map(
 	shader_material.set_shader_parameter("snow", 1.0 if Season.is_winter() else 0.0)
 	shader_material.set_shader_parameter("autumn", 1.0 if Season.is_autumn() else 0.0)
 	shader_material.set_shader_parameter("is_painted", not paint.is_empty())
+	shader_material.set_shader_parameter("has_relief", map.relief != null)
+	if map.relief != null:
+		shader_material.set_shader_parameter("relief_lift", map.relief.lift)
+		shader_material.set_shader_parameter("relief_shade", map.relief.shade)
 	shader_material.set_shader_parameter("paint_a", layers[0])
 	shader_material.set_shader_parameter("paint_b", layers[1])
 	shader_material.set_shader_parameter("paint_c", layers[2])

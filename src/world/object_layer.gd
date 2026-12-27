@@ -54,7 +54,7 @@ func add_obstacle(obstacle: Obstacle) -> void:
 	var view: ObstacleView = ObstacleView.new()
 	if type.shadow_texture != null and not _is_deep_in_forest(obstacle):
 		view.shadow = _add_shadow(
-			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell, type.footprint
 		)
 		# In een bos vallen veel schaduwen over elkaar heen.
 		view.shadow.modulate.a = FOREST_SHADOW if type.is_forest else 1.0
@@ -73,7 +73,7 @@ func add_backdrop(obstacle: Obstacle, visibility: float) -> void:
 		return
 	if type.shadow_texture != null:
 		var shadow: Sprite2D = _add_shadow(
-			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell
+			type.get_shadow_at(obstacle.cell), type.shadow_anchor, obstacle.cell, type.footprint
 		)
 		shadow.modulate.a = visibility * (FOREST_SHADOW if type.is_forest else 1.0)
 	var view: ObstacleView = ObstacleView.new()
@@ -101,7 +101,9 @@ func remove_obstacle(obstacle: Obstacle) -> void:
 
 
 func add_supply_point(point: SupplyPoint) -> void:
-	_add_shadow(SupplyPointView.SHADOW, SupplyPointView.SHADOW_ANCHOR, point.cell)
+	_add_shadow(
+		SupplyPointView.SHADOW, SupplyPointView.SHADOW_ANCHOR, point.cell, SupplyPoint.FOOTPRINT
+	)
 	var view: SupplyPointView = SupplyPointView.new()
 	view.setup(point)
 	add_child(view)
@@ -114,7 +116,10 @@ func add_building(building: Building, is_animated: bool) -> void:
 	view.apron = _add_apron(building.get_area())
 	# Geparkeerde toestellen staan op beton, niet op kale grond.
 	view.apron.visible = not building.type.is_bystander
-	view.shadow = _add_shadow(building.type.shadow_texture, building.type.shadow_anchor, building.cell)
+	view.shadow = _add_shadow(
+		building.type.shadow_texture, building.type.shadow_anchor, building.cell,
+		building.type.footprint
+	)
 	add_child(view)
 	_building_views[building] = view
 	_dressing.add(building, is_animated)
@@ -133,7 +138,10 @@ func remove_building(building: Building) -> void:
 ## Een uitgebrand toestel blijft liggen; units kunnen erlangs.
 func add_building_wreck(building: Building) -> void:
 	if building.type.wreck_texture != null:
-		_add_remains(building.type.wreck_texture, building.type.wreck_anchor, building.cell)
+		_add_remains(
+			building.type.wreck_texture, building.type.wreck_anchor, building.cell,
+			building.type.footprint
+		)
 
 
 func show_building_life(building: Building, has_power: bool, is_busy: bool) -> void:
@@ -287,7 +295,7 @@ func _add_flat(obstacle: Obstacle) -> Sprite2D:
 		Season.dress(obstacle.type.texture), 1, obstacle.type.anchor
 	)
 	sprite.hframes = 1
-	sprite.position = StripSprites.get_corner(obstacle.cell)
+	sprite.position = StripSprites.get_corner(obstacle.cell, obstacle.type.footprint)
 	ground.add_child(sprite)
 	return sprite
 
@@ -306,13 +314,15 @@ func _add_rubble(obstacle: Obstacle) -> void:
 	var type: ObstacleType = obstacle.type
 	if type.rubble_texture == null:
 		return
-	_add_remains(type.rubble_texture, type.rubble_anchor, obstacle.cell)
+	_add_remains(type.rubble_texture, type.rubble_anchor, obstacle.cell, type.footprint)
 
 
-func _add_remains(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> void:
+func _add_remains(
+	texture: Texture2D, anchor: Vector2, cell: Vector2i, footprint: Vector2i
+) -> void:
 	var sprite: Sprite2D = Art.create_sheet_sprite(Season.dress(texture), 1, anchor)
 	sprite.hframes = 1
-	sprite.position = StripSprites.get_corner(cell)
+	sprite.position = StripSprites.get_corner(cell, footprint)
 	ground.add_child(sprite)
 
 
@@ -323,7 +333,7 @@ func _add_apron(area: Rect2i) -> Sprite2D:
 	if Season.is_winter():
 		sprite.modulate = WINTER_APRON
 	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
-	sprite.position = IsoMath.cell_to_screen(center)
+	sprite.position = IsoMath.ground_to_screen(center)
 	# De afbeelding is een ruit van twee cellen, met een zachte rand erbuiten.
 	var cells: Vector2 = Vector2(area.size) + Vector2.ONE * 1.5
 	var size: Vector2 = Vector2(cells.x + cells.y, cells.x + cells.y) * IsoMath.HALF_TILE
@@ -333,7 +343,9 @@ func _add_apron(area: Rect2i) -> Sprite2D:
 	return sprite
 
 
-func _add_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:
-	var shadow: Sprite2D = StripSprites.create_shadow(texture, anchor, cell)
+func _add_shadow(
+	texture: Texture2D, anchor: Vector2, cell: Vector2i, footprint: Vector2i
+) -> Sprite2D:
+	var shadow: Sprite2D = StripSprites.create_shadow(texture, anchor, cell, footprint)
 	ground.add_child(shadow)
 	return shadow

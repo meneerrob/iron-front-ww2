@@ -28,6 +28,8 @@ const ICE_FREE: Array[TerrainCatalog.Id] = [TerrainCatalog.Id.WATER, TerrainCata
 const SNOW_COLOR: Color = Color(0.8, 0.84, 0.9)
 const AUTUMN_COLOR: Color = Color(0.5, 0.4, 0.22)
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
+## Hoe sterk een helling oplicht of donker wordt.
+const SLOPE_LIGHT: float = 0.9
 
 var is_advancing: bool = false:
 	set(value):
@@ -85,8 +87,16 @@ static func create_terrain_texture(map: MapData) -> ImageTexture:
 			color = color.lerp(SNOW_COLOR, 0.45 if id == TerrainCatalog.Id.ROAD else 0.72)
 		elif Season.is_autumn() and id == TerrainCatalog.Id.GRASS:
 			color = color.lerp(AUTUMN_COLOR, 0.4)
+		if map.relief != null:
+			color = _light_slope(color, map.relief.get_slope(cell))
 		image.set_pixelv(cell, OBSTACLE_COLOR if map.get_occupant(cell) is Obstacle else color)
 	return ImageTexture.create_from_image(image)
+
+
+## Heuvels: links licht en rechts donker, net als in het veld.
+static func _light_slope(color: Color, slope: Vector2) -> Color:
+	var light: float = clampf((slope.x - slope.y) * SLOPE_LIGHT, -0.5, 0.6)
+	return color.lightened(light) if light > 0.0 else color.darkened(-light)
 
 
 func _process(delta: float) -> void:

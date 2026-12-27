@@ -15,7 +15,7 @@ var _bar: HealthBar
 
 func setup(point: SupplyPoint) -> void:
 	_point = point
-	position = StripSprites.get_corner(point.cell)
+	position = StripSprites.get_corner(point.cell, SupplyPoint.FOOTPRINT)
 	StripSprites.add_to(self, TEXTURE, ANCHOR, SupplyPoint.FOOTPRINT)
 	_bar = HealthBar.new()
 	_bar.setup(80.0, BAR_COLOR, BAR_COLOR)

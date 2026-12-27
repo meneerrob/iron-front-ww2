@@ -40,7 +40,7 @@ func setup(map: MapData) -> void:
 			choices = AUTUMN_FRAMES
 		var offset: Vector2 = Vector2(random.randf_range(-0.4, 0.4), random.randf_range(-0.4, 0.4))
 		var size: float = random.randf_range(0.75, 1.25)
-		var at: Vector2 = IsoMath.cell_to_screen(Vector2(cell) + offset)
+		var at: Vector2 = IsoMath.ground_to_screen(Vector2(cell) + offset)
 		_items.append(Rect2(at - ANCHOR * size, FRAME_SIZE * size))
 		_frames.append(choices[random.randi_range(0, choices.size() - 1)])
 	queue_redraw()

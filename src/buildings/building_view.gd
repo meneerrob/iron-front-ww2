@@ -25,7 +25,7 @@ var _recoil: float = 0.0
 func setup(building: Building) -> void:
 	_building = building
 	var type: BuildingType = building.type
-	position = StripSprites.get_corner(building.cell)
+	position = StripSprites.get_corner(building.cell, type.footprint)
 	StripSprites.add_to(self, type.texture, type.anchor, type.footprint)
 	var center: Vector2 = IsoMath.cell_to_screen(Vector2(type.footprint) * 0.5)
 	if type.turret_texture != null:

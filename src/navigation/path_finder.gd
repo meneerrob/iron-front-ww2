@@ -45,7 +45,8 @@ func find_path(from: Vector2i, to: Vector2i, avoid: Array[Vector2i] = []) -> Arr
 func _update_area(area: Rect2i) -> void:
 	for cell: Vector2i in MapData.cells_in(area):
 		var is_fence: bool = not _on_foot and _map.is_crushable(cell)
-		_grid.set_point_weight_scale(
-			cell, MapData.CRUSH_COST if is_fence else _map.get_movement_cost(cell)
-		)
+		var cost: float = MapData.CRUSH_COST if is_fence else _map.get_movement_cost(cell)
+		if _map.relief != null:
+			cost *= _map.relief.get_slope_cost(cell)
+		_grid.set_point_weight_scale(cell, cost)
 		_grid.set_point_solid(cell, not is_fence and not _map.is_walkable(cell, _on_foot))

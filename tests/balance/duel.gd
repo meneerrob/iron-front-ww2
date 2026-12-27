@@ -15,6 +15,7 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	BridgeheadScenario: Vector2i(68, 43),
 	SkirmishRiverScenario: Vector2i(31, 53),
 	SkirmishCoastScenario: Vector2i(68, 43),
+	SkirmishHillsScenario: Vector2i(14, 42),
 }
 var _script: GDScript = SkirmishScenario
 var _late_ticks: int = 0
@@ -51,7 +52,7 @@ func _initialize() -> void:
 		return
 	var maps: Dictionary[String, GDScript] = {
 		"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
-		"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+		"skirmish_coast": SkirmishCoastScenario, "skirmish_hills": SkirmishHillsScenario, "first_strike": FirstStrikeScenario,
 	}
 	if not arguments.is_empty() and maps.has(arguments[0]):
 		_script = maps[arguments[0]]

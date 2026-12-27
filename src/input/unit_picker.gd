@@ -9,7 +9,7 @@ static func pick(units: Array[Unit], point: Vector2) -> Unit:
 	var best: Unit = null
 	var best_y: float = -INF
 	for unit: Unit in units:
-		var y: float = IsoMath.cell_to_screen(unit.position).y
+		var y: float = IsoMath.ground_to_screen(unit.position).y
 		if y > best_y and body_rect(unit).has_point(point):
 			best = unit
 			best_y = y
@@ -31,5 +31,5 @@ static func pick_same_type(units: Array[Unit], type: UnitType, visible: Rect2) -
 
 static func body_rect(unit: Unit) -> Rect2:
 	var rect: Rect2 = unit.type.body_rect
-	rect.position += IsoMath.cell_to_screen(unit.position)
+	rect.position += IsoMath.ground_to_screen(unit.position)
 	return rect

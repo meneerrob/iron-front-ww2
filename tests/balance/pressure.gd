@@ -17,7 +17,7 @@ const SIDES: Array[String] = ["O", "ZO", "Z", "ZW", "W", "NW", "N", "NO"]
 
 var _maps: Dictionary[String, GDScript] = {
 	"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
-	"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+	"skirmish_coast": SkirmishCoastScenario, "skirmish_hills": SkirmishHillsScenario, "first_strike": FirstStrikeScenario,
 }
 
 
