@@ -86,6 +86,32 @@ func test_missions_offer_him_from_the_forest_on() -> void:
 		check(not scenario.get_later_products().has("sniper"), "wel")
 
 
+func test_the_enemy_posts_them_from_the_forest_on() -> void:
+	for level: Difficulty.Level in Difficulty.NAMES:
+		for scenario: MissionScenario in [
+			ForestScenario.new(), StationScenario.new(), AirfieldScenario.new()
+		]:
+			scenario.difficulty = level
+			var snipers: Array[Unit] = scenario.create_units().filter(
+				func(unit: Unit) -> bool: return unit.type == GERMAN_SNIPER
+			)
+			check_equal(
+				snipers.size(), MissionScenario.SNIPERS[level], "aantal in %s" % scenario.get_title()
+			)
+			for sniper: Unit in snipers:
+				check(not sniper.combat.is_hidden, "niet in een hinderlaag")
+
+
+func test_earlier_missions_have_no_enemy_snipers() -> void:
+	for scenario: MissionScenario in [VillageScenario.new(), LastStandScenario.new()]:
+		check(
+			scenario.create_units().all(
+				func(unit: Unit) -> bool: return unit.type != GERMAN_SNIPER
+			),
+			"geen scherpschutters in %s" % scenario.get_title()
+		)
+
+
 func _add(type: UnitType, cell: Vector2i, team: Entity.Team = PLAYER) -> Unit:
 	var unit: Unit = Unit.new(type, Vector2(cell), Vector2.RIGHT, team)
 	check(_simulation.add_unit(unit), "%s past" % type.display_name)
