@@ -1,5 +1,5 @@
 IRON FRONT - WORLD WAR II
-Vroege testversie. Opslaan kan nog niet.
+Testversie. Gratis en niet voor de verkoop.
 
 STARTEN
 
@@ -20,7 +20,9 @@ geregistreerd.
 
 WAT KUN JE DOEN
 
-Kies in het menu Operation First Strike (missie) of Vrij gevecht.
+Kies in het menu Campagne (acht missies met uitleg), Operation First Strike of
+Vrij gevecht. Opslaan kan met Escape. De stappen hieronder gelden voor First
+Strike en Vrij gevecht.
 
 1. Bouw rechts in het menu een Field Generator, dan een Supply Depot en Barracks.
 2. Staat er PLAATSEN op de knop? Klik er nog eens op en kies een groene plek.
@@ -54,3 +56,10 @@ WAT WIL IK GRAAG WETEN
 - Wat ging er mis of voelde vreemd? Een schermafbeelding helpt.
 - Welke computer heb je, en welke FPS geeft de prestatietest (toets P)?
 - Wat was leuk, en waar haakte je af?
+
+GELUID EN LETTERTYPEN
+
+Een deel van de geluiden is gemaakt met ElevenLabs (elevenlabs.io). De geweren
+komen uit The Free Firearm Sound Library (CC0), de instrumenten in de menumuziek
+uit VSCO 2 CE (CC0). Lettertypen: Black Ops One en Barlow Semi Condensed (SIL
+Open Font License).
