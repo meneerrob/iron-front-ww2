@@ -7,10 +7,9 @@ signal chosen(type: ProductType)
 signal cancelled(type: ProductType)
 
 const SIZE: Vector2 = Vector2(94, 98)
+## Steeds lager, voor als het hele bouwmenu anders niet boven de minimap past.
+const HEIGHTS: Array[float] = [98.0, 84.0, 80.0]
 const PICTURE: Rect2 = Rect2(6, 6, 82, 45)
-## Lager, voor als het hele bouwmenu anders niet boven de minimap past.
-const COMPACT_SIZE: Vector2 = Vector2(94, 84)
-const COMPACT_PICTURE: Rect2 = Rect2(6, 6, 82, 31)
 const LOCKED_SIZE: Vector2 = Vector2(45, 34)
 const LOCKED_PICTURE: Rect2 = Rect2(3, 3, 39, 28)
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
@@ -23,9 +22,10 @@ const PLATES: Dictionary[String, Texture2D] = {
 const LOCK: Texture2D = preload("res://assets/ui/icon_lock.png")
 
 var type: ProductType
-var is_compact: bool = false:
+## Een hoogte uit HEIGHTS; alleen het plaatje wordt lager.
+var height: float = SIZE.y:
 	set(value):
-		is_compact = value
+		height = value
 		_fit()
 
 var _is_unlocked: bool = false
@@ -61,7 +61,7 @@ func _fit() -> void:
 	if is_locked():
 		custom_minimum_size = LOCKED_SIZE
 	else:
-		custom_minimum_size = COMPACT_SIZE if is_compact else SIZE
+		custom_minimum_size = Vector2(SIZE.x, height)
 	queue_redraw()
 
 
@@ -133,7 +133,7 @@ func _draw_locked() -> void:
 
 
 func _get_picture() -> Rect2:
-	return COMPACT_PICTURE if is_compact else PICTURE
+	return PICTURE.grow_side(SIDE_BOTTOM, height - SIZE.y)
 
 
 func _get_state() -> String:

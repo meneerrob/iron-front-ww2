@@ -28,9 +28,9 @@ func setup(products: Array[ProductType]) -> void:
 		_buttons.append(button)
 
 
-func set_compact(is_compact: bool) -> void:
+func set_button_height(height: float) -> void:
 	for button: ProductButton in _buttons:
-		button.is_compact = is_compact
+		button.height = height
 
 
 ## Geeft true als er knoppen zijn verhuisd, dus als de hoogte kan veranderen.

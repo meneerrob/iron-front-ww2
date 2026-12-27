@@ -750,6 +750,11 @@ func _full_build_menu(game: VisualScenario) -> void:
 	var menu: Rect2 = game.main.get_node("UI/BuildPanel").get_global_rect()
 	var minimap: Rect2 = game.main.get_node("UI/Minimap").get_global_rect()
 	_expect(menu.end.y <= minimap.position.y + 1.0, "bouwmenu boven de minimap: %s" % menu)
+	var centre: BuildingType = load("res://data/buildings/engineering_centre.tres")
+	_expect(_build_near(simulation, centre, base), "engineering_centre past")
+	await game.wait(0.5)
+	menu = game.main.get_node("UI/BuildPanel").get_global_rect()
+	_expect(menu.end.y <= minimap.position.y + 1.0, "ook met de M12: %s" % menu)
 	await game.screenshot("74-vol-bouwmenu")
 
 
