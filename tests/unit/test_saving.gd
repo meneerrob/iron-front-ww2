@@ -15,7 +15,6 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var ais: Array[AiPlayer] = _create_ais(simulation, scenario)
 	var most_projectiles: int = 0
-	var most_on_the_way: int = 0
 	for minute: int in [1, 5, 8]:
 		while ais[0].ticks < minute * 1200:
 			_advance(simulation, ais, 1)
@@ -25,10 +24,6 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 				break
 			_advance(simulation, ais, 1)
 		most_projectiles = maxi(most_projectiles, simulation.combat.projectiles.size())
-		var on_the_way: int = 0
-		for ai: AiPlayer in ais:
-			on_the_way += ai.army.marches.size() + ai.army.raids.raiders.size()
-		most_on_the_way = maxi(most_on_the_way, on_the_way)
 		var started: int = Time.get_ticks_usec()
 		var text: String = SaveGames.encode(_snapshot(simulation, ais))
 		var spent: float = (Time.get_ticks_usec() - started) / 1000.0
@@ -49,7 +44,37 @@ func test_a_loaded_game_continues_exactly_the_same() -> void:
 			_snapshot(copy, copy_ais), _snapshot(simulation, ais), "een minuut later, na %d" % minute
 		)
 	check(most_projectiles > 0, "er is ook met granaten in de lucht opgeslagen")
-	check(most_on_the_way > 0, "er is ook tijdens een omtrekking of overval opgeslagen")
+
+
+func test_marches_and_raids_continue_after_loading() -> void:
+	var scenario: SkirmishScenario = SkirmishScenario.new()
+	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
+	var profile: AiProfile = scenario.get_enemy_profile().duplicate()
+	profile.flank_chance = 1.0
+	profile.first_attack_seconds = 5.0
+	profile.first_raid_seconds = 5.0
+	var ai: AiPlayer = AiPlayer.new(simulation, ENEMY, profile)
+	ai.army.launches = 1
+	ai.army.dice = 7
+	# Een klaarstaand leger, en een vrachtwagen ver van huis.
+	var places: Array[Vector2i] = simulation.find_free_cells(Vector2i(68, 62), 12)
+	for i: int in range(places.size()):
+		var type: UnitType = profile.scout if i < 2 else profile.infantry
+		simulation.add_unit(Unit.new(type, places[i], Vector2.LEFT, ENEMY))
+	var truck: UnitType = load("res://data/units/supply_truck.tres")
+	simulation.add_unit(Unit.new(truck, Vector2(45, 30), Vector2.RIGHT, PLAYER))
+	_advance(simulation, [ai], 300)
+	check(not ai.army.marches.is_empty(), "onderweg om de basis heen")
+	check(not ai.army.raids.raiders.is_empty(), "op jacht")
+	var data: Dictionary = SaveGames.decode(SaveGames.encode(_snapshot(simulation, [ai])))
+	var reader: SimulationReader = SimulationReader.new(data["simulation"])
+	var copy: Simulation = reader.create_simulation(scenario, load(CATALOG_PATH))
+	var copy_ai: AiPlayer = AiPlayer.new(copy, ENEMY, profile)
+	reader.restore_ai(copy_ai, data["ais"][0], copy)
+	_check_same(_snapshot(copy, [copy_ai]), data, "direct na laden")
+	_advance(simulation, [ai], 1200)
+	_advance(copy, [copy_ai], 1200)
+	_check_same(_snapshot(copy, [copy_ai]), _snapshot(simulation, [ai]), "een minuut later")
 
 
 func test_references_to_destroyed_objects_survive() -> void:
