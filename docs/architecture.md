@@ -73,6 +73,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
+- **Scherpschutter:** een wapen met `picks_infantry` zoekt zelf alleen infanterie uit (`CombatSystem._find_target`) en schakelt van een ander doel om zodra er infanterie binnen bereik komt.
 - **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. In missie 1 geeft een schip dezelfde steun zonder gebouw (`has_naval_support`). `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).

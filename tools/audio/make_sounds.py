@@ -81,6 +81,15 @@ def rifle(pitch):
     return echo(unit(crack) + unit(body) * 0.8 + thump * 0.6, ((0.07, 0.25), (0.15, 0.16)), 0.3)
 
 
+def sniper(pitch):
+    """Zwaarder en scherper dan een gewoon geweer, met een lange echo over het veld."""
+    t = time(0.6)
+    crack = band(noise(0.6), 1300 * pitch, 9000) * decay(t, 0.018)
+    body = band(noise(0.6), 120, 1100 * pitch) * decay(t, 0.09)
+    thump = sweep(t, 230 * pitch, 48, 0.03) * decay(t, 0.11)
+    return echo(unit(crack) * 1.1 + unit(body) * 0.9 + thump * 0.9, ((0.12, 0.34), (0.27, 0.26), (0.46, 0.18), (0.7, 0.1)), 0.9)
+
+
 def machine_gun(pitch):
     """Eén schot; de game speelt er een paar per seconde achter elkaar."""
     t = time(0.2)
@@ -358,6 +367,8 @@ def main():
     save("train_whistle", train_whistle(), 0.7, 1.4)
     save("train_arrival", train_arrival(), 0.75, 1.4)
     save("train_steam", train_steam(), 0.55, 1.2)
+    for i, pitch in enumerate((1.0, 0.92)):
+        save(f"sniper_{i + 1}", sniper(pitch), 0.85, 1.8)
 
 
 if __name__ == "__main__":

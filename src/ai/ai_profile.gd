@@ -31,6 +31,9 @@ extends Resource
 @export var max_light_tanks: int = 2
 @export var medic: UnitType
 @export var max_medics: int = 2
+## Schakelt van ver soldaten uit. Leeg voor een tegenstander zonder.
+@export var sniper: UnitType
+@export var max_snipers: int = 2
 ## Brengt infanterie snel naar het front.
 @export var transport: UnitType
 @export var max_transports: int = 1

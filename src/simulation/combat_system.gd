@@ -117,13 +117,20 @@ func _has_blocked_target(entity: Entity) -> bool:
 	return not line_of_fire.is_clear(entity, combat.target)
 
 
-## Of deze unit uit zichzelf op iets schiet dat niet terugschiet, zoals een fabriek. Een doel
-## dat de speler aanwees, telt niet mee.
+## Of deze unit uit zichzelf op iets schiet dat niet terugschiet, zoals een fabriek. Voor een
+## scherpschutter is ook een tank verspilde moeite. Een doel dat de speler aanwees, telt niet mee.
 func _has_harmless_target(entity: Entity) -> bool:
 	var combat: CombatState = entity.combat
-	if combat.target == null or combat.target.get_weapon() != null:
+	if combat.target == null:
+		return false
+	if combat.target.get_weapon() != null and not _is_poor_target(entity, combat.target):
 		return false
 	return not combat.is_pursuing or combat.is_retaliating
+
+
+## Of dit een wapen is dat op infanterie wacht, terwijl het doel iets anders is.
+func _is_poor_target(entity: Entity, target: Entity) -> bool:
+	return entity.get_weapon().picks_infantry and target.get_armor() != WeaponType.Armor.NONE
 
 
 ## Laat een gebouw, of een doel achter een muur, los voor een gewapende vijand binnen bereik.
@@ -137,8 +144,10 @@ func _switch_to_threat(entity: Entity) -> void:
 		_continue_assault(entity as Unit)
 
 
-## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten gaat voor. Met only_threats
-## tellen alleen gewapende vijanden mee waar dit wapen iets tegen kan beginnen.
+## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten
+## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
+## kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het
+## oprukken.
 func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 	var unit: Unit = entity as Unit
 	if unit != null and not unit.type.can_fire_while_moving and not unit.movement.is_idle():
@@ -157,7 +166,12 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 			other.get_weapon() == null or not weapon.is_effective_against(other.get_armor())
 		):
 			continue
+		var is_poor: bool = _is_poor_target(entity, other)
+		if is_poor and not entity.combat.is_assaulting():
+			continue
 		var score: float = distance if other.get_weapon() != null else distance + 100.0
+		if is_poor:
+			score += 200.0
 		# De muren als laatste, want dat is het duurst.
 		if score < best_score and line_of_fire.is_clear(entity, other):
 			best = other

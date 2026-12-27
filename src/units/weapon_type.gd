@@ -19,6 +19,8 @@ enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
 @export var is_rocket: bool = false
 ## Schiet met een boog naar een plek, in plaats van een doel te volgen.
 @export var is_indirect: bool = false
+## Zoekt uit zichzelf infanterie uit en bewaart zijn schot voor haar, zoals een scherpschutter.
+@export var picks_infantry: bool = false
 
 @export_group("Effect per pantser")
 ## Varianten van het schot; er klinkt er steeds één.
