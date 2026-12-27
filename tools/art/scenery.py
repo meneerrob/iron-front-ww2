@@ -37,6 +37,10 @@ def pine(seed=1):
     return trees.SPECIES["pine" if seed % 3 == 1 else "spruce"](seed)
 
 
+# Gras op de heuvels: twee grondtinten, dorre plekken en donkere pollen.
+GRASS = ((80, 92, 38), (102, 106, 46), (122, 112, 58), (64, 80, 34))
+
+
 def ground_mix():
     """Gras en gelaagde rots in één materiaal. De kleurlaag "mix" van het model zegt
     waar rots ligt (rood), hoe dekkend het is (groen) en hoe diep de spleten zijn (blauw)."""
@@ -80,9 +84,9 @@ def ground_mix():
     split = nodes.new("ShaderNodeSeparateColor")
     links.new(data.outputs["Color"], split.inputs["Color"])
     rock, alpha, crack = (split.outputs[c] for c in ("Red", "Green", "Blue"))
-    grass = mix(ramp(noise(0.8), 0.35, 0.65), (80, 92, 38), (102, 106, 46))
-    grass = mix(ramp(noise(2.3), 0.5, 0.72), grass, (122, 112, 58))
-    grass = mix(ramp(noise(26, 3), 0.4, 0.72), grass, (64, 80, 34))
+    grass = mix(ramp(noise(0.8), 0.35, 0.65), GRASS[0], GRASS[1])
+    grass = mix(ramp(noise(2.3), 0.5, 0.72), grass, GRASS[2])
+    grass = mix(ramp(noise(26, 3), 0.4, 0.72), grass, GRASS[3])
     stone = mix(ramp(noise(1.5), 0.36, 0.64), (134, 126, 108), (108, 100, 86))
     stone = mix(ramp(noise(2.2, 4, 7.0), 0.5, 0.66), stone, (92, 82, 66))
     stone = mix(ramp(noise(3.4), 0.56, 0.7), stone, (98, 102, 62))  # mos

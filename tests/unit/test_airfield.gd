@@ -275,13 +275,17 @@ func test_autumn_pictures_fit_the_normal_ones() -> void:
 		check(normal.get_size() == (load(folder + file) as Texture2D).get_size(), "%s is even groot" % file)
 
 
-func test_only_the_airfield_is_in_autumn() -> void:
+func test_autumn_is_in_the_right_battles() -> void:
 	var tree: Texture2D = load("res://assets/sprites/tree_0.png")
 	var pine: Texture2D = load("res://assets/sprites/tree_4.png")
 	for script: GDScript in Campaign.get_missions():
 		var scenario: Scenario = script.new()
 		var is_airfield: bool = scenario is AirfieldScenario
 		check((scenario.get_season() == Season.Kind.AUTUMN) == is_airfield, scenario.get_title())
+	for script: GDScript in [FirstStrikeScenario, SkirmishRiverScenario]:
+		check((script.new() as Scenario).get_season() == Season.Kind.AUTUMN, "Najaar bij de drie bruggen")
+	for script: GDScript in [SkirmishScenario, SkirmishCoastScenario]:
+		check((script.new() as Scenario).get_season() == Season.Kind.SUMMER, "Zomer op de andere kaarten")
 	Season.change_to(Season.Kind.AUTUMN)
 	check(Season.dress(tree).resource_path.contains("/autumn/"), "loofboom kleurt")
 	check(Season.dress(pine) == pine, "naaldboom blijft groen")
