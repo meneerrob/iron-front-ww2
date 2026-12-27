@@ -32,3 +32,13 @@ De andere missies en vrij gevecht zijn niet veranderd.
 
 - [ ] Geen enkel gebouw staat nog op een rechte plaat: de basis, het dorp en het vliegveld, op gras, zand en sneeuw.
 - [ ] Beschadigde gebouwen hebben dezelfde grond als de hele; er verspringt niets als een gebouw beschadigd raakt.
+
+## 0.24.2: na de speelbeurt van Rob
+
+Missie 8 heeft een nieuwe kaart: een opgeslagen spel van deze missie is niet meer te laden.
+
+- [ ] Tussen de basis en Montreval ligt genoeg ruimte om rustig op te bouwen.
+- [ ] Vanaf de derde aanval rijdt elke derde groep in het zuiden om de basis heen naar het vliegveld. Riley waarschuwt de eerste keer, en met een radar staat er steeds bij of het om de basis of het vliegveld gaat.
+- [ ] Zonder verdediging schieten ze de Thunderbolts kapot; met een paar troepen of geschut is het vliegveld te houden.
+- [ ] Met drie Thunderbolts staat er MAXIMUM bij de knop. Na een verlies is er weer een te bestellen.
+- [ ] Bij de knop voor bommen staat hoeveel toestellen er zijn en hoe lang het wachten dan duurt.

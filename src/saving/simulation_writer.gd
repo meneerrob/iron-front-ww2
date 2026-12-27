@@ -10,10 +10,11 @@ const COMBAT_FIELDS: Array[String] = [
 ]
 const MOVEMENT_FIELDS: Array[String] = [
 	"cell", "next_cell", "is_stepping", "step_cost", "has_target", "target", "order_id",
-	"needs_path", "avoid_units", "wait_ticks", "is_making_way",
+	"needs_path", "avoid_units", "wait_ticks", "is_making_way", "pace",
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
+const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id"]
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
@@ -21,6 +22,7 @@ const TRAIN_FIELDS: Array[String] = [
 	"step", "team", "cars", "row", "start", "goal", "position", "previous_position", "speed",
 	"is_staying", "exit", "rally", "time_left", "closed_area",
 ]
+const SITE_FIELDS: Array[String] = ["team", "cell", "time_left"]
 const ZONE_FIELDS: Array[String] = ["team", "area", "clear_area", "required", "elapsed"]
 const BARRAGE_FIELDS: Array[String] = [
 	"team", "times", "places", "elapsed", "announced", "landed",
@@ -99,6 +101,7 @@ func write() -> Dictionary:
 		),
 		"landing": _simulation.landing.crafts.map(_write_craft),
 		"trains": _simulation.trains.trains.map(_write_train),
+		"sites": _simulation.construction.sites.map(_write_site),
 		"is_line_closed": _simulation.trains.is_line_closed,
 		"tick_count": _simulation.combat.tick_count,
 		"last_order_id": _simulation.last_order_id,
@@ -152,11 +155,19 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["is_unloading"] = unit.is_unloading
 	data["tag"] = unit.tag
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
+	data["is_holding"] = unit.is_holding
+	data["orders"] = unit.orders.map(_write_order) if is_living else []
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:
 		data["harvest"] = copy_fields(unit.harvest, HARVEST_FIELDS)
 		data["source"] = _simulation.supply_points.find(unit.harvest.source)
 		data["depot"] = get_id(unit.harvest.depot) if is_living else -1
+	return data
+
+
+func _write_order(order: QueuedOrder) -> Dictionary:
+	var data: Dictionary = copy_fields(order, ORDER_FIELDS)
+	data["target"] = get_id(order.target)
 	return data
 
 
@@ -206,6 +217,12 @@ func _write_craft(craft: LandingCraft) -> Dictionary:
 func _write_train(train: Train) -> Dictionary:
 	var data: Dictionary = copy_fields(train, TRAIN_FIELDS)
 	data["cargo"] = train.cargo.map(_get_path)
+	return data
+
+
+func _write_site(site: ConstructionSite) -> Dictionary:
+	var data: Dictionary = copy_fields(site, SITE_FIELDS)
+	data["type"] = _get_path(site.type)
 	return data
 
 

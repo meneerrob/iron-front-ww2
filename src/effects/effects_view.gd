@@ -176,7 +176,8 @@ func _on_shot_fired(shooter: Entity, target: Entity) -> void:
 	else:
 		tracer.setup(from, IsoMath.cell_to_screen(target.position) + Vector2(0.0, -20.0), 8.0)
 	_layer.add_child(tracer)
-	if shooter.get_weapon().damage >= HEAVY_SHOT:
+	# Een scherpschutter richt veel schade aan, maar heeft gewoon een geweer.
+	if shooter.get_weapon().damage >= HEAVY_SHOT and not shooter.get_weapon().picks_infantry:
 		_add_flash(from, 90.0, 0.14, 0.7)
 		if not shooter.get_weapon().is_indirect:
 			_add_smoke(from, 0.7)

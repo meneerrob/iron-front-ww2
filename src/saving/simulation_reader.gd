@@ -41,6 +41,11 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 		_apply(train, entry, SimulationWriter.TRAIN_FIELDS)
 		train.cargo.assign(entry["cargo"].map(_load_type))
 		simulation.trains.add(train)
+	for entry: Dictionary in _data.get("sites", []):
+		var site: ConstructionSite = ConstructionSite.new()
+		_apply(site, entry, SimulationWriter.SITE_FIELDS)
+		site.type = _load_type(entry["type"])
+		simulation.construction.add(site)
 	simulation.trains.is_line_closed = _data["is_line_closed"]
 	for entry: Dictionary in _data["barrages"]:
 		var barrage: Barrage = Barrage.new()
@@ -137,6 +142,12 @@ func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
 	if unit == null:
 		return
 	unit.boarding = get_entity(entry["boarding"]) as Unit
+	unit.is_holding = entry.get("is_holding", false)
+	for data: Dictionary in entry.get("orders", []):
+		var order: QueuedOrder = QueuedOrder.new()
+		_apply(order, data, SimulationWriter.ORDER_FIELDS)
+		order.target = get_entity(data["target"])
+		unit.orders.append(order)
 	if unit.harvest == null:
 		return
 	_apply(unit.harvest, entry["harvest"], SimulationWriter.HARVEST_FIELDS)

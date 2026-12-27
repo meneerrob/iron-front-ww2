@@ -31,7 +31,7 @@ func _ready() -> void:
 	_column.add_child(gap)
 	_add_button("Campagne", "campaign", _open_campaign)
 	_add_button("Operation First Strike", "strike", _choose_difficulty.bind(FirstStrikeScenario))
-	_add_button("Vrij gevecht", "skirmish", _choose_difficulty.bind(SkirmishScenario))
+	_add_button("Vrij gevecht", "skirmish", _open_maps)
 	_add_button("Spel laden", "load", _open_load_panel).disabled = not SaveGames.has_any()
 	_add_button("Instellingen", "settings", _open_settings)
 	_add_button("Stoppen", "quit", get_tree().quit)
@@ -131,6 +131,12 @@ func _choose_difficulty(script: GDScript) -> void:
 func _open_campaign() -> void:
 	var panel: CampaignPanel = CampaignPanel.new()
 	panel.mission_chosen.connect(_on_mission_chosen)
+	_open(panel)
+
+
+func _open_maps() -> void:
+	var panel: MapPanel = MapPanel.new()
+	panel.map_chosen.connect(_on_mission_chosen)
 	_open(panel)
 
 

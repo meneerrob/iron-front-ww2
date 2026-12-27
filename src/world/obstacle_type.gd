@@ -25,6 +25,8 @@ const LOOK_SPREAD: int = 61
 @export var is_forest: bool = false
 ## Voertuigen rijden erdoorheen en maken het daarbij kapot, zoals een hek.
 @export var is_crushable: bool = false
+## Muren die een schot tegenhouden, zie LineOfFire. Lage dingen zoals een hek of een heg niet.
+@export var blocks_fire: bool = false
 ## Valt zo op dat er buiten de kaart geen spiegelbeeld van hoort, zoals een kasteelmuur.
 @export var is_landmark: bool = false
 ## Er staat een lichtbundel op die langs de lucht zwaait.

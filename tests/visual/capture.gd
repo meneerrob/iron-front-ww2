@@ -11,12 +11,35 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Zonder argumenten alles; anders alleen de genoemde delen, zoals -- menu orders castle.
 func _run() -> void:
 	Campaign.path = "user://test_campaign.json"
-	DirAccess.remove_absolute(Campaign.path)
-	await _menu()
+	MissionRecords.path = "user://test_records.json"
+	for path: String in [Campaign.path, MissionRecords.path]:
+		DirAccess.remove_absolute(path)
+	var chosen: PackedStringArray = OS.get_cmdline_user_args()
+	if chosen.is_empty() or chosen.has("menu"):
+		await _menu()
 	var game: VisualScenario = VisualScenario.new(self)
-	await game.start(TestScenario.new())
+	var parts: Dictionary[String, Array] = {
+		"test_map": [TestScenario, _test_map], "base": [BaseScenario, _base],
+		"first_strike": [FirstStrikeScenario, _mission], "skirmish": [SkirmishScenario, _skirmish],
+		"orders": [SkirmishRiverScenario, _orders], "beach": [BeachScenario, _beach],
+		"bridgehead": [BridgeheadScenario, _bridgehead], "village": [VillageScenario, _village],
+		"last_stand": [LastStandScenario, _last_stand], "forest": [ForestScenario, _forest],
+		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
+		"castle": [CastleScenario, _castle],
+	}
+	for part: String in parts:
+		if chosen.is_empty() or chosen.has(part):
+			await game.start((parts[part][0] as GDScript).new())
+			await (parts[part][1] as Callable).call(game)
+	if _failures == 0:
+		print("BEELD GESLAAGD")
+	quit(0 if _failures == 0 else 1)
+
+
+func _test_map(game: VisualScenario) -> void:
 	# Het menu ligt anders over de vijand heen waar het scenario op klikt.
 	for panel: String in ["BuildPanel", "Minimap", "SelectionPanel"]:
 		(game.main.get_node("UI/" + panel) as Control).modulate.a = 0.0
@@ -25,34 +48,18 @@ func _run() -> void:
 	await _movement(game)
 	await _combat(game)
 	await _stress(game)
-	await game.start(BaseScenario.new())
+
+
+func _base(game: VisualScenario) -> void:
 	await _base_building(game)
+	await _build_over_units(game)
 	await _base_management(game)
 	await _victory(game)
-	await game.start(FirstStrikeScenario.new())
-	await _mission(game)
-	await game.start(SkirmishScenario.new())
+
+
+func _skirmish(game: VisualScenario) -> void:
 	await _countryside(game)
 	await _saving(game)
-	await game.start(BeachScenario.new())
-	await _beach(game)
-	await game.start(BridgeheadScenario.new())
-	await _bridgehead(game)
-	await game.start(VillageScenario.new())
-	await _village(game)
-	await game.start(LastStandScenario.new())
-	await _last_stand(game)
-	await game.start(ForestScenario.new())
-	await _forest(game)
-	await game.start(StationScenario.new())
-	await _station(game)
-	await game.start(AirfieldScenario.new())
-	await _airfield(game)
-	await game.start(CastleScenario.new())
-	await _castle(game)
-	if _failures == 0:
-		print("BEELD GESLAAGD")
-	quit(0 if _failures == 0 else 1)
 
 
 func _menu() -> void:
@@ -76,7 +83,24 @@ func _menu() -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_jpg("res://build/screenshots/00-campagne.jpg", 0.85)
 	await _press(campaign, "Terug")
+	Campaign.complete("beach")
+	Campaign.complete("bridgehead")
+	Campaign.complete("village")
+	MissionRecords.add("beach", Difficulty.Level.HARD, 1312.0, 2)
+	MissionRecords.add("bridgehead", Difficulty.Level.NORMAL, 2405.0, 1)
+	MissionRecords.add("skirmish_river", Difficulty.Level.EASY, 1500.0, 0)
+	await _press(menu, "Campagne")
+	campaign = menu.find_children("*", "CampaignPanel", true, false)[-1]
+	await process_frame
+	_expect(_is_on_screen(campaign), "medailles passen in beeld: %s" % campaign.get_global_rect())
+	await _save_menu("00-medailles")
+	await _press(campaign, "Terug")
 	await _press(menu, "Vrij gevecht")
+	var maps: MapPanel = menu.find_children("*", "MapPanel", true, false)[0]
+	await process_frame
+	_expect(_is_on_screen(maps), "kaartkeuze past in beeld: %s" % maps.get_global_rect())
+	await _save_menu("00-kaartkeuze")
+	await _press(maps, "Drie bruggen")
 	var panel: DifficultyPanel = menu.find_children("*", "DifficultyPanel", true, false)[0]
 	await process_frame
 	_expect(_is_on_screen(panel), "moeilijkheid past in beeld: %s" % panel.get_global_rect())
@@ -85,6 +109,67 @@ func _menu() -> void:
 	await _press(panel, "Terug")
 	menu.queue_free()
 	await process_frame
+	for path: String in [Campaign.path, MissionRecords.path]:
+		DirAccess.remove_absolute(path)
+
+
+func _save_menu(file_name: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_jpg("res://build/screenshots/%s.jpg" % file_name, 0.85)
+
+
+## Stoppen, positie houden, bevelen achter elkaar, groepen, pauze en waarschuwingen.
+func _orders(game: VisualScenario) -> void:
+	var ui: Node = game.main.get_node("UI")
+	var simulation: Simulation = game.main.simulation
+	var selection: Selection = game.main.selection
+	var camera: Camera2D = game.main.get_node("Camera")
+	await game.key(KEY_E)
+	var units: Array[Unit] = selection.get_units()
+	_expect(units.size() == 10, "E kiest alle troepen: %d" % units.size())
+	await game.key(KEY_1, true)
+	await game.key(KEY_C)
+	_expect(units.all(func(unit: Unit) -> bool: return unit.is_holding), "C houdt positie")
+	var info: SelectionPanel = ui.get_node("SelectionPanel")
+	_expect(_is_on_screen(info), "knoppen passen: %s" % info.get_global_rect())
+	await game.screenshot("80-positie-houden")
+
+	var place: Vector2 = units[0].position
+	await game.click(game.view_of(place + Vector2(2, -3)), MOUSE_BUTTON_RIGHT)
+	await game.click(game.view_of(place + Vector2(-1, -8)), MOUSE_BUTTON_RIGHT, true)
+	await game.key(KEY_Q)
+	await game.click(game.view_of(place + Vector2(-8, 1)), MOUSE_BUTTON_LEFT, true)
+	_expect(units[0].orders.size() == 2, "Shift zet bevelen achter elkaar: %d" % units[0].orders.size())
+	await game.wait(0.5)
+	await game.screenshot("81-bevelen-achter-elkaar")
+	await game.key(KEY_X)
+	_expect(units[0].orders.is_empty() and units[0].movement.path.is_empty(), "X stopt alles")
+
+	camera.position = IsoMath.cell_to_screen(Vector2(80, 30))
+	await game.wait(0.5)
+	simulation.combat.entity_damaged.emit(units[0])
+	var feed: AlertFeed = ui.get_node("AlertFeed")
+	feed.announce("Houwitsers gereed")
+	await game.wait(0.2)
+	_expect(feed.get_messages().has(AttackAlarm.TROOPS), "troepen buiten beeld melden zich")
+	await game.screenshot("82-waarschuwing")
+	selection.replace([])
+	await game.key(KEY_1)
+	await game.key(KEY_1)
+	await game.wait(0.3)
+	var cell: Vector2 = IsoMath.screen_to_cell(camera.position)
+	_expect(cell.distance_to(units[0].position) < 8.0, "twee keer 1 gaat naar de groep: %s" % cell)
+
+	var before: int = simulation.units.size()
+	await game.key(KEY_P)
+	var pause: PauseMenu = ui.get_node("PauseMenu")
+	_expect(pause.visible and paused, "P pauzeert")
+	_expect(simulation.units.size() == before, "en start geen prestatietest")
+	await _press(pause, PauseMenu.RESTART)
+	_expect(paused and pause.visible, "opnieuw beginnen vraagt eerst om bevestiging")
+	await game.screenshot("83-bevestigen")
+	await game.key(KEY_P)
+	_expect(not pause.visible and not paused, "P gaat weer verder")
 
 
 func _mission(game: VisualScenario) -> void:
@@ -295,7 +380,7 @@ func _forest(game: VisualScenario) -> void:
 	await game.wait(2.0)
 	_expect(game.button_of("medic") != Vector2.ZERO, "hospik in het menu")
 	var menu: Rect2 = (ui.get_node("BuildPanel") as Control).get_global_rect()
-	for file_name: String in ["medic", "m3_halftrack"]:
+	for file_name: String in ["medic", "sniper", "m3_halftrack"]:
 		var at: Vector2 = game.button_of(file_name)
 		_expect(menu.has_point(at) and at.y < 880.0, "%s boven de minimap: %s" % [file_name, at])
 	await game.screenshot("41-bos-basis")
@@ -466,11 +551,11 @@ func _castle(game: VisualScenario) -> void:
 	await game.screenshot("70-kasteel-briefing")
 	await _press(ui.get_node("BriefingPanel"), "Begin de missie")
 	var camera: Camera2D = game.main.get_node("Camera")
-	for place: Array in [["vliegveld", 34, 52], ["basis", 94, 54], ["montreval", 125, 60], ["ondiepte", 151, 101], ["kasteel", 203, 58]]:
+	for place: Array in [["vliegveld", 34, 52], ["basis", 94, 54], ["montreval", 145, 60], ["ondiepte", 171, 101], ["kasteel", 223, 58]]:
 		camera.position = IsoMath.cell_to_screen(Vector2(place[1], place[2]))
 		await game.wait(0.6)
 		await game.screenshot("71-%s" % place[0])
-	var target: Vector2 = Vector2(112, 40)
+	var target: Vector2 = Vector2(132, 40)
 	var soldiers: Array[Unit] = []
 	for i: int in range(6):
 		var soldier: Unit = Unit.new(CastleScenario.GERMAN, target + Vector2(0, i - 3), Vector2.LEFT, Entity.Team.ENEMY)
@@ -496,6 +581,32 @@ func _castle(game: VisualScenario) -> void:
 		await game.wait(4.0)
 	_expect(soldiers.filter(func(unit: Unit) -> bool: return unit.combat.is_dead()).size() > 2, "soldaten geraakt")
 	_expect(simulation.teams[Entity.Team.PLAYER].get_aircraft().size() == planes.size(), "alle toestellen terug")
+	await _full_build_menu(game)
+
+
+## Met alles gebouwd is het bouwmenu het langst; de onderste rij moet dan te zien blijven.
+func _full_build_menu(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var player: Entity.Team = Entity.Team.PLAYER
+	var base: Vector2i = simulation.teams[player].buildings[0].cell
+	for key: String in ["war_factory", "ammunition_depot", "first_aid_post", "radar_post"]:
+		var type: BuildingType = load("res://data/buildings/%s.tres" % key)
+		_expect(_build_near(simulation, type, base), "%s past" % key)
+	await game.wait(0.5)
+	var menu: Rect2 = game.main.get_node("UI/BuildPanel").get_global_rect()
+	var minimap: Rect2 = game.main.get_node("UI/Minimap").get_global_rect()
+	_expect(menu.end.y <= minimap.position.y + 1.0, "bouwmenu boven de minimap: %s" % menu)
+	await game.screenshot("74-vol-bouwmenu")
+
+
+func _build_near(simulation: Simulation, type: BuildingType, base: Vector2i) -> bool:
+	for down: int in range(3, 40):
+		for right: int in range(-down, down + 1):
+			var cell: Vector2i = base + Vector2i(right, down)
+			var area: Rect2i = Rect2i(cell, type.get_size())
+			if simulation.can_place(Entity.Team.PLAYER, type, cell) and simulation.is_free_of_units(area):
+				return simulation.add_building(Building.new(type, cell))
+	return false
 
 
 ## Stuurt een vrachtwagen weg en zet hem met de muis weer aan het werk. Toont ook of
@@ -544,7 +655,9 @@ func _call_howitzers(game: VisualScenario) -> void:
 	camera.position = IsoMath.cell_to_screen(Vector2(near) + Vector2(3, 4))
 	await game.wait(0.5)
 	_expect(panel.visible and _is_on_screen(panel), "knop: %s" % panel.get_global_rect())
+	_expect(simulation.teams[player].artillery_wait > 140.0, "houwitsers tellen eerst af")
 	await game.screenshot("55-command-post")
+	simulation.teams[player].artillery_wait = 0.0
 	camera.position = IsoMath.cell_to_screen(Vector2(59, 58))
 	await game.wait(0.4)
 	await game.key(KEY_H)
@@ -664,7 +777,7 @@ func _base_building(game: VisualScenario) -> void:
 	await game.screenshot("11-basis-start")
 	_check_menu(game)
 	await game.build("power_plant", Vector2(18, 41))
-	_expect(state.buildings.size() == 2, "Power Plant staat")
+	_expect(state.buildings.size() == 2, "Field Generator staat")
 	await game.build("supply_depot", Vector2(13, 42))
 	_expect(state.buildings.size() == 3, "Supply Depot staat")
 	await game.build("barracks", Vector2(22, 40))
@@ -687,6 +800,42 @@ func _base_building(game: VisualScenario) -> void:
 	await game.build("mg_post", Vector2(27, 38))
 	_expect(state.buildings.size() == count + 1, "mitrailleurpost staat buiten de basis")
 	await game.screenshot("13-mitrailleurpost")
+
+
+## Zet een gebouw neer op een plek vol eigen troepen.
+func _build_over_units(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var state: TeamState = simulation.teams[Entity.Team.PLAYER]
+	state.credits += 1000
+	var type: BuildingType = load("res://data/buildings/power_plant.tres")
+	var cell: Vector2i = Vector2i.MIN
+	for candidate: Vector2i in MapData.cells_in(Rect2i(8, 30, 25, 25)):
+		var area: Rect2i = Rect2i(candidate, type.get_size())
+		if simulation.can_place(Entity.Team.PLAYER, type, candidate):
+			if simulation.is_free_of_units(area) and simulation.map.is_area_walkable(area.grow(2)):
+				cell = candidate
+				break
+	_expect(cell != Vector2i.MIN, "vrije plek voor de proef")
+	for at: Vector2i in MapData.cells_in(Rect2i(cell, type.get_size())):
+		var soldier: UnitType = load("res://data/units/rifle_infantry.tres")
+		simulation.add_unit(Unit.new(soldier, at, Vector2.RIGHT))
+	game.main.get_node("Camera").position = IsoMath.cell_to_screen(cell)
+	await game.wait(0.5)
+	var count: int = state.buildings.size()
+	await game.click(game.button_of("power_plant"))
+	for i: int in range(80):
+		await game.wait(0.5)
+		if simulation.production.get_ready_building(Entity.Team.PLAYER) != null:
+			break
+	await game.screenshot("14-bouwplek-vol")
+	await game.click(game.button_of("power_plant"))
+	await game.click(game.view_of(Vector2(cell) + Vector2(type.footprint - Vector2i.ONE) * 0.5))
+	_expect(simulation.construction.get_site(Entity.Team.PLAYER) != null, "troepen gaan opzij")
+	await game.wait(0.4)
+	await game.screenshot("14-bouwplek-wijken")
+	await game.wait(6.0)
+	_expect(state.buildings.size() == count + 1, "gebouw staat nadat iedereen weg is")
+	await game.screenshot("14-bouwplek-klaar")
 
 
 func _base_management(game: VisualScenario) -> void:

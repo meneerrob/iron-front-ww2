@@ -13,16 +13,18 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	SkirmishScenario: Vector2i(48, 22),
 	FirstStrikeScenario: Vector2i(31, 53),
 	BridgeheadScenario: Vector2i(68, 43),
+	SkirmishRiverScenario: Vector2i(31, 53),
+	SkirmishCoastScenario: Vector2i(68, 43),
 }
 var _script: GDScript = SkirmishScenario
 
 
 func _initialize() -> void:
-	# Alleen missie 1, 2, 5, 6, 7 of 8, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Alleen één missie of kaart, eventueel op één niveau: -- beach 0 of -- airfield 1
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
-		"castle": CastleScenario,
+		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
 	}
 	if not arguments.is_empty() and later_missions.has(arguments[0]):
 		_script = later_missions[arguments[0]]
@@ -33,6 +35,18 @@ func _initialize() -> void:
 		return
 	if arguments.has("bridgehead"):
 		_script = BridgeheadScenario
+		for level: Difficulty.Level in Difficulty.NAMES:
+			if arguments.size() < 2 or arguments[1] == str(int(level)):
+				print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
+				_play(_create_strong_profile(), level)
+		quit()
+		return
+	var maps: Dictionary[String, GDScript] = {
+		"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
+		"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+	}
+	if not arguments.is_empty() and maps.has(arguments[0]):
+		_script = maps[arguments[0]]
 		for level: Difficulty.Level in Difficulty.NAMES:
 			if arguments.size() < 2 or arguments[1] == str(int(level)):
 				print("Speler die goed doorbouwt en laat aanvalt, vijand %s" % Difficulty.NAMES[level])
@@ -56,9 +70,10 @@ func _initialize() -> void:
 		print("== Campagne: %s" % (script.new() as Scenario).get_title())
 		for level: Difficulty.Level in Difficulty.NAMES:
 			_play_village(level)
-	print("== Vrij gevecht")
-	_script = SkirmishScenario
-	_play_all()
+	for script: GDScript in SkirmishScenario.get_maps():
+		_script = script
+		print("== %s" % (script.new() as Scenario).get_title())
+		_play_all()
 	print("== Operation First Strike")
 	_script = FirstStrikeScenario
 	_play_all()
@@ -76,6 +91,10 @@ func _play_all() -> void:
 
 func _create_strong_profile() -> AiProfile:
 	var strong: AiProfile = _create_player_profile()
+	# De testspeler houdt zijn eigen speelstijl.
+	strong.combines_arms = false
+	strong.offensive_every = 0
+	strong.soldiers_per_rocket = 4
 	strong.army_per_minute = 4.5
 	strong.max_army = 45
 	strong.truck_count = 4
@@ -250,9 +269,9 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 		goal = CastleScenario.TOWN_SQUARE
 		area = CastleScenario.TOWN_SURROUNDINGS
 	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
-		func(building: Building) -> bool: return building.cell.x > 165 or building.cell.y < 40 or building.cell.y > 80
+		func(building: Building) -> bool: return building.cell.x > 185 or building.cell.y < 40 or building.cell.y > 80
 	):
-		area = Rect2i(139, 44, 26, 30)
+		area = Rect2i(159, 44, 26, 30)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
@@ -500,7 +519,9 @@ func _create_player_profile() -> AiProfile:
 		"power_plant", "gun_turret",
 	]:
 		order.append(load("res://data/buildings/%s.tres" % file_name))
-	var is_free_battle: bool = _script in [SkirmishScenario, FirstStrikeScenario]
+	var is_free_battle: bool = (
+		_script == FirstStrikeScenario or _script in SkirmishScenario.get_maps()
+	)
 	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:
@@ -520,6 +541,7 @@ func _create_player_profile() -> AiProfile:
 	profile.rocket = TestScenario.BAZOOKA
 	profile.light_tank = TestScenario.STUART if is_free_battle else null
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
+	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.

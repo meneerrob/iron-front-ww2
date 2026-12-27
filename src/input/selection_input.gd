@@ -2,6 +2,11 @@ class_name SelectionInput
 extends Node2D
 ## Vertaalt muis en cijfertoetsen naar de selectie en tekent het sleepkader.
 
+## De speler drukte twee keer op een cijfer en wil naar die groep toe.
+signal group_focused(at: Vector2)
+
+## Zo snel na elkaar telt een cijfer als twee keer drukken.
+const DOUBLE_PRESS_SECONDS: float = 0.4
 ## Afstand in beeldpixels voordat een klik een sleepkader wordt.
 const DRAG_THRESHOLD: float = 8.0
 const BOX_COLOR: Color = Color(0.55, 1.0, 0.45)
@@ -13,6 +18,8 @@ var _is_dragging: bool = false
 var _press_view: Vector2 = Vector2.ZERO
 var _press_world: Vector2 = Vector2.ZERO
 var _mouse_view: Vector2 = Vector2.ZERO
+var _last_number: int = 0
+var _last_press: float = -INF
 
 
 func setup(selection: Selection, simulation: Simulation) -> void:
@@ -106,6 +113,9 @@ func _apply(units: Array[Unit], is_adding: bool) -> void:
 func _handle_key(key: InputEventKey) -> void:
 	if not key.pressed or key.echo:
 		return
+	if key.physical_keycode == KEY_E:
+		_selection.replace(find_troops(_own_units()))
+		return
 	var number: int = key.physical_keycode - KEY_0
 	if number < 1 or number > 9:
 		return
@@ -113,7 +123,23 @@ func _handle_key(key: InputEventKey) -> void:
 	if key.ctrl_pressed or key.meta_pressed:
 		_selection.store_group(number)
 	else:
-		_selection.recall_group(number)
+		_recall(number)
+
+
+func _recall(number: int) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	var is_double: bool = number == _last_number and now - _last_press < DOUBLE_PRESS_SECONDS
+	_last_number = number
+	_last_press = now
+	if is_double and not _selection.is_empty():
+		group_focused.emit(_selection.get_center())
+	elif not is_double:
+		_selection.recall_group(number, _own_units())
+
+
+## Iedereen behalve de vrachtwagens, want die zijn aan het werk.
+static func find_troops(units: Array[Unit]) -> Array[Unit]:
+	return units.filter(func(unit: Unit) -> bool: return unit.harvest == null)
 
 
 func _own_building_at(world: Vector2) -> Building:

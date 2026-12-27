@@ -31,6 +31,9 @@ extends Resource
 @export var max_light_tanks: int = 2
 @export var medic: UnitType
 @export var max_medics: int = 2
+## Schakelt van ver soldaten uit. Leeg voor een tegenstander zonder.
+@export var sniper: UnitType
+@export var max_snipers: int = 2
 ## Brengt infanterie snel naar het front.
 @export var transport: UnitType
 @export var max_transports: int = 1
@@ -50,6 +53,14 @@ extends Resource
 @export var artillery_worth: int = 4
 @export var attack_growth: int = 3
 @export var max_attack_size: int = 24
+## Vanaf dit moment rijden er voertuigen mee; eerdere aanvallen zijn alleen infanterie.
+@export var armor_seconds: float = 0.0
+## Minstens de helft van een aanval is infanterie, en voertuigen wachten onderweg op haar.
+@export var combines_arms: bool = false
+## Elke zoveelste aanval is een groot offensief. Nul betekent nooit.
+@export var offensive_every: int = 0
+## Zoveel keer zo groot als een gewone aanval op dat moment.
+@export var offensive_scale: float = 1.7
 ## Zoveel units blijven bij een aanval altijd thuis.
 @export var home_guard: int = 0
 

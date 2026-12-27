@@ -26,19 +26,24 @@ const CREDITS: int = 4000
 const TRUCKS: int = 2
 const HOME_AREA: Rect2i = Rect2i(78, 36, 30, 38)
 const AIRFIELD: Rect2i = Rect2i(8, 37, 64, 44)
-## Hier vallen vijanden het vliegveld aan: de poort in het oosten.
-const AIRFIELD_GOAL: Vector2i = Vector2i(64, 58)
-const TOWN: Rect2i = Rect2i(114, 48, 22, 24)
-const TOWN_SURROUNDINGS: Rect2i = Rect2i(107, 44, 32, 30)
-const TOWN_SQUARE: Vector2i = Vector2i(125, 60)
+## Hier vallen vijanden het vliegveld aan: midden op de baan, vlak bij de toestellen.
+const AIRFIELD_GOAL: Vector2i = Vector2i(38, 58)
+## Daarvoor rijden ze via deze plekken ver om de basis heen, en dan door de poort in het
+## zuiden. Rechtstreeks liepen ze zich vast op de basis.
+const AIRFIELD_DETOUR: Array[Vector2i] = [Vector2i(132, 92), Vector2i(52, 97)]
+const DETOUR_REACH: float = 12.0
+const AIRFIELD_TAG: String = "airfield"
+const TOWN: Rect2i = Rect2i(134, 48, 22, 24)
+const TOWN_SURROUNDINGS: Rect2i = Rect2i(127, 44, 32, 30)
+const TOWN_SQUARE: Vector2i = Vector2i(145, 60)
 ## Het park van het kasteel, binnen de muur.
-const PARK: Rect2i = Rect2i(176, 36, 44, 48)
-const COURTYARD: Vector2i = Vector2i(203, 62)
-const CLEARING: Vector2i = Vector2i(163, 16)
-const CLEARING_AREA: Rect2i = Rect2i(153, 7, 21, 18)
+const PARK: Rect2i = Rect2i(196, 36, 44, 48)
+const COURTYARD: Vector2i = Vector2i(223, 62)
+const CLEARING: Vector2i = Vector2i(183, 16)
+const CLEARING_AREA: Rect2i = Rect2i(173, 7, 21, 18)
 ## Vanaf hier komt het peloton dat na de bevrijding van Montreval helpt.
 const PLATOON_ENTRY: Vector2i = Vector2i(77, 58)
-const NORTH_FLANK: Vector2i = Vector2i(104, 24)
+const NORTH_FLANK: Vector2i = Vector2i(124, 24)
 
 ## Aanvallen. Per moeilijkheid waar er drie getallen staan.
 const FIRST_ATTACK: float = 100.0
@@ -47,8 +52,8 @@ const ATTACK_INTERVAL: Array[float] = [125.0, 105.0, 85.0]
 const ATTACKS: int = 60
 const MAX_SOLDIERS: Array[int] = [10, 13, 16]
 const MAX_PANZERS: Array[int] = [2, 3, 4]
-## Van elke vier aanvallen gaat deze naar het vliegveld.
-const AIRFIELD_TURN: int = 3
+## Van elke drie aanvallen gaat de laatste naar het vliegveld.
+const AIRFIELD_EVERY: int = 3
 ## Zo lang van tevoren klinkt met een radar het alarm.
 const RADAR_ALARM: float = 20.0
 const EASY_LEAVES_OUT: int = 5
@@ -96,15 +101,14 @@ func has_snow() -> bool:
 
 func get_briefing() -> String:
 	return (
-		"Kapitein Walker: 'Een half jaar was het hier rustig. Nu zijn de Duitsers door onze linies "
-		+ "gebroken en ligt ons vliegveld bij Varencourt weer aan het front. Hun hoofdkwartier zit "
-		+ "in het KASTEEL in het oosten. Verover het.\n"
-		+ "Op HOUWITSERS hoef je niet te rekenen: het kasteel ligt buiten hun bereik. Wel staan er "
-		+ "drie THUNDERBOLTS voor je klaar, met bommen en boordwapens. Kijk uit voor hun "
-		+ "luchtafweer, want elk toestel dat je verliest, maakt het wachten langer.\n"
-		+ "Tussen ons en het kasteel ligt MONTREVAL. Daar komen hun aanvallen vandaan. Je kunt door "
-		+ "het stadje over de brug, door het bos in het noorden, of in het zuiden door de rivier. "
-		+ "Een RADAR POST laat zien wanneer ze komen.'"
+		"Kapitein Walker: 'De Duitsers zijn door onze linies gebroken en ons vliegveld bij "
+		+ "Varencourt ligt weer aan het front. Hun hoofdkwartier zit in het KASTEEL in het "
+		+ "oosten. Verover het.\n"
+		+ "Het kasteel ligt buiten bereik van onze HOUWITSERS. Wel staan er drie THUNDERBOLTS "
+		+ "klaar, met bommen en boordwapens. Bewaak het VLIEGVELD en mijd hun luchtafweer: elk "
+		+ "toestel dat je verliest, maakt het wachten langer.\n"
+		+ "Hun aanvallen komen uit MONTREVAL. Je kunt daar over de brug, door het bos in het "
+		+ "noorden, of in het zuiden door de rivier. Een RADAR POST laat zien wanneer ze komen.'"
 	)
 
 
@@ -228,6 +232,12 @@ func create_events() -> Array[MissionEvent]:
 		),
 		say(
 			SERGEANT,
+			"Die groep rijdt om je basis heen! Ze willen naar het vliegveld, van het zuiden uit. "
+			+ "Stuur er troepen heen, anders schieten ze onze Thunderbolts kapot.",
+			_is_airfield_threatened, 12.0
+		),
+		say(
+			SERGEANT,
 			"Ze zitten op ons vliegveld! Zo kan er niemand opstijgen. Jaag ze weg!",
 			_is_airfield_lost, 0.0
 		),
@@ -286,7 +296,8 @@ func get_status(simulation: Simulation) -> MissionStatus:
 		if left > 0.0:
 			var origin: String = "kasteel" if _is_town_free(simulation) else "Montreval"
 			var text: String = "Uit %s over %s" % [origin, _format(left)]
-			return MissionStatus.new("RADAR", text, left <= RADAR_ALARM)
+			var title: String = "RADAR: VLIEGVELD" if is_airfield_attack(i) else "RADAR: BASIS"
+			return MissionStatus.new(title, text, left <= RADAR_ALARM)
 	return null
 
 
@@ -303,6 +314,8 @@ func command_enemy(simulation: Simulation) -> void:
 			continue
 		if HOME_AREA.has_point(unit.get_cell()) or AIRFIELD.has_point(unit.get_cell()):
 			_attack_nearest(simulation, unit)
+		elif unit.tag == AIRFIELD_TAG:
+			_lead_to_airfield(simulation, unit)
 	_defend_castle(simulation)
 
 
@@ -316,6 +329,10 @@ func get_attack_time(index: int) -> float:
 	return SECOND_ATTACK + (index - 1) * ATTACK_INTERVAL[difficulty]
 
 
+static func is_airfield_attack(index: int) -> bool:
+	return index % AIRFIELD_EVERY == AIRFIELD_EVERY - 1
+
+
 ## Wat er in deze aanval meekomt. De eerste is groot; daarna groeien ze langzaam. Zonder
 ## brandstof rijden er nauwelijks tanks mee.
 func get_attack(index: int, has_fuel: bool) -> Array[UnitType]:
@@ -326,8 +343,13 @@ func get_attack(index: int, has_fuel: bool) -> Array[UnitType]:
 	var panzers: int = mini((index + 1) / 2, MAX_PANZERS[difficulty])
 	if not has_fuel:
 		panzers = panzers / 2 if index % 2 == 0 else 0
+	var soldiers: int = mini([5, 6, 8][difficulty] + index / 2, MAX_SOLDIERS[difficulty])
+	if is_airfield_attack(index):
+		# Een kleinere groep: de speler moet er zijn leger voor opdelen.
+		soldiers = ceili(soldiers * 0.6)
+		panzers = ceili(panzers * 0.5)
 	types.assign(
-		_squad(mini([5, 6, 8][difficulty] + index / 2, MAX_SOLDIERS[difficulty]))
+		_squad(soldiers)
 		+ _repeat(SCOUT, index % 2) + _repeat(PANZER, panzers)
 		+ _repeat(GERMAN_HALFTRACK, int(index % 5 == 4 and difficulty != Difficulty.Level.EASY))
 	)
@@ -338,7 +360,15 @@ func _send_attack(simulation: Simulation, index: int) -> void:
 	if _is_castle_under_attack(simulation):
 		return
 	var types: Array[UnitType] = get_attack(index, not _is_fuel_gone(simulation))
-	var goal: Vector2i = AIRFIELD_GOAL if index % 4 == AIRFIELD_TURN else get_home()
+	if is_airfield_attack(index):
+		for unit: Unit in simulation.spawn_group(
+			ENEMY, types, _get_origin(simulation), AIRFIELD_DETOUR[0]
+		):
+			unit.tag = AIRFIELD_TAG
+			for passenger: Unit in unit.passengers:
+				passenger.tag = AIRFIELD_TAG
+		return
+	var goal: Vector2i = get_home()
 	if index > 0 or _is_town_free(simulation):
 		simulation.spawn_group(ENEMY, types, _get_origin(simulation), goal)
 		return
@@ -346,6 +376,18 @@ func _send_attack(simulation: Simulation, index: int) -> void:
 	var half: int = types.size() / 3
 	simulation.spawn_group(ENEMY, types.slice(half), _get_origin(simulation), goal)
 	simulation.spawn_group(ENEMY, types.slice(0, half), NORTH_FLANK, goal)
+
+
+## Wie onderweg naar het vliegveld stilstaat, gaat verder naar de volgende plek. Welke dat
+## is, volgt uit waar hij staat: ze rijden van oost naar west.
+func _lead_to_airfield(simulation: Simulation, unit: Unit) -> void:
+	var goal: Vector2i = AIRFIELD_GOAL
+	for place: Vector2i in AIRFIELD_DETOUR:
+		if unit.position.x > place.x and unit.position.distance_to(place) > DETOUR_REACH:
+			goal = place
+			break
+	var group: Array[Unit] = [unit]
+	simulation.execute(AttackMoveCommand.new(group, goal))
 
 
 func _send_reserves(simulation: Simulation) -> void:
@@ -449,7 +491,13 @@ static func _has_radar(simulation: Simulation) -> bool:
 
 
 ## Er staan vijanden op het vliegveld en niemand van de speler verdedigt het.
-static func _is_airfield_lost(simulation: Simulation) -> bool:
+static func _is_airfield_threatened(simulation: Simulation) -> bool:
+	return simulation.get_team_units(ENEMY).any(
+		func(unit: Unit) -> bool: return unit.tag == AIRFIELD_TAG
+	)
+
+
+func _is_airfield_lost(simulation: Simulation) -> bool:
 	var has_enemy: bool = false
 	for unit: Unit in simulation.units:
 		if AIRFIELD.has_point(unit.get_cell()) and unit.type.weapon != null:

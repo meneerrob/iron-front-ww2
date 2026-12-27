@@ -70,3 +70,41 @@ func test_unit_card_shows_average_condition() -> void:
 	check_equal(UiStyle.get_health_color(1.0), UiStyle.GOOD, "heel is groen")
 	check_equal(UiStyle.get_health_color(0.5), UiStyle.GOLD, "half is geel")
 	check_equal(UiStyle.get_health_color(0.2), UiStyle.BAD, "bijna stuk is rood")
+
+
+func test_a_group_survives_a_ride() -> void:
+	var units: Array[Unit] = _create_units()
+	var vehicle: Unit = Unit.new(
+		preload("res://data/units/m3_halftrack.tres"), Vector2(5, 5), Vector2.RIGHT
+	)
+	var selection: Selection = Selection.new()
+	selection.replace([units[0], units[1]])
+	selection.store_group(1)
+	for unit: Unit in [units[0], units[1]]:
+		unit.combat.is_aboard = true
+		vehicle.passengers.append(unit)
+		selection.deselect(unit)
+	check(selection.is_empty(), "wie instapt, is niet meer gekozen")
+	check(selection.recall_group(1, [vehicle]), "de groep bestaat nog")
+	check_equal(selection.get_units(), [vehicle] as Array[Unit], "onderweg kies je het voertuig")
+	for unit: Unit in vehicle.passengers:
+		unit.combat.is_aboard = false
+	vehicle.passengers.clear()
+	selection.recall_group(1, [vehicle])
+	check_equal(selection.get_units(), [units[0], units[1]] as Array[Unit], "daarna weer de groep")
+	selection.remove(units[0])
+	selection.remove(units[1])
+	check(not selection.recall_group(1), "gesneuveld is weg uit de groep")
+
+
+func test_the_center_is_always_at_a_unit() -> void:
+	var selection: Selection = Selection.new()
+	selection.replace(_create_units())
+	var places: Array = selection.get_units().map(func(unit: Unit) -> Vector2: return unit.position)
+	check(places.has(selection.get_center()), "op een unit: %s" % selection.get_center())
+
+
+func test_all_troops_are_everyone_but_trucks() -> void:
+	var units: Array[Unit] = _create_units()
+	units.append(Unit.new(preload("res://data/units/supply_truck.tres"), Vector2.ONE, Vector2.RIGHT))
+	check_equal(SelectionInput.find_troops(units).size(), 3, "zonder de vrachtwagen")

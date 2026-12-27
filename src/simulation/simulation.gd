@@ -41,11 +41,13 @@ var repair: RepairSystem = RepairSystem.new()
 var movement: MovementSystem
 var landing: LandingSystem
 var trains: TrainSystem
+var construction: SiteSystem
 var transport: TransportSystem
 var healing: HealSystem
 var air: AirSupport
 var artillery: ArtillerySupport
 var blown_bridges: Array[Rect2i] = []
+var orders: OrderQueue
 var last_order_id: int = 0
 ## Plekken die een partij een tijd in handen moet houden.
 var zones: Array[ZoneHold] = []
@@ -63,8 +65,10 @@ func _init(map_data: MapData) -> void:
 	harvest = HarvestSystem.new(movement, map, _grid, teams, supply_points)
 	landing = LandingSystem.new(_unload_unit)
 	trains = TrainSystem.new(map, _unload_from_train, _step_aside)
+	construction = SiteSystem.new(map, _grid, movement, _is_site_allowed, _build_on)
 	transport = TransportSystem.new(movement, _take_aboard, _set_down)
 	healing = HealSystem.new(movement, teams)
+	orders = OrderQueue.new(_start_order, map, _grid)
 	air = AirSupport.new(teams, _leave_runway, _lose_aircraft)
 	artillery = ArtillerySupport.new(teams, bombard)
 
@@ -93,7 +97,7 @@ func restore_units(restored: Array[Unit]) -> void:
 
 ## Zet een gebouw neer zonder te kijken naar kosten of afstand tot de basis.
 func add_building(building: Building) -> bool:
-	if not _is_free_of_units(building.get_area()):
+	if not _grid.is_free(building.get_area()):
 		return false
 	if not map.occupy(building.get_area(), building):
 		return false
@@ -109,7 +113,15 @@ func add_supply_point(point: SupplyPoint) -> bool:
 	return true
 
 
+## Een nieuw bevel vervangt wat er nog in de wacht stond, tenzij het zelf moet wachten.
 func execute(command: Command) -> void:
+	if command.is_queued and OrderQueue.can_queue(command):
+		last_order_id += 1
+		orders.add(command, last_order_id)
+		return
+	for unit: Unit in command.units:
+		unit.orders.clear()
+		unit.is_holding = false
 	if command is MoveCommand:
 		_move(command as MoveCommand)
 	elif command is AttackMoveCommand:
@@ -119,6 +131,9 @@ func execute(command: Command) -> void:
 		for unit: Unit in attack.units:
 			unit.is_unloading = false
 			combat.order_attack(unit, attack.target)
+	elif command is StopCommand:
+		for unit: Unit in command.units:
+			_stop(unit, (command as StopCommand).is_holding)
 	elif command is BoardCommand:
 		_board(command as BoardCommand)
 	elif command is UnloadCommand:
@@ -152,6 +167,8 @@ func tick() -> void:
 	trains.tick(units, TICK_SECONDS)
 	harvest.tick(units, TICK_SECONDS)
 	transport.tick(units, combat.tick_count)
+	construction.tick(units, TICK_SECONDS)
+	orders.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
@@ -241,11 +258,12 @@ func find_free_cells(
 	return empty.slice(0, count)
 
 
+## Eigen units houden een gebouw niet tegen: die gaan aan de kant. Vijanden wel.
 func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
-		and _is_free_of_units(area)
+		and _is_free_of_enemies(area, team)
 		and is_near_base(team, type, cell)
 	)
 
@@ -261,20 +279,29 @@ func is_near_base(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool
 	)
 
 
-## Of op deze cel gebouwd kan worden, los van de afstand tot de basis.
-func is_cell_buildable(cell: Vector2i) -> bool:
+## Of een partij op deze cel kan bouwen, los van de afstand tot de basis.
+func is_cell_buildable(cell: Vector2i, team: Entity.Team = Entity.Team.PLAYER) -> bool:
 	return (
-		map.is_walkable(cell) and map.get_terrain(cell).buildable and _grid.get_unit(cell) == null
+		map.is_walkable(cell)
+		and map.get_terrain(cell).buildable
+		and _is_free_of_enemies(Rect2i(cell, Vector2i.ONE), team)
 	)
+
+
+## Of er helemaal niemand in dit gebied staat.
+func is_free_of_units(area: Rect2i) -> bool:
+	return _grid.is_free(area)
 
 
 func is_everyone_idle() -> bool:
 	return units.all(func(unit: Unit) -> bool: return unit.movement.is_idle())
 
 
-func _is_free_of_units(area: Rect2i) -> bool:
+func _is_free_of_enemies(area: Rect2i, team: Entity.Team) -> bool:
 	return MapData.cells_in(area).all(
-		func(cell: Vector2i) -> bool: return _grid.get_unit(cell) == null
+		func(cell: Vector2i) -> bool:
+			var unit: Unit = _grid.get_unit(cell)
+			return unit == null or unit.team == team
 	)
 
 
@@ -284,25 +311,57 @@ func _move(command: MoveCommand) -> void:
 		command.units, command.goal, map, _grid
 	)
 	for unit: Unit in targets:
-		unit.combat.clear_target()
-		unit.combat.stop_assault()
-		harvest.pause(unit)
-		_forget_transport(unit)
-		movement.set_target(unit, targets[unit], last_order_id)
+		_start_moving(unit, targets[unit], last_order_id, false)
+
+
+static func can_advance(unit: Unit) -> bool:
+	return unit.type.weapon != null or unit.type.heal_rate > 0.0
 
 
 ## Ongewapende units blijven achter, behalve hospikken: die lopen mee.
 func _attack_move(command: AttackMoveCommand) -> void:
 	last_order_id += 1
-	var armed: Array[Unit] = command.units.filter(
-		func(unit: Unit) -> bool: return unit.type.weapon != null or unit.type.heal_rate > 0.0
+	var targets: Dictionary[Unit, Vector2i] = Formation.assign(
+		command.units.filter(can_advance), command.goal, map, _grid
 	)
-	var targets: Dictionary[Unit, Vector2i] = Formation.assign(armed, command.goal, map, _grid)
 	for unit: Unit in targets:
-		_forget_transport(unit)
-		if unit.type.weapon != null:
-			unit.combat.start_assault(targets[unit])
-		movement.set_target(unit, targets[unit], last_order_id)
+		_start_moving(unit, targets[unit], last_order_id, true)
+		unit.movement.pace = command.pace
+
+
+## Een vrachtwagen wacht daarna op een nieuw bevel.
+func _stop(unit: Unit, is_holding: bool) -> void:
+	unit.combat.clear_target()
+	unit.combat.stop_assault()
+	harvest.pause(unit)
+	_forget_transport(unit)
+	movement.halt(unit)
+	unit.is_holding = is_holding
+
+
+## Voert het volgende bevel uit de wachtrij van één unit uit.
+func _start_order(unit: Unit, order: QueuedOrder) -> void:
+	unit.is_holding = false
+	match order.kind:
+		QueuedOrder.Kind.MOVE, QueuedOrder.Kind.ADVANCE:
+			_start_moving(unit, order.cell, order.order_id, order.kind == QueuedOrder.Kind.ADVANCE)
+		QueuedOrder.Kind.ATTACK:
+			unit.is_unloading = false
+			combat.order_attack(unit, order.target)
+		QueuedOrder.Kind.UNLOAD:
+			_unload(UnloadCommand.new([unit]))
+
+
+func _start_moving(unit: Unit, cell: Vector2i, order_id: int, is_advancing: bool) -> void:
+	_forget_transport(unit)
+	unit.movement.pace = 0.0
+	if not is_advancing:
+		unit.combat.clear_target()
+		unit.combat.stop_assault()
+		harvest.pause(unit)
+	elif unit.type.weapon != null:
+		unit.combat.start_assault(cell)
+	movement.set_target(unit, cell, order_id)
 
 
 func _forget_transport(unit: Unit) -> void:
@@ -365,12 +424,30 @@ func _place_building(command: PlaceBuildingCommand) -> void:
 	var type: BuildingType = production.get_ready_building(command.team)
 	if type == null or not can_place(command.team, type, command.cell):
 		return
-	var building: Building = Building.new(type, command.cell, command.team)
+	var site: ConstructionSite = ConstructionSite.create(command.team, type, command.cell)
+	construction.cancel(command.team)
+	if _grid.is_free(site.get_area()):
+		_build_on(site)
+	else:
+		construction.add(site)
+
+
+## Een vijand die er intussen overheen loopt, houdt het bouwen alleen op.
+func _is_site_allowed(site: ConstructionSite) -> bool:
+	return (
+		production.get_ready_building(site.team) == site.type
+		and map.is_area_walkable(site.get_area())
+		and is_near_base(site.team, site.type, site.cell)
+	)
+
+
+func _build_on(site: ConstructionSite) -> void:
+	var building: Building = Building.new(site.type, site.cell, site.team)
 	if not add_building(building):
 		return
-	production.get_queue(command.team, ProductType.Category.BUILDING).finish_current()
-	if type.free_unit != null:
-		_add_unit_at(command.team, type.free_unit, building)
+	production.get_queue(site.team, ProductType.Category.BUILDING).finish_current()
+	if site.type.free_unit != null:
+		_add_unit_at(site.team, site.type.free_unit, building)
 
 
 func _manage_base(command: Command) -> void:
@@ -501,6 +578,7 @@ func _remove_dead_units() -> void:
 			unit.combat.clear_target()
 			unit.boarding = null
 			unit.patient = null
+			unit.orders.clear()
 			movement.remove(unit)
 			transport.bail_out(unit)
 			unit_died.emit(unit)

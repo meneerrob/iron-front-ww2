@@ -68,7 +68,7 @@ func create_state() -> Dictionary:
 	var writer: SimulationWriter = SimulationWriter.new(_simulation)
 	var groups: Dictionary = {}
 	for number: int in _selection.groups:
-		groups[number] = _selection.groups[number].map(writer.get_id)
+		groups[number] = _write_group(_selection.groups[number], writer)
 	return {
 		"seconds": play_seconds,
 		"camera": _camera.position,
@@ -92,9 +92,34 @@ func restore(state: Dictionary, reader: SimulationReader) -> void:
 	for i: int in range(_mission.objectives.size()):
 		_mission.objectives[i].is_done = state["objectives"][i]
 	for number: int in state["groups"]:
-		_selection.groups[number] = state["groups"][number].map(reader.get_entity)
+		_selection.groups[number] = _read_group(state["groups"][number], reader)
 	if _enemy != null:
 		reader.restore_ai(_enemy, state["enemy"], _simulation)
+
+
+## Een nummer per unit. Wie in een voertuig zit, staat er als voertuig en plaats, want
+## passagiers hebben geen eigen nummer.
+func _write_group(units: Array, writer: SimulationWriter) -> Array:
+	var members: Array = []
+	for unit: Unit in units:
+		if not unit.combat.is_aboard:
+			members.append(writer.get_id(unit))
+			continue
+		for vehicle: Unit in _simulation.units:
+			var seat: int = vehicle.passengers.find(unit)
+			if seat >= 0:
+				members.append([writer.get_id(vehicle), seat])
+	return members
+
+
+static func _read_group(members: Array, reader: SimulationReader) -> Array:
+	var units: Array = []
+	for member: Variant in members:
+		if member is Array:
+			units.append((reader.get_entity(member[0]) as Unit).passengers[member[1]])
+		else:
+			units.append(reader.get_entity(member))
+	return units
 
 
 func _create_header() -> Dictionary:

@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.24.1 – Gebouwen in de grond
+- **Huidige release:** 0.27.0 – De scherpschutter
 
 ## Commando's
 
@@ -186,3 +186,25 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | Om het kasteel staat ruim een muur met vier poorten (`castle_wall`); de muur kan kapot, de torens niet. Er staat verdediging bij elke poort | Wens van Rob |
 | 2026-12-26 | Kasteel en kasteelmuur krijgen geen spiegelbeeld buiten de kaart (`is_landmark`) | Een tweede muur achter de rand viel op |
 | 2026-12-26 | Gebouwen staan niet meer op een plaat: beton, aarde en stoep doven grillig uit en tegen de muren ligt aarde met gras (`tools/art/grounding.py`), vanzelf bij elk gebouw | Wens van Rob, naar het voorbeeld van het kasteel; maten en ankers blijven gelijk, dus balans en opgeslagen spellen ook |
+| 2026-12-26 | In missie 8 ligt Montreval twintig cellen verder van de basis; de kaart is daarvoor breder gemaakt | Wens van Rob: de basis lag te dicht op het eerste dorp |
+| 2026-12-26 | Elke derde aanval in missie 8 rijdt via `AIRFIELD_DETOUR` om de basis heen naar het vliegveld; `Unit.tag` houdt bij wie dat zijn | Rechtstreeks liepen ze zich vast op de basis, zodat het vliegveld nooit werd aangevallen |
+| 2026-12-26 | Een partij heeft hoogstens drie Thunderbolts (`max_owned`, wat in aanbouw is telt mee); de wachttijd staat bij de knop voor bommen | Keuze van Claude: een vierde kostte geld en deed niets |
+| 2026-12-27 | Wie uit zichzelf op een doel zonder wapen schiet, schakelt om naar een gewapende vijand binnen bereik waar zijn wapen iets tegen doet. Een doel dat de speler aanwijst, blijft staan | Wens van Rob: troepen lieten zich neerschieten terwijl ze op een fabriek vuurden. Geldt voor beide partijen |
+| 2026-12-27 | P pauzeert; de prestatietest werkt alleen nog op de testkaart | Eén toets zette midden in een missie tientallen units neer |
+| 2026-12-27 | Gevaar en goed nieuws staan apart in beeld (`AlertFeed`), en `AttackAlarm` bepaalt per soort en per plek hoe vaak een aanval gemeld wordt. Troepen melden zich alleen als ze buiten beeld zijn | "Luchtsteun gereed" hield een waarschuwing over de basis tegen |
+| 2026-12-27 | Bevelen achter elkaar staan per unit in `Unit.orders` en gaan mee in het opgeslagen spel; ieder gaat verder zodra hij zelf klaar is | Geen aparte groepen nodig in de simulatie |
+| 2026-12-27 | Wie positie houdt (`is_holding`) schuift ook niet op voor bondgenoten; alleen in een doodlopende situatie wisselen ze van plaats | Anders duwt je eigen colonne een verdediging weg |
+| 2026-12-27 | Brons, zilver en goud staan voor Makkelijk, Gemiddeld en Moeilijk; extra doelen zijn sterren. Beste tijden staan per niveau in een eigen bestand (`MissionRecords`) | De voortgang van de campagne blijft los en verandert niet van vorm |
+| 2026-12-27 | Vrij gevecht kiest uit drie kaarten: die van het oude vrije gevecht, van First Strike en van missie 2 | Keuze van Rob; deze kaarten hebben al plaats voor twee bases |
+| 2026-12-27 | Op Drie bruggen en Achter de kust begint de speler met twee tanks en bouwt de computer rustiger op (`medium_large_map.tres`) | Keuze van Claude: met de waarden van Akkerland verloor de testspeler daar bijna altijd op Gemiddeld |
+| 2026-12-27 | Na het bouwen van een Command Post telt de houwitsersteun eerst de hele wachttijd af; zonder post staat er niets klaar. Geldt voor beide partijen | Wens van Rob |
+| 2026-12-27 | Past het bouwmenu niet boven de minimap, dan worden de knoppen lager (`BuildPanel._fit`) | In missie 7 en 8 viel de onderste rij, met de M4 Sherman, achter het kaartje |
+| 2026-12-27 | In vrij gevecht en First Strike valt de computer eerder aan, eerst met alleen infanterie en vanaf `armor_seconds` ook met voertuigen; elke derde aanval is een groot offensief (`offensive_every`) | Wens van Rob: op Makkelijk was het sparen en in één keer de basis vernietigen. De missies houden hun eigen aanvallen |
+| 2026-12-27 | Voertuigen en infanterie van één aanval houden het tempo van de langzaamste (`AttackMoveCommand.pace`) tot ze een vijand zien, en minstens de helft is infanterie | Wens van Rob: voertuigen kwamen eerder aan dan de soldaten |
+| 2026-12-27 | M4 Sherman en Panzer IV kosten 20 seconden bouwtijd, ook in de missies | Akkoord van Rob; bij 15 seconden bleef geld de rem en veranderde er bijna niets |
+| 2026-12-27 | In vrij gevecht begint de speler met twee M5 Stuarts in plaats van M4's | Wens van Rob |
+| 2026-12-27 | Gebouwen en hoge muren houden schoten tegen (`blocks_fire`, `LineOfFire`), voor beide partijen; alleen mortieren en wat van boven komt gaan eroverheen | Wens van Rob: tanks en infanterie schoten dwars door huizen en de kasteelmuur. Lage tuinmuurtjes, heggen, bomen, wagons en rotsen houden niets tegen (keuze van Claude) |
+| 2026-12-27 | Sniper en Scharfschütze: één schot is raak op elke soldaat, ook ingegraven of in het bos, op 9 cellen en met 4 seconden herladen; met 30 conditie sterven ze snel. Beide partijen, in vrij gevecht, First Strike en vanaf missie 5; de vijand in missies krijgt ze nog niet | Wens van Rob; prijs, eis (Ammunition Depot) en missies zijn keuzes van Claude |
+| 2026-12-27 | Een scherpschutter kiest uit zichzelf alleen infanterie (`picks_infantry`) en bewaart anders zijn schot; op tanks en gebouwen schiet hij alleen op bevel of bij het oprukken | Anders staat hij te herladen als de soldaten komen |
+| 2026-12-27 | Eigen units houden een gebouw niet tegen: ze gaan eerst van de bouwplek af en daarna begint het bouwen (`SiteSystem`). Vijanden houden het wel tegen; de computer kiest zelf nog steeds een lege plek | Wens van Rob; zo verandert de balans niet |
+| 2026-12-27 | De Power Plant is een aggregaat op een aanhanger geworden (`tools/art/generator.py`), in het menu Field Generator; bestanden en code heten nog `power_plant` | Wens van Rob: een centrale bouwen tijdens een oorlog voelt verkeerd. Kosten, stroom, maat en conditie blijven gelijk, en oude opgeslagen spellen blijven te laden |

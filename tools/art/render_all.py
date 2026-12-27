@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, base_camp, battle, buildings, castle, countryside, crops, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -177,6 +177,7 @@ SOLDIER_ICONS = {
     "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
     "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
     "german_mortar": ("de", "mortar", 20, True), "german_medic": ("de", "medic", 62),
+    "sniper": ("us", "sniper", 20, True), "german_sniper": ("de", "sniper", 20, True),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
 WRECK = ((184, 124), (80, 72))
@@ -234,6 +235,8 @@ def damaged_job(name, build, footprint, top, turned=False, seed=None):
     """De seed hangt aan de naam, zodat elk gebouw zijn eigen schade houdt."""
     def broken():
         kit = damage.damaged(build(), footprint, sum(map(ord, seed or name)))
+        if "power_plant" in name:
+            generator.without_loose_exhaust(kit)
         return countryside.swapped(kit) if turned else kit
     size = footprint[::-1] if turned else footprint
     return lambda: structure(f"{name}_damaged", broken, size, top, None)
@@ -256,6 +259,8 @@ def base_building(name):
     """De bouwfunctie van een militair gebouw."""
     if name == "radar_post":
         return airfield.radar_post
+    if name == "power_plant":
+        return generator.generator
     return getattr(support if name in SUPPORT else buildings if name in BASE else battle, name)
 
 
@@ -281,6 +286,10 @@ def glow(name, build, footprint, top):
     ImageChops.darker(black.convert("RGB"), limit).save(OUTPUT / f"{name}_lights.png")
 
 
+# Bij dit startgetal is de motor door het gat in het dak te zien.
+SEEDS = {"power_plant": "power_plant"}
+
+
 def damaged_jobs():
     jobs = {}
     for name, (build, size, top) in {**FARM, "house": (scenery.house, (3, 2), 100), "goods_shed": (railway.goods_shed, (5, 3), 170)}.items():
@@ -293,8 +302,8 @@ def damaged_jobs():
     for name, (size, top) in (BASE | SUPPORT | ammunition).items():
         build = base_building(name)
         # Amerikaans en Duits krijgen dezelfde schade.
-        jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=f"german_{name}")
-        jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top))
+        jobs[f"{name}_damaged"] = damaged_job(name, build, size, top, seed=SEEDS.get(name, f"german_{name}"))
+        jobs[f"german_{name}_damaged"] = lambda name=name, build=build, size=size, top=top: german_job(damaged_job(f"german_{name}", build, size, top, seed=SEEDS.get(name)))
     return jobs
 
 
@@ -414,6 +423,8 @@ JOBS = {
     "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
     "medic": lambda: infantry("medic", "us", "medic"),
     "german_medic": lambda: infantry("german_medic", "de", "medic"),
+    "sniper": lambda: infantry("sniper", "us", "sniper"),
+    "german_sniper": lambda: infantry("german_sniper", "de", "sniper"),
     "m3_halftrack": lambda: tank("m3_halftrack", vehicles.halftrack_hull, vehicles.halftrack_turret),
     **{f"{n}_wreck": (lambda n=n, b=b: turning(f"{n}_wreck", b, *WRECK, 16)) for n, b in wrecks.WRECKS.items()},
     "p47": lambda: aircraft.draw(sheet, shot),
@@ -440,7 +451,7 @@ JOBS = {
     "windmill_sails": lambda: sails.draw(OUTPUT / "windmill_sails.png"),
     "stooks": lambda: structure("stooks", countryside.stooks, (1, 1), 40, (30, 20)),
     "construction_yard": lambda: structure("construction_yard", buildings.construction_yard, (3, 3), 150),
-    "power_plant": lambda: structure("power_plant", buildings.power_plant, (2, 2), 140),
+    "power_plant": lambda: structure("power_plant", generator.generator, (2, 2), 140),
     "supply_depot": lambda: structure("supply_depot", buildings.supply_depot, (3, 2), 60),
     "barracks": lambda: structure("barracks", buildings.barracks, (2, 2), 60),
     "war_factory": lambda: structure("war_factory", buildings.war_factory, (3, 3), 130),
@@ -547,7 +558,7 @@ def post_icon():
 def german(name, footprint, top):
     """Duitse variant; de schaduw is die van het Amerikaanse gebouw."""
     buildings.side = "de"
-    structure(f"german_{name}", getattr(buildings, name), footprint, top, None)
+    structure(f"german_{name}", base_building(name), footprint, top, None)
     buildings.side = "us"
 
 

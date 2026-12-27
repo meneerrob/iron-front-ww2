@@ -22,7 +22,7 @@ WAT KUN JE DOEN
 
 Kies in het menu Operation First Strike (missie) of Vrij gevecht.
 
-1. Bouw rechts in het menu een Power Plant, dan een Supply Depot en Barracks.
+1. Bouw rechts in het menu een Field Generator, dan een Supply Depot en Barracks.
 2. Staat er PLAATSEN op de knop? Klik er nog eens op en kies een groene plek.
 3. Vrachtwagens halen vanzelf geld op bij de voorraden.
 4. Na ongeveer vier minuten valt de vijand aan, over een van de bruggen.

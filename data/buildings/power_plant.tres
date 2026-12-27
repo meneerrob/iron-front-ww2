@@ -10,25 +10,26 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_x")
-region = Rect2(61, 48, 486, 481)
+region = Rect2(82, 94, 450, 445)
 
 [resource]
 script = ExtResource("1_x")
-display_name = "Power Plant"
+display_name = "Field Generator"
 category = 1
 cost = 300
 build_time = 6.0
 prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
 icon = SubResource("AtlasTexture_icon")
 footprint = Vector2i(2, 2)
+blocks_fire = true
 max_health = 500.0
 power = 100
 texture = ExtResource("2_x")
 anchor = Vector2(152, 140)
 shadow_texture = ExtResource("8_shadow")
 shadow_anchor = Vector2(152, 160)
-smoke_points = PackedVector2Array(3, -111, -34, -92)
-smoke_size = 0.95
+smoke_points = PackedVector2Array(-9, -78, 9, -62)
+smoke_size = 0.6
 damaged_texture = ExtResource("31_damaged")
 lights_texture = ExtResource("32_lights")
 yard = PackedInt32Array(4, 2)

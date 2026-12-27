@@ -21,6 +21,7 @@ build_time = 12.0
 prerequisites = Array[ExtResource("3_x")]([ExtResource("4_x")])
 icon = SubResource("AtlasTexture_icon")
 footprint = Vector2i(3, 2)
+blocks_fire = true
 max_health = 700.0
 power = -30
 accepts_supplies = true

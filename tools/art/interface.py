@@ -275,6 +275,14 @@ def glyphs():
     def star(p):
         p.shape(star_points(50, 54, 48))
 
+    def medal(p):  # lint met een schijf, waar een ster in uitgespaard is
+        p.shape([(26, 2), (44, 2), (54, 36), (40, 42)])
+        p.shape([(74, 2), (56, 2), (46, 36), (60, 42)])
+        p.disc(50, 65, 32)
+        p.disc(50, 65, 27, 0)
+        p.disc(50, 65, 24)
+        p.shape(star_points(50, 66, 17), 0)
+
     def lock(p):
         p.disc(50, 38, 24)
         p.disc(50, 38, 14, 0)
@@ -301,7 +309,7 @@ def glyphs():
     for name, draw in {
         "campaign": campaign, "strike": strike, "skirmish": skirmish, "load": load, "settings": settings, "quit": leave,
         "advance": advance, "unload": unload, "repair": repair, "sell": credits, "credits": credits, "power": power, "air": air, "artillery": artillery,
-        "star": star, "lock": lock, "building": building, "infantry": infantry, "vehicle": vehicle,
+        "star": star, "medal": medal, "lock": lock, "building": building, "infantry": infantry, "vehicle": vehicle,
     }.items():
         glyph(name, draw)
 

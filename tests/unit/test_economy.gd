@@ -19,7 +19,7 @@ func test_faction_data_is_complete() -> void:
 	var products: Array[ProductType] = []
 	products.append_array(FACTION.buildings)
 	products.append_array(FACTION.units)
-	check_equal(products.size(), 21, "aantal producten")
+	check_equal(products.size(), 22, "aantal producten")
 	for product: ProductType in products:
 		check(product.category != ProductType.Category.NONE, "%s: categorie" % product.display_name)
 		check(product.icon != null, "%s: icoon" % product.display_name)
@@ -87,7 +87,9 @@ func test_placement_rules() -> void:
 	check(simulation.can_place(PLAYER, POWER, Vector2i(14, 10)), "naast de basis")
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(12, 12)), "op een gebouw")
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(14, 14)), "op water")
-	check(not simulation.can_place(PLAYER, POWER, Vector2i(7, 10)), "op een unit")
+	check(simulation.can_place(PLAYER, POWER, Vector2i(7, 10)), "op een eigen unit")
+	simulation.add_unit(Unit.new(TestScenario.GERMAN, Vector2(8, 15), Vector2.RIGHT, ENEMY))
+	check(not simulation.can_place(PLAYER, POWER, Vector2i(7, 14)), "op een vijand")
 	check(not simulation.can_place(PLAYER, POWER, Vector2i(30, 30)), "te ver weg")
 	check(simulation.can_place(PLAYER, TURRET, Vector2i(26, 10)), "geschut mag verder weg")
 	check(not simulation.can_place(PLAYER, TURRET, Vector2i(30, 10)), "maar niet overal")

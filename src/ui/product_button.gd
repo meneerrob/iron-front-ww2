@@ -8,6 +8,9 @@ signal cancelled(type: ProductType)
 
 const SIZE: Vector2 = Vector2(94, 98)
 const PICTURE: Rect2 = Rect2(6, 6, 82, 45)
+## Lager, voor als het hele bouwmenu anders niet boven de minimap past.
+const COMPACT_SIZE: Vector2 = Vector2(94, 84)
+const COMPACT_PICTURE: Rect2 = Rect2(6, 6, 82, 31)
 const LOCKED_SIZE: Vector2 = Vector2(45, 34)
 const LOCKED_PICTURE: Rect2 = Rect2(3, 3, 39, 28)
 const SHADE: Color = Color(0.0, 0.0, 0.0, 0.6)
@@ -20,9 +23,14 @@ const PLATES: Dictionary[String, Texture2D] = {
 const LOCK: Texture2D = preload("res://assets/ui/icon_lock.png")
 
 var type: ProductType
+var is_compact: bool = false:
+	set(value):
+		is_compact = value
+		_fit()
 
 var _is_unlocked: bool = false
 var _is_affordable: bool = false
+var _is_at_limit: bool = false
 var _count: int = 0
 var _progress: float = 0.0
 var _is_ready: bool = false
@@ -41,11 +49,19 @@ func refresh(simulation: Simulation, team: Entity.Team) -> void:
 	var is_current: bool = queue.get_current() == type
 	_is_unlocked = simulation.production.is_unlocked(team, type)
 	_is_affordable = simulation.teams[team].credits >= type.cost
+	_is_at_limit = simulation.production.is_at_limit(team, type)
 	_count = queue.count(type)
 	_progress = queue.progress if is_current else 0.0
 	_is_ready = is_current and queue.is_ready
-	custom_minimum_size = LOCKED_SIZE if is_locked() else SIZE
+	_fit()
 	tooltip_text = _describe()
+
+
+func _fit() -> void:
+	if is_locked():
+		custom_minimum_size = LOCKED_SIZE
+	else:
+		custom_minimum_size = COMPACT_SIZE if is_compact else SIZE
 	queue_redraw()
 
 
@@ -70,7 +86,7 @@ func _gui_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
-	if button.button_index == MOUSE_BUTTON_LEFT and (_is_unlocked or _is_ready):
+	if button.button_index == MOUSE_BUTTON_LEFT and _can_choose():
 		chosen.emit(type)
 		accept_event()
 	elif button.button_index == MOUSE_BUTTON_RIGHT and _count > 0:
@@ -78,12 +94,17 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+func _can_choose() -> bool:
+	return _is_ready or (_is_unlocked and not _is_at_limit)
+
+
 func _draw() -> void:
 	if is_locked():
 		_draw_locked()
 		return
+	var picture: Rect2 = _get_picture()
 	draw_texture_rect(PLATES[_get_state()], Rect2(Vector2.ZERO, size), false)
-	CardArt.draw_picture(self, PICTURE, type, CardArt.BRIGHT)
+	CardArt.draw_picture(self, picture, type, CardArt.BRIGHT)
 	if _count > 0 and not _is_ready:
 		_draw_progress()
 	var lines: PackedStringArray = get_name_lines()
@@ -91,12 +112,16 @@ func _draw() -> void:
 		# Een korte naam staat midden in de ruimte voor twee regels.
 		var baseline: float = size.y - 26.0 if lines.size() == 1 else size.y - 34.0 + 13.0 * i
 		_draw_text(lines[i], baseline, UiStyle.TEXT)
-	_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
+	if _is_at_limit:
+		_draw_text("MAXIMUM", size.y - 6, UiStyle.TEXT_DIM)
+	else:
+		_draw_text("$ %d" % type.cost, size.y - 6, UiStyle.GOLD if _is_affordable else UiStyle.BAD)
 	if _is_ready:
-		draw_rect(Rect2(PICTURE.position.x, 17, PICTURE.size.x, 22), Color(0.0, 0.0, 0.0, 0.8))
-		_draw_text("PLAATSEN", 33, UiStyle.GOOD)
+		var middle: float = picture.get_center().y
+		draw_rect(Rect2(picture.position.x, middle - 11.0, picture.size.x, 22), Color(0.0, 0.0, 0.0, 0.8))
+		_draw_text("PLAATSEN", middle + 5.0, UiStyle.GOOD)
 	elif _count > 1:
-		CardArt.draw_badge(self, Vector2(PICTURE.end.x - 1, PICTURE.position.y + 1), _count, _font(), 16)
+		CardArt.draw_badge(self, Vector2(picture.end.x - 1, picture.position.y + 1), _count, _font(), 16)
 
 
 func _draw_locked() -> void:
@@ -105,6 +130,10 @@ func _draw_locked() -> void:
 	var corner: Rect2 = Rect2(LOCKED_PICTURE.end - Vector2(14, 14), Vector2(14, 14))
 	draw_rect(corner, CardArt.BADGE)
 	draw_texture_rect(LOCK, corner.grow(-1.0), false, UiStyle.TEXT_DIM)
+
+
+func _get_picture() -> Rect2:
+	return COMPACT_PICTURE if is_compact else PICTURE
 
 
 func _get_state() -> String:
@@ -119,10 +148,11 @@ func _is_hovered() -> bool:
 
 ## De schaduw zakt weg naarmate de productie vordert, met een balk eronder.
 func _draw_progress() -> void:
-	var shade: Rect2 = PICTURE
+	var picture: Rect2 = _get_picture()
+	var shade: Rect2 = picture
 	shade.size.y *= 1.0 - _progress
 	draw_rect(shade, SHADE)
-	var bar: Rect2 = Rect2(PICTURE.position.x, PICTURE.end.y - 5.0, PICTURE.size.x, 5.0)
+	var bar: Rect2 = Rect2(picture.position.x, picture.end.y - 5.0, picture.size.x, 5.0)
 	draw_rect(bar, CardArt.FRAME)
 	bar.size.x *= _progress
 	draw_rect(bar.grow_individual(0.0, -1.0, 0.0, -1.0), UiStyle.GOLD)
@@ -147,6 +177,10 @@ func _describe() -> String:
 	var building: BuildingType = type as BuildingType
 	if building != null and building.power != 0:
 		lines.append("Stroom: %+d" % building.power)
+	if building != null and building.is_aircraft:
+		lines.append("Meer toestellen: korter wachten op luchtsteun")
+	if building != null and building.max_owned > 0:
+		lines.append("Je kunt er hoogstens %d hebben" % building.max_owned)
 	var weapon: WeaponType = _get_weapon()
 	if weapon != null:
 		lines.append("Wapen: %s" % weapon.display_name)

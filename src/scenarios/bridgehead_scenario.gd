@@ -26,6 +26,7 @@ const SOUTH_ROUTE: Vector2i = Vector2i(67, 57)
 const EASY_ATTACK_SIZE: int = 8
 const EASY_ARMY: int = 11
 const EASY_ARMY_PER_MINUTE: float = 0.8
+const EASY_FIRST_ATTACK_SECONDS: float = 450.0
 
 
 func get_key() -> String:
@@ -90,6 +91,7 @@ func create_enemy_profile() -> AiProfile:
 	if difficulty == Difficulty.Level.EASY:
 		profile.max_attack_size = EASY_ATTACK_SIZE
 		profile.max_army = EASY_ARMY
+		profile.first_attack_seconds = EASY_FIRST_ATTACK_SECONDS
 		profile.army_per_minute = EASY_ARMY_PER_MINUTE
 	return profile
 
@@ -125,7 +127,7 @@ func direct_army(simulation: Simulation, army: ArmyCommander) -> void:
 
 func create_objectives() -> Array[Objective]:
 	return [
-		Objective.new("Bouw een Power Plant en een Supply Depot", _has_income),
+		Objective.new("Bouw een Field Generator en een Supply Depot", _has_income),
 		Objective.new("Bouw Barracks en breng je leger op %d units" % SOLDIER_COUNT, _has_army),
 		Objective.new("Vernietig de vijandelijke basis over de beek", _is_enemy_defeated),
 		Objective.new("Extra: verover de post bij de zuidelijke brug", _is_zone_held.bind(0)),
@@ -178,7 +180,7 @@ func create_events() -> Array[MissionEvent]:
 func create_tutorial() -> Array[TutorialStep]:
 	return [
 		TutorialStep.after_building(
-			"Klik rechts in het menu op Power Plant. Staat er PLAATSEN, klik dan nog een keer en "
+			"Klik rechts in het menu op Field Generator. Staat er PLAATSEN, klik dan nog een keer en "
 			+ "kies een plek dicht bij je Construction Yard.", POWER
 		),
 		TutorialStep.after_building(

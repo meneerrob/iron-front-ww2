@@ -1,12 +1,16 @@
 class_name PauseMenu
 extends MenuPanel
-## Verschijnt met Escape en zet het spel stil.
+## Verschijnt met Escape of P en zet het spel stil.
 
 signal restart_requested
 signal menu_requested
 
+const RESTART: String = "Opnieuw beginnen"
+const CONFIRM: String = "Zeker weten? Klik nog een keer"
+
 var _saver: GameSaver
 var _save_button: Button
+var _restart_button: Button
 var _sub_panel: SubPanel
 
 
@@ -16,7 +20,7 @@ func _ready() -> void:
 	_save_button = add_button("Spel opslaan", _open_save_panel)
 	add_button("Spel laden", _open_load_panel)
 	add_button("Instellingen", _open_settings)
-	add_button("Opnieuw beginnen", restart_requested.emit)
+	_restart_button = add_button(RESTART, _on_restart_pressed)
 	add_button("Naar hoofdmenu", menu_requested.emit)
 	place_in_center()
 	hide()
@@ -27,12 +31,19 @@ func setup(saver: GameSaver) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and get_tree().paused and event.is_action_pressed("ui_cancel"):
+	var is_closing: bool = event.is_action_pressed("ui_cancel") or is_pause_key(event)
+	if visible and get_tree().paused and is_closing:
 		get_viewport().set_input_as_handled()
 		close()
 
 
+static func is_pause_key(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	return key != null and key.pressed and not key.echo and key.physical_keycode == KEY_P
+
+
 func open() -> void:
+	_restart_button.text = RESTART
 	_save_button.disabled = _saver == null or not _saver.can_save()
 	get_tree().paused = true
 	show()
@@ -41,6 +52,14 @@ func open() -> void:
 func close() -> void:
 	hide()
 	get_tree().paused = false
+
+
+## Eén klik te veel gooit anders een heel gevecht weg.
+func _on_restart_pressed() -> void:
+	if _restart_button.text == CONFIRM:
+		restart_requested.emit()
+	else:
+		_restart_button.text = CONFIRM
 
 
 func _open_save_panel() -> void:
@@ -56,6 +75,7 @@ func _open_settings() -> void:
 
 
 func _open(panel: SubPanel) -> void:
+	_restart_button.text = RESTART
 	hide()
 	_sub_panel = panel
 	panel.closed.connect(_on_sub_panel_closed)

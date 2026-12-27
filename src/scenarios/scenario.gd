@@ -95,6 +95,13 @@ func create_objectives() -> Array[Objective]:
 	return []
 
 
+## Hoeveel doelen niet nodig zijn om te winnen.
+func count_extra_objectives() -> int:
+	return create_objectives().filter(
+		func(goal: Objective) -> bool: return goal.is_extra()
+	).size()
+
+
 ## Wat er tijdens de missie gebeurt, naast de doelen.
 func create_events() -> Array[MissionEvent]:
 	return []

@@ -16,6 +16,7 @@ build_time = 25.0
 prerequisites = Array[ExtResource("5_p")]([ExtResource("6_b")])
 can_be_sold = false
 is_aircraft = true
+max_owned = 3
 build_radius = 80
 is_bystander = true
 footprint = Vector2i(3, 3)

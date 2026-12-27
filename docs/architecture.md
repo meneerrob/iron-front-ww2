@@ -57,8 +57,12 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 `CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
+- **Schootsveld:** `LineOfFire` loopt de cellen tussen schutter en doel langs. Staat daar een gebouw of muur met `blocks_fire`, dan kiest een unit dat doel niet, en wie moet aanvallen loopt eromheen tot hij vrij kan schieten. Indirecte wapens (`is_indirect`) schieten eroverheen, net als alles wat van boven komt. Lage dingen, zoals hekken, heggen en zandzakken, houden niets tegen. Een nieuw gebouw of huis heeft `blocks_fire` zelf nodig.
+- **Omschakelen:** wie uit zichzelf op een doel zonder wapen schiet, neemt een gewapende vijand die binnen bereik komt eerst.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
+- **Positie houden:** met `StopCommand` staan units stil; met `is_holding` gaan ze daarna ook nergens achteraan.
+- **Bevelen achter elkaar:** een bevel met `is_queued` komt als `QueuedOrder` in `Unit.orders`. `OrderQueue` start het volgende zodra een unit klaar is; elk gewoon bevel wist de rij.
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
 - **Ingraven:** `DigInSystem` houdt bij wie door een voertuig wordt beschoten. Een stilstaande soldaat is na twee seconden ingegraven; `against_dug_in` van het wapen bepaalt hoeveel schade er dan overblijft.
 
@@ -69,6 +73,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
+- **Scherpschutter:** een wapen met `picks_infantry` zoekt zelf alleen infanterie uit (`CombatSystem._find_target`) en schakelt van een ander doel om zodra er infanterie binnen bereik komt.
 - **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. In missie 1 geeft een schip dezelfde steun zonder gebouw (`has_naval_support`). `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
@@ -85,7 +90,7 @@ Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 - **Producten:** gebouwen en units zijn allebei een `ProductType` met kosten, bouwtijd en vereiste gebouwen. Een `Faction` bepaalt wat een partij kan maken.
 - **Productie:** elke categorie heeft een eigen wachtrij. De speler betaalt direct en krijgt bij annuleren alles terug.
-- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw.
+- **Plaatsen:** alle cellen moeten vrij zijn en het gebouw staat hoogstens 4 cellen van een eigen gebouw. Staan er eigen units, dan wordt de plek een `ConstructionSite`: `SiteSystem` stuurt ze opzij, `MovementSystem` laat niemand van die partij er nog op, en daarna komt het gebouw. Lukt dat niet binnen `MAX_SECONDS`, dan blijft het gebouw klaarstaan.
 - **Stroom:** bij een tekort werken productie en geschut op halve snelheid.
 - **Voorraden:** `HarvestSystem` laat vrachtwagens zelfstandig laden, rijden en lossen. Een bewegingsbevel onderbreekt dat.
 - **Kaart:** `MapData` meldt welk gebied verandert, zodat pathfinding zich aanpast.
@@ -112,7 +117,7 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 `AiPlayer` denkt één keer per seconde na en geeft dezelfde bevelen als een speler. Hij krijgt geen extra geld of snelheid.
 
 - **`BasePlanner`** bouwt in een vaste volgorde, herbouwt wat verloren gaat en houdt overal een doorgang vrij.
-- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post.
+- **`ArmyCommander`** traint units, verzamelt ze voor de basis, verdedigt tegen indringers en stuurt steeds grotere aanvallen. Units die er bij het begin staan, blijven op hun post. Met `combines_arms` is minstens de helft van een aanval infanterie en rijden voertuigen in haar tempo mee; elke zoveelste aanval is een offensief.
 - **`AiProfile`** (`data/ai/`) bevat alle waarden, zoals het moment van de eerste aanval en hoe snel het leger groeit.
 
 De aanvallen gebruiken `AttackMoveCommand`: onderweg vecht een unit met wat hij tegenkomt en daarna gaat hij verder.
@@ -131,7 +136,7 @@ Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook 
 
 ## Campagne
 
-`Campaign` kent de volgorde van de missies en bewaart in `user://campaign.json` welke gehaald zijn. Een missie is een `MissionScenario`. Naast de beginsituatie levert die:
+`Campaign` kent de volgorde van de missies en bewaart in `user://campaign.json` welke gehaald zijn. `MissionRecords` bewaart los daarvan per gevecht en per niveau de beste tijd en de meeste extra doelen in `user://records.json`. Een missie is een `MissionScenario`. Naast de beginsituatie levert die:
 
 - **doelen** (`Objective`) en **gebeurtenissen** (`MissionEvent`): een voorwaarde, een wachttijd, een radiobericht en eventueel een actie, elk één keer;
 - **`get_outcome()`** voor een eigen einde, zoals een missie zonder basis;

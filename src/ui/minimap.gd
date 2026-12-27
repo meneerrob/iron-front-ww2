@@ -3,9 +3,10 @@ extends Control
 ## Overzicht van de hele kaart. Klikken of slepen verplaatst de camera,
 ## rechtsklikken stuurt de selectie erheen.
 
-signal order_requested(cell: Vector2i)
+## Met Shift komt het bevel achter de vorige aan.
+signal order_requested(cell: Vector2i, is_queued: bool)
 ## Bij oprukken geeft een linkermuisklik het bevel.
-signal advance_requested(cell: Vector2i)
+signal advance_requested(cell: Vector2i, is_queued: bool)
 
 const SIZE: Vector2 = Vector2(326, 190)
 const MARGIN: float = 12.0
@@ -100,10 +101,10 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
 		var goal: Vector2i = Vector2i(cell.round())
 		if _simulation.map.is_in_bounds(goal):
-			order_requested.emit(goal)
+			order_requested.emit(goal, button.shift_pressed)
 	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
 		if is_choosing_goal and _simulation.map.is_in_bounds(Vector2i(cell.round())):
-			advance_requested.emit(Vector2i(cell.round()))
+			advance_requested.emit(Vector2i(cell.round()), button.shift_pressed)
 		else:
 			_camera.center_on(cell)
 	elif button == null and mouse.button_mask & MOUSE_BUTTON_MASK_LEFT:

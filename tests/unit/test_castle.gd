@@ -67,6 +67,24 @@ func test_planes_are_bought_and_are_no_base() -> void:
 			check_equal(is_later, scenario is not CastleScenario, "%s in %s" % [product, scenario.get_title()])
 
 
+func test_three_planes_is_the_most_you_can_order() -> void:
+	var simulation: Simulation = _create_with_planes(2)
+	var state: TeamState = simulation.teams[PLAYER]
+	state.credits = 9000
+	for product: BuildingType in [CastleScenario.YARD, CastleScenario.DEPOT]:
+		state.add_building(Building.new(product, Vector2i(30, 2)))
+	check(not simulation.production.is_at_limit(PLAYER, PLANE), "er is plaats voor een derde")
+	check(simulation.production.enqueue(PLAYER, PLANE), "de derde is te bestellen")
+	check(simulation.production.is_at_limit(PLAYER, PLANE), "wat in aanbouw is telt mee")
+	simulation.production.cancel(PLAYER, PLANE)
+	check(simulation.add_building(Building.new(PLANE, Vector2i(20, 1))), "derde toestel")
+	check(not simulation.production.enqueue(PLAYER, PLANE), "een vierde niet")
+	check_equal(state.credits, 9000, "en dat kost niets")
+	simulation.teams[PLAYER].get_aircraft()[0].combat.health = 0.0
+	_advance(simulation, 1)
+	check(simulation.production.enqueue(PLAYER, PLANE), "na een verlies weer wel")
+
+
 func test_the_castle_map_is_complete() -> void:
 	for level: Difficulty.Level in Difficulty.NAMES:
 		var scenario: CastleScenario = _load(level)
@@ -87,8 +105,9 @@ func test_the_castle_map_is_complete() -> void:
 		var finder: PathFinder = PathFinder.new(simulation.map, on_foot)
 		for goal: Vector2i in [
 			CastleScenario.TOWN_SQUARE, CastleScenario.COURTYARD, CastleScenario.CLEARING,
-			CastleScenario.AIRFIELD_GOAL, CastleScenario.NORTH_FLANK, CastleScenario.PLATOON_ENTRY,
-			Vector2i(151, 101), Vector2i(178, 102), scenario.layout.get_entry("northeast"),
+			CastleScenario.AIRFIELD_GOAL, CastleScenario.AIRFIELD_DETOUR[0],
+			CastleScenario.AIRFIELD_DETOUR[1], CastleScenario.NORTH_FLANK, CastleScenario.PLATOON_ENTRY,
+			Vector2i(171, 101), Vector2i(198, 102), scenario.layout.get_entry("northeast"),
 			scenario.layout.get_entry("castle"), scenario.layout.get_entry("town"),
 		]:
 			var path: Array[Vector2i] = finder.find_path(scenario.get_home(), goal)
@@ -98,7 +117,7 @@ func test_the_castle_map_is_complete() -> void:
 func test_the_castle_can_be_reached_without_the_bridges() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
-	for bridge: Vector2i in [Vector2i(140, 59), Vector2i(140, 15)]:
+	for bridge: Vector2i in [Vector2i(160, 59), Vector2i(160, 15)]:
 		var cells: Array[Vector2i] = MapData.cells_in(Rect2i(bridge, Vector2i.ONE).grow(8)).filter(
 			func(cell: Vector2i) -> bool:
 				return simulation.map.get_terrain_id(cell) == TerrainCatalog.Id.BRIDGE
@@ -132,10 +151,36 @@ func test_attacks_follow_the_town_and_the_fuel() -> void:
 	scenario._send_attack(simulation, 2)
 	check(places[0].distance_to(CastleScenario.COURTYARD) < 10.0, "daarna uit het kasteel")
 	places.clear()
-	_add(simulation, TestScenario.SHERMAN, Vector2(202, 72))
+	_add(simulation, TestScenario.SHERMAN, Vector2(222, 72))
 	places.clear()
 	scenario._send_attack(simulation, 4)
 	check(places.is_empty(), "wie het kasteel bestormt, houdt iedereen daar")
+
+
+func test_enemies_reach_the_airfield() -> void:
+	for has_town: bool in [true, false]:
+		var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
+		var simulation: Simulation = _start(scenario)
+		if not has_town:
+			simulation.zones[1].elapsed = simulation.zones[1].required
+		check(not scenario._is_airfield_threatened(simulation), "nog niet")
+		scenario._send_attack(simulation, 2)
+		var group: Array[Unit] = simulation.units.filter(
+			func(unit: Unit) -> bool: return unit.tag == CastleScenario.AIRFIELD_TAG
+		)
+		check(group.size() > 4 and scenario._is_airfield_threatened(simulation), "onderweg")
+		# De snelle voertuigen zijn er eerder dan de soldaten.
+		var arrived: Dictionary[Unit, bool] = {}
+		for second: int in range(150):
+			_advance(simulation, 20)
+			scenario.command_enemy(simulation)
+			for unit: Unit in group:
+				if CastleScenario.AIRFIELD.has_point(unit.get_cell()):
+					arrived[unit] = true
+			if arrived.size() == group.size() and simulation.teams[PLAYER].count_aircraft() < 3:
+				break
+		check(arrived.size() >= group.size() - 1, "%d van %d komen aan" % [arrived.size(), group.size()])
+		check(simulation.teams[PLAYER].count_aircraft() < 3, "en ze schieten een toestel kapot")
 
 
 func test_the_radar_announces_attacks() -> void:
@@ -211,7 +256,7 @@ func test_the_mission_is_won_when_the_park_is_clear() -> void:
 			entity.combat.health = 0.0
 	_play(simulation, runner, 3.0)
 	check(results.is_empty(), "er moet iemand staan")
-	_add(simulation, TestScenario.RIFLEMAN, Vector2(203, 62))
+	_add(simulation, TestScenario.RIFLEMAN, Vector2(223, 62))
 	_play(simulation, runner, 3.0)
 	check_equal(results, [true] as Array[bool], "gewonnen")
 
@@ -220,7 +265,7 @@ func test_the_mission_is_saved_halfway() -> void:
 	var scenario: CastleScenario = _load(Difficulty.Level.NORMAL)
 	var simulation: Simulation = _start(scenario)
 	scenario._send_column(simulation)
-	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(120, 60), true))
+	simulation.execute(AirStrikeCommand.new(PLAYER, Vector2i(140, 60), true))
 	for seconds: float in [2.9, 3.0]:
 		_advance(simulation, roundi(seconds * 20.0))
 		var text: String = SaveGames.encode(SimulationWriter.new(simulation).write())

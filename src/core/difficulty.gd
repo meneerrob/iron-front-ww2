@@ -10,6 +10,8 @@ const NAMES: Dictionary[Level, String] = {
 	Level.NORMAL: "Gemiddeld",
 	Level.HARD: "Moeilijk",
 }
+## Zoveel van elk soort geschut zet de computer er op Makkelijk bij.
+const MAX_EASY_GUNS: int = 2
 const DESCRIPTIONS: Dictionary[Level, String] = {
 	Level.EASY: "Minder vijanden, kleinere aanvallen en weinig geschut.",
 	Level.NORMAL: "Een gelijkwaardige tegenstander.",
@@ -28,24 +30,27 @@ static func adjust(profile: AiProfile, level: Level) -> AiProfile:
 	return result
 
 
-## Kleine groepjes die de speler één voor één kan verslaan, en weinig geschut.
+## Kleinere aanvallen die later zwaarder worden, en weinig geschut.
 static func _make_easy(profile: AiProfile) -> void:
-	profile.truck_count = 1
+	profile.truck_count = mini(profile.truck_count, 2)
 	profile.max_scouts = 1
 	profile.max_mortars = 2
+	profile.max_snipers = 1
 	profile.mortar_seconds += 240.0
-	profile.army_per_minute *= 0.55
-	profile.max_army = roundi(profile.max_army * 0.55)
-	profile.first_attack_seconds += 60.0
+	profile.army_per_minute *= 0.75
+	profile.max_army = roundi(profile.max_army * 0.75)
+	profile.first_attack_seconds += 30.0
+	profile.armor_seconds += 90.0
 	profile.first_attack_size = maxi(2, profile.first_attack_size - 2)
-	profile.attack_growth = 1
-	profile.max_attack_size = roundi(profile.max_attack_size * 0.5)
+	profile.attack_growth = mini(profile.attack_growth, 2)
+	profile.max_attack_size = roundi(profile.max_attack_size * 0.7)
+	profile.offensive_scale = minf(profile.offensive_scale, 1.5)
 	profile.artillery_worth *= 2
 	var order: Array[BuildingType] = []
 	var guns: Array[BuildingType] = []
 	for type: BuildingType in profile.build_order:
 		if type.weapon != null:
-			if guns.has(type):
+			if guns.count(type) >= MAX_EASY_GUNS:
 				continue
 			guns.append(type)
 		order.append(type)
@@ -57,6 +62,7 @@ static func _make_hard(profile: AiProfile) -> void:
 	profile.truck_count += 2
 	profile.max_scouts += 2
 	profile.max_mortars += 2
+	profile.max_snipers += 1
 	profile.mortar_seconds *= 0.7
 	profile.starting_army += 4.0
 	profile.army_per_minute *= 2.2

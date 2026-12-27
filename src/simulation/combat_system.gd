@@ -34,6 +34,7 @@ var tick_count: int = 0
 ## Huizen die deze tik kapotgegaan zijn. De simulatie ruimt ze op.
 var ruined: Array[Obstacle] = []
 var ambush: AmbushSystem = AmbushSystem.new()
+var line_of_fire: LineOfFire
 
 var _movement: MovementSystem
 var _map: MapData
@@ -44,6 +45,7 @@ var _dig_in: DigInSystem = DigInSystem.new()
 func _init(movement: MovementSystem, map: MapData) -> void:
 	_movement = movement
 	_map = map
+	line_of_fire = LineOfFire.new(map)
 
 
 func order_attack(unit: Unit, target: Entity) -> void:
@@ -65,10 +67,13 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 		var combat: CombatState = entity.combat
 		combat.reload_left = maxf(0.0, combat.reload_left - delta * combat.reload_speed)
 		_drop_lost_target(entity)
-		if combat.target == null and (i + tick_count) % SCAN_INTERVAL == 0:
-			combat.target = _find_target(entity)
-			if combat.is_assaulting():
-				_continue_assault(entity as Unit)
+		if (i + tick_count) % SCAN_INTERVAL == 0:
+			if combat.target == null:
+				combat.target = _find_target(entity)
+				if combat.is_assaulting():
+					_continue_assault(entity as Unit)
+			elif _has_harmless_target(entity) or _has_blocked_target(entity):
+				_switch_to_threat(entity)
 		_engage(entity, delta)
 	_advance_projectiles(delta)
 
@@ -96,8 +101,54 @@ func _drop_lost_target(entity: Entity) -> void:
 		combat.clear_target()
 
 
-## De dichtstbijzijnde vijand binnen bereik. Wie kan terugschieten gaat voor.
-func _find_target(entity: Entity) -> Entity:
+## Of dit wapen het doel vanaf hier kan raken: dichtbij genoeg en geen muur ertussen.
+func _can_hit(entity: Entity, target: Entity) -> bool:
+	if target.distance_from(entity.position) > entity.get_weapon().attack_range:
+		return false
+	return line_of_fire.is_clear(entity, target)
+
+
+## Of deze unit zelf een doel koos waar nu een muur voor staat. Dan is een vijand die hij wel
+## kan raken beter.
+func _has_blocked_target(entity: Entity) -> bool:
+	var combat: CombatState = entity.combat
+	if combat.is_pursuing and not combat.is_retaliating:
+		return false
+	return not line_of_fire.is_clear(entity, combat.target)
+
+
+## Of deze unit uit zichzelf op iets schiet dat niet terugschiet, zoals een fabriek. Voor een
+## scherpschutter is ook een tank verspilde moeite. Een doel dat de speler aanwees, telt niet mee.
+func _has_harmless_target(entity: Entity) -> bool:
+	var combat: CombatState = entity.combat
+	if combat.target == null:
+		return false
+	if combat.target.get_weapon() != null and not _is_poor_target(entity, combat.target):
+		return false
+	return not combat.is_pursuing or combat.is_retaliating
+
+
+## Of dit een wapen is dat op infanterie wacht, terwijl het doel iets anders is.
+func _is_poor_target(entity: Entity, target: Entity) -> bool:
+	return entity.get_weapon().picks_infantry and target.get_armor() != WeaponType.Armor.NONE
+
+
+## Laat een gebouw, of een doel achter een muur, los voor een gewapende vijand binnen bereik.
+func _switch_to_threat(entity: Entity) -> void:
+	var threat: Entity = _find_target(entity, true)
+	if threat == null:
+		return
+	entity.combat.clear_target()
+	entity.combat.target = threat
+	if entity.combat.is_assaulting():
+		_continue_assault(entity as Unit)
+
+
+## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten
+## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
+## kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het
+## oprukken.
+func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 	var unit: Unit = entity as Unit
 	if unit != null and not unit.type.can_fire_while_moving and not unit.movement.is_idle():
 		if not unit.combat.is_assaulting():
@@ -111,8 +162,18 @@ func _find_target(entity: Entity) -> Entity:
 		var weapon: WeaponType = entity.get_weapon()
 		if distance > weapon.attack_range or distance < weapon.min_range:
 			continue
+		if only_threats and (
+			other.get_weapon() == null or not weapon.is_effective_against(other.get_armor())
+		):
+			continue
+		var is_poor: bool = _is_poor_target(entity, other)
+		if is_poor and not entity.combat.is_assaulting():
+			continue
 		var score: float = distance if other.get_weapon() != null else distance + 100.0
-		if score < best_score:
+		if is_poor:
+			score += 200.0
+		# De muren als laatste, want dat is het duurst.
+		if score < best_score and line_of_fire.is_clear(entity, other):
 			best = other
 			best_score = score
 	return best
@@ -125,7 +186,7 @@ func _engage(entity: Entity, delta: float) -> void:
 			_turn_turret(entity, entity.get_rest_angle(), delta)
 		return
 
-	if combat.target.distance_from(entity.position) > entity.get_weapon().attack_range:
+	if not _can_hit(entity, combat.target):
 		if combat.is_pursuing:
 			_chase(entity as Unit)
 		else:
@@ -270,7 +331,8 @@ func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity)
 
 ## Wie stilstaat en geraakt wordt door iets buiten bereik, gaat eropaf, samen met
 ## bondgenoten in de buurt die niets te doen hebben. Wie met zijn wapen niets
-## tegen de aanvaller kan beginnen, blijft staan en graaft zich zo nodig in.
+## tegen de aanvaller kan beginnen, blijft staan en graaft zich zo nodig in. Wie zijn
+## positie moet houden, blijft ook staan.
 func _retaliate(victim: Entity, attacker: Entity) -> void:
 	if attacker == null or attacker.combat.is_dead():
 		return
@@ -278,7 +340,9 @@ func _retaliate(victim: Entity, attacker: Entity) -> void:
 		var unit: Unit = entity as Unit
 		if unit == null or unit.team != victim.team or unit.type.weapon == null:
 			continue
-		if unit.combat.is_dead() or unit.combat.is_hidden or unit.combat.target != null:
+		if unit.combat.is_dead() or unit.combat.is_hidden or unit.is_holding:
+			continue
+		if unit.combat.target != null and not _has_harmless_target(unit):
 			continue
 		if not unit.movement.is_idle() and not unit.combat.is_assaulting():
 			continue
