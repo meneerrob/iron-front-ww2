@@ -56,6 +56,8 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 
 Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `project.godot`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
 
+GitHub heeft de geluiden van ElevenLabs niet. Bouw de zips daarom met `tools/release/build_with_sounds.sh /pad/naar/Godot /map/met/geluiden` en vervang daarmee de bestanden in het concept. Zet `elevenlabs.io` in de titel van de release; dat vragen de voorwaarden.
+
 ## Documentatie
 
 - [Werkafspraken en besluiten](CLAUDE.md)
