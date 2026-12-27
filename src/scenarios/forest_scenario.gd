@@ -18,6 +18,11 @@ const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
 const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
+## Scherpschutters: houtzagerij, houwitsers, uitkijktoren, kruispunt, open plek in het zuiden.
+const SNIPER_POSTS: Array[Vector2i] = [
+	Vector2i(66, 70), Vector2i(116, 18), Vector2i(72, 31), Vector2i(94, 52), Vector2i(74, 102),
+	Vector2i(118, 23),
+]
 const TRUCK: UnitType = preload("res://data/units/german_truck.tres")
 
 const CREDITS: int = 4500
@@ -136,6 +141,7 @@ func create_units() -> Array[Unit]:
 		_thin_out(units, 5)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
+	_post_snipers(units, SNIPER_POSTS)
 	_add_ambush_support(units)
 	for unit: Unit in units:
 		unit.combat.is_hidden = _get_ambush_cells().has(unit.get_cell())
