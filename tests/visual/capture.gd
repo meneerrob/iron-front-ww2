@@ -31,6 +31,7 @@ func _run() -> void:
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
+		"engineers": [VillageScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -490,6 +491,58 @@ func _artillery(game: VisualScenario) -> void:
 
 
 ## Zet een eigen gebouw op de eerste vrije plek rond een cel, of geeft null.
+## Een engineer bestellen in missie 3 en met de muis naar een kapotte tank sturen. Ernaast
+## repareert een pionier een Panzer.
+func _engineers(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var player: Entity.Team = Entity.Team.PLAYER
+	var camera: Camera2D = game.main.get_node("Camera")
+	await _press(game.main.get_node("UI/BriefingPanel"), "Begin de missie")
+	await game.wait(0.5)
+	simulation.teams[player].credits = 9000
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	for file_name: String in ["barracks", "war_factory", "ammunition_depot", "power_plant", "power_plant"]:
+		_expect(_add_near(simulation, file_name, near) != null, "%s past" % file_name)
+	await game.wait(0.3)
+	_expect(game.button_of("engineering_centre") != Vector2.ZERO, "gebouw in het menu")
+	_expect(game.button_of("m12_gmc") == Vector2.ZERO, "geen M12 in missie 3")
+	_expect(_add_near(simulation, "engineering_centre", near) != null, "engineering_centre past")
+	await game.wait(0.3)
+	await game.click(game.button_of("engineer"))
+	await game.wait(0.3)
+	var queue: ProductionQueue = simulation.production.get_queue(player, ProductType.Category.INFANTRY)
+	_expect(queue.get_current() == load("res://data/units/engineer.tres"), "engineer besteld via het menu")
+	await game.screenshot("101-engineer-in-opleiding")
+
+	var field: Vector2i = near + Vector2i(24, 4)
+	var pairs: Array[Unit] = []
+	for side: int in range(2):
+		for file_name: String in [["m4_sherman", "engineer"], ["panzer_iv", "german_engineer"]][side]:
+			var type: UnitType = load("res://data/units/%s.tres" % file_name)
+			var cell: Vector2i = simulation.find_free_cells(field + Vector2i(side * 7, 0), 1)[0]
+			if type.repair_rate > 0.0:
+				cell = simulation.find_free_cells(cell + Vector2i(0, 5), 1)[0]
+			var unit: Unit = Unit.new(type, Vector2(cell), Vector2.DOWN, [player, Entity.Team.ENEMY][side])
+			unit.combat.reload_left = 999.0
+			_expect(simulation.add_unit(unit), "%s past" % file_name)
+			pairs.append(unit)
+	pairs[0].combat.health = 60.0
+	pairs[2].combat.health = 60.0
+	for tank: Unit in [pairs[0], pairs[2]]:
+		simulation.execute(StopCommand.new([tank] as Array[Unit], true))
+	(camera as RtsCamera).restore(IsoMath.cell_to_screen(Vector2(field) + Vector2(3.5, 2.0)), 1.3)
+	game.main.selection.replace([pairs[1]] as Array[Unit])
+	await game.wait(0.2)
+	await game.click(game.view_of(pairs[0].position) + Vector2(0, -14), MOUSE_BUTTON_RIGHT)
+	await game.wait(5.0)
+	_expect(pairs[1].patient == pairs[0], "engineer werkt aan de Sherman")
+	_expect(pairs[3].patient == pairs[2], "pionier werkt aan de Panzer")
+	_expect(pairs[0].combat.health > 70.0, "conditie stijgt: %.0f" % pairs[0].combat.health)
+	await game.screenshot("102-engineers-aan-het-werk")
+	await game.wait(0.35)
+	await game.screenshot("102-engineers-tweede-houding")
+
+
 func _add_near(simulation: Simulation, file_name: String, near: Vector2i) -> Building:
 	var type: BuildingType = load("res://data/buildings/%s.tres" % file_name)
 	for reach: int in range(4, 16):
@@ -830,6 +883,13 @@ func _castle(game: VisualScenario) -> void:
 		await game.wait(0.5)
 	await game.screenshot("74-landen")
 	_expect(simulation.teams[Entity.Team.PLAYER].get_aircraft().size() == planes.size(), "alle toestellen terug")
+	await _full_build_menu(game)
+
+
+## Los te draaien, want de rest van missie 8 duurt lang.
+func _full_menu(game: VisualScenario) -> void:
+	await _press(game.main.get_node("UI/BriefingPanel"), "Begin de missie")
+	await game.wait(0.5)
 	await _full_build_menu(game)
 
 
