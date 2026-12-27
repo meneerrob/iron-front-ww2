@@ -894,7 +894,7 @@ def sainte_marguerite():
     roads = village_region(m, (45000, 40000, 35000, 35000, 40000, 35000, 35000, 0))
     m.entries(north=(59, -26), west=(1, 45), northwest=(22, -26), resistance=(130, 15))
     m.side("player", (14, 72), riflemen=[(21, 69), (22, 69), (23, 69), (21, 70), (22, 70), (23, 70)], bazookas=[(21, 71), (22, 71), (23, 71)],
-           greyhounds=[(24, 76)], shermans=[(26, 73), (26, 77)])
+           greyhounds=[(24, 76)], stuarts=[(26, 73), (26, 77)])
     m.side("enemy", None,
            west_bunkers=[(45, 41), (45, 48)], west_posts=[(43, 43)], west_guns=[(47, 42), (44, 50), (51, 46)], south_posts=[(60, 67)],
            south_bunkers=[(66, 62)], south_guns=[(65, 66), (62, 59)],
@@ -908,6 +908,8 @@ def sainte_marguerite():
            supply_posts=[(33, 53)], supply_soldiers=[(28, 58), (32, 58), (29, 53), (26, 29), (22, 30), (27, 26)],
            hard=[(47, 44), (55, 43), (60, 54), (65, 47), (61, 43), (74, 47), (62, 62), (45, 52)])
     village_life(m, roads)
+    # Rond de hoeve van het verzet; hier zit de vijand in (VillageScenario.GUARD_HOUSES).
+    m.place(("stone_house_1", 122, 12), ("stone_house_3", 124, 19), ("stone_house_2", 131, 21))
     return m
 
 

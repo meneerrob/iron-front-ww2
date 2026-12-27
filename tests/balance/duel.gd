@@ -588,6 +588,8 @@ func _create_player_profile() -> AiProfile:
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
 	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
+	if _script == VillageScenario:
+		profile.tank = TestScenario.STUART
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.
 		profile.tank = null
