@@ -28,13 +28,20 @@ func setup(products: Array[ProductType]) -> void:
 		_buttons.append(button)
 
 
-func refresh(simulation: Simulation, team: Entity.Team) -> void:
+func set_compact(is_compact: bool) -> void:
+	for button: ProductButton in _buttons:
+		button.is_compact = is_compact
+
+
+## Geeft true als er knoppen zijn verhuisd, dus als de hoogte kan veranderen.
+func refresh(simulation: Simulation, team: Entity.Team) -> bool:
 	var is_moved: bool = false
 	for button: ProductButton in _buttons:
 		button.refresh(simulation, team)
 		is_moved = is_moved or button.get_parent() != _get_grid(button)
 	if is_moved:
 		_arrange()
+	return is_moved
 
 
 ## Verdeelt de knoppen opnieuw; binnen een rij blijft de volgorde altijd gelijk.

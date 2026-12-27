@@ -35,3 +35,9 @@
 
 - [ ] Er zijn drie kaarten: Akkerland, Drie bruggen en Achter de kust.
 - [ ] Welke kaart is het leukst, en zijn de twee nieuwe niet te zwaar?
+
+## 0.25.1
+
+- [ ] Na het bouwen van een Command Post telt de knop Houwitsers eerst 150 seconden af.
+- [ ] Het schip in missie 1 ligt nog steeds meteen klaar.
+- [ ] Missie 7 en 8: met alles gebouwd zijn de M4 Sherman en de Supply Truck onderaan het bouwmenu helemaal te zien.

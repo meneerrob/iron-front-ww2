@@ -43,8 +43,9 @@ func call_fire(team: Entity.Team, at: Vector2i) -> void:
 	_bombard.call(team, Vector2(at), RADIUS, SHELLS, SECONDS)
 
 
-## Zonder Command Post of schip staat de klok stil.
+## Zonder Command Post of schip staat er niets klaar: na het bouwen loopt eerst de hele
+## wachttijd af.
 func tick(delta: float) -> void:
 	for team: Entity.Team in _teams:
-		if is_available(team):
-			_teams[team].artillery_wait = maxf(0.0, _teams[team].artillery_wait - delta)
+		var state: TeamState = _teams[team]
+		state.artillery_wait = maxf(0.0, state.artillery_wait - delta) if is_available(team) else COOLDOWN

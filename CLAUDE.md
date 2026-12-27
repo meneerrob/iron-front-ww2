@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.25.0 – Troepen die luisteren
+- **Huidige release:** 0.25.1 – Troepen die luisteren
 
 ## Commando's
 
@@ -197,3 +197,5 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Brons, zilver en goud staan voor Makkelijk, Gemiddeld en Moeilijk; extra doelen zijn sterren. Beste tijden staan per niveau in een eigen bestand (`MissionRecords`) | De voortgang van de campagne blijft los en verandert niet van vorm |
 | 2026-12-27 | Vrij gevecht kiest uit drie kaarten: die van het oude vrije gevecht, van First Strike en van missie 2 | Keuze van Rob; deze kaarten hebben al plaats voor twee bases |
 | 2026-12-27 | Op Drie bruggen en Achter de kust begint de speler met twee tanks en bouwt de computer rustiger op (`medium_large_map.tres`) | Keuze van Claude: met de waarden van Akkerland verloor de testspeler daar bijna altijd op Gemiddeld |
+| 2026-12-27 | Na het bouwen van een Command Post telt de houwitsersteun eerst de hele wachttijd af; zonder post staat er niets klaar. Geldt voor beide partijen | Wens van Rob |
+| 2026-12-27 | Past het bouwmenu niet boven de minimap, dan worden de knoppen lager (`BuildPanel._fit`) | In missie 7 en 8 viel de onderste rij, met de M4 Sherman, achter het kaartje |
