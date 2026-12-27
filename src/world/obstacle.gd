@@ -32,6 +32,10 @@ func is_armed() -> bool:
 	return occupants.any(func(unit: Unit) -> bool: return unit.type.weapon != null)
 
 
+func blocks_fire_at(_at_cell: Vector2i) -> bool:
+	return type.blocks_fire
+
+
 func get_area() -> Rect2i:
 	return Rect2i(cell, type.footprint)
 

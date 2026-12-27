@@ -205,6 +205,19 @@ func test_a_sniper_fires_from_a_house_without_extra_reach() -> void:
 	check(victim.combat.is_dead(), "schiet vanuit het raam")
 
 
+func test_another_house_blocks_the_view_from_a_window() -> void:
+	var simulation: Simulation = _create()
+	var house: Obstacle = _add_house(simulation)
+	_put_inside(simulation, house, RIFLEMAN, 2, PLAYER)
+	var beside: Vector2i = Vector2i(house.get_area().end.x + 1, SPOT.y)
+	check(simulation.map.add_obstacle(Obstacle.new(HOUSE, beside)), "buurhuis past")
+	var victim: Unit = _add_unit(
+		simulation, GERMAN, Vector2i(beside.x + HOUSE.footprint.x, SPOT.y), ENEMY
+	)
+	_advance(simulation, 60)
+	check_equal(victim.combat.health, victim.get_max_health(), "het buurhuis staat ertussen")
+
+
 func test_the_enemy_holds_more_houses_on_a_higher_level() -> void:
 	var held: Array[int] = []
 	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:

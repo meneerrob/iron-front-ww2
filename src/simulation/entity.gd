@@ -75,6 +75,11 @@ func get_attack_range() -> float:
 	return get_weapon().attack_range
 
 
+## Of dit een schot tegenhoudt dat over deze cel gaat.
+func blocks_fire_at(_at_cell: Vector2i) -> bool:
+	return false
+
+
 ## Punt van dit object dat het dichtst bij een positie ligt.
 func get_closest_point(_from: Vector2) -> Vector2:
 	return position

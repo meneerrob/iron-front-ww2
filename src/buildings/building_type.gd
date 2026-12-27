@@ -5,6 +5,8 @@ extends ProductType
 @export_group("Gebouw")
 @export var footprint: Vector2i = Vector2i.ONE
 @export var max_health: float = 500.0
+## Muren die een schot tegenhouden, zie LineOfFire. Geschut achter zandzakken niet.
+@export var blocks_fire: bool = false
 ## Positief levert stroom, negatief verbruikt.
 @export var power: int = 0
 ## Wat dit gebouw kan produceren.

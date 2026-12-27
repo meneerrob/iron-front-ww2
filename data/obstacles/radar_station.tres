@@ -9,6 +9,7 @@
 script = ExtResource("1_type")
 display_name = "Radarpost"
 footprint = Vector2i(3, 3)
+blocks_fire = true
 texture = ExtResource("2_t")
 anchor = Vector2(216, 170)
 shadow_texture = ExtResource("3_s")

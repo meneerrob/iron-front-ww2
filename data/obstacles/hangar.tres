@@ -9,6 +9,7 @@
 script = ExtResource("1_type")
 display_name = "Hangar"
 footprint = Vector2i(6, 4)
+blocks_fire = true
 texture = ExtResource("2_t")
 anchor = Vector2(280, 180)
 shadow_texture = ExtResource("3_s")

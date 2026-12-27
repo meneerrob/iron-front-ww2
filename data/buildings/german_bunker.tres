@@ -13,6 +13,7 @@ cost = 800
 build_time = 20.0
 icon = ExtResource("2_x")
 footprint = Vector2i(2, 2)
+blocks_fire = true
 max_health = 650.0
 power = 0
 weapon = ExtResource("3_x")
