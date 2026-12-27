@@ -9,6 +9,7 @@
 script = ExtResource("1_type")
 display_name = "Kasteel"
 footprint = Vector2i(9, 6)
+blocks_fire = true
 texture = ExtResource("2_t")
 anchor = Vector2(408, 420)
 shadow_texture = ExtResource("3_s")

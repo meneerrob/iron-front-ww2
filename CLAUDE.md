@@ -203,3 +203,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Voertuigen en infanterie van één aanval houden het tempo van de langzaamste (`AttackMoveCommand.pace`) tot ze een vijand zien, en minstens de helft is infanterie | Wens van Rob: voertuigen kwamen eerder aan dan de soldaten |
 | 2026-12-27 | M4 Sherman en Panzer IV kosten 20 seconden bouwtijd, ook in de missies | Akkoord van Rob; bij 15 seconden bleef geld de rem en veranderde er bijna niets |
 | 2026-12-27 | In vrij gevecht begint de speler met twee M5 Stuarts in plaats van M4's | Wens van Rob |
+| 2026-12-27 | Gebouwen en hoge muren houden schoten tegen (`blocks_fire`, `LineOfFire`), voor beide partijen; alleen mortieren en wat van boven komt gaan eroverheen | Wens van Rob: tanks en infanterie schoten dwars door huizen en de kasteelmuur. Lage tuinmuurtjes, heggen, bomen, wagons en rotsen houden niets tegen (keuze van Claude) |

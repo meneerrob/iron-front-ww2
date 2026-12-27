@@ -57,6 +57,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 `CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
+- **Schootsveld:** `LineOfFire` loopt de cellen tussen schutter en doel langs. Staat daar een gebouw of muur met `blocks_fire`, dan kiest een unit dat doel niet, en wie moet aanvallen loopt eromheen tot hij vrij kan schieten. Indirecte wapens (`is_indirect`) schieten eroverheen, net als alles wat van boven komt. Lage dingen, zoals hekken, heggen en zandzakken, houden niets tegen. Een nieuw gebouw of huis heeft `blocks_fire` zelf nodig.
 - **Omschakelen:** wie uit zichzelf op een doel zonder wapen schiet, neemt een gewapende vijand die binnen bereik komt eerst.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
