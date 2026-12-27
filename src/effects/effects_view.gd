@@ -31,16 +31,26 @@ const EARTH_FRAMES: int = 20
 const EARTH_SCALE: float = 0.62
 ## Vanaf deze schade is een schot zwaar genoeg voor een lichtflits.
 const HEAVY_SHOT: float = 20.0
+## Zoveel voertuigwrakken blijven liggen; daarna verdwijnt steeds het oudste.
+const MOST_WRECKS: int = 40
+## Seconden tussen twee keer kijken welke wrakken in de weg liggen.
+const WRECK_INTERVAL: float = 0.5
+## Zo dichtbij rijdt een voertuig over een wrak heen, in cellen.
+const WRECK_REACH: float = 0.7
 
 var _layer: Node2D
 var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
 var _planes: Array[AirStrikeView] = []
 var _landings: Array[PlaneLandingView] = []
+var _simulation: Simulation
+var _wrecks: Array[Wreck] = []
+var _wreck_wait: float = 0.0
 
 
 ## Layer is de laag die op diepte sorteert, ground ligt daaronder.
 func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
+	_simulation = simulation
 	_layer = layer
 	_ground = ground
 	simulation.combat.shot_fired.connect(_on_shot_fired)
@@ -79,11 +89,52 @@ func update(weight: float) -> void:
 				_after(i * 0.12, add_dust.bind(view.position))
 
 
+func _process(delta: float) -> void:
+	_wreck_wait -= delta
+	if _wreck_wait <= 0.0 and _simulation != null:
+		_wreck_wait = WRECK_INTERVAL
+		_tidy_wrecks()
+
+
+## Wat onder een nieuw gebouw, een trein of een ingestorte brug ligt, verdwijnt.
+func clear_wrecks(area: Rect2i) -> void:
+	for wreck: Wreck in _wrecks:
+		if area.has_point(Vector2i(wreck.cell.round())):
+			wreck.vanish()
+
+
+## Wegen en voorraden blijven zo berijdbaar om te zien: wie over een oud wrak rijdt, ruimt
+## het op.
+func _tidy_wrecks() -> void:
+	var vehicles: Array[Wreck] = _wrecks.filter(
+		func(wreck: Wreck) -> bool: return wreck.is_vehicle() and not wreck.is_vanishing()
+	)
+	for i: int in range(vehicles.size()):
+		if i < vehicles.size() - MOST_WRECKS or _is_in_the_way(vehicles[i]):
+			vehicles[i].vanish()
+
+
+func _forget_wreck(wreck: Wreck) -> void:
+	_wrecks.erase(wreck)
+
+
+func _is_in_the_way(wreck: Wreck) -> bool:
+	return wreck.is_settled() and _simulation.units.any(
+		func(unit: Unit) -> bool:
+			return (
+				unit.type.is_vehicle()
+				and unit.position.distance_squared_to(wreck.cell) < WRECK_REACH * WRECK_REACH
+			)
+	)
+
+
 func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 	var wreck: Wreck = Wreck.new()
 	wreck.setup(unit, sprites)
 	wreck.smoke_left.connect(_add_smoke.bind(1.3))
 	_layer.add_child(wreck)
+	_wrecks.append(wreck)
+	wreck.tree_exiting.connect(_forget_wreck.bind(wreck))
 	if unit.type.is_vehicle():
 		var at: Vector2 = IsoMath.cell_to_screen(unit.position)
 		_add_blast(at, 0.62)
@@ -224,6 +275,7 @@ func _on_strike_added(strike: AirStrike) -> void:
 func _on_landing_added(landing: PlaneLanding) -> void:
 	var view: PlaneLandingView = PlaneLandingView.new()
 	view.setup(landing, _ground)
+	clear_wrecks(_simulation.air.runway)
 	_layer.add_child(view)
 	_landings.append(view)
 

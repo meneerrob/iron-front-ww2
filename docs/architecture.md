@@ -85,6 +85,9 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Radar:** een gebouw met `detects_attacks` en genoeg stroom (`TeamState.has_radar`). De missie bepaalt wat hij meldt.
 - **Sneeuw:** alleen beeld. `main.gd` zet `Season.is_winter` volgens `Scenario.has_snow()`; daarna kiest `Season.dress` overal de besneeuwde afbeelding.
 
+- **Gevechtsverslag:** `BattleReport` luistert mee met de simulatie en meet elke halve minuut. `GameSaver` bewaart het in een opgeslagen spel, `ReportPanel` toont het en `BattleArchive` schrijft het na afloop weg in `battle_reports.json` in de gebruikersmap van Godot (op de Mac `~/Library/Application Support/Godot/app_userdata/`). Per meting staan er zeven getallen: speltijd, legerwaarde, geld en aantal verliezen, telkens eerst speler en dan vijand. Gebruik bij het afstellen alleen gevechten met `verdict` `too_easy`, `right` of `too_hard`.
+- **Wrakken:** `EffectsView` beheert de `Wreck`s en laat ze verdwijnen als er te veel zijn of als ze in de weg liggen.
+
 Waarden staan in `data/units/`, `data/weapons/` en `data/obstacles/`.
 
 ## Economie en bouwen
