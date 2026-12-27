@@ -6,6 +6,8 @@ extends PanelContainer
 signal type_chosen(type: UnitType)
 signal advance_requested
 signal unload_requested
+signal stop_requested
+signal hold_requested
 
 const ADVANCE_ICON: Texture2D = preload("res://assets/ui/icon_advance.png")
 const UNLOAD_ICON: Texture2D = preload("res://assets/ui/icon_unload.png")
@@ -49,6 +51,7 @@ func show_units(units: Array[Unit]) -> void:
 		_add_advance_button()
 	if units.any(func(unit: Unit) -> bool: return unit.type.seats > 0):
 		_add_button("Uitstappen\n(U)", "Iedereen stapt uit", UNLOAD_ICON, unload_requested.emit)
+	_add_stop_buttons(units.any(func(unit: Unit) -> bool: return unit.harvest == null))
 	# Krimpt niet vanzelf na een bredere selectie.
 	reset_size()
 	refresh()
@@ -88,6 +91,10 @@ static func describe(unit: Unit) -> String:
 		lines.append("Aan boord %d / %d" % [unit.passengers.size(), unit.type.seats])
 	if unit.type.heal_rate > 0.0:
 		lines.append("Verzorgt gewonde soldaten")
+	if unit.is_holding:
+		lines.append("Houdt positie")
+	if not unit.orders.is_empty():
+		lines.append("Bevelen in de wacht: %d" % unit.orders.size())
 	if unit.combat.is_dug_in():
 		lines.append("Ingegraven: minder schade")
 	return "\n".join(lines)
@@ -123,6 +130,30 @@ func _add_advance_button() -> void:
 		"Klik daarna op de kaart: units vechten onderweg met wie ze tegenkomen",
 		ADVANCE_ICON, advance_requested.emit
 	)
+
+
+## Klein en boven elkaar, zodat het paneel niet te breed wordt.
+func _add_stop_buttons(can_hold: bool) -> void:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(_create_small_button(
+		"Stop (X)", "Blijf staan en vergeet alle bevelen", stop_requested.emit
+	))
+	if can_hold:
+		column.add_child(_create_small_button(
+			"Positie houden (C)", "Blijf hier: schiet wel, maar ga nergens achteraan",
+			hold_requested.emit
+		))
+	_row.add_child(column)
+
+
+func _create_small_button(text: String, hint: String, action: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.tooltip_text = hint
+	UiStyle.apply_to_button(button, 17)
+	button.pressed.connect(action)
+	return button
 
 
 func _add_button(text: String, hint: String, icon: Texture2D, action: Callable) -> void:

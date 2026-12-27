@@ -14,6 +14,7 @@ const MOVEMENT_FIELDS: Array[String] = [
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
+const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id"]
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
@@ -152,11 +153,19 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["is_unloading"] = unit.is_unloading
 	data["tag"] = unit.tag
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
+	data["is_holding"] = unit.is_holding
+	data["orders"] = unit.orders.map(_write_order) if is_living else []
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:
 		data["harvest"] = copy_fields(unit.harvest, HARVEST_FIELDS)
 		data["source"] = _simulation.supply_points.find(unit.harvest.source)
 		data["depot"] = get_id(unit.harvest.depot) if is_living else -1
+	return data
+
+
+func _write_order(order: QueuedOrder) -> Dictionary:
+	var data: Dictionary = copy_fields(order, ORDER_FIELDS)
+	data["target"] = get_id(order.target)
 	return data
 
 

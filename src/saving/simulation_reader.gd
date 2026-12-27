@@ -137,6 +137,12 @@ func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
 	if unit == null:
 		return
 	unit.boarding = get_entity(entry["boarding"]) as Unit
+	unit.is_holding = entry.get("is_holding", false)
+	for data: Dictionary in entry.get("orders", []):
+		var order: QueuedOrder = QueuedOrder.new()
+		_apply(order, data, SimulationWriter.ORDER_FIELDS)
+		order.target = get_entity(data["target"])
+		unit.orders.append(order)
 	if unit.harvest == null:
 		return
 	_apply(unit.harvest, entry["harvest"], SimulationWriter.HARVEST_FIELDS)

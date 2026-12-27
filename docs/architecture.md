@@ -57,8 +57,11 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 `CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
+- **Omschakelen:** wie uit zichzelf op een doel zonder wapen schiet, neemt een gewapende vijand die binnen bereik komt eerst.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
+- **Positie houden:** met `StopCommand` staan units stil; met `is_holding` gaan ze daarna ook nergens achteraan.
+- **Bevelen achter elkaar:** een bevel met `is_queued` komt als `QueuedOrder` in `Unit.orders`. `OrderQueue` start het volgende zodra een unit klaar is; elk gewoon bevel wist de rij.
 - **Schade:** `WeaponType` heeft per pantserklasse een factor. Granaten doen ook schade aan vijanden vlakbij de inslag, niet aan eigen units. Een indirect wapen (`is_indirect`, de mortier) mikt op een plek en heeft een minimale afstand (`min_range`).
 - **Ingraven:** `DigInSystem` houdt bij wie door een voertuig wordt beschoten. Een stilstaande soldaat is na twee seconden ingegraven; `against_dug_in` van het wapen bepaalt hoeveel schade er dan overblijft.
 
@@ -131,7 +134,7 @@ Krijgt de simulatie een nieuw veld dat het verloop beïnvloedt, zet het dan ook 
 
 ## Campagne
 
-`Campaign` kent de volgorde van de missies en bewaart in `user://campaign.json` welke gehaald zijn. Een missie is een `MissionScenario`. Naast de beginsituatie levert die:
+`Campaign` kent de volgorde van de missies en bewaart in `user://campaign.json` welke gehaald zijn. `MissionRecords` bewaart los daarvan per gevecht en per niveau de beste tijd en de meeste extra doelen in `user://records.json`. Een missie is een `MissionScenario`. Naast de beginsituatie levert die:
 
 - **doelen** (`Objective`) en **gebeurtenissen** (`MissionEvent`): een voorwaarde, een wachttijd, een radiobericht en eventueel een actie, elk één keer;
 - **`get_outcome()`** voor een eigen einde, zoals een missie zonder basis;

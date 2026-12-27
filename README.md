@@ -1,7 +1,7 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.15 – Steun.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.25 – Troepen die luisteren.
 
 ## Starten
 
@@ -22,6 +22,10 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Aanvallen | Rechtermuisknop op een vijand |
 | Een huis of ander gebouw op de kaart kapotschieten | Ctrl (of Cmd) + rechtermuisknop, of Q en dan klikken op het gebouw |
 | Oprukken en onderweg vechten | Q, daarna klikken op de kaart of minimap |
+| Alle troepen kiezen | E |
+| Stoppen | X |
+| Positie houden: wel schieten, nergens achteraan | C |
+| Bevelen achter elkaar | Shift + rechtermuisknop voor elke volgende plek; Shift werkt ook bij Q, U en de minimap |
 | Bouwen of trainen | Klik op een knop in het menu rechts; rechtermuisknop annuleert |
 | Gebouw plaatsen | Klik nog eens op de knop als er PLAATSEN staat, kies dan een groene plek |
 | Instappen in een halftrack | Kies soldaten en klik met de rechtermuisknop op de halftrack |
@@ -32,12 +36,12 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Repareren of verkopen | Klik op een eigen gebouw en kies de knop linksonder |
 | Verzamelpunt voor nieuwe units | Klik op Barracks of War Factory, daarna rechtermuisknop op de kaart |
 | Voorraden ophalen | Vrachtwagens doen dit zelf; rechtermuisknop op een voorraad kiest een andere |
-| Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9 |
+| Groep maken en oproepen | Ctrl+1 t/m 9 (of Cmd), daarna 1 t/m 9; twee keer drukken springt erheen |
 | Minimap | Klik of sleep verplaatst de camera; rechtermuisknop stuurt de selectie |
 | Naar de laatste waarschuwing | Spatiebalk |
-| Pauze, opslaan en laden | Escape |
+| Pauze, opslaan en laden | Escape of P |
 | Technische informatie | F3 |
-| Prestatietest: gevecht met 100 units | P |
+| Prestatietest: gevecht met 100 units | P, alleen op de testkaart |
 
 ## Testen
 
@@ -80,4 +84,5 @@ Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `projec
 - [Testplan 0.18.1](docs/testplan-0.18.1.md)
 - [Testplan 0.19](docs/testplan-0.19.md)
 - [Testplan 0.24](docs/testplan-0.24.md)
+- [Testplan 0.25](docs/testplan-0.25.md)
 - [Ideeën voor later](docs/ideas.md)

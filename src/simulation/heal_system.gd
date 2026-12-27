@@ -57,7 +57,7 @@ func _treat(medic: Unit, units: Array[Unit], tick_count: int, delta: float) -> v
 		return
 	var patient: Unit = _find_patient(medic, units, HEAL_RANGE)
 	if patient == null:
-		if tick_count % SEARCH_INTERVAL == 0:
+		if tick_count % SEARCH_INTERVAL == 0 and not medic.is_holding:
 			var far_away: Unit = _find_patient(medic, units, SEARCH_RANGE)
 			if far_away != null:
 				_movement.set_target(medic, far_away.get_cell(), 0)

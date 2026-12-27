@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.24.2 – Vliegveld onder vuur
+- **Huidige release:** 0.25.0 – Troepen die luisteren
 
 ## Commando's
 
@@ -189,3 +189,11 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-26 | In missie 8 ligt Montreval twintig cellen verder van de basis; de kaart is daarvoor breder gemaakt | Wens van Rob: de basis lag te dicht op het eerste dorp |
 | 2026-12-26 | Elke derde aanval in missie 8 rijdt via `AIRFIELD_DETOUR` om de basis heen naar het vliegveld; `Unit.tag` houdt bij wie dat zijn | Rechtstreeks liepen ze zich vast op de basis, zodat het vliegveld nooit werd aangevallen |
 | 2026-12-26 | Een partij heeft hoogstens drie Thunderbolts (`max_owned`, wat in aanbouw is telt mee); de wachttijd staat bij de knop voor bommen | Keuze van Claude: een vierde kostte geld en deed niets |
+| 2026-12-27 | Wie uit zichzelf op een doel zonder wapen schiet, schakelt om naar een gewapende vijand binnen bereik waar zijn wapen iets tegen doet. Een doel dat de speler aanwijst, blijft staan | Wens van Rob: troepen lieten zich neerschieten terwijl ze op een fabriek vuurden. Geldt voor beide partijen |
+| 2026-12-27 | P pauzeert; de prestatietest werkt alleen nog op de testkaart | Eén toets zette midden in een missie tientallen units neer |
+| 2026-12-27 | Gevaar en goed nieuws staan apart in beeld (`AlertFeed`), en `AttackAlarm` bepaalt per soort en per plek hoe vaak een aanval gemeld wordt. Troepen melden zich alleen als ze buiten beeld zijn | "Luchtsteun gereed" hield een waarschuwing over de basis tegen |
+| 2026-12-27 | Bevelen achter elkaar staan per unit in `Unit.orders` en gaan mee in het opgeslagen spel; ieder gaat verder zodra hij zelf klaar is | Geen aparte groepen nodig in de simulatie |
+| 2026-12-27 | Wie positie houdt (`is_holding`) schuift ook niet op voor bondgenoten; alleen in een doodlopende situatie wisselen ze van plaats | Anders duwt je eigen colonne een verdediging weg |
+| 2026-12-27 | Brons, zilver en goud staan voor Makkelijk, Gemiddeld en Moeilijk; extra doelen zijn sterren. Beste tijden staan per niveau in een eigen bestand (`MissionRecords`) | De voortgang van de campagne blijft los en verandert niet van vorm |
+| 2026-12-27 | Vrij gevecht kiest uit drie kaarten: die van het oude vrije gevecht, van First Strike en van missie 2 | Keuze van Rob; deze kaarten hebben al plaats voor twee bases |
+| 2026-12-27 | Op Drie bruggen en Achter de kust begint de speler met twee tanks en bouwt de computer rustiger op (`medium_large_map.tres`) | Keuze van Claude: met de waarden van Akkerland verloor de testspeler daar bijna altijd op Gemiddeld |

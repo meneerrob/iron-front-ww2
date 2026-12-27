@@ -326,7 +326,21 @@ def first_strike():
     sheet.save("first_strike")
 
 
+def skirmish(name, source, home, enemy):
+    """Voor het vrije gevecht: alleen de twee bases en de voorraden."""
+    sheet = village_sheet(source)
+    for x, y, _ in sheet.data["supplies"]:
+        px, py = sheet.at(x + 1, y + 1)
+        sheet.draw.rectangle([px - 14, py - 12, px + 14, py + 12], fill=(206, 150, 42), outline=INK, width=4)
+    sheet.ring(*home, 9, BLUE)
+    sheet.ring(*enemy, 9, RED)
+    sheet.save(name)
+
+
 if __name__ == "__main__":
+    skirmish("skirmish", "farmland", (19, 17), (79, 72))
+    skirmish("skirmish_river", "first_strike", (20, 87), (88, 16))
+    skirmish("skirmish_coast", "bridgehead", (37, 64), (133, 14))
     first_strike()
     beach()
     bridgehead()
