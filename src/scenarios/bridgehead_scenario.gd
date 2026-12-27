@@ -70,7 +70,8 @@ func get_briefing() -> String:
 		+ "weer weg. Zet ten zuiden van Saint-Clair een basis op en breng geld binnen. Aan de "
 		+ "overkant van de beek bouwen de Duitsers ook. Zij wachten op tanks. Zorg dat die "
 		+ "basis er niet meer staat als ze komen. Ze vallen aan over twee bruggen: neem de POST BIJ "
-		+ "DE ZUIDELIJKE BRUG, dan bezet ik de huizen daar en blijft er één over. En hun pantserwagens rijden op de "
+		+ "DE ZUIDELIJKE BRUG, dan stuur ik mannen voor de huizen daar. Zolang er iemand van ons in zit, "
+		+ "kunnen de Duitsers er niet over. En hun pantserwagens rijden op de "
 		+ "BRANDSTOFOPSLAG in het zuidoosten.'"
 	)
 
@@ -218,9 +219,8 @@ func create_events() -> Array[MissionEvent]:
 		MissionEvent.new(_is_zone_held.bind(0), 1.0, null, _send_relief),
 		say(
 			SERGEANT,
-			"Onze mannen zitten in de huizen bij de zuidelijke brug. Nu moeten de Duitsers over de "
-			+ "noordelijke. Zelf een huis bezetten? Kies soldaten en klik er met rechts op. Met U "
-			+ "komen ze weer naar buiten.",
+			"Onze mannen zitten in de huizen bij de zuidelijke brug. Zolang daar iemand van ons zit, "
+			+ "komen de Duitsers alleen over de noordelijke. Haal ze er dus niet allemaal uit.",
 			_is_south_guarded, 0.5
 		),
 		say(
@@ -228,6 +228,12 @@ func create_events() -> Array[MissionEvent]:
 			"De huizen bij de zuidelijke brug zijn leeg, dus daar kunnen ze er weer over. Zet er "
 			+ "opnieuw soldaten in.",
 			_is_south_abandoned, 3.0
+		),
+		say(
+			SERGEANT,
+			"Zelf een huis bezetten? Kies soldaten en klik er met de rechtermuisknop op. Met U komen "
+			+ "ze weer naar buiten.",
+			_is_south_guarded, 14.0
 		),
 	]
 

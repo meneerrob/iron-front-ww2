@@ -404,6 +404,10 @@ func _southern_bridge(game: VisualScenario) -> void:
 	)
 	await game.wait(2.0)
 	await game.screenshot("33-huizen-bezet")
+	for i: int in range(20 * 12):
+		simulation.tick()
+	await game.wait(9.0)
+	await game.screenshot("33-uitleg-huizen")
 	_expect(game.button_of("m3_halftrack") != Vector2.ZERO, "halftrack in het menu")
 
 
