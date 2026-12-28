@@ -29,6 +29,7 @@ static func can_queue(command: Command) -> bool:
 static func is_ready(unit: Unit) -> bool:
 	return (
 		unit.movement.is_idle() and unit.boarding == null and unit.entering == null and not unit.is_unloading
+		and not unit.bridge.has_area()
 		and not unit.combat.is_assaulting() and not unit.combat.is_pursuing
 	)
 

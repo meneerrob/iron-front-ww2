@@ -41,6 +41,7 @@ var last_side: int = -1
 var dice: int = 0
 var flanks: FlankPlanner
 var raids: RaidPlanner
+var outposts: OutpostPlanner
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -57,6 +58,7 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	houses = HousePlanner.new(simulation, team)
 	flanks = FlankPlanner.new(simulation, team)
 	raids = RaidPlanner.new(simulation, team, profile)
+	outposts = OutpostPlanner.new(simulation, team)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
@@ -87,11 +89,24 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	var stragglers: Array[Unit] = (reserve + get_waiting_helpers()).filter(
 		func(unit: Unit) -> bool:
 			return _is_free(unit) and _is_outside(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
-	)
+	).filter(func(unit: Unit) -> bool: return not outposts.is_capturing(unit))
 	_order(stragglers, rally)
+	_restore_bridges()
+	outposts.think(elapsed, reserve.filter(_is_free).filter(_is_outside), rally)
 	houses.think(
 		reserve.filter(_is_free).filter(_is_outside), rally, _profile.held_houses, _profile.house_squad
 	)
+
+
+## Wachtende engineers leggen opgeblazen bruggen weer neer.
+func _restore_bridges() -> void:
+	if not _simulation.bridges.is_enabled or _simulation.blown_bridges.is_empty():
+		return
+	var engineers: Array[Unit] = get_waiting_helpers().filter(
+		func(unit: Unit) -> bool: return BridgeSystem.can_work(unit) and _is_free(unit)
+	)
+	if not engineers.is_empty():
+		_simulation.execute(BridgeCommand.new(engineers, _simulation.blown_bridges[0]))
 
 
 ## Nieuwe units die nog niet zijn uitgestuurd.
@@ -465,7 +480,7 @@ func _is_outside(unit: Unit) -> bool:
 
 
 func _is_free(unit: Unit) -> bool:
-	if TransportPlanner.is_busy(unit, _simulation) or unit.patient != null:
+	if TransportPlanner.is_busy(unit, _simulation) or unit.patient != null or unit.bridge.has_area():
 		return false
 	return (
 		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()

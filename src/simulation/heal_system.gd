@@ -63,6 +63,8 @@ func _treat(helper: Unit, units: Array[Unit], tick_count: int, delta: float) -> 
 	helper.patient = null
 	if not helper.movement.is_idle() or helper.boarding != null or helper.entering != null:
 		return
+	if helper.bridge.has_area():
+		return
 	var patient: Unit = _find_patient(helper, units, HEAL_RANGE)
 	if patient == null:
 		if tick_count % SEARCH_INTERVAL == 0 and not helper.is_holding and helper.shelter == null:

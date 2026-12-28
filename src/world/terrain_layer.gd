@@ -11,7 +11,7 @@ const SAND_NEIGHBOURS: Array[TerrainCatalog.Id] = [
 ]
 
 
-## Paint bevat de vier lagen grondverf van de kaart, of niets.
+## Paint bevat de vier of vijf lagen grondverf van de kaart, of niets.
 func show_map(
 	map: MapData, paint: Array[Texture2D] = [], has_calm_water: bool = false
 ) -> void:
@@ -35,6 +35,9 @@ func show_map(
 	shader_material.set_shader_parameter("paint_b", layers[1])
 	shader_material.set_shader_parameter("paint_c", layers[2])
 	shader_material.set_shader_parameter("paint_d", layers[3])
+	shader_material.set_shader_parameter("has_wilds", layers.size() > 4)
+	if layers.size() > 4:
+		shader_material.set_shader_parameter("paint_e", layers[4])
 
 
 ## Per cel de terreinsoort: aarde, weg, water en klif in rood, groen, blauw en alfa.
@@ -53,6 +56,11 @@ static func create_terrain_map(map: MapData) -> ImageTexture:
 		TerrainCatalog.Id.SAND: Color(0, 0, 0, 0),
 		# De rails zijn sprites, op een strook aarde.
 		TerrainCatalog.Id.RAIL: Color(1, 0, 0, 0),
+		# Deze staan alleen op kaarten met een vijfde laag verf.
+		TerrainCatalog.Id.SHALLOW: Color(0, 0, 0, 0),
+		TerrainCatalog.Id.MUD: Color(1, 0, 0, 0),
+		TerrainCatalog.Id.HEATH: Color(0, 0, 0, 0),
+		TerrainCatalog.Id.TRENCH: Color(1, 0, 0, 0),
 	}
 	var image: Image = Image.create_empty(map.size.x, map.size.y, false, Image.FORMAT_RGBA8)
 	for cell: Vector2i in MapData.cells_in(Rect2i(Vector2i.ZERO, map.size)):

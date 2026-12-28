@@ -15,6 +15,10 @@ const TERRAIN: Dictionary[String, TerrainCatalog.Id] = {
 	"plough": TerrainCatalog.Id.PLOUGHED,
 	"sand": TerrainCatalog.Id.SAND,
 	"rail": TerrainCatalog.Id.RAIL,
+	"shallow": TerrainCatalog.Id.SHALLOW,
+	"mud": TerrainCatalog.Id.MUD,
+	"heath": TerrainCatalog.Id.HEATH,
+	"trench": TerrainCatalog.Id.TRENCH,
 }
 
 var _data: Dictionary = {}
@@ -44,11 +48,13 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	return map
 
 
-## De vier lagen grondverf. Zie terrain.gdshader.
+## De lagen grondverf; de vijfde alleen op kaarten met moeras, heide of sintels. Zie terrain.gdshader.
 func get_paint() -> Array[Texture2D]:
 	var paint: Array[Texture2D] = []
 	for layer: String in ["a", "b", "c", "d"]:
 		paint.append(load(PAINT_PATH % [_name, layer]) as Texture2D)
+	if ResourceLoader.exists(PAINT_PATH % [_name, "e"]):
+		paint.append(load(PAINT_PATH % [_name, "e"]) as Texture2D)
 	return paint
 
 

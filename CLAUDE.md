@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.43.0 – Heuvelland en de begaanbare heuvels verwijderd
+- **Huidige release:** 0.44.0 – Testkaart Havenstad met nieuwe gebouwen, landschappen en regels
 
 ## Commando's
 
@@ -268,3 +268,10 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-28 | In missie 2 heeft ook de vijand geen Ammunition Depot en geen mortieren, en stuurt Walker vier nieuwe mortieren zodra de speler bij de vijandelijke basis is. Op Moeilijk komen er bij de vijand vier soldaten voor in de plaats | Keuze van Claude: zonder eigen mortierbouw won de testspeler de missie niet binnen 36 minuten |
 | 2026-12-28 | Een mitrailleurpost heeft een eigen pantserklasse (`Armor.POST`, `is_open_post`): zware mitrailleurs op voertuigen en bazooka's doen er veel meer schade aan, en de post doet minder dan de helft tegen lichte voertuigen. Voor beide partijen gelijk; bunkers blijven zoals ze waren | Klacht van Rob: één post vernielde zes Greyhounds en doodde bazooka's te snel. De getallen zijn keuzes van Claude |
 | 2026-12-28 | De heuvels waar je overheen rijdt en de kaart Heuvelland (0.40.0 en 0.41.0) zijn weer weg; hoogte bestaat alleen als rotsheuvel of klif, waar niemand overheen kan | Rob vond ze na twee keer spelen niet mooi. Niet opnieuw voorstellen |
+| 2026-12-28 | Vrij gevecht heeft een testkaart, Havenstad (`tools/maps/harbour_town.py`), met alle nieuwe gebouwen en landschappen bij elkaar. Alles is los bruikbaar, zodat andere kaarten er later van kunnen profiteren | Wens van Rob: diverser dan akkers en huizen, passend bij Normandië in 1944. Eerst hier zien wat mooi is en werkt |
+| 2026-12-28 | Ondiep water en modder remmen infanterie, voertuigen meer en tanks het meest (`TerrainType.vehicle_cost`, `tank_cost`) | Akkoord van Rob: merkbaar. De getallen zijn keuzes van Claude |
+| 2026-12-28 | Loopgraven zijn grond (`TRENCH`) met een plat beeld eroverheen; infanterie heeft er dezelfde dekking als in een bos en hoeft zich niet in te graven. De vorm staat in `tools/maps/trenches.py`, voor beeld en kaart samen | Akkoord van Rob; één bron, zodat beeld en dekking niet uit elkaar lopen |
+| 2026-12-28 | Haven, hospitaal en garage zijn te veroveren (`CaptureSystem`, `ObstacleType.service`): infanterie staat er acht seconden zonder gewapende tegenstander bij, en daarna blijft het van die partij, ook zonder wacht. De haven geeft 300 credits per minuut; de andere twee knappen infanterie of voertuigen op binnen zeven cellen. De computer stuurt er af en toe drie man heen (`OutpostPlanner`) | Akkoord van Rob; tijd, bedrag en afstand zijn keuzes van Claude |
+| 2026-12-28 | De eigenaar van zo'n gebouw staat los van `Obstacle.team`; dat blijft de partij die erin zit | Anders is een leeg gebouw niet te onderscheiden van een bezet gebouw |
+| 2026-12-28 | Gashouder en benzinepompen ontploffen bij het instorten en raken iedereen eromheen, ook eigen troepen en het volgende gebouw (`ObstacleType.blast`) | Akkoord van Rob |
+| 2026-12-28 | Engineers blazen op Havenstad bruggen op (B, acht seconden) en herstellen ze (24 seconden), met meer man sneller (`BridgeSystem`). De computer herstelt ze ook, maar blaast ze niet op. Alleen aan als `Scenario.has_bridge_work` dat zegt | Akkoord van Rob; de missies met bruggen blijven zo gelijk |

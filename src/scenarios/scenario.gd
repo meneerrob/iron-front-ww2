@@ -91,6 +91,11 @@ func has_naval_support() -> bool:
 	return false
 
 
+## Of engineers bruggen kunnen opblazen en herstellen.
+func has_bridge_work() -> bool:
+	return false
+
+
 func create_objectives() -> Array[Objective]:
 	return []
 

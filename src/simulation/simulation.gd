@@ -21,6 +21,7 @@ signal barrage_added(barrage: Barrage)
 signal gun_fired(gun: Building)
 ## Een brug is opgeblazen. Area zijn de cellen boven het water.
 signal bridge_blown(area: Rect2i)
+signal bridge_restored(area: Rect2i)
 ## Een partij heeft geen gebouwen meer over, afgezien van geschut.
 signal team_defeated(team: Entity.Team)
 
@@ -48,6 +49,8 @@ var healing: HealSystem
 var air: AirSupport
 var artillery: ArtillerySupport
 var blown_bridges: Array[Rect2i] = []
+var bridges: BridgeSystem
+var captures: CaptureSystem
 var orders: OrderQueue
 var marches: MarchSystem = MarchSystem.new()
 var last_order_id: int = 0
@@ -74,6 +77,9 @@ func _init(map_data: MapData) -> void:
 	orders = OrderQueue.new(_start_order, map, _grid)
 	air = AirSupport.new(teams, _leave_runway, _lose_aircraft)
 	artillery = ArtillerySupport.new(teams, bombard)
+	bridges = BridgeSystem.new(map, movement, blown_bridges)
+	bridges.job_finished.connect(_finish_bridge_job)
+	captures = CaptureSystem.new(teams)
 
 
 ## Geeft false als de cel niet vrij is.
@@ -144,6 +150,8 @@ func execute(command: Command) -> void:
 		_enter(command as EnterCommand)
 	elif command is UnloadCommand:
 		_unload(command as UnloadCommand)
+	elif command is BridgeCommand:
+		_work_on_bridge(command as BridgeCommand)
 	elif command is AirStrikeCommand:
 		var strike: AirStrikeCommand = command as AirStrikeCommand
 		air.call_strike(strike.team, strike.goal, strike.is_strafing)
@@ -179,6 +187,8 @@ func tick() -> void:
 	marches.tick(units, combat.tick_count)
 	movement.tick(units, TICK_SECONDS)
 	healing.tick(units, combat.tick_count, TICK_SECONDS)
+	captures.tick(units, combat.tick_count, TICK_SECONDS)
+	bridges.tick(units, combat.tick_count, TICK_SECONDS)
 	var entities: Array[Entity] = []
 	entities.append_array(units)
 	for state: TeamState in teams.values():
@@ -214,7 +224,28 @@ func blow_bridge(area: Rect2i) -> void:
 			unit.combat.health = 0.0
 	map.remove_bridge(area)
 	blown_bridges.append(area)
+	bridges.forget(area, units)
 	bridge_blown.emit(area)
+
+
+func restore_bridge(area: Rect2i) -> void:
+	map.restore_bridge(area)
+	blown_bridges.erase(area)
+	bridge_restored.emit(area)
+
+
+func _finish_bridge_job(area: Rect2i, is_repair: bool) -> void:
+	if is_repair:
+		restore_bridge(area)
+	else:
+		blow_bridge(area)
+
+
+func _work_on_bridge(command: BridgeCommand) -> void:
+	for unit: Unit in command.units:
+		if BridgeSystem.can_work(unit):
+			_forget_transport(unit)
+			bridges.order(unit, command.area)
 
 
 ## Bommen van eigen vliegtuigen die op een brug gericht zijn, slaan hem weg.
@@ -398,6 +429,8 @@ func _forget_transport(unit: Unit) -> void:
 	unit.boarding = null
 	unit.entering = null
 	unit.is_unloading = false
+	unit.bridge = Rect2i()
+	unit.is_at_bridge = false
 
 
 ## Wie niet kan instappen, blijft waar hij is.
@@ -406,7 +439,7 @@ func _board(command: BoardCommand) -> void:
 		if unit.shelter != null and not garrisons.leave(unit, command.transport.position):
 			continue
 		if TransportSystem.can_board(unit, command.transport):
-			unit.entering = null
+			_forget_transport(unit)
 			transport.order_boarding(unit, command.transport)
 
 
@@ -645,12 +678,18 @@ func _advance_barrages() -> void:
 	barrages = barrages.filter(func(barrage: Barrage) -> bool: return not barrage.is_finished())
 
 
-## Het puin van een huis is begaanbaar.
+## Het puin van een huis is begaanbaar. Een ontploffing kan het volgende gebouw meenemen; de
+## lijst groeit dan nog.
 func _remove_ruined_obstacles() -> void:
-	for obstacle: Obstacle in combat.ruined:
+	var index: int = 0
+	while index < combat.ruined.size():
+		var obstacle: Obstacle = combat.ruined[index]
+		index += 1
 		map.vacate(obstacle.get_area())
 		garrisons.collapse(obstacle)
 		obstacle_destroyed.emit(obstacle)
+		if obstacle.type.blast != null:
+			combat.blast(obstacle.position, obstacle.type.blast)
 	combat.ruined.clear()
 
 

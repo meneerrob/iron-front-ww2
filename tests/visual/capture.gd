@@ -32,6 +32,7 @@ func _run() -> void:
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
 		"engineers": [ForestScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
+		"harbour": [SkirmishHarbourScenario, _harbour],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -595,6 +596,92 @@ func _engineers(game: VisualScenario) -> void:
 	await game.screenshot("102-engineers-aan-het-werk")
 	await game.wait(0.35)
 	await game.screenshot("102-engineers-tweede-houding")
+
+
+## Havenstad: rondkijken, het hospitaal veroveren, een brug opblazen en herstellen, soldaten in
+## een loopgraaf en een gashouder die ontploft.
+func _harbour(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	for place: Array in [
+		["haven", 60, 100], ["stad", 50, 58], ["fabrieken", 112, 60], ["sluis", 80, 92],
+	]:
+		_look_at(game, Vector2(place[1], place[2]), 0.75)
+		await game.wait(0.4)
+		await game.screenshot("110-havenstad-%s" % place[0])
+
+	var point: CapturePoint = simulation.captures.points.filter(
+		func(other: CapturePoint) -> bool:
+			return other.get_service() == ObstacleType.Service.HOSPITAL
+	)[0]
+	var door: Vector2i = point.house.cell + point.house.type.footprint - Vector2i(1, -1)
+	var riflemen: Array[Unit] = _place(simulation, "rifle_infantry", door, 3)
+	riflemen[0].combat.health = 10.0
+	_look_at(game, door, 1.1)
+	await game.wait(4.0)
+	await game.screenshot("111-hospitaal-veroveren")
+	await game.wait(6.0)
+	_expect(point.holder == Entity.Team.PLAYER, "het hospitaal is van de speler")
+	_expect(riflemen[0].combat.health > 10.0, "en geneest wie ernaast staat")
+	await game.screenshot("112-hospitaal-veroverd")
+
+	# De wacht bij de brug mag de engineers niet neerschieten.
+	for enemy: Entity in simulation.units + simulation.teams[Entity.Team.ENEMY].buildings:
+		enemy.combat.reload_left = 9999.0
+	var bridge: Rect2i = simulation.map.get_bridge_area(Vector2i(75, 44))
+	var bank: Vector2i = Vector2i(bridge.position.x - 2, bridge.position.y + 1)
+	var engineers: Array[Unit] = _place(simulation, "engineer", bank, 2)
+	game.main.selection.replace(engineers)
+	_look_at(game, bridge.get_center(), 1.1)
+	await game.wait(0.3)
+	await game.key(KEY_B)
+	await game.click(game.view_of(bridge.get_center()))
+	await game.wait(3.0)
+	_expect(engineers[0].bridge == bridge, "B stuurt engineers naar de brug")
+	await game.screenshot("113-springlading")
+	await game.wait(6.0)
+	_expect(simulation.bridges.is_blown(bridge), "de brug is opgeblazen")
+	await game.screenshot("114-brug-weg")
+	await game.click(game.view_of(bridge.get_center()), MOUSE_BUTTON_RIGHT)
+	await game.wait(16.0)
+	_expect(not simulation.bridges.is_blown(bridge), "rechtsklik herstelt hem")
+	await game.screenshot("115-brug-hersteld")
+
+	var trenches: Array[Vector2i] = MapData.cells_in(Rect2i(Vector2i.ZERO, simulation.map.size)).filter(
+		simulation.map.is_trench
+	)
+	_expect(not trenches.is_empty(), "er zijn loopgraven")
+	_place(simulation, "rifle_infantry", trenches[trenches.size() / 2], 5)
+	_look_at(game, trenches[trenches.size() / 2], 1.3)
+	await game.wait(0.5)
+	await game.screenshot("116-loopgraaf")
+
+	var holder: Obstacle = simulation.map.obstacles.filter(
+		func(other: Obstacle) -> bool: return other.type.blast != null
+	)[0]
+	_look_at(game, holder.position, 0.9)
+	await game.wait(0.3)
+	holder.combat.health = 0.0
+	simulation.combat.ruined.append(holder)
+	await game.wait(0.35)
+	await game.screenshot("117-ontploffing")
+	await game.wait(3.0)
+	await game.screenshot("118-na-de-ontploffing")
+
+
+func _look_at(game: VisualScenario, cell: Vector2, zoom: float) -> void:
+	(game.main.get_node("Camera") as RtsCamera).restore(IsoMath.cell_to_screen(cell), zoom)
+
+
+func _place(simulation: Simulation, file_name: String, near: Vector2i, count: int) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for cell: Vector2i in simulation.find_free_cells(near, count):
+		var unit: Unit = Unit.new(
+			load("res://data/units/%s.tres" % file_name), Vector2(cell), Vector2.DOWN,
+			Entity.Team.PLAYER
+		)
+		_expect(simulation.add_unit(unit), "%s past" % file_name)
+		units.append(unit)
+	return units
 
 
 func _add_near(simulation: Simulation, file_name: String, near: Vector2i) -> Building:

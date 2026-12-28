@@ -23,6 +23,10 @@ RED = (168, 42, 30)
 BLUE = (38, 66, 104)
 COLORS = {"grass": (190, 188, 138), "dirt": (204, 184, 140), "road": (236, 224, 190), "water": (138, 164, 164), "cliff": (150, 134, 108),
           "bridge": (120, 96, 66), "wheat": (214, 190, 118), "plough": (182, 158, 118), "sand": (232, 216, 172)}
+# Huizen en grote gebouwen van Havenstad.
+HARBOUR = {"warehouse": (4, 3), "harbour_office": (3, 2), "shipyard": (6, 4), "quay_houses": (4, 2), "fisher_house": (2, 2), "lighthouse": (3, 2), "brickworks": (6, 4), "gasholder": (4, 4),
+           "power_station": (6, 4), "sawmill": (5, 3), "garage": (4, 3), "hospital": (6, 3), "cinema": (3, 3), "hotel": (4, 3), "grand_church": (8, 4), "market_hall": (5, 3), "pumping_station": (4, 3),
+           "watermill": (4, 3), "abbey": (6, 6), "manor": (6, 3), "fort": (7, 7)}
 
 
 def font(size):
@@ -67,6 +71,12 @@ class Sheet:
         for layer, channel, kind in order:
             part = np.clip((layers[layer][j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
             color = color * (1 - part) + np.array(COLORS[kind]) * part
+        wilds = ROOT / f"assets/maps/{self.name}_e.png"
+        if wilds.exists():
+            layer = np.asarray(Image.open(wilds), float) / 255
+            for channel, tint in enumerate(((150, 172, 158), (188, 156, 150), (158, 134, 104))):
+                part = np.clip((layer[j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
+                color = color * (1 - part) + np.array(tint) * part
         data = np.asarray(self.image).copy()
         data[inside] = color.astype(np.uint8)
         self.image.paste(Image.fromarray(data))
@@ -81,7 +91,7 @@ class Sheet:
             r = self.scale * 0.55
             if kind.startswith(("tree", "bush", "grove")):
                 self.draw.ellipse([cx - r, cy - r, cx + r, cy + r * 0.7], fill=(142, 146, 98))
-        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2)}
+        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2), **HARBOUR}
         for kind, x, y in self.data["obstacles"]:
             for start, (w, h) in sizes.items():
                 if kind.startswith(start):
@@ -343,6 +353,7 @@ if __name__ == "__main__":
     skirmish("skirmish", "farmland", (19, 17), (79, 72))
     skirmish("skirmish_river", "first_strike", (20, 87), (88, 16))
     skirmish("skirmish_coast", "bridgehead", (37, 64), (133, 14))
+    skirmish("skirmish_harbour", "harbour_town", (15, 57), (136, 57))
     first_strike()
     beach()
     bridgehead()

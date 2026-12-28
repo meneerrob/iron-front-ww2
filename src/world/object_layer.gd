@@ -24,6 +24,8 @@ var _train_views: Dictionary[Train, TrainView] = {}
 var _garrison_views: Dictionary[Obstacle, GarrisonView] = {}
 ## De bruggen die langs x lopen, per achterste cel.
 var _bridges: Dictionary[Vector2i, Sprite2D] = {}
+var _capture_views: Dictionary[CapturePoint, CaptureView] = {}
+var _bridge_work_views: Dictionary[Rect2i, BridgeWorkView] = {}
 var _supply_views: Array[SupplyPointView] = []
 ## Bomen die nu (half) doorzichtig zijn.
 var _faded: Dictionary[Obstacle, bool] = {}
@@ -197,7 +199,8 @@ func remove_unit(unit: Unit) -> Array[Sprite2D]:
 func update(weight: float) -> void:
 	for unit: Unit in _unit_views:
 		var view: UnitView = _unit_views[unit]
-		view.has_cover = view.is_selected and unit.is_on_foot() and _map.is_forest(unit.get_cell())
+		view.has_cover = view.is_selected and unit.is_on_foot() and _map.gives_cover(unit.get_cell())
+		view.is_in_trench = unit.is_on_foot() and _map.is_trench(unit.get_cell())
 		view.refresh(weight)
 		# Wie in een huis zit, is alleen aan dat huis te zien.
 		view.visible = view.visible and unit.shelter == null
@@ -212,6 +215,40 @@ func update(weight: float) -> void:
 		view.refresh(weight)
 	_fade_trees()
 	_dressing.update()
+
+
+## Vlaggenmasten bij gebouwen die te veroveren zijn; met het gebouw verdwijnt ook de mast.
+func show_captures(points: Array[CapturePoint]) -> void:
+	for point: CapturePoint in _capture_views.keys():
+		if not points.has(point):
+			_capture_views[point].queue_free()
+			_capture_views.erase(point)
+	for point: CapturePoint in points:
+		if not _capture_views.has(point):
+			var view: CaptureView = CaptureView.new()
+			view.setup(point)
+			add_child(view)
+			_capture_views[point] = view
+		_capture_views[point].refresh(get_process_delta_time())
+
+
+## Alleen zolang er een engineer bezig is.
+func show_bridge_work(bridges: BridgeSystem) -> void:
+	var active: Dictionary[Rect2i, bool] = {}
+	for unit: Unit in _unit_views:
+		if unit.is_at_bridge:
+			active[unit.bridge] = true
+	for area: Rect2i in _bridge_work_views.keys():
+		if not active.has(area):
+			_bridge_work_views[area].queue_free()
+			_bridge_work_views.erase(area)
+	for area: Rect2i in active:
+		if not _bridge_work_views.has(area):
+			var view: BridgeWorkView = BridgeWorkView.new()
+			view.setup(area)
+			add_child(view)
+			_bridge_work_views[area] = view
+		_bridge_work_views[area].show_progress(bridges.get_share(area), bridges.is_blown(area))
 
 
 ## Terugslag en mondingsvuur horen bij de schutter.
@@ -277,9 +314,17 @@ func _is_deep_in_forest(obstacle: Obstacle) -> bool:
 
 ## De kapotte brug heeft dezelfde maat als de hele. Area zijn de cellen boven het water.
 func break_bridge(area: Rect2i) -> void:
+	_show_bridge(area, BROKEN_BRIDGE)
+
+
+func restore_bridge(area: Rect2i) -> void:
+	_show_bridge(area, BRIDGE)
+
+
+func _show_bridge(area: Rect2i, texture: Texture2D) -> void:
 	for cell: Vector2i in _bridges:
 		if area.grow(1).has_point(cell):
-			_bridges[cell].texture = BROKEN_BRIDGE
+			_bridges[cell].texture = texture
 
 
 func _add_flat(obstacle: Obstacle) -> Sprite2D:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Resource" path="res://data/weapons/petrol_blast.tres" id="60_blast"]
+[ext_resource type="Texture2D" path="res://assets/sprites/petrol_pumps.png" id="2_texture"]
+[ext_resource type="Texture2D" path="res://assets/sprites/petrol_pumps_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Benzinepompen"
+footprint = Vector2i(2, 1)
+texture = ExtResource("2_texture")
+anchor = Vector2(88, 110)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(88, 125)
+max_health = 150.0
+blast = ExtResource("60_blast")
+is_explosive = true

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import render_all
 import studio
-import countryside, normandy, railway, scenery, village
+import countryside, estate, harbour, industry, normandy, railway, scenery, town, village, waterside
 
 OUTPUT = Path(__file__).resolve().parents[1] / "maps/doors.json"
 # Openingen die geen gewone deur zijn.
@@ -26,7 +26,7 @@ def noted(k, a0, a1, height, face, at, *rest, **options):
 
 
 def main():
-    for module in (countryside, normandy, railway, scenery, village):
+    for module in (countryside, estate, harbour, industry, normandy, railway, scenery, town, village, waterside):
         if hasattr(module, "door"):
             module.door = noted
     builds = {name: job[0] for name, job in render_all.FARM.items()}
