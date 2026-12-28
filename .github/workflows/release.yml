@@ -92,7 +92,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#release/}"
           grep -q "config/version=\"$version\"" project.godot
-          # De tag ontstaat pas als het concept gepubliceerd wordt.
-          gh release create "v$version" export/*.zip --draft --prerelease \
+          # De tag ontstaat pas als het concept gepubliceerd wordt. Geen --prerelease:
+          # anders wijzen de vaste downloadlinks (releases/latest) niet naar deze versie.
+          gh release create "v$version" export/*.zip --draft \
             --target "$GITHUB_SHA" --title "Iron Front $version (testversie)" \
-            --notes-file <(echo '```'; cat tools/release/LEESMIJ.txt; echo '```')
+            --notes-file INSTALLEREN.md

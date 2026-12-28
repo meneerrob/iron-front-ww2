@@ -3,7 +3,14 @@ iron-front-ww2
 
 Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.44.0 – Testkaart Havenstad met nieuwe gebouwen, landschappen en regels.
 
-## Starten
+## Downloaden en spelen
+
+- **Windows:** [IronFront-Windows.zip](https://github.com/meneerrob/iron-front-ww2/releases/latest/download/IronFront-Windows.zip)
+- **Mac:** [IronFront-Mac.zip](https://github.com/meneerrob/iron-front-ww2/releases/latest/download/IronFront-Mac.zip)
+
+Zo installeer je het: [INSTALLEREN.md](INSTALLEREN.md). Deze links wijzen altijd naar de nieuwste versie.
+
+## Starten vanuit Godot
 
 1. Open Godot 4.8 (standaardversie, niet .NET).
 2. Kies **Import** en selecteer `project.godot` in deze map.
