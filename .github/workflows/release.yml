@@ -47,7 +47,9 @@ jobs:
       matrix:
         include:
           - {os: windows-latest, zip: IronFront-Windows.zip}
-          - {os: macos-latest, zip: IronFront-Mac.zip}
+          # Een Intel-Mac: op Apple-chips was bij GitHub vaak een halfuur geen plek.
+          # Het spel is voor beide gebouwd, en de handtekening wordt voor beide gecontroleerd.
+          - {os: macos-15-intel, zip: IronFront-Mac.zip}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
