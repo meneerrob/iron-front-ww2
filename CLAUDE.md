@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.42.0 – Logischer vrijspelen in de campagne
+- **Huidige release:** 0.42.1 – Logischer vrijspelen in de campagne, eerlijker Machine Gun Post
 
 ## Commando's
 
@@ -270,3 +270,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-28 | Vrijspelen in de campagne: Ammunition Depot en mortier vanaf missie 3, First Aid Post en hospik vanaf 4, Engineering Centre en engineer vanaf 5, M12 vanaf 7. In missie 2 staan er twee mortieren bij het begin | Goedgekeurd voorstel van Rob: missie 2 gaf bijna de helft in één keer. Vervangt eerdere besluiten over de engineer (vanaf 3), de hospik (vanaf 5) en de M12 (alleen missie 8) |
 | 2026-12-28 | De briefing noemt wat nieuw is; `Campaign.get_new_products` leidt dat af uit de bouwmenu's van alle missies. Te lange opdrachten krijgen kleinere letters | Nieuwe eenheden werden nergens aangekondigd; zo kan de lijst niet verouderen |
 | 2026-12-28 | In missie 2 heeft ook de vijand geen Ammunition Depot en geen mortieren, en stuurt Walker vier nieuwe mortieren zodra de speler bij de vijandelijke basis is. Op Moeilijk komen er bij de vijand vier soldaten voor in de plaats | Keuze van Claude: zonder eigen mortierbouw won de testspeler de missie niet binnen 36 minuten |
+| 2026-12-28 | Een mitrailleurpost heeft een eigen pantserklasse (`Armor.POST`, `is_open_post`): zware mitrailleurs op voertuigen en bazooka's doen er veel meer schade aan, en de post doet minder dan de helft tegen lichte voertuigen. Voor beide partijen gelijk; bunkers blijven zoals ze waren | Klacht van Rob: één post vernielde zes Greyhounds en doodde bazooka's te snel. De getallen zijn keuzes van Claude |

@@ -53,6 +53,8 @@ func get_max_health() -> float:
 
 
 func get_armor() -> WeaponType.Armor:
+	if type.is_open_post:
+		return WeaponType.Armor.POST
 	return WeaponType.Armor.GUN if type.weapon != null else WeaponType.Armor.BUILDING
 
 

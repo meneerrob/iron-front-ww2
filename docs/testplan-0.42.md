@@ -9,3 +9,10 @@
 - [ ] Missie 7: luchtafweer, en de M12 na een Engineering Centre.
 - [ ] Missie 8: Radar Post en Thunderbolt.
 - [ ] Missie 2, 3, 4, 5 en 7 zijn niet merkbaar te makkelijk of te zwaar geworden.
+
+## 0.42.1: Machine Gun Post
+
+- [ ] Twee Greyhounds winnen van één vijandelijke mitrailleurpost zonder verlies; één Greyhound verliest nipt.
+- [ ] Vier bazooka's samen winnen ook; twee bazooka's nog niet.
+- [ ] Geweren alleen redden het nog steeds niet, en een bunker blijft sterk.
+- [ ] Je eigen posten houden infanterie nog tegen, maar zijn kwetsbaarder voor pantserwagens en Panzerschrecks.

@@ -2,7 +2,7 @@ class_name WeaponType
 extends Resource
 ## Eigenschappen van een wapen.
 
-enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN }
+enum Armor { NONE, LIGHT, HEAVY, BUILDING, GUN, POST }
 
 ## Zoveel conditie telt een bezet huis, ongeacht zijn grootte. Leeg houdt een huis meer uit.
 const HELD_HOUSE_HEALTH: float = 300.0
@@ -36,6 +36,8 @@ const HEAVY_SHELL: float = 80.0
 @export var against_building: float = 1.0
 ## Tegen los geschut. Negatief betekent hetzelfde als tegen gebouwen.
 @export var against_gun: float = -1.0
+## Tegen een mitrailleurpost achter zandzakken. Negatief betekent hetzelfde als tegen geschut.
+@export var against_post: float = -1.0
 ## Tegen een huis met soldaten erin, door de ramen: even sterk bij elk formaat huis.
 ## Negatief betekent hetzelfde als tegen gebouwen.
 @export var against_garrison: float = -1.0
@@ -76,6 +78,8 @@ func get_factor_against(armor: Armor) -> float:
 			return against_building
 		Armor.GUN:
 			return against_gun if against_gun >= 0.0 else against_building
+		Armor.POST:
+			return against_post if against_post >= 0.0 else get_factor_against(Armor.GUN)
 	return against_none
 
 
