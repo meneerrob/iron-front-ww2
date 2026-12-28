@@ -5,6 +5,8 @@ extends RefCounted
 ## Tests gebruiken een eigen bestand.
 static var path: String = "user://campaign.json"
 
+const FACTION: Faction = preload("res://data/factions/usa.tres")
+
 
 static func get_missions() -> Array[GDScript]:
 	return [
@@ -37,6 +39,26 @@ static func get_next(key: String) -> GDScript:
 	var index: int = _find(key)
 	var missions: Array[GDScript] = get_missions()
 	return missions[index + 1] if index >= 0 and index + 1 < missions.size() else null
+
+
+## Wat in deze missie voor het eerst te bouwen of te trainen is, in de volgorde van het menu.
+static func get_new_products(key: String) -> Array[ProductType]:
+	var known: Array[ProductType] = []
+	for script: GDScript in get_missions():
+		var scenario: Scenario = script.new()
+		var products: Array[ProductType] = []
+		if scenario.can_build():
+			var faction: Faction = FACTION.limited_to(scenario.get_available_products()).without(
+				scenario.get_later_products()
+			)
+			products.append_array(faction.buildings)
+			products.append_array(faction.units)
+		if scenario.get_key() == key:
+			return products.filter(
+				func(product: ProductType) -> bool: return not known.has(product)
+			)
+		known.append_array(products)
+	return []
 
 
 static func contains(key: String) -> bool:

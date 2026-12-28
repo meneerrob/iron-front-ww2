@@ -4,6 +4,11 @@ extends Node2D
 ## Na een hapering hoogstens zoveel tikken inhalen.
 const MAX_TICKS_PER_FRAME: int = 4
 const PLAYER: Entity.Team = Entity.Team.PLAYER
+const CAPTURE_NEWS: Dictionary[ObstacleType.Service, String] = {
+	ObstacleType.Service.HARBOUR: "Haven veroverd: 300 credits per minuut",
+	ObstacleType.Service.HOSPITAL: "Hospitaal veroverd: geneest infanterie in de buurt",
+	ObstacleType.Service.GARAGE: "Garage veroverd: repareert voertuigen in de buurt",
+}
 
 @export var terrain_catalog: TerrainCatalog
 @export var faction: Faction
@@ -134,8 +139,11 @@ func _process(delta: float) -> void:
 		_saver.advance(Simulation.TICK_SECONDS)
 	var weight: float = _tick_time / Simulation.TICK_SECONDS
 	_object_layer.update(weight)
+	_object_layer.show_captures(simulation.captures.points)
+	_object_layer.show_bridge_work(simulation.bridges)
 	_show_base_life()
 	_effects.update(weight)
+	_object_layer.light_up(_effects.get_planes())
 	_track_marks.update(simulation.units)
 	_crops.update(simulation.units)
 	_build_panel.refresh(simulation, PLAYER)
@@ -143,7 +151,7 @@ func _process(delta: float) -> void:
 	_order_path.update(selection.get_units())
 	_building_panel.refresh()
 	_refresh_support()
-	_minimap.is_choosing_goal = _command_input.is_advancing
+	_minimap.is_advancing = _command_input.is_advancing
 	_guide.update()
 	_update_status()
 
@@ -200,12 +208,8 @@ func _show_base_life() -> void:
 
 ## Wie een aanval uitvoert, staat zolang niet op zijn plek.
 func _show_aircraft() -> void:
-	var flying: int = 0
-	for strike: AirStrike in simulation.air.strikes:
-		flying += int(strike.team == PLAYER and not strike.is_downed())
-	var planes: Array[Building] = simulation.teams[PLAYER].get_aircraft()
-	for i: int in range(planes.size()):
-		_object_layer.show_aircraft(planes[i], i < planes.size() - flying)
+	for plane: Building in simulation.teams[PLAYER].get_aircraft():
+		_object_layer.show_aircraft(plane, not plane.is_flying())
 
 
 func _show_world() -> void:
@@ -264,6 +268,8 @@ func _connect_simulation() -> void:
 	simulation.attack_detected.connect(_on_attack_detected)
 	simulation.obstacle_destroyed.connect(_on_obstacle_destroyed)
 	simulation.bridge_blown.connect(_on_bridge_blown)
+	simulation.bridge_restored.connect(_on_bridge_restored)
+	simulation.captures.captured.connect(_on_captured)
 	simulation.combat.shot_fired.connect(
 		func(shooter: Entity, _target: Entity) -> void: _object_layer.show_shot(shooter)
 	)
@@ -298,6 +304,8 @@ func _connect_input() -> void:
 	_selection_panel.advance_requested.connect(_command_input.start_advance)
 	_selection_panel.unload_requested.connect(_command_input.unload)
 	_selection_panel.stop_requested.connect(_command_input.stop_units)
+	_selection_panel.can_work_on_bridges = simulation.bridges.is_enabled
+	_selection_panel.bridge_requested.connect(_command_input.start_bridge)
 	_selection_panel.hold_requested.connect(_command_input.stop_units.bind(true))
 	_air_panel.support_requested.connect(_command_input.start_strike)
 	_strafe_panel.support_requested.connect(_command_input.start_strafing)
@@ -371,6 +379,9 @@ func _on_command_issued(command: Command) -> void:
 	elif command is BoardCommand:
 		var transport: Unit = (command as BoardCommand).transport
 		_order_marker.show_at(transport.get_cell(), OrderMarker.MOVE_COLOR)
+	elif command is BridgeCommand:
+		var area: Rect2i = (command as BridgeCommand).area
+		_order_marker.show_at(area.get_center(), OrderMarker.MOVE_COLOR)
 	elif command is EnterCommand:
 		var house: Obstacle = (command as EnterCommand).house
 		_order_marker.show_at(Vector2i(house.position.round()), OrderMarker.MOVE_COLOR)
@@ -408,7 +419,7 @@ func _on_placement_chosen(cell: Vector2i) -> void:
 func _on_unit_added(unit: Unit) -> void:
 	_object_layer.add_unit(unit)
 	if unit.team == PLAYER and not _stress_test.is_running:
-		UiSound.play(UiSound.UNIT_READY)
+		UiSound.play(UiSound.VEHICLE_READY if unit.type.is_vehicle() else UiSound.UNIT_READY)
 
 
 func _on_building_added(building: Building) -> void:
@@ -525,6 +536,30 @@ func _on_bridge_blown(area: Rect2i) -> void:
 	_object_layer.break_bridge(area)
 	_minimap.refresh_terrain()
 	_minimap.ping(Vector2(area.get_center()))
+
+
+func _on_bridge_restored(area: Rect2i) -> void:
+	_object_layer.restore_bridge(area)
+	_minimap.refresh_terrain()
+	_minimap.ping(Vector2(area.get_center()))
+	_alert_feed.announce("Brug hersteld")
+
+
+## Ook een verlies is te horen, want het gebeurt vaak buiten beeld.
+func _on_captured(point: CapturePoint, previous: Entity.Team) -> void:
+	var message: String = CAPTURE_NEWS[point.get_service()]
+	if point.holder == PLAYER:
+		_alert_feed.announce(message)
+		UiSound.play(UiSound.OBJECTIVE)
+		return
+	_alert_feed.warn("%s %s" % [
+		point.house.get_display_name(),
+		"verloren" if previous == PLAYER else "bezet door de vijand",
+	])
+	_last_alert = point.house.position
+	_minimap.ping(point.house.position)
+	if previous == PLAYER:
+		UiSound.play(UiSound.ALERT)
 
 
 func _on_entity_damaged(victim: Entity) -> void:

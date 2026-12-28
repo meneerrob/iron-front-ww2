@@ -30,6 +30,8 @@ const HOWITZER_RECOIL: float = 5.0
 const RAISE_SECONDS: float = 0.9
 ## Voertuigen deinen licht over het terrein.
 const SWAY_PIXELS: float = 0.9
+## Zo vaak per seconde haalt een engineer zijn sleutel op en neer.
+const WRENCH_STROKES: float = 1.6
 
 var is_selected: bool = false:
 	set(value):
@@ -38,6 +40,8 @@ var is_selected: bool = false:
 
 ## Wordt van buiten gezet: alleen de kaart weet waar bomen staan.
 var has_cover: bool = false
+## Idem voor loopgraven: een soldaat staat er tot zijn middel in.
+var is_in_trench: bool = false
 
 var _unit: Unit
 var _body: Sprite2D
@@ -140,12 +144,13 @@ func _show_pose(pose: int) -> void:
 func _show_foxhole() -> void:
 	var progress: float = _unit.combat.dig_progress
 	if _pit == null:
-		if progress <= 0.0:
+		if progress <= 0.0 and not is_in_trench:
 			return
 		_create_foxhole()
-	var is_dug_in: bool = _unit.combat.is_dug_in()
-	_pit.visible = progress > 0.0
-	_rim.visible = progress > 0.0
+	# In een loopgraaf hoeft niemand een eigen put te graven.
+	var is_dug_in: bool = _unit.combat.is_dug_in() or is_in_trench
+	_pit.visible = progress > 0.0 and not is_in_trench
+	_rim.visible = _pit.visible
 	_pit.modulate.a = progress
 	_rim.modulate.a = progress
 	_sunk.visible = is_dug_in
@@ -179,6 +184,9 @@ func _get_pose() -> int:
 	if not _unit.movement.is_stepping:
 		if not _is_aiming():
 			return 0
+		if _is_repairing():
+			var stroke: float = fposmod(Time.get_ticks_msec() * 0.001 * WRENCH_STROKES, 1.0)
+			return _unit.type.walk_frames + (FIRE if stroke > 0.5 else AIM)
 		return _unit.type.walk_frames + (FIRE if _recoil > 0.3 else AIM)
 	if _unit.type.walk_frames == 0:
 		return 0
@@ -200,9 +208,13 @@ func _get_sway() -> float:
 	return sin(_walked * 11.0) * SWAY_PIXELS
 
 
+func _is_repairing() -> bool:
+	return _unit.is_at_bridge or (_unit.patient != null and _unit.type.repair_rate > 0.0)
+
+
 func _is_aiming() -> bool:
 	var target: Entity = _unit.combat.target
-	if _unit.patient != null:
+	if _unit.patient != null or _unit.is_at_bridge:
 		return true
 	if _unit.type.gun_poses > 0 and _unit.movement.is_stepping:
 		return false

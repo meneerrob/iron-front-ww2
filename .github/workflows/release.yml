@@ -47,7 +47,9 @@ jobs:
       matrix:
         include:
           - {os: windows-latest, zip: IronFront-Windows.zip}
-          - {os: macos-latest, zip: IronFront-Mac.zip}
+          # Een Intel-Mac: op Apple-chips was bij GitHub vaak een halfuur geen plek.
+          # Het spel is voor beide gebouwd, en de handtekening wordt voor beide gecontroleerd.
+          - {os: macos-15-intel, zip: IronFront-Mac.zip}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -92,7 +94,8 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#release/}"
           grep -q "config/version=\"$version\"" project.godot
-          # De tag ontstaat pas als het concept gepubliceerd wordt.
-          gh release create "v$version" export/*.zip --draft --prerelease \
+          # De tag ontstaat pas als het concept gepubliceerd wordt. Geen --prerelease:
+          # anders wijzen de vaste downloadlinks (releases/latest) niet naar deze versie.
+          gh release create "v$version" export/*.zip --draft \
             --target "$GITHUB_SHA" --title "Iron Front $version (testversie)" \
-            --notes-file <(echo '```'; cat tools/release/LEESMIJ.txt; echo '```')
+            --notes-file INSTALLEREN.md

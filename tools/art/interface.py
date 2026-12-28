@@ -314,6 +314,24 @@ def glyphs():
         glyph(name, draw)
 
 
+def advance_cursor(size=40):
+    """Muispijl met de dubbele pijl van oprukken ernaast; de punt linksboven wijst aan."""
+    big = 8 * size
+    image = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    pen = ImageDraw.Draw(image)
+    s = big / 100
+    pointer = [(5, 5), (5, 55), (16, 45), (24, 63), (34, 58), (26, 41), (41, 40)]
+    chevrons = [[(x, 52), (x + 10, 52), (x + 27, 73), (x + 10, 94), (x, 94), (x + 16, 73)] for x in (44, 68)]
+    # Eerst een donkere rand om alles, zodat de cursor op sneeuw en in het bos opvalt.
+    for width, colors in ((9, [(18, 16, 12)] * 3), (0, [(255, 250, 235), GOLD, GOLD])):
+        for shape, color in zip([pointer] + chevrons, colors):
+            points = [(x * s, y * s) for x, y in shape]
+            pen.polygon(points, fill=(*color, 255))
+            if width:
+                pen.line(points + points[:2], fill=(*color, 255), width=round(width * s), joint="curve")
+    save(image.resize((size, size), Image.Resampling.LANCZOS), "cursor_advance")
+
+
 # --- Titel --------------------------------------------------------------------
 
 
@@ -404,5 +422,6 @@ if __name__ == "__main__":
     plates()
     backdrops()
     glyphs()
+    advance_cursor()
     if "title" in sys.argv[1:]:
         title()

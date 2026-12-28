@@ -44,7 +44,7 @@ func _create_card(script: GDScript) -> VBoxContainer:
 	var button: Button = Button.new()
 	button.text = scenario.get_map_name()
 	UiStyle.apply_to_button(button, 26)
-	button.pressed.connect(UiSound.play.bind(UiSound.CLICK))
+	button.pressed.connect(UiSound.play_click)
 	button.pressed.connect(map_chosen.emit.bind(script))
 	card.add_child(button)
 	card.add_child(MedalRow.create(scenario.get_key(), 20))

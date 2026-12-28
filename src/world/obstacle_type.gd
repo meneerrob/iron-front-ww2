@@ -2,6 +2,9 @@ class_name ObstacleType
 extends Resource
 ## Eigenschappen van een obstakel of landschapselement.
 
+## Wat een gebouw doet voor de partij die het verovert, zie CaptureSystem.
+enum Service { NONE, HARBOUR, HOSPITAL, GARAGE }
+
 const LOOK_SPREAD: int = 61
 
 @export var display_name: String = ""
@@ -25,7 +28,7 @@ const LOOK_SPREAD: int = 61
 @export var is_forest: bool = false
 ## Voertuigen rijden erdoorheen en maken het daarbij kapot, zoals een hek.
 @export var is_crushable: bool = false
-## Muren die een schot tegenhouden, zie LineOfFire. Lage dingen zoals een hek of een heg niet.
+## Muren en rotsheuvels die een schot tegenhouden, zie LineOfFire. Lage dingen zoals een hek of een heg niet.
 @export var blocks_fire: bool = false
 ## Valt zo op dat er buiten de kaart geen spiegelbeeld van hoort, zoals een kasteelmuur.
 @export var is_landmark: bool = false
@@ -44,6 +47,9 @@ const LOOK_SPREAD: int = 61
 @export var garrison_size: int = 0
 ## Gaat met een zware klap de lucht in, zoals een wagon met granaten. Alleen beeld.
 @export var is_explosive: bool = false
+## Ontploft bij het instorten en raakt dan iedereen eromheen, zoals een gashouder. Mag leeg zijn.
+@export var blast: WeaponType
+@export var service: Service = Service.NONE
 ## Puin dat achterblijft en waar units overheen kunnen. Mag leeg zijn.
 @export var rubble_texture: Texture2D
 @export var rubble_anchor: Vector2 = Vector2.ZERO

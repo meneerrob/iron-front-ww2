@@ -28,6 +28,8 @@ static func create_world(scenario: Scenario, catalog: TerrainCatalog) -> Simulat
 	for obstacle: Obstacle in scenario.create_obstacles():
 		if not simulation.map.add_obstacle(obstacle):
 			_report(obstacle.type.display_name, obstacle.cell)
+	simulation.bridges.is_enabled = scenario.has_bridge_work()
+	simulation.captures.add_houses(simulation.map.obstacles)
 	for point: SupplyPoint in scenario.create_supply_points():
 		if not simulation.add_supply_point(point):
 			_report("voorraad", point.cell)

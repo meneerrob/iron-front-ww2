@@ -30,6 +30,9 @@ LEAVES = {
     "rose": ((186, 112, 42), (128, 104, 42), (212, 142, 50), (84, 62, 32)),
     "hazel": ((232, 170, 36), (196, 142, 36), (246, 194, 62), (136, 98, 32)),
 }
+# Vaal gras en verkleurde struiken op de rotsheuvels, passend bij de grond in terrain.gdshader.
+GRASS = ((104, 98, 46), (124, 110, 54), (138, 116, 66), (84, 82, 38))
+SCRUB = ((196, 118, 38), (124, 104, 40), (216, 156, 50), (128, 58, 32))
 BRACKEN = ((184, 104, 40), (146, 78, 36), (208, 136, 56), (102, 62, 34))
 # Bloesem wordt bes: vlierbessen, rozenbottels en meidoorn; kastanjes verkleuren.
 FRUIT = {"elder_white": (38, 30, 46), "rose": (196, 62, 34), "blossom": (168, 42, 34), "husk": (128, 84, 44)}
@@ -40,6 +43,8 @@ KEPT = {"birch": 0.72, "lime": 0.78, "poplar": 0.75, "rowan": 0.8}
 def dress():
     """Alles wat hierna gebouwd wordt, staat in herfstkleuren."""
     trees.LEAVES |= LEAVES
+    scenery.GRASS = GRASS
+    scenery.leaf_mats = scrubby(scenery.leaf_mats)
     for module in (trees, wildwood):
         module.material = ripe(module.material)
     trees.crown = wildwood.crown = thinned(trees.crown)
@@ -58,6 +63,15 @@ def ripe(plain):
             if name.startswith(start):
                 return plain(name, fruit, **options)
         return plain(name, color, *rest, **options)
+
+    return pick
+
+
+def scrubby(plain):
+    def pick(kind):
+        if kind != "hedge":
+            return plain(kind)
+        return [material(f"scrub{i}", color, roughness=0.75, dirt=0, bump=0) for i, color in enumerate(SCRUB)]
 
     return pick
 

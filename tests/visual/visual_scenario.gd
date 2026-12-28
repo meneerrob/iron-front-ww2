@@ -22,8 +22,14 @@ func start(scenario: Scenario, saved_game: Dictionary = {}) -> void:
 	await wait(0.5)
 
 
+## Tekent tijdens het wachten niets, want zonder videokaart kost dat bijna alle tijd. Met
+## --fixed-fps 60 loopt het spel dan veel sneller dan echt.
 func wait(seconds: float) -> void:
+	RenderingServer.render_loop_enabled = false
 	await tree.create_timer(seconds).timeout
+	RenderingServer.render_loop_enabled = true
+	for i: int in range(3):
+		await tree.process_frame
 
 
 ## Plek in beeld van een positie in celruimte.

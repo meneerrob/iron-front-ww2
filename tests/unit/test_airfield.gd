@@ -275,13 +275,17 @@ func test_autumn_pictures_fit_the_normal_ones() -> void:
 		check(normal.get_size() == (load(folder + file) as Texture2D).get_size(), "%s is even groot" % file)
 
 
-func test_only_the_airfield_is_in_autumn() -> void:
+func test_autumn_is_in_the_right_battles() -> void:
 	var tree: Texture2D = load("res://assets/sprites/tree_0.png")
 	var pine: Texture2D = load("res://assets/sprites/tree_4.png")
 	for script: GDScript in Campaign.get_missions():
 		var scenario: Scenario = script.new()
 		var is_airfield: bool = scenario is AirfieldScenario
 		check((scenario.get_season() == Season.Kind.AUTUMN) == is_airfield, scenario.get_title())
+	for script: GDScript in [FirstStrikeScenario, SkirmishRiverScenario]:
+		check((script.new() as Scenario).get_season() == Season.Kind.AUTUMN, "Najaar bij de drie bruggen")
+	for script: GDScript in [SkirmishScenario, SkirmishCoastScenario]:
+		check((script.new() as Scenario).get_season() == Season.Kind.SUMMER, "Zomer op de andere kaarten")
 	Season.change_to(Season.Kind.AUTUMN)
 	check(Season.dress(tree).resource_path.contains("/autumn/"), "loofboom kleurt")
 	check(Season.dress(pine) == pine, "naaldboom blijft groen")
@@ -289,3 +293,19 @@ func test_only_the_airfield_is_in_autumn() -> void:
 	check(Season.dress(tree).resource_path.contains("/snow/"), "daarna sneeuw")
 	Season.change_to(Season.Kind.SUMMER)
 	check(Season.dress(tree) == tree, "en weer zomer")
+
+
+func test_anti_air_guns_are_as_large_as_other_guns() -> void:
+	for pair: Array in [["anti_air_gun", "gun_turret"], ["german_flak", "german_gun"]]:
+		var gun: BuildingType = load("res://data/buildings/%s.tres" % pair[0])
+		var other: BuildingType = load("res://data/buildings/%s.tres" % pair[1])
+		check_equal(gun.footprint, other.footprint, "%s neemt evenveel plaats in" % pair[0])
+		check(gun.lamp != Vector3.ZERO, "%s heeft een zoeklicht" % pair[0])
+
+
+func test_the_searchlight_points_at_a_plane() -> void:
+	check_equal(SearchlightBeam.get_lean(Vector2(0, -300)), 0.0, "recht erboven")
+	check(absf(SearchlightBeam.get_lean(Vector2(200, -200)) - PI / 4.0) < 0.001, "schuin rechts")
+	check_equal(SearchlightBeam.get_lean(Vector2(-300, 50)), -SearchlightBeam.MAX_LEAN, "niet de grond in")
+	check_equal(FlakLamp.get_frame(-FlakLamp.MAX_LEAN), 0, "eerste stand wijst naar links")
+	check_equal(FlakLamp.get_frame(FlakLamp.MAX_LEAN), FlakLamp.FRAMES - 1, "laatste naar rechts")

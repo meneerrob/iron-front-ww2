@@ -45,7 +45,7 @@ func test_a_mixed_group_arrives_together() -> void:
 	var tank: Unit = _add(simulation, PANZER, Vector2(4, 10))
 	var soldier: Unit = _add(simulation, TestScenario.GERMAN, Vector2(4, 13))
 	var command: AttackMoveCommand = AttackMoveCommand.new([tank, soldier], Vector2i(34, 12))
-	command.pace = TestScenario.GERMAN.speed
+	command.keeps_together = true
 	simulation.execute(command)
 	_advance(simulation, 20 * 9)
 	check(absf(tank.position.x - soldier.position.x) < 3.0, "tank blijft bij de infanterie")

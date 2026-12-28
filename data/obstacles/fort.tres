@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fort.png" id="2_texture"]
+[ext_resource type="Texture2D" path="res://assets/sprites/fort_shadow.png" id="3_shadow"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Oud fort"
+footprint = Vector2i(7, 7)
+blocks_fire = true
+texture = ExtResource("2_texture")
+anchor = Vector2(472, 135)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(472, 155)
+is_landmark = true

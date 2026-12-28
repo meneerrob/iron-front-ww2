@@ -23,6 +23,10 @@ RED = (168, 42, 30)
 BLUE = (38, 66, 104)
 COLORS = {"grass": (190, 188, 138), "dirt": (204, 184, 140), "road": (236, 224, 190), "water": (138, 164, 164), "cliff": (150, 134, 108),
           "bridge": (120, 96, 66), "wheat": (214, 190, 118), "plough": (182, 158, 118), "sand": (232, 216, 172)}
+# Huizen en grote gebouwen van Havenstad.
+HARBOUR = {"warehouse": (4, 3), "harbour_office": (3, 2), "shipyard": (6, 4), "quay_houses": (4, 2), "fisher_house": (2, 2), "lighthouse": (3, 2), "brickworks": (6, 4), "gasholder": (4, 4),
+           "power_station": (6, 4), "sawmill": (5, 3), "garage": (4, 3), "hospital": (6, 3), "cinema": (3, 3), "hotel": (4, 3), "grand_church": (8, 4), "market_hall": (5, 3), "pumping_station": (4, 3),
+           "watermill": (4, 3), "abbey": (6, 6), "manor": (6, 3), "fort": (7, 7)}
 
 
 def font(size):
@@ -67,6 +71,12 @@ class Sheet:
         for layer, channel, kind in order:
             part = np.clip((layers[layer][j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
             color = color * (1 - part) + np.array(COLORS[kind]) * part
+        wilds = ROOT / f"assets/maps/{self.name}_e.png"
+        if wilds.exists():
+            layer = np.asarray(Image.open(wilds), float) / 255
+            for channel, tint in enumerate(((150, 172, 158), (188, 156, 150), (158, 134, 104))):
+                part = np.clip((layer[j, i, channel] - 0.44) / 0.12, 0, 1)[:, None]
+                color = color * (1 - part) + np.array(tint) * part
         data = np.asarray(self.image).copy()
         data[inside] = color.astype(np.uint8)
         self.image.paste(Image.fromarray(data))
@@ -81,7 +91,7 @@ class Sheet:
             r = self.scale * 0.55
             if kind.startswith(("tree", "bush", "grove")):
                 self.draw.ellipse([cx - r, cy - r, cx + r, cy + r * 0.7], fill=(142, 146, 98))
-        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2)}
+        sizes = {"norman_church": (4, 2), "stone_farm": (4, 2), "half_timbered": (3, 2), "stone_barn": (3, 2), "stone_house": (2, 2), "dovecote": (2, 2), "stone_ruin_1": (3, 2), "stone_ruin_2": (2, 2), **HARBOUR}
         for kind, x, y in self.data["obstacles"]:
             for start, (w, h) in sizes.items():
                 if kind.startswith(start):
@@ -284,28 +294,30 @@ def airfield():
 
 def castle():
     sheet = village_sheet("castle")
-    corners = [sheet.at(*p) for p in ((8, 37), (72, 37), (72, 81), (8, 81))]
+    corners = [sheet.at(*p) for p in ((8, 37), (80, 37), (80, 85), (8, 85))]
     sheet.draw.line(corners + corners[:2], fill=BLUE, width=4 * DRAW, joint="curve")
     sheet.area(10, 55, 60, 7, (178, 172, 156))
-    corners = [sheet.at(*p) for p in ((196, 36), (240, 36), (240, 84), (196, 84))]
+    corners = [sheet.at(*p) for p in ((172, 36), (216, 36), (216, 84), (172, 84))]
     sheet.draw.line(corners + corners[:2], fill=RED, width=4 * DRAW, joint="curve")
-    sheet.area(218, 50, 9, 6, (92, 64, 48))
-    sheet.ring(94, 53, 9, BLUE)
-    sheet.arrow([(104, 56), (132, 57), (140, 58)])
-    sheet.arrow([(92, 42), (96, 30), (132, 18), (158, 13), (180, 13), (198, 24)])
-    sheet.arrow([(98, 68), (126, 84), (144, 97), (170, 101), (196, 97), (214, 90)])
-    sheet.arrow([(192, 52), (166, 53), (154, 54)], RED)
-    sheet.arrow([(112, 90), (84, 94), (54, 98), (38, 94), (37, 84)], RED)
-    sheet.ring(145, 60, 10, RED)
-    sheet.ring(196, 108, 7, RED)
-    for x, y in ((162, 61), (162, 16)):
+    sheet.area(194, 50, 9, 6, (92, 64, 48))
+    sheet.ring(60, 71, 9, BLUE)
+    sheet.arrow([(86, 58), (98, 58), (110, 59)])
+    sheet.arrow([(86, 50), (92, 30), (108, 18), (134, 13), (156, 13), (174, 24)])
+    sheet.arrow([(88, 64), (102, 84), (120, 97), (146, 101), (172, 97), (190, 90)])
+    sheet.arrow([(168, 52), (142, 53), (130, 54)], RED)
+    sheet.arrow([(112, 90), (84, 94), (56, 100), (40, 97), (37, 85)], RED)
+    sheet.ring(121, 60, 10, RED)
+    sheet.ring(172, 108, 7, RED)
+    for x, y in ((138, 61), (138, 16)):
         sheet.cross(x, y)
+    sheet.ring(209, 42, 4, RED)
     sheet.label("Vliegveld", 20, 28, BLUE)
-    sheet.label("Jouw basis", 76, 72, BLUE)
-    sheet.label("Montreval", 138, 76, RED)
-    sheet.label("Kasteel", 210, 26, RED)
-    sheet.label("Doorwaadbaar", 160, 110)
-    sheet.label("Brandstof", 204, 112, RED)
+    sheet.label("Jouw basis", 30, 66, BLUE)
+    sheet.label("Montreval", 114, 76, RED)
+    sheet.label("Kasteel", 178, 70, RED)
+    sheet.label("Zwaar kanon", 206, 30, RED)
+    sheet.label("Doorwaadbaar", 136, 110)
+    sheet.label("Brandstof", 180, 112, RED)
     sheet.save("castle")
 
 
@@ -341,6 +353,7 @@ if __name__ == "__main__":
     skirmish("skirmish", "farmland", (19, 17), (79, 72))
     skirmish("skirmish_river", "first_strike", (20, 87), (88, 16))
     skirmish("skirmish_coast", "bridgehead", (37, 64), (133, 14))
+    skirmish("skirmish_harbour", "harbour_town", (15, 57), (136, 57))
     first_strike()
     beach()
     bridgehead()

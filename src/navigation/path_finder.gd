@@ -46,6 +46,6 @@ func _update_area(area: Rect2i) -> void:
 	for cell: Vector2i in MapData.cells_in(area):
 		var is_fence: bool = not _on_foot and _map.is_crushable(cell)
 		_grid.set_point_weight_scale(
-			cell, MapData.CRUSH_COST if is_fence else _map.get_movement_cost(cell)
+			cell, MapData.CRUSH_COST if is_fence else _map.get_movement_cost(cell, _on_foot)
 		)
 		_grid.set_point_solid(cell, not is_fence and not _map.is_walkable(cell, _on_foot))

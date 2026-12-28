@@ -8,21 +8,18 @@
 [ext_resource type="Resource" uid="uid://xx7gc2x7cjc6" path="res://data/buildings/german_war_factory.tres" id="6"]
 [ext_resource type="Resource" uid="uid://mtae8cjapgp" path="res://data/units/german_truck.tres" id="8"]
 [ext_resource type="Resource" uid="uid://2mnn8oukgubc" path="res://data/units/german_infantry.tres" id="9"]
-[ext_resource type="Resource" uid="uid://b5sfn1y146k0" path="res://data/units/german_mortar.tres" id="11"]
 [ext_resource type="Resource" uid="uid://g23y2rkw5yx1" path="res://data/units/sdkfz_222.tres" id="12"]
 [ext_resource type="Resource" uid="uid://gksqfj112h7c" path="res://data/buildings/german_mg_post.tres" id="13"]
-[ext_resource type="Resource" uid="uid://x1tu3gwh8h20" path="res://data/buildings/german_ammunition_depot.tres" id="20"]
 [ext_resource type="Resource" path="res://data/units/german_rocket.tres" id="30"]
 
 [resource]
 script = ExtResource("1")
 start_credits = 3500
-build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("13"), ExtResource("6"), ExtResource("20"), ExtResource("3")])
+build_order = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("13"), ExtResource("6"), ExtResource("3")])
 rocket = ExtResource("30")
 power_plant = ExtResource("3")
 truck = ExtResource("8")
 infantry = ExtResource("9")
-mortar = ExtResource("11")
 scout = ExtResource("12")
 first_attack_seconds = 390.0
 attack_interval = 130.0
@@ -32,8 +29,7 @@ army_per_minute = 1.1
 max_army = 14
 base_infantry = 10
 max_scouts = 2
-max_mortars = 2
-mortar_seconds = 660.0
+max_mortars = 0
 attack_growth = 1
 max_attack_size = 9
 truck_count = 1

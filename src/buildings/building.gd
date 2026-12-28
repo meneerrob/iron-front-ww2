@@ -11,6 +11,8 @@ var has_yard: bool
 var is_repairing: bool = false
 ## Reparatiekosten die nog geen hele dollar zijn.
 var repair_debt: float = 0.0
+## Voor een eigen vliegtuig: seconden sinds het vertrok, of negatief als het op zijn plek staat.
+var flight: float = -1.0
 
 
 func _init(building_type: BuildingType, at_cell: Vector2i, of_team: Team = Team.PLAYER) -> void:
@@ -21,6 +23,11 @@ func _init(building_type: BuildingType, at_cell: Vector2i, of_team: Team = Team.
 	position = Vector2(cell) + Vector2(type.footprint - Vector2i.ONE) * 0.5
 	previous_position = position
 	combat = CombatState.new(type.max_health, 0.0)
+
+
+## Een vliegtuig dat onderweg is, is geen doelwit.
+func is_flying() -> bool:
+	return flight >= 0.0
 
 
 ## Alle grond die bezet is, dus met het erf. Schoten mikken op het gebouw zelf.
@@ -38,7 +45,7 @@ func get_display_name() -> String:
 
 
 func is_protected() -> bool:
-	return not type.can_be_destroyed
+	return not type.can_be_destroyed or is_flying()
 
 
 func get_max_health() -> float:
@@ -46,6 +53,8 @@ func get_max_health() -> float:
 
 
 func get_armor() -> WeaponType.Armor:
+	if type.is_open_post:
+		return WeaponType.Armor.POST
 	return WeaponType.Armor.GUN if type.weapon != null else WeaponType.Armor.BUILDING
 
 

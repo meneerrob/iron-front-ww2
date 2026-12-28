@@ -43,6 +43,7 @@ var _ground: Node2D
 var _projectiles: Array[ProjectileView] = []
 var _planes: Array[AirStrikeView] = []
 var _landings: Array[PlaneLandingView] = []
+var _flights: Dictionary[Building, FlightView] = {}
 var _simulation: Simulation
 var _wrecks: Array[Wreck] = []
 var _wreck_wait: float = 0.0
@@ -56,6 +57,7 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.combat.shot_fired.connect(_on_shot_fired)
 	simulation.combat.projectile_launched.connect(_on_projectile_launched)
 	simulation.combat.projectile_hit.connect(_on_projectile_hit)
+	simulation.combat.flank_hit.connect(_on_flank_hit)
 	simulation.combat.shell_landed.connect(_on_shell_landed)
 	simulation.barrage_added.connect(_on_barrage_added)
 	simulation.gun_fired.connect(_on_gun_fired)
@@ -65,6 +67,7 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.air.strike_crashed.connect(_on_strike_crashed)
 	simulation.air.landing_added.connect(_on_landing_added)
 	simulation.healing.unit_treated.connect(_on_unit_treated)
+	simulation.captures.unit_served.connect(_on_unit_treated)
 	for strike: AirStrike in simulation.air.strikes:
 		_on_strike_added(strike)
 	for landing: PlaneLanding in simulation.air.landings:
@@ -81,12 +84,35 @@ func update(weight: float) -> void:
 		if plane.strike.is_finished():
 			_planes.erase(plane)
 			plane.remove()
+	_show_flights(weight * Simulation.TICK_SECONDS)
 	for view: PlaneLandingView in _landings:
 		var was_flying: bool = view.z_index > 0
 		view.refresh(weight * Simulation.TICK_SECONDS)
 		if was_flying and view.z_index == 0:
 			for i: int in range(3):
 				_after(i * 0.12, add_dust.bind(view.position))
+
+
+func get_planes() -> Array[AirStrikeView]:
+	return _planes
+
+
+## Wie vertrekt krijgt een eigen beeld, tot het toestel terug is of verloren ging.
+func _show_flights(extra: float) -> void:
+	var runway: Rect2i = _simulation.air.runway
+	var is_open: bool = runway.has_area()
+	for plane: Building in _simulation.teams[Entity.Team.PLAYER].get_aircraft():
+		if is_open and plane.is_flying() and not _flights.has(plane):
+			clear_wrecks(runway)
+			var view: FlightView = FlightView.new()
+			view.setup(plane, runway, _ground)
+			_layer.add_child(view)
+			_flights[plane] = view
+	for plane: Building in _flights.keys():
+		_flights[plane].refresh(extra)
+		if not plane.is_flying() or plane.combat.is_dead():
+			_flights[plane].remove()
+			_flights.erase(plane)
 
 
 func _process(delta: float) -> void:
@@ -170,7 +196,7 @@ func add_obstacle_destruction(obstacle: Obstacle) -> void:
 		for i: int in range(obstacle.type.footprint.x * 2):
 			_after(0.75 + i * 0.05, add_dust.bind(at + _get_scatter(70.0)))
 	elif obstacle.type.is_explosive:
-		_add_collapse(obstacle.get_area(), 1.3)
+		_add_collapse(obstacle.get_area(), 1.3 if obstacle.type.blast == null else 1.8)
 		_add_shell_bursts(obstacle.position)
 	elif obstacle.type.rubble_texture != null:
 		_add_collapse(obstacle.get_area(), 0.75)
@@ -265,9 +291,10 @@ func _on_strike_added(strike: AirStrike) -> void:
 	view.setup(strike, _ground)
 	_layer.add_child(view)
 	_planes.append(view)
-	if not strike.is_raid():
+	# De plekken waar straks bommen vallen, zijn te zien vanaf de sirene, of zodra de eigen
+	# toestellen opstijgen.
+	if not strike.is_raid() and (strike.is_strafing or strike.elapsed >= 0.0):
 		return
-	# De plekken waar straks bommen vallen, zijn vanaf de sirene te zien.
 	for i: int in range(strike.dropped, AirStrike.BOMBS):
 		_on_shell_announced(strike.get_impact(i), strike.get_impact_time(i) - strike.elapsed, 1.0)
 
@@ -343,6 +370,13 @@ func _find_plane(strike: AirStrike) -> AirStrikeView:
 
 
 func _on_unit_treated(patient: Unit) -> void:
+	if patient.type.is_vehicle():
+		var wrench: RepairMark = RepairMark.new()
+		var top: float = patient.type.body_rect.position.y
+		wrench.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-10.0, 10.0), top)
+		wrench.z_index = 1
+		_layer.add_child(wrench)
+		return
 	var mark: HealMark = HealMark.new()
 	mark.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
 	mark.z_index = 1
@@ -414,6 +448,17 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 			_projectiles.erase(view)
 			view.queue_free()
 			return
+
+
+## Extra brokstukken en pijltjes laten zien dat omtrekken loont.
+func _on_flank_hit(victim: Entity, face: FlankArmor.Face) -> void:
+	var at: Vector2 = IsoMath.cell_to_screen(victim.position)
+	var is_rear: bool = face == FlankArmor.Face.REAR
+	_add_flash(at, 170.0 if is_rear else 130.0, 0.2, 0.8)
+	_add_debris(at, 7 if is_rear else 4, 240.0)
+	var mark: FlankMark = FlankMark.new()
+	mark.setup(at + Vector2(randf_range(-8.0, 8.0), -62.0), face)
+	_layer.add_child(mark)
 
 
 ## Kogels op een huis slaan in op de muur, ter hoogte van de ramen.

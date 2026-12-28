@@ -8,7 +8,7 @@ signal cancelled(type: ProductType)
 
 const SIZE: Vector2 = Vector2(94, 98)
 ## Steeds lager, voor als het hele bouwmenu anders niet boven de minimap past.
-const HEIGHTS: Array[float] = [98.0, 84.0, 80.0]
+const HEIGHTS: Array[float] = [98.0, 84.0, 80.0, 76.0]
 const PICTURE: Rect2 = Rect2(6, 6, 82, 45)
 const LOCKED_SIZE: Vector2 = Vector2(45, 34)
 const LOCKED_PICTURE: Rect2 = Rect2(3, 3, 39, 28)
@@ -194,6 +194,8 @@ func _describe() -> String:
 		lines.append("Vervoert %d soldaten" % unit.seats)
 	if unit != null and unit.heal_rate > 0.0:
 		lines.append("Geneest soldaten in de buurt")
+	if unit != null and unit.repair_rate > 0.0:
+		lines.append("Repareert voertuigen in de buurt, gratis")
 	if not type.prerequisites.is_empty():
 		var names: PackedStringArray = []
 		for needed: ProductType in type.prerequisites:

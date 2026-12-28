@@ -11,10 +11,11 @@ const COMBAT_FIELDS: Array[String] = [
 const MOVEMENT_FIELDS: Array[String] = [
 	"cell", "next_cell", "is_stepping", "step_cost", "has_target", "target", "order_id",
 	"needs_path", "avoid_units", "wait_ticks", "is_making_way", "pace",
+	"march_id", "march_left", "march_step",
 ]
 const HARVEST_FIELDS: Array[String] = ["step", "cargo", "time_left", "is_travelling"]
 const PROJECTILE_FIELDS: Array[String] = ["position", "previous_position", "goal", "is_finished"]
-const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id"]
+const ORDER_FIELDS: Array[String] = ["kind", "cell", "goal", "order_id", "pace", "march_id"]
 const LANDING_FIELDS: Array[String] = [
 	"step", "start", "goal", "position", "previous_position", "rally", "time_left",
 ]
@@ -29,9 +30,10 @@ const BARRAGE_FIELDS: Array[String] = [
 ]
 const STRIKE_FIELDS: Array[String] = [
 	"team", "target", "elapsed", "dropped", "downed_at", "plane", "heading", "exit_seconds",
-	"is_strafing",
+	"is_strafing", "aim",
 ]
 const LANDING_PLANE_FIELDS: Array[String] = ["touchdown", "stop", "elapsed"]
+const CAPTURE_FIELDS: Array[String] = ["holder", "contender", "progress"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -97,6 +99,8 @@ func write() -> Dictionary:
 		"obstacles": _write_obstacles(),
 		"garrisons": _write_garrisons(),
 		"blown_bridges": _simulation.blown_bridges.duplicate(),
+		"bridge_work": _simulation.bridges.progress.duplicate(),
+		"captures": _write_captures(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
 		),
@@ -113,8 +117,8 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 	return {
 		"ticks": ai.ticks,
 		"skipped": ai.base.skipped.map(_get_path),
-		"garrison": ai.army.garrison.keys().filter(_is_known).map(get_id),
-		"attackers": ai.army.attackers.filter(_is_known).map(get_id),
+		"garrison": _write_members(ai.army.garrison.keys()),
+		"attackers": _write_members(ai.army.attackers),
 		"next_attack": ai.army.next_attack,
 		"attack_size": ai.army.attack_size,
 		"launches": ai.army.launches,
@@ -131,7 +135,7 @@ func write_ai(ai: AiPlayer) -> Dictionary:
 
 func _write_march(march: AttackMarch) -> Dictionary:
 	return {
-		"units": march.units.filter(_is_known).map(get_id), "points": march.points.duplicate(),
+		"units": _write_members(march.units), "points": march.points.duplicate(),
 		"has_started": march.has_started, "deadline": march.deadline,
 	}
 
@@ -160,6 +164,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 		data["has_yard"] = building.has_yard
 		data["is_repairing"] = building.is_repairing
 		data["repair_debt"] = building.repair_debt
+		data["flight"] = building.flight
 		return data
 	var unit: Unit = entity as Unit
 	data["unit"] = unit.type.resource_path
@@ -173,6 +178,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
 	data["entering"] = _simulation.map.obstacles.find(unit.entering) if is_living else -1
 	data["is_holding"] = unit.is_holding
+	data["bridge"] = unit.bridge
 	data["orders"] = unit.orders.map(_write_order) if is_living else []
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:
@@ -196,6 +202,14 @@ func _write_obstacles() -> Dictionary:
 		if obstacles[i].combat.health < obstacles[i].get_max_health():
 			damaged[i] = obstacles[i].combat.health
 	return damaged
+
+
+## Per gebouw dat te veroveren is: volgnummer en stand.
+func _write_captures() -> Dictionary:
+	var captures: Dictionary = {}
+	for point: CapturePoint in _simulation.captures.points:
+		captures[_simulation.map.obstacles.find(point.house)] = copy_fields(point, CAPTURE_FIELDS)
+	return captures
 
 
 ## Per bezet huis de bewoners, in volgorde van binnenkomst.
@@ -255,6 +269,20 @@ func _write_site(site: ConstructionSite) -> Dictionary:
 
 func _get_path(resource: Resource) -> String:
 	return resource.resource_path
+
+
+## Leden van een groep. Wie meerijdt heeft geen eigen nummer: dan het voertuig en de plaats.
+func _write_members(units: Array) -> Array:
+	var members: Array = []
+	for unit: Unit in units:
+		if _is_known(unit):
+			members.append(get_id(unit))
+		elif unit.combat.is_aboard:
+			for vehicle: Unit in _simulation.units:
+				var seat: int = vehicle.passengers.find(unit)
+				if seat >= 0:
+					members.append(Vector2i(get_id(vehicle), seat))
+	return members
 
 
 func _is_known(entity: Entity) -> bool:

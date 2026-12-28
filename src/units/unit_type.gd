@@ -10,6 +10,8 @@ extends ProductType
 @export var seats: int = 0
 ## Conditie per seconde die deze unit bij gewonde soldaten herstelt.
 @export var heal_rate: float = 0.0
+## Conditie per seconde die deze unit bij beschadigde voertuigen herstelt.
+@export var repair_rate: float = 0.0
 ## Op deze afstand ontdekt de unit een hinderlaag.
 @export var sight: float = 4.5
 
@@ -17,6 +19,8 @@ extends ProductType
 @export var max_health: float = 100.0
 @export var armor: WeaponType.Armor = WeaponType.Armor.NONE
 @export var weapon: WeaponType
+## Of kanonnen en raketten van opzij en van achteren meer schade doen, zie FlankArmor.
+@export var has_weak_flanks: bool = false
 ## Of deze soldaat vanuit een huis verder schiet. Een sniper schiet al ver.
 @export var gains_reach_indoors: bool = true
 @export var can_fire_while_moving: bool = false
@@ -57,6 +61,11 @@ extends ProductType
 
 func has_turret() -> bool:
 	return turret_texture != null
+
+
+## Hospikken en engineers: zonder wapen, maar ze rukken wel mee op.
+func is_helper() -> bool:
+	return heal_rate > 0.0 or repair_rate > 0.0
 
 
 func is_vehicle() -> bool:

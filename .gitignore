@@ -23,3 +23,6 @@ Thumbs.db
 .vscode/
 .idea/
 __pycache__/
+
+# Geluiden van ElevenLabs: mogen in het spel, maar niet los in een openbare repository
+/assets/audio/local/*.wav

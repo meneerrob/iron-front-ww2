@@ -15,17 +15,25 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	BridgeheadScenario: Vector2i(68, 43),
 	SkirmishRiverScenario: Vector2i(31, 53),
 	SkirmishCoastScenario: Vector2i(68, 43),
+	SkirmishHarbourScenario: Vector2i(38, 34),
 }
 var _script: GDScript = SkirmishScenario
+var _late_ticks: int = 0
 ## Een ander getal geeft een ander gevecht: -- skirmish 1 7
 var _dice: int = 0
+## Een oneven getal laat de speler in missie 3 eerst het kruispunt nemen.
+var _is_crossroads_first: bool = false
 
 
 func _initialize() -> void:
 	# Alleen één missie of kaart, eventueel op één niveau: -- beach 0 of -- airfield 1
+	# Een derde getal laat de speler zoveel seconden later beginnen: -- airfield 1 3. Zo speel
+	# je hetzelfde gevecht een paar keer net anders; één uitslag hangt van toeval af.
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.size() > 2:
+		_late_ticks = roundi(float(arguments[2]) / Simulation.TICK_SECONDS)
 		_dice = int(arguments[2])
+		_is_crossroads_first = _dice % 2 == 1
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
 		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
@@ -48,6 +56,7 @@ func _initialize() -> void:
 	var maps: Dictionary[String, GDScript] = {
 		"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
 		"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+		"skirmish_harbour": SkirmishHarbourScenario,
 	}
 	if not arguments.is_empty() and maps.has(arguments[0]):
 		_script = maps[arguments[0]]
@@ -142,7 +151,7 @@ func _play_beach(level: Difficulty.Level) -> void:
 		runner.tick()
 		if runner.is_finished:
 			return
-		if tick % 60 == 0 and not simulation.landing.has_cargo():
+		if tick >= _late_ticks and tick % 60 == 0 and not simulation.landing.has_cargo():
 			_push_on(simulation)
 	log_line.call("TIJD OP")
 
@@ -166,6 +175,9 @@ func _play_village(level: Difficulty.Level) -> void:
 		func(team: Entity.Team) -> void:
 			if team == Entity.Team.PLAYER:
 				state["result"] = "BASIS KWIJT"
+			else:
+				# In het spel eindigt het gevecht dan ook, wat de doelen ook zeggen.
+				state["result"] = "VIJANDELIJKE BASIS WEG"
 	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	simulation.air.raid_announced.connect(_dodge_raid.bind(simulation))
@@ -174,9 +186,10 @@ func _play_village(level: Difficulty.Level) -> void:
 	var limit: int = profile.max_army
 	for tick: int in range(MINUTES * TICKS_PER_MINUTE):
 		simulation.tick()
-		player.tick()
+		if tick >= _late_ticks:
+			player.tick()
 		runner.tick()
-		if tick % 100 == 0:
+		if tick % 100 == 7 * _dice:
 			var army: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER).filter(
 				func(unit: Unit) -> bool: return unit.type.weapon != null
 			)
@@ -246,7 +259,7 @@ func _advance_to_station(simulation: Simulation, army: Array[Unit]) -> void:
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 ## Eerst Varencourt, dan de radarpost, dan het vliegveld; daar blijft het leger staan.
@@ -277,9 +290,9 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 		goal = CastleScenario.TOWN_SQUARE
 		area = CastleScenario.TOWN_SURROUNDINGS
 	elif not simulation.teams[Entity.Team.ENEMY].buildings.all(
-		func(building: Building) -> bool: return building.cell.x > 185 or building.cell.y < 40 or building.cell.y > 80
+		func(building: Building) -> bool: return building.cell.x > 161 or building.cell.y < 40 or building.cell.y > 80
 	):
-		area = Rect2i(159, 44, 26, 30)
+		area = Rect2i(135, 44, 26, 30)
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
@@ -290,11 +303,21 @@ func _advance_to_castle(simulation: Simulation, army: Array[Unit]) -> void:
 func _call_planes(simulation: Simulation, army: Array[Unit]) -> void:
 	if not simulation.air.is_ready(Entity.Team.PLAYER):
 		return
+	# Eerst het zware kanon, want daar staat geen luchtafweer bij.
+	for gun: Building in simulation.teams[Entity.Team.ENEMY].buildings:
+		if gun.type == CastleScenario.SIEGE_GUN and not army.is_empty():
+			simulation.execute(
+				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(gun.position.round()))
+			)
+			return
 	for unit: Unit in army:
 		var target: Entity = unit.combat.target
 		if target == null or target.position.distance_to(unit.position) < 3.0:
 			continue
-		if simulation.air.get_defenders(Entity.Team.PLAYER, target.position).is_empty():
+		# Elk kanon haalt één toestel neer; met meer toestellen komt de rest erdoor.
+		var planes: int = simulation.teams[Entity.Team.PLAYER].get_waiting_aircraft().size()
+		var guns: int = simulation.air.get_defenders(Entity.Team.PLAYER, target.position).size()
+		if guns == 0 or (guns == 1 and planes == 3):
 			var is_soft: bool = target.get_armor() == WeaponType.Armor.NONE
 			simulation.execute(
 				AirStrikeCommand.new(Entity.Team.PLAYER, Vector2i(target.position.round()), is_soft)
@@ -319,7 +342,7 @@ func _attack_nearest_in(
 			best = enemy
 	if best != null:
 		goal = Vector2i(best.position.round())
-	simulation.execute(AttackMoveCommand.new(army, goal))
+	simulation.execute(_advance_together(army, goal))
 
 
 func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
@@ -346,7 +369,7 @@ func _advance_to_guns(simulation: Simulation, army: Array[Unit]) -> void:
 		if best == null or building.distance_from(center) < best.distance_from(center):
 			best = building
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(army, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(army, Vector2i(best.position.round())))
 
 
 ## Laat de houwitsers op de dichtstbijzijnde vijand bij het leger schieten.
@@ -396,6 +419,10 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 	if is_defending:
 		goal = LastStandScenario.SQUARE_CENTER
 		village = LastStandScenario.SQUARE.grow(6)
+	elif _is_crossroads_first and not simulation.zones[1].is_held():
+		# Eerst de aanvoer van het dorp afsnijden, zoals de briefing aanraadt.
+		goal = VillageScenario.CROSSROADS.get_center()
+		village = VillageScenario.CROSSROADS
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
@@ -409,7 +436,7 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 			return is_free and unit.position.distance_to(goal) > 5.0
 	)
 	if not idle.is_empty():
-		simulation.execute(AttackMoveCommand.new(idle, goal))
+		simulation.execute(_advance_together(idle, goal))
 
 
 ## Laat het schip schieten op het dichtstbijzijnde geschut bij de groep.
@@ -436,7 +463,7 @@ func _push_on(simulation: Simulation) -> void:
 		func(unit: Unit) -> bool: return unit.position.distance_to(units[0].position) < 12.0
 	)
 	if near.size() < units.size() * 0.8:
-		simulation.execute(AttackMoveCommand.new(units, units[0].get_cell()))
+		simulation.execute(_advance_together(units, units[0].get_cell()))
 		return
 	var targets: Array[Entity] = []
 	# Gebied voor gebied, zoals de radio het vraagt; de extra doelen voor de commandopost.
@@ -455,7 +482,7 @@ func _push_on(simulation: Simulation) -> void:
 		if best == null or distance < best.distance_from(units[0].position):
 			best = target
 	if best != null:
-		simulation.execute(AttackMoveCommand.new(units, Vector2i(best.position.round())))
+		simulation.execute(_advance_together(units, Vector2i(best.position.round())))
 
 
 ## Zonder profiel doet de speler niets.
@@ -467,6 +494,11 @@ func _play(
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var enemy: AiProfile = scenario.create_enemy_profile()
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy, scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	runner.message_sent.connect(
+		func(message: RadioMessage) -> void:
+			print("    %4d s  radio: %s" % [simulation.get_seconds(), message.text])
+	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	ai.army.dice = _dice
 	var player: AiPlayer = null
@@ -488,12 +520,13 @@ func _play(
 			profile.infantry = TestScenario.RIFLEMAN if minute % 2 == 0 else CountryScenario.BAZOOKA
 		if player != null and minute == CAPTURE_MINUTE:
 			var group: Array[Unit] = simulation.get_team_units(Entity.Team.PLAYER)
-			simulation.execute(AttackMoveCommand.new(group, _capture_cells[_script]))
+			simulation.execute(_advance_together(group, _capture_cells[_script]))
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
+			runner.tick()
 			ai.tick()
-			if player != null:
+			if player != null and simulation.combat.tick_count > _late_ticks:
 				player.tick()
 			slowest = maxi(slowest, Time.get_ticks_usec() - before)
 			if not state["result"].is_empty():
@@ -506,6 +539,13 @@ func _play(
 			print("  UITSLAG na %d min: %s" % [minute, state["result"]])
 			break
 	print("  duur %.1f s" % ((Time.get_ticks_msec() - started) / 1000.0))
+
+
+## Zoals de speler dat met Q doet.
+func _advance_together(units: Array[Unit], goal: Vector2i) -> AttackMoveCommand:
+	var command: AttackMoveCommand = AttackMoveCommand.new(units, goal)
+	command.keeps_together = true
+	return command
 
 
 func _describe(simulation: Simulation, team: Entity.Team) -> String:
@@ -535,7 +575,9 @@ func _create_player_profile() -> AiProfile:
 	var is_free_battle: bool = (
 		_script == FirstStrikeScenario or _script in SkirmishScenario.get_maps()
 	)
-	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
+	if is_free_battle or _script in [
+		LastStandScenario, ForestScenario, StationScenario, AirfieldScenario, CastleScenario
+	]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:
 		order.insert(4, load("res://data/buildings/anti_air_gun.tres"))
@@ -544,8 +586,9 @@ func _create_player_profile() -> AiProfile:
 		order.append(load("res://data/buildings/radar_post.tres"))
 	if is_free_battle or _script in [StationScenario, AirfieldScenario]:
 		order.append(load("res://data/buildings/command_post.tres"))
-	var has_howitzers: bool = is_free_battle or _script == CastleScenario
-	if has_howitzers:
+	var has_howitzers: bool = is_free_battle or _script in [AirfieldScenario, CastleScenario]
+	var has_engineers: bool = has_howitzers or _script in [ForestScenario, StationScenario]
+	if has_engineers:
 		order.append(load("res://data/buildings/engineering_centre.tres"))
 	profile.howitzer = load("res://data/units/m12_gmc.tres") if has_howitzers else null
 	profile.build_order = order
@@ -559,12 +602,20 @@ func _create_player_profile() -> AiProfile:
 	profile.light_tank = TestScenario.STUART if is_free_battle else null
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
 	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
+	profile.engineer = load("res://data/units/engineer.tres") if has_engineers else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
+	if _script == VillageScenario:
+		profile.tank = TestScenario.STUART
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.
 		profile.tank = null
+		profile.mortar = null
 		profile.base_infantry = 20
 		profile.build_order = order.filter(
-			func(type: BuildingType) -> bool: return not type.resource_path.contains("gun_turret")
+			func(type: BuildingType) -> bool:
+				return (
+					not type.resource_path.contains("gun_turret")
+					and not type.resource_path.contains("ammunition_depot")
+				)
 		)
 	return profile

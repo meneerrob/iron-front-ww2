@@ -12,6 +12,9 @@ signal raid_announced(team: Entity.Team, at: Vector2, seconds: float)
 signal landing_added(landing: PlaneLanding)
 
 const COOLDOWN: float = 150.0
+## Eigen toestellen vliegen naast elkaar, zoveel cellen en seconden uit elkaar.
+const SQUADRON_SPACING: float = 3.4
+const SQUADRON_STAGGER: float = 0.35
 ## Wachttijd met één, twee of meer eigen vliegtuigen op de grond.
 const FLEET_COOLDOWNS: Array[float] = [300.0, 200.0, COOLDOWN]
 ## Vanaf hier schiet de luchtafweer, en op HIT_TIME is het vliegtuig geraakt. Dat is
@@ -62,7 +65,10 @@ func is_available(team: Entity.Team) -> bool:
 
 
 func is_ready(team: Entity.Team) -> bool:
-	return is_available(team) and _teams[team].air_wait <= 0.0
+	var state: TeamState = _teams[team]
+	if state.count_aircraft() > 0 and state.get_waiting_aircraft().is_empty():
+		return false
+	return is_available(team) and state.air_wait <= 0.0
 
 
 ## De hele wachttijd. Zonder eigen vliegtuigen op de grond is die altijd gelijk.
@@ -71,11 +77,36 @@ func get_cooldown(team: Entity.Team) -> float:
 	return COOLDOWN if planes == 0 else FLEET_COOLDOWNS[mini(planes, FLEET_COOLDOWNS.size()) - 1]
 
 
-func call_strike(team: Entity.Team, at: Vector2i, is_strafing: bool = false) -> void:
+func call_strike(team: Entity.Team, at: Vector2, is_strafing: bool = false) -> void:
 	if not is_ready(team):
 		return
 	_teams[team].air_wait = get_cooldown(team)
-	add(AirStrike.create(team, at, is_strafing))
+	send_squadron(team, at, is_strafing)
+
+
+## Alle toestellen die klaarstaan vliegen samen, ook als de wachttijd nog loopt. Zonder eigen
+## toestellen op de grond komt er één van buiten de kaart.
+func send_squadron(team: Entity.Team, at: Vector2, is_strafing: bool = false) -> void:
+	var planes: Array[Building] = _teams[team].get_waiting_aircraft()
+	for strike: AirStrike in plan_squadron(team, at, is_strafing):
+		add(strike)
+	for plane: Building in planes:
+		plane.flight = 0.0
+
+
+## De toestellen die nu zouden vliegen, elk met een eigen strook.
+func plan_squadron(team: Entity.Team, at: Vector2, is_strafing: bool) -> Array[AirStrike]:
+	var count: int = _teams[team].get_waiting_aircraft().size()
+	var plan: Array[AirStrike] = []
+	for i: int in range(maxi(1, count)):
+		var offset: float = SQUADRON_SPACING * (i - (maxi(1, count) - 1) * 0.5)
+		var place: Vector2 = at + AirStrike.HEADING.orthogonal() * offset
+		var strike: AirStrike = AirStrike.create(team, place, is_strafing)
+		if count > 0:
+			strike.aim = at
+			strike.elapsed = -AirStrike.DEPARTURE - i * SQUADRON_STAGGER
+		plan.append(strike)
+	return plan
 
 
 func add(strike: AirStrike) -> void:
@@ -111,6 +142,7 @@ func tick(combat: CombatSystem, units: Array[Unit], delta: float) -> void:
 			var reload: float = gun.combat.reload_left - delta * gun.combat.reload_speed
 			gun.combat.reload_left = maxf(0.0, reload)
 	_land(units, delta)
+	_fly(units, delta)
 	for strike: AirStrike in strikes:
 		_defend(strike, delta)
 		for place: Vector2 in strike.advance(delta):
@@ -156,6 +188,25 @@ func _land(units: Array[Unit], delta: float) -> void:
 		return
 	for landing: PlaneLanding in landings:
 		landing.advance(delta)
+	for unit: Unit in units.duplicate():
+		if runway.has_point(unit.get_cell()) and unit.movement.is_idle():
+			_leave_runway.call(unit, runway)
+
+
+## Eigen toestellen stijgen op, blijven even weg en landen weer.
+func _fly(units: Array[Unit], delta: float) -> void:
+	var needs_runway: bool = false
+	for team: Entity.Team in _teams:
+		for plane: Building in _teams[team].get_aircraft():
+			if not plane.is_flying():
+				continue
+			var path: FlightPath = FlightPath.new(plane.position, runway)
+			plane.flight += delta
+			needs_runway = needs_runway or path.needs_runway(plane.flight)
+			if plane.flight >= path.get_total():
+				plane.flight = -1.0
+	if not needs_runway:
+		return
 	for unit: Unit in units.duplicate():
 		if runway.has_point(unit.get_cell()) and unit.movement.is_idle():
 			_leave_runway.call(unit, runway)

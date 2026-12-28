@@ -1,9 +1,16 @@
 # iron-front-ww2
 iron-front-ww2
 
-Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.30 – Onvoorspelbare vijand en gevechtsverslag.
+Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In ontwikkeling: Release 0.44.0 – Testkaart Havenstad met nieuwe gebouwen, landschappen en regels.
 
-## Starten
+## Downloaden en spelen
+
+- **Windows:** [IronFront-Windows.zip](https://github.com/meneerrob/iron-front-ww2/releases/latest/download/IronFront-Windows.zip)
+- **Mac:** [IronFront-Mac.zip](https://github.com/meneerrob/iron-front-ww2/releases/latest/download/IronFront-Mac.zip)
+
+Zo installeer je het: [INSTALLEREN.md](INSTALLEREN.md). Deze links wijzen altijd naar de nieuwste versie.
+
+## Starten vanuit Godot
 
 1. Open Godot 4.8 (standaardversie, niet .NET).
 2. Kies **Import** en selecteer `project.godot` in deze map.
@@ -20,8 +27,8 @@ Klassieke isometrische RTS in de Tweede Wereldoorlog, gemaakt met Godot 4.8. In 
 | Alle units van hetzelfde type in beeld | Dubbelklik |
 | Bewegen naar een plek | Rechtermuisknop, of met twee vingers klikken op het trackpad |
 | Aanvallen | Rechtermuisknop op een vijand |
-| Een huis of ander gebouw op de kaart kapotschieten | Ctrl (of Cmd) + rechtermuisknop, of Q en dan klikken op het gebouw |
-| Oprukken en onderweg vechten | Q, daarna klikken op de kaart of minimap |
+| Een huis of ander gebouw op de kaart kapotschieten | Ctrl (of Cmd) + rechtermuisknop, of Q en dan de rechtermuisknop op het gebouw |
+| Oprukken en onderweg vechten | Q, daarna de rechtermuisknop op de kaart of minimap. De cursor krijgt dan een dubbele pijl; nog eens Q, Escape of een linkermuisklik stopt ermee |
 | Alle troepen kiezen | E |
 | Stoppen | X |
 | Positie houden: wel schieten, nergens achteraan | C |
@@ -55,6 +62,8 @@ Op macOS is dat pad meestal `/Applications/Godot.app/Contents/MacOS/Godot`.
 ## Testversie maken
 
 Push een branch zoals `release/0.3.1`, met hetzelfde versienummer als in `project.godot`. GitHub Actions bouwt dan de versies voor Windows en macOS, start ze ter controle en zet ze klaar als concept onder **Releases**. Pas na publiceren zijn ze voor anderen zichtbaar.
+
+GitHub heeft de geluiden van ElevenLabs niet. Bouw de zips daarom met `tools/release/build_with_sounds.sh /pad/naar/Godot /map/met/geluiden` en vervang daarmee de bestanden in het concept. Zet `elevenlabs.io` in de titel van de release; dat vragen de voorwaarden.
 
 ## Documentatie
 

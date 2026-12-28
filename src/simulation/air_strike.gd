@@ -12,6 +12,8 @@ const SPEED: float = 11.0
 ## Seconden tussen het bevel en het moment dat het vliegtuig boven het doel is.
 const ARRIVAL: float = 3.2
 const BOMBS: int = 6
+## Extra seconden als het toestel nog moet opstijgen.
+const DEPARTURE: float = 3.8
 ## Afstand tussen twee bommen, in cellen.
 const SPACING: float = 1.35
 ## Boordwapens: treffers om en om links en rechts van de vliegrichting.
@@ -25,6 +27,8 @@ const RAID_EXIT: float = 7.0
 
 var team: Entity.Team
 var target: Vector2
+## Waar de speler op klikte. Bij meer toestellen vliegt niet elk toestel precies daaroverheen.
+var aim: Vector2
 var plane: Kind = Kind.P47
 var heading: Vector2 = HEADING
 var is_strafing: bool = false
@@ -41,6 +45,7 @@ static func create(owner: Entity.Team, at: Vector2, with_guns: bool = false) -> 
 	var strike: AirStrike = AirStrike.new()
 	strike.team = owner
 	strike.target = at
+	strike.aim = at
 	strike.is_strafing = with_guns
 	return strike
 
@@ -95,6 +100,11 @@ func get_seconds_left() -> float:
 ## Of er nog iets gaat inslaan.
 func is_threat() -> bool:
 	return not is_downed() and dropped < get_count()
+
+
+## Of alle bommen gevallen zijn.
+func has_bombed() -> bool:
+	return not is_strafing and not is_raid() and dropped >= get_count()
 
 
 ## Plek op de grond onder het vliegtuig. Extra is de tijd sinds de laatste tik.

@@ -7,6 +7,8 @@ signal shot_fired(shooter: Entity, target: Entity)
 signal projectile_launched(projectile: Projectile)
 signal projectile_hit(projectile: Projectile)
 signal entity_damaged(victim: Entity)
+## Een kanon of raket raakt een tank van opzij of van achteren.
+signal flank_hit(victim: Entity, face: FlankArmor.Face)
 ## Een granaat van buiten de kaart, zonder schutter.
 signal shell_landed(at: Vector2, weapon: WeaponType)
 
@@ -22,7 +24,7 @@ const MAX_ASSAULT_ATTEMPTS: int = 5
 ## Ook een granaat zonder splinterwerking beschadigt huizen vlak naast de inslag.
 const HOUSE_RADIUS: float = 0.8
 const HOUSE_SHARE: float = 0.6
-## Schade die overblijft voor infanterie tussen de bomen. Geldt niet voor wat van
+## Schade die overblijft voor infanterie tussen de bomen of in een loopgraaf. Geldt niet voor wat van
 ## boven komt.
 const COVER_SHARE: float = 0.6
 ## Zo vaak zoekt een stilstaande achtervolger opnieuw een route.
@@ -76,7 +78,9 @@ func tick(entities: Array[Entity], units: Array[Unit], delta: float) -> void:
 				if combat.is_assaulting():
 					_continue_assault(entity as Unit)
 			elif _has_harmless_target(entity) or _has_blocked_target(entity):
-				_switch_to_threat(entity)
+				_switch_to(entity, _find_target(entity, true))
+			else:
+				_switch_to_better_target(entity)
 		_engage(entity, delta)
 	_advance_projectiles(delta)
 
@@ -90,6 +94,14 @@ func strike(at: Vector2, weapon: WeaponType, team: Entity.Team) -> void:
 	shell_landed.emit(at, weapon)
 
 
+## Een ontploffing die voor iedereen even gevaarlijk is, zoals die van een gashouder.
+func blast(at: Vector2, weapon: WeaponType) -> void:
+	for entity: Entity in _entities:
+		if not entity is Obstacle:
+			_damage_within(entity, at, weapon, null)
+	_damage_houses(at, weapon, null, Entity.Team.NEUTRAL, false)
+
+
 func _drop_lost_target(entity: Entity) -> void:
 	var combat: CombatState = entity.combat
 	if combat.target == null:
@@ -98,6 +110,7 @@ func _drop_lost_target(entity: Entity) -> void:
 	var has_escaped: bool = combat.is_retaliating and distance > RETALIATION_LIMIT
 	var is_too_close: bool = distance < entity.get_weapon().min_range
 	var is_gone: bool = combat.target.combat.is_dead() or combat.target.combat.is_aboard
+	is_gone = is_gone or combat.target.is_protected()
 	is_gone = is_gone or _has_changed_hands(entity)
 	if is_gone or has_escaped or is_too_close:
 		if combat.is_pursuing:
@@ -137,9 +150,22 @@ func _is_poor_target(entity: Entity, target: Entity) -> bool:
 	return entity.get_weapon().picks_infantry and target.get_armor() != WeaponType.Armor.NONE
 
 
-## Laat een gebouw, of een doel achter een muur, los voor een gewapende vijand binnen bereik.
-func _switch_to_threat(entity: Entity) -> void:
-	var threat: Entity = _find_target(entity, true)
+## Laat een zelf gekozen doel los voor een gewapende vijand waar dit wapen beter tegen is, zoals
+## een bazooka die op soldaten schiet als er een tank aankomt.
+func _switch_to_better_target(entity: Entity) -> void:
+	var combat: CombatState = entity.combat
+	if combat.is_pursuing and not combat.is_retaliating:
+		return
+	var fit: TargetChoice.Fit = TargetChoice.get_fit(entity.get_weapon(), combat.target)
+	if fit == TargetChoice.Fit.GOOD:
+		return
+	var better: Entity = _find_target(entity, true)
+	if better != null and TargetChoice.get_fit(entity.get_weapon(), better) < fit:
+		_switch_to(entity, better)
+
+
+## Laat het doel los voor deze vijand, als die er is.
+func _switch_to(entity: Entity, threat: Entity) -> void:
 	if threat == null:
 		return
 	entity.combat.clear_target()
@@ -148,8 +174,8 @@ func _switch_to_threat(entity: Entity) -> void:
 		_continue_assault(entity as Unit)
 
 
-## De dichtstbijzijnde vijand binnen bereik en zonder muur ertussen. Wie kan terugschieten
-## gaat voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
+## De vijand binnen bereik en zonder muur ertussen die het best bij dit wapen past, en daarvan
+## de dichtstbijzijnde. Wie kan terugschieten gaat altijd voor. Met only_threats tellen alleen gewapende vijanden mee waar dit wapen iets tegen
 ## kan beginnen. Een scherpschutter kiest infanterie; op iets anders schiet hij alleen bij het
 ## oprukken.
 func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
@@ -176,7 +202,9 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 		var is_poor: bool = _is_poor_target(entity, other)
 		if is_poor and not entity.combat.is_assaulting():
 			continue
-		var score: float = distance if _is_threat(other) else distance + 100.0
+		var score: float = TargetChoice.get_score(weapon, other, distance)
+		if not _is_threat(other):
+			score += 100.0
 		if is_poor:
 			score += 200.0
 		# De muren als laatste, want dat is het duurst.
@@ -203,6 +231,8 @@ func _engage(entity: Entity, delta: float) -> void:
 	if combat.is_pursuing and not (entity as Unit).movement.is_making_way:
 		_movement.halt(entity as Unit)
 		combat.pursuit_cell = Vector2i.MIN
+	if entity is Unit:
+		FlankArmor.turn_to_target(entity as Unit, combat.target, delta)
 	var is_aimed: bool = _aim(entity, combat.target.position - entity.position, delta)
 	if is_aimed and combat.reload_left <= 0.0:
 		_fire(entity)
@@ -289,7 +319,11 @@ func _explode(projectile: Projectile) -> void:
 	var weapon: WeaponType = projectile.weapon
 	var direct_target: Entity = null if weapon.is_indirect else projectile.target
 	if direct_target != null and not direct_target.combat.is_dead():
-		_damage(projectile.target, weapon, 1.0, projectile.shooter)
+		var from: Vector2 = projectile.shooter.get_fire_point(direct_target)
+		var face: FlankArmor.Face = FlankArmor.get_face(direct_target, from)
+		if face != FlankArmor.Face.FRONT:
+			flank_hit.emit(direct_target, face)
+		_damage(direct_target, weapon, FlankArmor.get_factor(face), projectile.shooter)
 	for entity: Entity in _entities:
 		if entity == direct_target or not entity.is_enemy_of(projectile.shooter):
 			continue
@@ -308,7 +342,8 @@ func _damage_within(victim: Entity, at: Vector2, weapon: WeaponType, attacker: E
 
 ## Huizen vlak bij een inslag, behalve die waar de eigen partij in zit.
 func _damage_houses(
-	at: Vector2, weapon: WeaponType, direct_target: Entity, team: Entity.Team
+	at: Vector2, weapon: WeaponType, direct_target: Entity, team: Entity.Team,
+	spares_own: bool = true
 ) -> void:
 	var radius: float = maxf(weapon.splash_radius, HOUSE_RADIUS)
 	var reach: Vector2i = Vector2i.ONE * ceili(radius)
@@ -318,7 +353,7 @@ func _damage_houses(
 		var house: Obstacle = _map.get_occupant(cell) as Obstacle
 		if house == null or not house.is_destructible() or house == direct_target:
 			continue
-		if house.team == team:
+		if spares_own and house.team == team:
 			continue
 		if not hit.has(house) and house.distance_from(at) < radius:
 			hit.append(house)
@@ -326,10 +361,10 @@ func _damage_houses(
 		_damage(house, weapon, HOUSE_SHARE, null)
 
 
-## Of dit een soldaat tussen de bomen is.
+## Of dit een soldaat tussen de bomen of in een loopgraaf is.
 func is_in_cover(entity: Entity) -> bool:
 	var unit: Unit = entity as Unit
-	return unit != null and unit.is_on_foot() and _map.is_forest(unit.get_cell())
+	return unit != null and unit.is_on_foot() and _map.gives_cover(unit.get_cell())
 
 
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:

@@ -17,6 +17,7 @@ var _turret: Sprite2D
 var _health_bar: HealthBar
 var _damage: DamageView
 var _life: BuildingLife
+var _lamp: FlakLamp
 ## Terugslag van het geschut, van 1 naar 0.
 var _recoil: float = 0.0
 
@@ -35,6 +36,10 @@ func setup(building: Building) -> void:
 		)
 		_turret.position = center + forward
 		add_child(_turret)
+	if type.lamp != Vector3.ZERO:
+		_lamp = FlakLamp.new()
+		add_child(_lamp)
+		_lamp.setup(type, float(posmod(hash(building.cell), 100)) / 16.0)
 	_add_moving_parts(type)
 	_damage = DamageView.new()
 	_damage.setup(self, type.footprint, type.anchor.y, type.texture, type.damaged_texture)
@@ -80,6 +85,8 @@ func refresh() -> void:
 		_turret.frame = Facing.to_index(direction, TURRET_DIRECTIONS)
 		var back: Vector2 = IsoMath.cell_to_screen(direction).normalized() * RECOIL_PIXELS * _recoil
 		_turret.offset = (Vector2(0.0, -1.0) - _building.type.turret_anchor - back) / Art.SCALE
+	if _lamp != null:
+		_lamp.refresh()
 	var health: float = _building.combat.health / _building.type.max_health
 	_damage.show_health(health)
 	_health_bar.update(health, false)
@@ -88,6 +95,25 @@ func refresh() -> void:
 func show_life(has_power: bool, is_busy: bool) -> void:
 	var health: float = _building.combat.health / _building.type.max_health
 	_life.show_state(has_power, is_busy, DamageView.is_broken_at(health))
+	if _lamp != null:
+		_lamp.switch(has_power)
+
+
+## Een zoeklicht volgt het dichtstbijzijnde vijandelijke vliegtuig.
+func light_up(planes: Array[AirStrikeView]) -> void:
+	if _lamp == null:
+		return
+	var nearest: AirStrikeView = null
+	var reach: float = FlakLamp.REACH
+	for plane: AirStrikeView in planes:
+		var distance: float = plane.strike.get_position().distance_to(_building.position)
+		if plane.visible and plane.strike.team != _building.team and distance <= reach:
+			nearest = plane
+			reach = distance
+	if nearest == null:
+		_lamp.search()
+	else:
+		_lamp.follow(nearest.get_plane_position())
 
 
 func _add_moving_parts(type: BuildingType) -> void:

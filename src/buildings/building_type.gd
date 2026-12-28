@@ -15,6 +15,8 @@ extends ProductType
 ## Unit die gratis meekomt bij het plaatsen.
 @export var free_unit: UnitType
 @export var weapon: WeaponType
+## Een open post achter zandzakken: kwetsbaarder dan een bunker of een kanon met schild.
+@export var is_open_post: bool = false
 ## Met dit gebouw kan een partij vliegtuigen oproepen.
 @export var gives_air_support: bool = false
 ## Met dit gebouw kan een partij houwitsers laten schieten.
@@ -83,6 +85,9 @@ extends ProductType
 @export_group("Geschut")
 ## Eind van de loop: afstand tot het midden in cellen en hoogte in pixels.
 @export var muzzle: Vector2 = Vector2(0.79, 28.5)
+## Draaipunt van het zoeklicht: cel vanaf de achterste hoek en hoogte in pixels. Nul is geen
+## zoeklicht.
+@export var lamp: Vector3 = Vector3.ZERO
 
 
 ## Geschut en wat alleen op de kaart staat, tellen niet als basis.

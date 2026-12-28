@@ -7,12 +7,16 @@ const SERGEANT: RadioMessage.Speaker = RadioMessage.Speaker.SERGEANT
 const PLAYER: Entity.Team = Entity.Team.PLAYER
 const ENEMY: Entity.Team = Entity.Team.ENEMY
 const SOLDIERS_PER_ROCKET: int = 5
+const PIONEER: UnitType = preload("res://data/units/german_engineer.tres")
+const GERMAN_SNIPER: UnitType = preload("res://data/units/german_sniper.tres")
+## Zoveel scherpschutters heeft de vijand vanaf missie 5, per moeilijkheid.
+const SNIPERS: Array[int] = [2, 4, 6]
 
 
 func get_later_products() -> Array[String]:
 	return [
-		"medic", "sniper", "m3_halftrack", "first_aid_post", "command_post", "anti_air_gun", "radar_post",
-		"p47", "engineering_centre", "m12_gmc",
+		"medic", "sniper", "first_aid_post", "command_post", "anti_air_gun", "radar_post",
+		"p47", "m12_gmc", "engineering_centre", "engineer",
 	]
 
 
@@ -81,6 +85,29 @@ func _scouts(count: int) -> Array:
 	return _repeat(SCOUT, count - tanks) + _repeat(LUCHS, tanks)
 
 
+## Rijdt er een Panzer mee, dan is op Gemiddeld en Moeilijk één soldaat een pionier. Er komt
+## dus niemand bij.
+func _with_engineer(types: Array) -> Array:
+	var place: int = types.rfind(GERMAN)
+	if difficulty != Difficulty.Level.EASY and types.has(PANZER) and place >= 0:
+		types[place] = PIONEER
+	return types
+
+
+## Zet scherpschutters neer op de plek van gewone soldaten, steeds bij de volgende post uit de
+## lijst. Er komt dus niemand bij; de voorste posten gelden ook op Makkelijk.
+func _post_snipers(units: Array[Unit], posts: Array[Vector2i]) -> void:
+	for post: Vector2i in posts.slice(0, SNIPERS[difficulty]):
+		var best: int = -1
+		for i: int in range(units.size()):
+			if units[i].type != GERMAN:
+				continue
+			if best < 0 or units[i].position.distance_to(post) < units[best].position.distance_to(post):
+				best = i
+		if best >= 0:
+			units[best] = Unit.new(GERMAN_SNIPER, units[best].position, Vector2.LEFT, ENEMY)
+
+
 ## Vijandelijke halftracks in dit gebied laten hun soldaten uitstappen zodra ze
 ## een doel zien of stilstaan.
 func _drop_passengers(simulation: Simulation, area: Rect2i) -> void:
@@ -124,10 +151,11 @@ static func _is_time(simulation: Simulation, seconds: float) -> bool:
 	return simulation.get_seconds() >= seconds
 
 
-## Een unit zonder bevel en zonder doel.
+## Een unit zonder bevel en zonder doel, die ook niemand helpt.
 static func _is_waiting(unit: Unit) -> bool:
 	return (
 		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()
+		and unit.patient == null
 	)
 
 

@@ -57,7 +57,7 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 `CombatSystem` kiest doelen, richt, vuurt en deelt schade uit. De simulatie meldt schoten, inslagen en verliezen met signalen; `EffectsView` maakt daar beeld van.
 
 - **Zelf vuren:** units schieten op de dichtstbijzijnde vijand binnen bereik, maar verlaten hun plek niet.
-- **Schootsveld:** `LineOfFire` loopt de cellen tussen schutter en doel langs. Staat daar een gebouw of muur met `blocks_fire`, dan kiest een unit dat doel niet, en wie moet aanvallen loopt eromheen tot hij vrij kan schieten. Indirecte wapens (`is_indirect`) schieten eroverheen, net als alles wat van boven komt. Lage dingen, zoals hekken, heggen en zandzakken, houden niets tegen. Een nieuw gebouw of huis heeft `blocks_fire` zelf nodig.
+- **Schootsveld:** `LineOfFire` loopt de cellen tussen schutter en doel langs. Staat daar een gebouw of muur met `blocks_fire`, dan kiest een unit dat doel niet, en wie moet aanvallen loopt eromheen tot hij vrij kan schieten. Indirecte wapens (`is_indirect`) schieten eroverheen, net als alles wat van boven komt. Lage dingen, zoals hekken, heggen en zandzakken, houden niets tegen. Een nieuw gebouw of huis heeft `blocks_fire` zelf nodig. De rotsen van een `hill_*` uit de scenery houden ook tegen (`MapData.is_rock`).
 - **Omschakelen:** wie uit zichzelf op een doel zonder wapen schiet, neemt een gewapende vijand die binnen bereik komt eerst.
 - **Aanvalsbevel:** de unit achtervolgt het doel tot het vernietigd is.
 - **Terugvechten:** wie stilstaat en van buiten zijn bereik wordt geraakt, gaat op de aanvaller af, samen met stilstaande bondgenoten binnen 5 cellen. Bij meer dan 14 cellen afstand geeft hij op.
@@ -74,8 +74,10 @@ Hoe de sprites ontstaan staat in [Beeld en sprites](art-pipeline.md).
 - **Bos:** een obstakel met `is_forest` is te voet begaanbaar. `MovementSystem` heeft daarom twee routezoekers, voor infanterie en voor voertuigen. `CombatSystem.is_in_cover()` bepaalt wie dekking heeft.
 - **Hinderlaag:** `AmbushSystem` houdt units met `combat.is_hidden` onzichtbaar tot iemand dichtbij komt. De weergave en de minimap slaan ze over.
 - **Scherpschutter:** een wapen met `picks_infantry` zoekt zelf alleen infanterie uit (`CombatSystem._find_target`) en schakelt van een ander doel om zodra er infanterie binnen bereik komt.
+- **Doelkeuze:** `TargetChoice` deelt een doel in als goed, redelijk of slecht voor een wapen, op basis van de schadefactoren. `CombatSystem._find_target` neemt binnen de beste groep het dichtstbijzijnde doel, en een zelf gekozen doel maakt plaats voor een beter.
+- **Samen oprukken:** `AttackMoveCommand.keeps_together` geeft een groep een nummer (`march_id`) en het tempo van de langzaamste. `MarchSystem` zoekt om de vijf tikken naar gaten in de rij; `MovementSystem.get_speed` laat de voorhoede dan langzamer en de achterblijvers op volle snelheid rijden.
 - **Huizen bezetten:** `EnterCommand` stuurt infanterie naar een obstakel met `garrison_size`. `GarrisonSystem` haalt wie aankomt van het raster en zet hem in `Unit.shelter` en `Obstacle.occupants`. Het huis hoort zolang bij die partij en is dan zelf een doel; `CombatSystem` laat ieder schieten vanaf de muur (`get_fire_point`). `HousePlanner` doet hetzelfde voor de computer en `GarrisonView` tekent vlag, stippen en zandzakken.
-- **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
+- **Hospik en transport:** `HealSystem` en `TransportSystem`. Met een gebouw dat `heals_infantry` heeft, herstelt alle infanterie van die partij langzaam. Wie een `repair_rate` heeft (de engineer), herstelt op dezelfde manier voertuigen. Wie instapt, verlaat de kaart en gaat mee in `Unit.passengers`.
 - **Houwitsers:** `ArtillerySupport` kijkt of er een gebouw met `gives_artillery_support` staat, bewaakt de wachttijd en start een gewone `Barrage`. In missie 1 geeft een schip dezelfde steun zonder gebouw (`has_naval_support`). `SupportPanel` is de knop voor beide soorten steun.
 - **Beschermd:** een gebouw met `can_be_destroyed` uit is geen doel en loopt geen schade op (`Entity.is_protected`).
 - **Bombardement op de speler** (missie 7)**:** `AirSupport.send_raid` stuurt Duitse toestellen. Eigen luchtafweer (`air_defense_range`) schiet erop zodra ze binnen bereik vliegen. `AirSupport.land` laat aan het eind eigen vliegtuigen landen (`PlaneLanding`).
@@ -113,7 +115,8 @@ Het startmenu (`scenes/menu/`) kiest via `GameSession` een scenario en opent de 
 
 - `BattleSound` luistert naar de simulatie en speelt geluid af op de plek van het gevecht. Wapens hebben hun geluid in `data/weapons/`.
 - `UiSound` speelt meldingen en de achtergrondlus, ook in menu's en tijdens een pauze.
-- Alle geluiden komen uit `tools/audio/make_sounds.py`. Vervangen kan door een wav-bestand met dezelfde naam.
+- De meeste geluiden komen uit `tools/audio/make_sounds.py`. Geweren, machinegeweren, scherpschutters en het klaar-signaal van soldaten zijn echte opnames (CC0), geknipt door `tools/audio/make_recordings.py`. De muziek en de klik van het hoofdmenu komen uit `tools/audio/make_menu_music.py`, met opnames van echte instrumenten (CC0). `UiSound.play_click` kiest zelf tussen de klik van het menu en die van het gevecht.
+- `LocalSounds` vervangt een geluid door bestanden uit `assets/audio/local/`, als die er staan: `cannon_heavy_1.wav`, `_2.wav` enzovoort. Die map staat niet in de repository, want geluiden van ElevenLabs mogen niet los openbaar staan. `tools/release/build_with_sounds.sh` neemt ze wel mee in een download. Zonder die bestanden klinkt het gewone geluid. Voor de motoren, die blijven doorlopen, is er `replace_loop`.
 - Volumes staan in `GameSettings`, bewaard in `user://settings.json`.
 
 ## Computertegenstander

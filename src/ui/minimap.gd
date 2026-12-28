@@ -5,7 +5,7 @@ extends Control
 
 ## Met Shift komt het bevel achter de vorige aan.
 signal order_requested(cell: Vector2i, is_queued: bool)
-## Bij oprukken geeft een linkermuisklik het bevel.
+## Hetzelfde bevel terwijl de speler oprukt.
 signal advance_requested(cell: Vector2i, is_queued: bool)
 
 const SIZE: Vector2 = Vector2(326, 190)
@@ -22,6 +22,10 @@ const TERRAIN_COLORS: Dictionary[TerrainCatalog.Id, Color] = {
 	TerrainCatalog.Id.PLOUGHED: Color(0.36, 0.26, 0.17),
 	TerrainCatalog.Id.SAND: Color(0.76, 0.68, 0.5),
 	TerrainCatalog.Id.RAIL: Color(0.2, 0.18, 0.18),
+	TerrainCatalog.Id.SHALLOW: Color(0.3, 0.38, 0.32),
+	TerrainCatalog.Id.MUD: Color(0.3, 0.24, 0.17),
+	TerrainCatalog.Id.HEATH: Color(0.42, 0.32, 0.34),
+	TerrainCatalog.Id.TRENCH: Color(0.24, 0.18, 0.12),
 }
 ## Sneeuw blijft niet liggen op water.
 const ICE_FREE: Array[TerrainCatalog.Id] = [TerrainCatalog.Id.WATER, TerrainCatalog.Id.BRIDGE]
@@ -29,7 +33,10 @@ const SNOW_COLOR: Color = Color(0.8, 0.84, 0.9)
 const AUTUMN_COLOR: Color = Color(0.5, 0.4, 0.22)
 const OBSTACLE_COLOR: Color = Color(0.17, 0.25, 0.12)
 
-var is_choosing_goal: bool = false
+var is_advancing: bool = false:
+	set(value):
+		is_advancing = value
+		mouse_default_cursor_shape = CURSOR_MOVE if value else CURSOR_ARROW
 
 var _simulation: Simulation
 var _camera: RtsCamera
@@ -104,12 +111,10 @@ func _gui_input(event: InputEvent) -> void:
 	if button != null and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT:
 		var goal: Vector2i = Vector2i(cell.round())
 		if _simulation.map.is_in_bounds(goal):
-			order_requested.emit(goal, button.shift_pressed)
+			var order: Signal = advance_requested if is_advancing else order_requested
+			order.emit(goal, button.shift_pressed)
 	elif button != null and button.pressed and button.button_index == MOUSE_BUTTON_LEFT:
-		if is_choosing_goal and _simulation.map.is_in_bounds(Vector2i(cell.round())):
-			advance_requested.emit(Vector2i(cell.round()), button.shift_pressed)
-		else:
-			_camera.center_on(cell)
+		_camera.center_on(cell)
 	elif button == null and mouse.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_camera.center_on(cell)
 
@@ -127,6 +132,8 @@ func _draw() -> void:
 	for point: SupplyPoint in _simulation.supply_points:
 		if not point.is_empty():
 			draw_rect(Rect2(Vector2(point.cell), Vector2(SupplyPoint.FOOTPRINT)), UiStyle.GOLD)
+	for point: CapturePoint in _simulation.captures.points:
+		draw_rect(Rect2(point.house.get_area()).grow(0.6), _get_holder_color(point.holder))
 	for team: Entity.Team in _simulation.teams:
 		for building: Building in _simulation.teams[team].buildings:
 			draw_rect(Rect2(building.get_area()), _get_color(team))
@@ -157,6 +164,11 @@ func _draw_view() -> void:
 	var view: Vector2 = _camera.get_viewport_rect().size / _camera.zoom * _scale
 	var center: Vector2 = _origin + _camera.position * _scale
 	draw_rect(Rect2(center - view * 0.5, view), Color(1.0, 1.0, 1.0, 0.85), false, 1.5)
+
+
+## Een gebouw dat nog van niemand is, staat er wit op.
+static func _get_holder_color(holder: Entity.Team) -> Color:
+	return Color.WHITE if holder == Entity.Team.NEUTRAL else _get_color(holder)
 
 
 static func _get_color(team: Entity.Team) -> Color:

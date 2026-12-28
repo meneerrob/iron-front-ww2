@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ObstacleType" format=3]
+
+[ext_resource type="Script" uid="uid://72yeu1dm0wyt" path="res://src/world/obstacle_type.gd" id="1_type"]
+[ext_resource type="Texture2D" path="res://assets/sprites/market_hall_y.png" id="2_texture"]
+[ext_resource type="Texture2D" path="res://assets/sprites/market_hall_y_shadow.png" id="3_shadow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rubble_3x5_stone.png" id="9_rubble"]
+[ext_resource type="Texture2D" path="res://assets/sprites/market_hall_y_damaged.png" id="31_damaged"]
+
+[resource]
+script = ExtResource("1_type")
+display_name = "Markthal"
+footprint = Vector2i(3, 5)
+blocks_fire = true
+texture = ExtResource("2_texture")
+anchor = Vector2(344, 225)
+shadow_texture = ExtResource("3_shadow")
+shadow_anchor = Vector2(344, 245)
+max_health = 1700.0
+garrison_size = 4
+rubble_texture = ExtResource("9_rubble")
+rubble_anchor = Vector2(344, 30)
+damaged_texture = ExtResource("31_damaged")

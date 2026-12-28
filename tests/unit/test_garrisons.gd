@@ -87,7 +87,7 @@ func test_rifles_need_an_order_but_can_win() -> void:
 	check_equal(house.combat.health, house.get_max_health(), "niet vanzelf")
 	simulation.execute(AttackCommand.new(squad, house))
 	var seconds: float = _advance_until_ruined(simulation, house)
-	check(seconds > 3.0 and seconds < 10.0, "vier geweren: %.1f seconden" % seconds)
+	check(seconds > 5.0 and seconds < 12.0, "vier geweren: %.1f seconden" % seconds)
 
 
 func test_every_held_house_falls_soon_to_a_single_tank() -> void:
@@ -98,7 +98,7 @@ func test_every_held_house_falls_soon_to_a_single_tank() -> void:
 		var tank: Unit = _add_unit(simulation, SHERMAN, Vector2i(16, 20))
 		simulation.execute(AttackCommand.new([tank], house))
 		var seconds: float = _advance_until_ruined(simulation, house)
-		check(seconds > 6.0 and seconds < 14.0, "%s: %.1f seconden" % [type.display_name, seconds])
+		check(seconds > 9.0 and seconds < 18.0, "%s: %.1f seconden" % [type.display_name, seconds])
 
 
 func test_soldiers_fire_further_from_inside() -> void:
@@ -223,7 +223,7 @@ func test_another_house_blocks_the_view_from_a_window() -> void:
 func test_the_enemy_holds_more_houses_on_a_higher_level() -> void:
 	var held: Array[int] = []
 	for level: Difficulty.Level in [Difficulty.Level.EASY, Difficulty.Level.HARD]:
-		var scenario: VillageScenario = VillageScenario.new()
+		var scenario: StationScenario = StationScenario.new()
 		scenario.difficulty = level
 		var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 		var houses: Array[Obstacle] = simulation.map.obstacles.filter(

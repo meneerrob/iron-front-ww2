@@ -20,6 +20,7 @@ icon = ExtResource("9_icon")
 footprint = Vector2i(1, 1)
 max_health = 300.0
 power = 0
+is_open_post = true
 weapon = ExtResource("5_x")
 texture = ExtResource("2_x")
 anchor = Vector2(88, 30)

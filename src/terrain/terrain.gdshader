@@ -13,6 +13,9 @@ uniform sampler2D paint_a : filter_linear, repeat_disable;
 uniform sampler2D paint_b : filter_linear, repeat_disable;
 uniform sampler2D paint_c : filter_linear, repeat_disable;
 uniform sampler2D paint_d : filter_linear, repeat_disable;
+// paint_e: ondiep water, heide, modder, en omgekeerd in alfa sintels van een fabrieksterrein.
+uniform sampler2D paint_e : filter_linear, repeat_disable;
+uniform bool has_wilds = false;
 uniform bool is_painted = false;
 uniform sampler2D noise_soft : filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise_fine : filter_linear_mipmap, repeat_enable;
@@ -229,6 +232,33 @@ void fragment() {
 	color = mix(color, wheat, ripe);
 	color *= 1.0 - 0.35 * ripe * (1.0 - smoothstep(0.58, 0.72, fields.r));
 
+	vec4 wilds = vec4(0.0);
+	if (has_wilds) {
+		wilds = texture(paint_e, to_uv(cell + wobble * 0.22));
+		wilds.a = (1.0 - wilds.a) / 0.9;
+		// Heide: paarse pollen met donker kruid en geel gras ertussen.
+		vec2 clump = cell * 2.6 + vec2(small, medium) * 0.3;
+		vec2 spot = floor(clump);
+		vec2 dice = fract(sin(vec2(dot(spot, vec2(12.9898, 78.233)), dot(spot, vec2(39.346, 11.135)))) * 43758.5453);
+		float tuft = 1.0 - smoothstep(0.16, 0.5, length(fract(clump) - 0.5 - (dice - 0.5) * 0.45) - dice.x * 0.12);
+		vec3 bloom = mix(rgb(118, 80, 100), rgb(146, 104, 122), clamp(dice.y + grain * 0.25, 0.0, 1.0));
+		vec3 heath = mix(rgb(82, 70, 48), rgb(118, 104, 60), clamp(0.45 + small * 0.4, 0.0, 1.0));
+		heath = mix(heath, bloom, tuft * clamp(0.55 + medium * 0.5, 0.05, 0.92));
+		heath = mix(heath, rgb(142, 128, 78), smoothstep(0.7, 1.4, medium + small * 0.4) * 0.7);
+		heath *= 1.0 + grain * 0.14 + blades * 0.08;
+		color = mix(color, heath, smoothstep(0.36, 0.64, wilds.g + small * 0.08));
+		// Modder: omgewoeld, nat en vol sporen.
+		vec3 mire = mix(rgb(88, 70, 48), rgb(62, 50, 36), clamp(0.5 + medium * 0.4 + small * 0.25, 0.0, 1.0));
+		mire *= 1.0 + grain * 0.13 - 0.22 * wheel * tread;
+		mire = mix(mire, rgb(122, 128, 120), smoothstep(0.9, 1.25, small + 0.5 * medium) * 0.55);
+		color = mix(color, mire, smoothstep(0.38, 0.62, wilds.b + small * 0.1));
+		// Sintels en kolengruis, met roestige plekken.
+		vec3 cinder = mix(rgb(94, 88, 78), rgb(62, 58, 54), clamp(0.5 + medium * 0.35 + small * 0.3, 0.0, 1.0));
+		cinder = mix(cinder, rgb(116, 78, 54), smoothstep(0.7, 1.5, large + small * 0.6) * 0.45);
+		cinder *= 1.0 + grain * 0.12 - 0.16 * wheel * tread;
+		color = mix(color, cinder, smoothstep(0.38, 0.62, wilds.a + small * 0.1) * 0.94);
+	}
+
 	// Strand: droog zand met windribbels, dat in het gras overloopt
 	float beach = texture(paint_b, to_uv(cell + wobble * 0.3)).b;
 	float dune = sin((cell.x * 0.8 + cell.y * 0.25 + wobble.y * 0.7) * 11.0);
@@ -299,6 +329,21 @@ void fragment() {
 		color = mix(color, white, snow);
 	}
 
+	if (has_wilds) {
+		// Ondiep water: het gras staat er doorheen, en de lucht spiegelt in de diepere plekken.
+		float level = wilds.r + small * 0.13 + medium * 0.16 - 0.08;
+		float damp = smoothstep(0.2, 0.5, level);
+		color = mix(color, color * vec3(0.62, 0.64, 0.56), damp);
+		float pool = smoothstep(0.46, 0.6, level);
+		vec3 bog = mix(rgb(86, 92, 62), rgb(58, 76, 68), smoothstep(0.55, 1.05, level));
+		bog = mix(bog, rgb(148, 164, 164), clamp(0.14 + 0.15 * air.r + 0.08 * air.g, 0.0, 0.4));
+		// Sprieten die boven het water uitkomen, dichter naar de kant.
+		float sedge = smoothstep(0.7, 1.3, grain * 0.7 + small * 0.5 + blades * 0.5 + (0.75 - level));
+		bog = mix(bog, rgb(98, 106, 52), sedge * 0.75);
+		color = mix(color, bog, pool * 0.88);
+		color = mix(color, rgb(176, 184, 168), exp(-pow((level - 0.5) / 0.018, 2.0)) * 0.28);
+	}
+
 	// Oever en water
 	float shore = clamp((neat.b - 0.26) / 0.12, 0.0, 1.0);
 	vec3 sand = mix(rgb(142, 122, 84), rgb(104, 88, 60), clamp((neat.b - 0.3) / 0.2, 0.0, 1.0));
@@ -309,7 +354,13 @@ void fragment() {
 	color = mix(color, rgb(150, 128, 92) * (1.0 + grain * 0.04), smoothstep(0.08, 0.45, neat.b) * is_beach);
 	// Golven lopen het strand op en trekken weer terug; het zand erachter blijft nat.
 	float tide = (paths.b - 0.5) * 12.0 + near.g * 0.07;
+	// Waar de kaart geen branding heeft staat 0. Vlak ernaast telt ook niet mee, anders geeft de
+	// overgang tussen twee pixels een dun lijntje schuim.
 	float coast = step(0.01, paths.b);
+	for (int i = 0; i < 4; i++) {
+		vec2 aside = vec2(i < 2 ? 0.2 : -0.2, i % 2 == 0 ? 0.2 : -0.2);
+		coast *= step(0.01, texture(paint_d, to_uv(cell + wobble * 0.05 + aside)).b);
+	}
 	float climb = 0.75 + 0.55 * sin(TIME * 0.55 + large * 1.4 + medium * 0.5);
 	float soaked = coast * smoothstep(-2.7, -1.0, tide + small * 0.12);
 	color = mix(color, color * vec3(0.66, 0.62, 0.58), soaked * 0.9);

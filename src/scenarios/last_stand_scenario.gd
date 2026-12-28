@@ -109,6 +109,14 @@ func get_epilogue(has_won: bool) -> String:
 	)
 
 
+## De verdedigers kunnen hier voor het eerst een hulppost bouwen.
+func get_later_products() -> Array[String]:
+	return [
+		"sniper", "command_post", "anti_air_gun", "radar_post", "p47", "m12_gmc",
+		"engineering_centre", "engineer",
+	]
+
+
 func get_start_credits() -> int:
 	return CREDITS
 
@@ -159,7 +167,9 @@ func create_objectives() -> Array[Objective]:
 func create_events() -> Array[MissionEvent]:
 	var events: Array[MissionEvent] = [
 		say(
-			CAPTAIN, "Ruim een minuut. De eerste groep komt uit het noorden, daarna overal vandaan.",
+			CAPTAIN,
+			"Ruim een minuut. De eerste groep komt uit het noorden, daarna overal vandaan. Er zijn "
+			+ "eindelijk Shermans: bouw een War Factory, dan krijg je ze.",
 			always, 1.5
 		),
 		say(
@@ -258,9 +268,11 @@ func _get_types(strength: Vector4i) -> Array[UnitType]:
 	var factor: float = [0.7, 1.1, 1.4][difficulty]
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(roundi(strength.x * factor)) + _scouts(roundi(strength.y * factor))
-		+ _repeat(GERMAN_MORTAR, roundi(strength.z * factor))
-		+ _repeat(PANZER, roundi(strength.w * factor))
+		_with_engineer(
+			_squad(roundi(strength.x * factor)) + _scouts(roundi(strength.y * factor))
+			+ _repeat(GERMAN_MORTAR, roundi(strength.z * factor))
+			+ _repeat(PANZER, roundi(strength.w * factor))
+		)
 	)
 	return types
 
