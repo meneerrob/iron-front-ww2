@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageChops
 
 import studio
-import aircraft, airfield, artillery, autumn, base_camp, battle, buildings, castle, countryside, crops, engineering, forest, generator, ground, grounding, hayrick, luftwaffe, normandy, portraits, railway, ruins, sails, damage, scenery, shore, snow, soldiers, support, trees, vehicles, village, wildwood, wrecks, yard
+import aircraft, airfield, artillery, autumn, base_camp, battle, buildings, castle, countryside, crops, engineering, forest, generator, ground, grounding, grounds, harbour, hayrick, industry, luftwaffe, normandy, portraits, railway, ruins, sails, damage, estate, scenery, shore, snow, soldiers, support, town, trees, vehicles, village, waterside, wildwood, wrecks, yard
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/sprites"
 SCALE = 2
@@ -31,7 +31,7 @@ LANDSCAPE = (
 SETTLED = (
     "gun_", "flak_pit", "howitzer_pit", "castle", "wall_tower", "gate_tower", "stone_wall", "fence", "airfield_fence", "monument", "bunker", "ruin", "stone_ruin", "tent",
     "cart", "signpost", "log_pile", "lookout_tower", "semaphore", "buffer_stop", "gate_post", "searchlight", "bf109", "ju87", "ju88", "p47",
-    "hedgehog", "barbed_wire", "beached_boat", "hayrick", "stooks", "well", "fuel_dump_wreck",
+    "hedgehog", "barbed_wire", "beached_boat", "hayrick", "stooks", "well", "fuel_dump_wreck", "quay", "coping", "fishing_boat", "harbour_crane", "lock", "market_stall", "fountain", "parterre", "graves", "fort", "trench", "quarry", "stone_blocks", "derrick",
 )
 # Alleen begroeiing krijgt met sneeuw een eigen schaduw: die is haar blad kwijt.
 BARE = ("tree", "bush", "grove", "hedge_")
@@ -185,6 +185,7 @@ SOLDIER_ICONS = {
     "rifle_infantry": ("us", "rifle", 70), "bazooka_infantry": ("us", "bazooka", 20), "medic": ("us", "medic", 62),
     "mortar_infantry": ("us", "mortar", 20, True), "german_infantry": ("de", "rifle", 70), "german_rocket": ("de", "bazooka", 20),
     "german_mortar": ("de", "mortar", 20, True), "german_medic": ("de", "medic", 62),
+    "engineer": ("us", "engineer", 62), "german_engineer": ("de", "engineer", 62),
     "sniper": ("us", "sniper", 20, True), "german_sniper": ("de", "sniper", 20, True),
 }
 HULL, TURRET = ((136, 96), (56, 58)), ((156, 120), (78, 84))
@@ -221,9 +222,33 @@ NORMANDY = {
     "hedgehog": (normandy.hedgehog, (1, 1), 45), "barbed_wire": (normandy.barbed_wire, (4, 1), 40),
     "beached_boat": (normandy.beached_boat, (3, 1), 100),
 }
+# Haven, nijverheid en stad.
+DISTRICT = {
+    "warehouse_1": (lambda: harbour.warehouse(0), (4, 3), 200), "warehouse_2": (lambda: harbour.warehouse(1), (4, 3), 200),
+    "harbour_crane": (harbour.crane, (3, 2), 300), "lighthouse": (harbour.lighthouse, (3, 2), 390),
+    **{f"fisher_house_{i + 1}": (lambda i=i: harbour.fisher_house(i), (2, 2), 125) for i in range(3)},
+    "brickworks": (industry.brickworks, (6, 4), 330), "gasholder": (industry.gasholder, (4, 4), 200), "garage": (industry.garage, (4, 3), 120),
+    "harbour_office": (waterside.harbour_office, (3, 2), 200),
+    "sawmill": (industry.sawmill, (5, 3), 200), "power_station": (industry.power_station, (6, 4), 290),
+    "shipyard": (waterside.shipyard, (6, 4), 200), "pumping_station": (waterside.pumping_station, (4, 3), 215), "watermill": (waterside.watermill, (4, 3), 185),
+    **{f"quay_houses_{i + 1}": (lambda i=i: waterside.quay_houses(i), (4, 2), 220) for i in range(2)}, "lock_house": (waterside.lock_house, (2, 2), 120),
+    "grand_church": (estate.grand_church, (8, 4), 160), "abbey": (estate.abbey, (6, 6), 195), "manor": (estate.manor, (6, 3), 200),
+    "fort": (estate.fort, (7, 7), 135), "market_hall": (estate.market_hall, (5, 3), 225),
+    "hospital": (town.hospital, (6, 3), 190), "cinema": (town.cinema, (3, 3), 160), "hotel": (town.hotel, (4, 3), 225),
+}
+# Kleine aankleding: markt, park en kerkhof.
+GROUNDS = {
+    **{f"market_stall_{i + 1}": (lambda i=i: estate.market_stall(i), (2, 1), 65, (50, 24)) for i in range(3)},
+    "fountain": (estate.fountain, (2, 2), 80, (50, 24)), "parterre": (estate.parterre, (3, 3), 60, (30, 20)),
+    **{f"graves_{i}": (lambda i=i: estate.graves(i), (2, 2), 45, (40, 20)) for i in (1, 2, 3)}, "crypt": (estate.crypt, (1, 2), 115, (70, 30)),
+    "petrol_pumps": (industry.petrol_pumps, (2, 1), 110, (60, 30)), "quarry": (grounds.quarry, (10, 3), 150, (110, 40)),
+    "stone_blocks": (grounds.stone_blocks, (2, 1), 50, (40, 24)), "derrick": (grounds.derrick, (2, 2), 180, (120, 40)),
+    **{n: (lambda n=n: grounds.trench(n), a[0], 40, None) for n, a in grounds.trenches.TRENCHES.items()},
+}
 # Deze gebouwen zien er van beide kanten hetzelfde uit of komen maar één keer voor.
-UNTURNED = ("church", "town_hall", "water_tower", "shed", "well", "dairy", "norman_church", "dovecote", "hedgehog")
-FARM |= VILLAGE | NORMANDY
+UNTURNED = ("church", "town_hall", "water_tower", "shed", "well", "dairy", "norman_church", "dovecote", "hedgehog",
+           "lighthouse", "brickworks", "gasholder", "cinema", "power_station", "shipyard", "grand_church", "abbey", "fort", "watermill", "pumping_station", "lock_house")
+FARM |= VILLAGE | NORMANDY | DISTRICT
 
 
 def farm(name, turned):
@@ -238,7 +263,7 @@ def farm(name, turned):
 
 
 # Wat kapot kan, heeft ook een beschadigde versie met dezelfde maat en hetzelfde anker.
-STURDY = ("ruin", "stone_wall", "hedgehog", "barbed_wire", "beached_boat", "fence", "greenhouse", "shed", "well")
+STURDY = ("fort", "ruin", "stone_wall", "hedgehog", "barbed_wire", "beached_boat", "fence", "greenhouse", "shed", "well")
 BASE = {"construction_yard": ((3, 3), 150), "power_plant": ((2, 2), 140), "supply_depot": ((3, 2), 60), "barracks": ((2, 2), 60), "war_factory": ((3, 3), 130)}
 
 
@@ -320,7 +345,7 @@ def damaged_jobs():
     return jobs
 
 
-RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (5, 3), (2, 5), (4, 3)]
+RUBBLE = [(2, 2), (3, 2), (2, 3), (4, 2), (2, 4), (3, 3), (5, 2), (5, 3), (2, 5), (4, 3), (3, 4), (6, 3), (3, 6), (6, 4), (4, 4), (3, 5), (6, 6), (8, 4)]
 
 
 def flag_sheet(name, owner):
@@ -436,6 +461,8 @@ JOBS = {
     "semaphore": lambda: structure("semaphore", railway.semaphore, (1, 1), 150, (110, 50)),
     "buffer_stop": lambda: structure("buffer_stop", railway.buffer_stop, (1, 1), 50, (40, 24)),
     "coal_heap": lambda: structure("coal_heap", railway.coal_heap, (2, 2), 60, (60, 30)),
+    "engineer": lambda: infantry("engineer", "us", "engineer"),
+    "german_engineer": lambda: infantry("german_engineer", "de", "engineer"),
     "medic": lambda: infantry("medic", "us", "medic"),
     "german_medic": lambda: infantry("german_medic", "de", "medic"),
     "sniper": lambda: infantry("sniper", "us", "sniper"),
@@ -484,6 +511,15 @@ JOBS = {
     "hedge_x": lambda: structure("hedge_x", lambda: trees.hedge(5, 1), (5, 1), 40, (60, 30)),
     "hedge_y": lambda: structure("hedge_y", lambda: trees.hedge(1, 5, 6), (1, 5), 40, (60, 30)),
     **{n: (lambda n=n: structure(n, lambda: scenery.hill(n), scenery.hills.HILLS[n][0], 170, (150, 60))) for n in scenery.hills.HILLS},
+    "quay": lambda: structure("quay", harbour.quay, (4, 1), 20, None),
+    "coping": lambda: structure("coping", harbour.coping, (4, 1), 20, None),
+    "coping_y": lambda: structure("coping_y", lambda: countryside.swapped(harbour.coping()), (1, 4), 20, None),
+    "quay_y": lambda: structure("quay_y", lambda: countryside.swapped(harbour.quay()), (1, 4), 20, None),
+    **{f"fishing_boat_{i + 1}": (lambda i=i: structure(f"fishing_boat_{i + 1}", lambda: harbour.boat(i), (3, 1), 115, (50, 24))) for i in range(2)},
+    **{f"fishing_boat_{i + 1}_y": (lambda i=i: structure(f"fishing_boat_{i + 1}_y", lambda: countryside.swapped(harbour.boat(i)), (1, 3), 115, (50, 24))) for i in range(2)},
+    "lock": lambda: structure("lock", waterside.lock, (4, 6), 45, None),
+    **{n: (lambda n=n, a=a: structure(n, *a)) for n, a in GROUNDS.items()},
+    **{f"{n}_y": (lambda n=n, a=a: structure(f"{n}_y", lambda: countryside.swapped(a[0]()), a[1][::-1], *a[2:])) for n, a in GROUNDS.items() if a[1][0] != a[1][1]},
     "bridge": lambda: structure("bridge", scenery.bridge, (6, 2), 20, (20, 20)),
     # Bomen staan midden op hun cel; het model wordt daarom een halve cel verschoven.
     **{f"tree_{i}": (lambda i=i, n=n: structure(f"tree_{i}", lambda: shifted((trees.SPECIES | wildwood.SPECIES)[n](i + 3)), (1, 1), 150, (110, 40)))

@@ -40,6 +40,10 @@ python3 tools/art/menu_art.py                   # achtergrond van het hoofdmenu
 | `crops.py` | Pollen graan, rechtop en plat (`CropField`) |
 | `hero_tank.py` | De fijn uitgewerkte tank en zijn commandant in het startmenu |
 | `briefing_desk.py`, `recon_photos.gd` | Tafel, papier en verkenningsfoto's van de briefing; de foto's komen uit het spel zelf |
+| `harbour.py`, `waterside.py` | Haven, kades, vuurtoren, scheepswerf, vissershuisjes, sluis, gemaal, watermolen en huizen aan het kanaal |
+| `industry.py`, `town.py` | Steenfabriek, gashouder, elektriciteitscentrale, zagerij en garage; hospitaal, hotel en bioscoop |
+| `estate.py` | Grote kerk, klooster, landhuis, fort, markthal en kramen, fontein, bloemperken en graven |
+| `grounds.py` | Loopgraven (vorm in `tools/maps/trenches.py`) en steengroeve |
 | `forest.py`, `aircraft.py` | Bosjes, gevelde stammen, tenten, houwitser en het vliegtuig |
 | `render_all.py` | Maten, ankers en indeling van alle sprites |
 | `effects.py` | Effecten en terreinruis, zonder Blender. Met namen erachter alleen die: `effects.py blast fire` |
@@ -85,6 +89,8 @@ Iconen zijn wit en krijgen hun kleur in het spel.
 `src/terrain/terrain.gdshader` kleurt de grond. De shader leest per cel de terreinsoort uit een kleine texture die `TerrainLayer` van de kaart maakt, en laat soorten met ruis in elkaar overlopen. Kliffen en de brug zijn sprites die bij de kaart horen (`Scenario.create_scenery`); het terrein bepaalt waar units kunnen komen.
 
 Wegen, akkers, kinderkopjes en oevers staan per kaart in drie geschilderde textures, `assets/maps/<kaart>_a`, `_b` en `_c`. Die maakt `tools/maps/make_maps.py`, samen met de JSON-kaart.
+
+Moeras, heide, modder en sintels (het donkere gruis van een fabrieksterrein) staan in een vijfde textuur, `_e`, die alleen kaarten met zulke grond hebben. Kademuren (`quay`), de overkant van een kanaal (`coping`), de sluis en loopgraven zijn platte beelden in de scenery van de kaart.
 
 `Mood` bepaalt per missie de kleur van het licht, de nevel en de wolkenschaduwen (`src/effects/atmosphere.gd`).
 

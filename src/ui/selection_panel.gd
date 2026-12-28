@@ -8,10 +8,15 @@ signal advance_requested
 signal unload_requested
 signal stop_requested
 signal hold_requested
+signal bridge_requested
 
 const ADVANCE_ICON: Texture2D = preload("res://assets/ui/icon_advance.png")
 const UNLOAD_ICON: Texture2D = preload("res://assets/ui/icon_unload.png")
+const BRIDGE_ICON: Texture2D = preload("res://assets/ui/icon_repair.png")
 const ACTION_SIZE: Vector2 = Vector2(116, 0)
+
+## Of engineers in dit gevecht bruggen kunnen opblazen en herstellen.
+var can_work_on_bridges: bool = false
 
 var _units: Array[Unit] = []
 var _row: HBoxContainer
@@ -53,6 +58,11 @@ func show_units(units: Array[Unit]) -> void:
 		_add_button("Uitstappen\n(U)", "Iedereen stapt uit", UNLOAD_ICON, unload_requested.emit)
 	elif units.any(func(unit: Unit) -> bool: return unit.shelter != null):
 		_add_button("Naar buiten\n(U)", "Verlaat het huis", UNLOAD_ICON, unload_requested.emit)
+	if can_work_on_bridges and units.any(BridgeSystem.can_work):
+		_add_button(
+			"Brug\n(B)", "Klik daarna op een brug: een hele gaat de lucht in, een kapotte wordt hersteld",
+			BRIDGE_ICON, bridge_requested.emit
+		)
 	_add_stop_buttons(units.any(func(unit: Unit) -> bool: return unit.harvest == null))
 	# Krimpt niet vanzelf na een bredere selectie.
 	reset_size()
@@ -93,6 +103,10 @@ static func describe(unit: Unit) -> String:
 		lines.append("Aan boord %d / %d" % [unit.passengers.size(), unit.type.seats])
 	if unit.type.heal_rate > 0.0:
 		lines.append("Verzorgt gewonde soldaten")
+	if unit.type.repair_rate > 0.0:
+		lines.append("Repareert voertuigen in de buurt")
+	if unit.is_at_bridge:
+		lines.append("Werkt aan de brug")
 	if unit.shelter != null:
 		lines.append("Veilig zolang het huis er staat")
 	if unit.is_holding:
@@ -131,7 +145,7 @@ func _add_card(type: UnitType) -> void:
 func _add_advance_button() -> void:
 	_add_button(
 		"Oprukken\n(Q)",
-		"Klik daarna op de kaart: de groep blijft bij elkaar en vecht onderweg met wie ze tegenkomt",
+		"Klik daarna met de rechtermuisknop op de kaart: de groep blijft bij elkaar en vecht onderweg met wie ze tegenkomt",
 		ADVANCE_ICON, advance_requested.emit
 	)
 

@@ -1,6 +1,6 @@
 class_name LineOfFire
 extends RefCounted
-## Of er een gebouw of muur tussen een schutter en zijn doel staat. Wapens die van boven
+## Of er een gebouw, muur of rots tussen een schutter en zijn doel staat. Wapens die van boven
 ## inslaan, zoals een mortier, schieten eroverheen.
 
 ## Zoveel cellen mag een schot door muren gaan. Zo telt langs een hoek scheren niet mee,
@@ -52,7 +52,7 @@ func get_blocked_length(
 		var axis: int = Vector2.AXIS_X if next.x < next.y else Vector2.AXIS_Y
 		var end: float = minf(next[axis], length)
 		var blocker: Entity = _map.get_fire_blocker(cell)
-		if blocker != null and blocker != target and blocker != ignored:
+		if _map.is_rock(cell) or (blocker != null and blocker != target and blocker != ignored):
 			blocked += end - travelled
 		travelled = end
 		cell[axis] += step[axis]

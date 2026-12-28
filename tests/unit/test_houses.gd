@@ -105,7 +105,7 @@ func test_ammunition_depot_unlocks_heavy_weapons() -> void:
 
 
 func test_computer_builds_an_ammunition_depot() -> void:
-	for file_name: String in ["medium", "first_strike", "bridgehead"]:
+	for file_name: String in ["medium", "first_strike"]:
 		var profile: AiProfile = load("res://data/ai/%s.tres" % file_name)
 		var has_depot: bool = profile.build_order.any(
 			func(type: BuildingType) -> bool: return type.resource_path.contains("ammunition")

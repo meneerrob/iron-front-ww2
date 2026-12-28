@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://hy6mseyb2yve" path="res://src/buildings/building_type.gd" id="1_x"]
 [ext_resource type="Texture2D" uid="uid://fxmma6iyjjfw" path="res://assets/sprites/gun_post.png" id="2_x"]
-[ext_resource type="Resource" uid="uid://h42e6glqmrod" path="res://data/weapons/mg42.tres" id="3_x"]
+[ext_resource type="Resource" path="res://data/weapons/mg42_post.tres" id="3_x"]
 [ext_resource type="Texture2D" uid="uid://eyi6chyuk05t" path="res://assets/sprites/mg_german.png" id="4_x"]
 [ext_resource type="Texture2D" uid="uid://ctd0c0wcsyne" path="res://assets/sprites/gun_post_shadow.png" id="8_shadow"]
 [ext_resource type="Script" uid="uid://c6xr1kr1d8ue" path="res://src/economy/product_type.gd" id="21_product"]
@@ -19,6 +19,7 @@ icon = ExtResource("2_x")
 footprint = Vector2i(1, 1)
 max_health = 300.0
 power = 0
+is_open_post = true
 weapon = ExtResource("3_x")
 texture = ExtResource("2_x")
 anchor = Vector2(88, 30)

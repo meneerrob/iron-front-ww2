@@ -163,7 +163,29 @@ def shattered(seed):
     return k
 
 
-SPECIES = {"rowan": rowan, "willow": willow, "chestnut": chestnut, "larch": larch, "dead": dead, "shattered": shattered}
+def snag(seed, height=0.66):
+    """Kale, geblakerde stam zonder kruin, zoals in een bos waar dagen op geschoten is."""
+    k, rng, mat = Kit("snag"), random.Random(seed), bark()
+    char = material("tree_char", (42, 36, 32), (26, 23, 21), scale=10, dirt=0, bump=0.8, bump_scale=24)
+    trunk(k, mat, height, 0.07, rng, 0)
+    splinters(k, rng, 0, 0, height, 0.06, 12, 0.3)
+    k.tube((0.012, 0.01, height * 0.45), (0.014, 0.01, height * 0.97), 0.064, 0.054, char, 9)
+    for i in range(3 if height > 0.5 else 1):
+        branch(k, rng, mat, (0, 0, height * (0.5 + i * 0.17)), seed + i * 2.2, rng.uniform(0.1, 0.5), rng.uniform(0.14, 0.24), 0.024, 1)
+    # Een afgerukte tak en spaanders liggen eromheen.
+    k.tube((0.16, -0.2, 0.02), (0.42, 0.04, 0.05), 0.024, 0.01, mat, 6)
+    for _ in range(14):
+        t, r, a = rng.uniform(0, 6.3), rng.uniform(0.12, 0.4), rng.uniform(0, 3.1)
+        x, y, n = r * math.cos(t), r * math.sin(t), rng.uniform(0.02, 0.06)
+        k.tube((x, y, 0.012), (x + n * math.cos(a), y + n * math.sin(a), 0.02), 0.009, 0.003, material("fresh_wood", (204, 168, 116), (170, 130, 84), scale=14, dirt=0.2), 4)
+    return k
+
+
+def stump(seed):
+    return snag(seed, 0.26)
+
+
+SPECIES = {"rowan": rowan, "willow": willow, "chestnut": chestnut, "larch": larch, "dead": dead, "shattered": shattered, "snag": snag, "stump": stump}
 
 
 def flowers(k, rng, blobs, count, color, size, petals=1, name="flower"):

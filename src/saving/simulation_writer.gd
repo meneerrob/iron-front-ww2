@@ -33,6 +33,7 @@ const STRIKE_FIELDS: Array[String] = [
 	"is_strafing", "aim",
 ]
 const LANDING_PLANE_FIELDS: Array[String] = ["touchdown", "stop", "elapsed"]
+const CAPTURE_FIELDS: Array[String] = ["holder", "contender", "progress"]
 const CATEGORIES: Array[ProductType.Category] = [
 	ProductType.Category.BUILDING, ProductType.Category.INFANTRY, ProductType.Category.VEHICLE,
 ]
@@ -98,6 +99,8 @@ func write() -> Dictionary:
 		"obstacles": _write_obstacles(),
 		"garrisons": _write_garrisons(),
 		"blown_bridges": _simulation.blown_bridges.duplicate(),
+		"bridge_work": _simulation.bridges.progress.duplicate(),
+		"captures": _write_captures(),
 		"zones": _simulation.zones.map(
 			func(zone: ZoneHold) -> Dictionary: return copy_fields(zone, ZONE_FIELDS)
 		),
@@ -175,6 +178,7 @@ func _write_entity(entity: Entity, is_living: bool) -> Dictionary:
 	data["boarding"] = get_id(unit.boarding) if is_living else -1
 	data["entering"] = _simulation.map.obstacles.find(unit.entering) if is_living else -1
 	data["is_holding"] = unit.is_holding
+	data["bridge"] = unit.bridge
 	data["orders"] = unit.orders.map(_write_order) if is_living else []
 	data["passengers"] = unit.passengers.map(_write_entity.bind(false))
 	if unit.harvest != null:
@@ -198,6 +202,14 @@ func _write_obstacles() -> Dictionary:
 		if obstacles[i].combat.health < obstacles[i].get_max_health():
 			damaged[i] = obstacles[i].combat.health
 	return damaged
+
+
+## Per gebouw dat te veroveren is: volgnummer en stand.
+func _write_captures() -> Dictionary:
+	var captures: Dictionary = {}
+	for point: CapturePoint in _simulation.captures.points:
+		captures[_simulation.map.obstacles.find(point.house)] = copy_fields(point, CAPTURE_FIELDS)
+	return captures
 
 
 ## Per bezet huis de bewoners, in volgorde van binnenkomst.

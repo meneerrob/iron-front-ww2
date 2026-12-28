@@ -41,7 +41,7 @@ Richting 0 is de x-as van de celruimte (rechtsonder op het scherm), daarna met d
 
 ## Celgegevens
 
-`MapData` bewaart per cel het terreintype. Begaanbaarheid en bewegingskosten horen bij het type (`data/terrain/`). Bewegingskosten zijn minimaal 1.0, anders vindt pathfinding niet altijd de kortste route. Bezetting volgt bij de units.
+`MapData` bewaart per cel het terreintype. Begaanbaarheid en bewegingskosten horen bij het type (`data/terrain/`). Bewegingskosten zijn minimaal 1.0, anders vindt pathfinding niet altijd de kortste route. Een terreinsoort kan aparte kosten hebben voor voertuigen en voor tanks; pathfinding rekent met die voor voertuigen. In een loopgraaf (`TRENCH`) heeft infanterie dekking. Bezetting volgt bij de units.
 
 ## Pathfinding
 

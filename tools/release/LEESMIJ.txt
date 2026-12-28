@@ -3,20 +3,21 @@ Testversie. Gratis en niet voor de verkoop.
 
 STARTEN
 
-Windows
-1. Pak het zip-bestand eerst helemaal uit.
-2. Start IronFront.exe.
+Windows (10 of 11)
+1. Klik met de rechtermuisknop op het zip-bestand en kies "Alles uitpakken".
+2. Open de uitgepakte map en dubbelklik op IronFront.exe.
 3. Zie je "Windows heeft uw pc beveiligd"? Klik op "Meer informatie" en
    daarna op "Toch uitvoeren".
 
-Mac
-1. Pak het zip-bestand uit en open Iron Front.
-2. macOS houdt de app de eerste keer tegen. Sluit die melding.
+Mac (macOS 11 of nieuwer)
+1. Pak het zip-bestand uit en sleep Iron Front naar de map Programma's.
+2. Dubbelklik op het spel. macOS houdt het tegen; sluit die melding.
 3. Open Systeeminstellingen > Privacy en beveiliging, scrol omlaag en klik bij
-   Iron Front op "Open toch".
+   Iron Front op "Open toch". Bevestig met "Open".
 
-De meldingen verschijnen omdat de testversie niet bij Microsoft en Apple is
-geregistreerd.
+Dit hoeft alleen de eerste keer. De meldingen verschijnen omdat het spel niet
+bij Microsoft en Apple is geregistreerd. Uitgebreide uitleg en de nieuwste
+versie: https://github.com/meneerrob/iron-front-ww2/blob/main/INSTALLEREN.md
 
 WAT KUN JE DOEN
 
@@ -41,20 +42,20 @@ Camera              WASD, pijltjes of muis tegen de schermrand
 Zoomen              Scrollwiel, of knijpen op een trackpad
 Selecteren          Klik, sleepkader of dubbelklik
 Bewegen, aanvallen  Rechtermuisknop
-Oprukken            Q, daarna klikken: units vechten onderweg
+Oprukken            Q, daarna rechtermuisknop: units vechten onderweg
 Repareren, verkopen Klik op een eigen gebouw
 Verzamelpunt        Kies een kazerne of fabriek, rechtermuisknop op de kaart
 Annuleren           Rechtermuisknop op de knop in het menu
 Minimap             Klikken verplaatst de camera
 Naar aanval         Spatiebalk
-Pauze, opslaan      Escape
+Pauze, opslaan      Escape of P
 Groep maken         Ctrl of Cmd + 1 t/m 9, daarna 1 t/m 9
-Prestatietest       P
+Technische info     F3
 
 WAT WIL IK GRAAG WETEN
 
 - Wat ging er mis of voelde vreemd? Een schermafbeelding helpt.
-- Welke computer heb je, en welke FPS geeft de prestatietest (toets P)?
+- Welke computer heb je, en welke FPS zie je bij F3?
 - Wat was leuk, en waar haakte je af?
 
 GELUID EN LETTERTYPEN

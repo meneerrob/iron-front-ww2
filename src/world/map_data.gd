@@ -14,6 +14,8 @@ var size: Vector2i
 var catalog: TerrainCatalog
 var obstacles: Array[Obstacle] = []
 
+var _rocks: Dictionary[Vector2i, bool] = {}
+
 var _terrain: PackedByteArray = PackedByteArray()
 ## Obstacle, Building, SupplyPoint of Train per cel.
 var _occupant_by_cell: Dictionary[Vector2i, RefCounted] = {}
@@ -77,8 +79,18 @@ func is_crushable(cell: Vector2i) -> bool:
 	return obstacle != null and obstacle.type.is_crushable
 
 
-func get_movement_cost(cell: Vector2i) -> float:
-	return get_terrain(cell).movement_cost * (FOREST_COST if is_forest(cell) else 1.0)
+func get_movement_cost(cell: Vector2i, is_on_foot: bool = true, is_tank: bool = false) -> float:
+	var cost: float = get_terrain(cell).get_cost(is_on_foot, is_tank)
+	return cost * (FOREST_COST if is_forest(cell) else 1.0)
+
+
+## Of infanterie hier minder schade krijgt: tussen bomen of in een loopgraaf.
+func gives_cover(cell: Vector2i) -> bool:
+	return is_forest(cell) or is_trench(cell)
+
+
+func is_trench(cell: Vector2i) -> bool:
+	return is_in_bounds(cell) and get_terrain(cell).gives_cover
 
 
 func is_area_walkable(area: Rect2i) -> bool:
@@ -104,6 +116,12 @@ func vacate(area: Rect2i) -> void:
 ## Van een brug blijft alleen het water over.
 func remove_bridge(area: Rect2i) -> void:
 	fill_terrain(area, TerrainCatalog.Id.WATER)
+	area_changed.emit(area)
+
+
+## Zet een opgeblazen brug er weer over.
+func restore_bridge(area: Rect2i) -> void:
+	fill_terrain(area, TerrainCatalog.Id.BRIDGE)
 	area_changed.emit(area)
 
 
@@ -137,6 +155,17 @@ func add_obstacle(obstacle: Obstacle) -> bool:
 ## Wat er op een cel staat: Obstacle, Building, SupplyPoint, Train of null.
 func get_occupant(cell: Vector2i) -> RefCounted:
 	return _occupant_by_cell.get(cell)
+
+
+## Markeert de rotsen van een heuvel uit de scenery, die schoten tegenhouden.
+func add_rocks(area: Rect2i) -> void:
+	for cell: Vector2i in cells_in(area):
+		if is_in_bounds(cell) and get_terrain_id(cell) == TerrainCatalog.Id.CLIFF:
+			_rocks[cell] = true
+
+
+func is_rock(cell: Vector2i) -> bool:
+	return _rocks.has(cell)
 
 
 ## Wat op deze cel schoten tegenhoudt, of null.

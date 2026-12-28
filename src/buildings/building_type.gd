@@ -15,6 +15,8 @@ extends ProductType
 ## Unit die gratis meekomt bij het plaatsen.
 @export var free_unit: UnitType
 @export var weapon: WeaponType
+## Een open post achter zandzakken: kwetsbaarder dan een bunker of een kanon met schild.
+@export var is_open_post: bool = false
 ## Met dit gebouw kan een partij vliegtuigen oproepen.
 @export var gives_air_support: bool = false
 ## Met dit gebouw kan een partij houwitsers laten schieten.

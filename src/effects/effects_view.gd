@@ -67,6 +67,7 @@ func setup(simulation: Simulation, layer: Node2D, ground: Node2D) -> void:
 	simulation.air.strike_crashed.connect(_on_strike_crashed)
 	simulation.air.landing_added.connect(_on_landing_added)
 	simulation.healing.unit_treated.connect(_on_unit_treated)
+	simulation.captures.unit_served.connect(_on_unit_treated)
 	for strike: AirStrike in simulation.air.strikes:
 		_on_strike_added(strike)
 	for landing: PlaneLanding in simulation.air.landings:
@@ -195,7 +196,7 @@ func add_obstacle_destruction(obstacle: Obstacle) -> void:
 		for i: int in range(obstacle.type.footprint.x * 2):
 			_after(0.75 + i * 0.05, add_dust.bind(at + _get_scatter(70.0)))
 	elif obstacle.type.is_explosive:
-		_add_collapse(obstacle.get_area(), 1.3)
+		_add_collapse(obstacle.get_area(), 1.3 if obstacle.type.blast == null else 1.8)
 		_add_shell_bursts(obstacle.position)
 	elif obstacle.type.rubble_texture != null:
 		_add_collapse(obstacle.get_area(), 0.75)
@@ -369,6 +370,13 @@ func _find_plane(strike: AirStrike) -> AirStrikeView:
 
 
 func _on_unit_treated(patient: Unit) -> void:
+	if patient.type.is_vehicle():
+		var wrench: RepairMark = RepairMark.new()
+		var top: float = patient.type.body_rect.position.y
+		wrench.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-10.0, 10.0), top)
+		wrench.z_index = 1
+		_layer.add_child(wrench)
+		return
 	var mark: HealMark = HealMark.new()
 	mark.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
 	mark.z_index = 1

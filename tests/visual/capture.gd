@@ -31,6 +31,8 @@ func _run() -> void:
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
+		"engineers": [ForestScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
+		"harbour": [SkirmishHarbourScenario, _harbour],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -140,7 +142,7 @@ func _orders(game: VisualScenario) -> void:
 	await game.click(game.view_of(place + Vector2(2, -3)), MOUSE_BUTTON_RIGHT)
 	await game.click(game.view_of(place + Vector2(-1, -8)), MOUSE_BUTTON_RIGHT, true)
 	await game.key(KEY_Q)
-	await game.click(game.view_of(place + Vector2(-8, 1)), MOUSE_BUTTON_LEFT, true)
+	await game.click(game.view_of(place + Vector2(-8, 1)), MOUSE_BUTTON_RIGHT, true)
 	_expect(units[0].orders.size() == 2, "Shift zet bevelen achter elkaar: %d" % units[0].orders.size())
 	await game.wait(0.5)
 	await game.screenshot("81-bevelen-achter-elkaar")
@@ -334,6 +336,60 @@ func _bridgehead(game: VisualScenario) -> void:
 	await game.wait(5.0)
 	await game.screenshot("32-brandstof-weg")
 	_expect(game.main.get("_mission").objectives[4].is_done, "extra doel brandstof is gehaald")
+	await _southern_bridge(game)
+
+
+## Na de post bij de zuidelijke brug bezet de versterking de huizen daar.
+func _southern_bridge(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var enemies: Array[Entity] = []
+	enemies.assign(simulation.get_team_units(Entity.Team.ENEMY))
+	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
+	for entity: Entity in enemies:
+		if BridgeheadScenario.SOUTH_POST.has_point(Vector2i(entity.position)):
+			entity.combat.health = 0.0
+	simulation.add_unit(
+		Unit.new(BridgeheadScenario.RIFLEMAN, Vector2i(79, 58), Vector2.RIGHT, Entity.Team.PLAYER)
+	)
+	var find: Callable = func() -> Unit:
+		for unit: Unit in simulation.get_team_units(Entity.Team.PLAYER):
+			if unit.type == BridgeheadScenario.HALFTRACK:
+				return unit
+		return null
+	await game.wait(3.0)
+	_expect(find.call() != null, "de versterking is onderweg")
+	var halftrack: Unit = find.call()
+	var camera: Camera2D = game.main.get_node("Camera")
+	camera.position = IsoMath.cell_to_screen(Vector2(80, 56))
+	_skip_until(game, func() -> bool: return halftrack.position.x > 72.0)
+	await game.wait(0.6)
+	await game.screenshot("33-halftrack-op-de-brug")
+	_skip_until(game, func() -> bool: return halftrack.is_unloading)
+	await game.wait(1.6)
+	await game.screenshot("33-uitstappen")
+	_skip_until(
+		game, func() -> bool:
+			return simulation.get_team_units(Entity.Team.PLAYER).filter(
+				func(unit: Unit) -> bool: return unit.shelter != null
+			).size() == 8
+	)
+	await game.wait(2.0)
+	await game.screenshot("33-huizen-bezet")
+	for i: int in range(20 * 12):
+		simulation.tick()
+	await game.wait(9.0)
+	await game.screenshot("33-uitleg-huizen")
+	_expect(game.button_of("m3_halftrack") != Vector2.ZERO, "halftrack in het menu")
+
+
+## Speelt zonder beeld door, hooguit twee minuten speltijd.
+func _skip_until(game: VisualScenario, is_done: Callable) -> void:
+	for i: int in range(20 * 120):
+		if is_done.call():
+			return
+		game.main.simulation.tick()
+		game.main.get("_mission").tick()
+	_expect(false, "wachten duurde te lang")
 
 
 func _village(game: VisualScenario) -> void:
@@ -490,6 +546,144 @@ func _artillery(game: VisualScenario) -> void:
 
 
 ## Zet een eigen gebouw op de eerste vrije plek rond een cel, of geeft null.
+## Een engineer bestellen in missie 5 en met de muis naar een kapotte tank sturen. Ernaast
+## repareert een pionier een Panzer.
+func _engineers(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	var player: Entity.Team = Entity.Team.PLAYER
+	var camera: Camera2D = game.main.get_node("Camera")
+	await _press(game.main.get_node("UI/BriefingPanel"), "Begin de missie")
+	await game.wait(0.5)
+	simulation.teams[player].credits = 9000
+	var near: Vector2i = simulation.teams[player].buildings[0].cell
+	for file_name: String in ["barracks", "war_factory", "ammunition_depot", "power_plant", "power_plant"]:
+		_expect(_add_near(simulation, file_name, near) != null, "%s past" % file_name)
+	await game.wait(0.3)
+	_expect(game.button_of("engineering_centre") != Vector2.ZERO, "gebouw in het menu")
+	_expect(game.button_of("m12_gmc") == Vector2.ZERO, "geen M12 in missie 5")
+	_expect(_add_near(simulation, "engineering_centre", near) != null, "engineering_centre past")
+	await game.wait(0.3)
+	await game.click(game.button_of("engineer"))
+	await game.wait(0.3)
+	var queue: ProductionQueue = simulation.production.get_queue(player, ProductType.Category.INFANTRY)
+	_expect(queue.get_current() == load("res://data/units/engineer.tres"), "engineer besteld via het menu")
+	await game.screenshot("101-engineer-in-opleiding")
+
+	var field: Vector2i = near + Vector2i(24, 4)
+	var pairs: Array[Unit] = []
+	for side: int in range(2):
+		for file_name: String in [["m4_sherman", "engineer"], ["panzer_iv", "german_engineer"]][side]:
+			var type: UnitType = load("res://data/units/%s.tres" % file_name)
+			var cell: Vector2i = simulation.find_free_cells(field + Vector2i(side * 7, 0), 1)[0]
+			if type.repair_rate > 0.0:
+				cell = simulation.find_free_cells(cell + Vector2i(0, 5), 1)[0]
+			var unit: Unit = Unit.new(type, Vector2(cell), Vector2.DOWN, [player, Entity.Team.ENEMY][side])
+			unit.combat.reload_left = 999.0
+			_expect(simulation.add_unit(unit), "%s past" % file_name)
+			pairs.append(unit)
+	pairs[0].combat.health = 60.0
+	pairs[2].combat.health = 60.0
+	for tank: Unit in [pairs[0], pairs[2]]:
+		simulation.execute(StopCommand.new([tank] as Array[Unit], true))
+	(camera as RtsCamera).restore(IsoMath.cell_to_screen(Vector2(field) + Vector2(3.5, 2.0)), 1.3)
+	game.main.selection.replace([pairs[1]] as Array[Unit])
+	await game.wait(0.2)
+	await game.click(game.view_of(pairs[0].position) + Vector2(0, -14), MOUSE_BUTTON_RIGHT)
+	await game.wait(5.0)
+	_expect(pairs[1].patient == pairs[0], "engineer werkt aan de Sherman")
+	_expect(pairs[3].patient == pairs[2], "pionier werkt aan de Panzer")
+	_expect(pairs[0].combat.health > 70.0, "conditie stijgt: %.0f" % pairs[0].combat.health)
+	await game.screenshot("102-engineers-aan-het-werk")
+	await game.wait(0.35)
+	await game.screenshot("102-engineers-tweede-houding")
+
+
+## Havenstad: rondkijken, het hospitaal veroveren, een brug opblazen en herstellen, soldaten in
+## een loopgraaf en een gashouder die ontploft.
+func _harbour(game: VisualScenario) -> void:
+	var simulation: Simulation = game.main.simulation
+	for place: Array in [
+		["haven", 60, 100], ["stad", 50, 58], ["fabrieken", 112, 60], ["sluis", 80, 92],
+	]:
+		_look_at(game, Vector2(place[1], place[2]), 0.75)
+		await game.wait(0.4)
+		await game.screenshot("110-havenstad-%s" % place[0])
+
+	var point: CapturePoint = simulation.captures.points.filter(
+		func(other: CapturePoint) -> bool:
+			return other.get_service() == ObstacleType.Service.HOSPITAL
+	)[0]
+	var door: Vector2i = point.house.cell + point.house.type.footprint - Vector2i(1, -1)
+	var riflemen: Array[Unit] = _place(simulation, "rifle_infantry", door, 3)
+	riflemen[0].combat.health = 10.0
+	_look_at(game, door, 1.1)
+	await game.wait(4.0)
+	await game.screenshot("111-hospitaal-veroveren")
+	await game.wait(6.0)
+	_expect(point.holder == Entity.Team.PLAYER, "het hospitaal is van de speler")
+	_expect(riflemen[0].combat.health > 10.0, "en geneest wie ernaast staat")
+	await game.screenshot("112-hospitaal-veroverd")
+
+	# De wacht bij de brug mag de engineers niet neerschieten.
+	for enemy: Entity in simulation.units + simulation.teams[Entity.Team.ENEMY].buildings:
+		enemy.combat.reload_left = 9999.0
+	var bridge: Rect2i = simulation.map.get_bridge_area(Vector2i(75, 44))
+	var bank: Vector2i = Vector2i(bridge.position.x - 2, bridge.position.y + 1)
+	var engineers: Array[Unit] = _place(simulation, "engineer", bank, 2)
+	game.main.selection.replace(engineers)
+	_look_at(game, bridge.get_center(), 1.1)
+	await game.wait(0.3)
+	await game.key(KEY_B)
+	await game.click(game.view_of(bridge.get_center()))
+	await game.wait(3.0)
+	_expect(engineers[0].bridge == bridge, "B stuurt engineers naar de brug")
+	await game.screenshot("113-springlading")
+	await game.wait(6.0)
+	_expect(simulation.bridges.is_blown(bridge), "de brug is opgeblazen")
+	await game.screenshot("114-brug-weg")
+	await game.click(game.view_of(bridge.get_center()), MOUSE_BUTTON_RIGHT)
+	await game.wait(16.0)
+	_expect(not simulation.bridges.is_blown(bridge), "rechtsklik herstelt hem")
+	await game.screenshot("115-brug-hersteld")
+
+	var trenches: Array[Vector2i] = MapData.cells_in(Rect2i(Vector2i.ZERO, simulation.map.size)).filter(
+		simulation.map.is_trench
+	)
+	_expect(not trenches.is_empty(), "er zijn loopgraven")
+	_place(simulation, "rifle_infantry", trenches[trenches.size() / 2], 5)
+	_look_at(game, trenches[trenches.size() / 2], 1.3)
+	await game.wait(0.5)
+	await game.screenshot("116-loopgraaf")
+
+	var holder: Obstacle = simulation.map.obstacles.filter(
+		func(other: Obstacle) -> bool: return other.type.blast != null
+	)[0]
+	_look_at(game, holder.position, 0.9)
+	await game.wait(0.3)
+	holder.combat.health = 0.0
+	simulation.combat.ruined.append(holder)
+	await game.wait(0.35)
+	await game.screenshot("117-ontploffing")
+	await game.wait(3.0)
+	await game.screenshot("118-na-de-ontploffing")
+
+
+func _look_at(game: VisualScenario, cell: Vector2, zoom: float) -> void:
+	(game.main.get_node("Camera") as RtsCamera).restore(IsoMath.cell_to_screen(cell), zoom)
+
+
+func _place(simulation: Simulation, file_name: String, near: Vector2i, count: int) -> Array[Unit]:
+	var units: Array[Unit] = []
+	for cell: Vector2i in simulation.find_free_cells(near, count):
+		var unit: Unit = Unit.new(
+			load("res://data/units/%s.tres" % file_name), Vector2(cell), Vector2.DOWN,
+			Entity.Team.PLAYER
+		)
+		_expect(simulation.add_unit(unit), "%s past" % file_name)
+		units.append(unit)
+	return units
+
+
 func _add_near(simulation: Simulation, file_name: String, near: Vector2i) -> Building:
 	var type: BuildingType = load("res://data/buildings/%s.tres" % file_name)
 	for reach: int in range(4, 16):
@@ -833,6 +1027,13 @@ func _castle(game: VisualScenario) -> void:
 	await _full_build_menu(game)
 
 
+## Los te draaien, want de rest van missie 8 duurt lang.
+func _full_menu(game: VisualScenario) -> void:
+	await _press(game.main.get_node("UI/BriefingPanel"), "Begin de missie")
+	await game.wait(0.5)
+	await _full_build_menu(game)
+
+
 ## Met alles gebouwd is het bouwmenu het langst; de onderste rij moet dan te zien blijven.
 func _full_build_menu(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
@@ -1113,8 +1314,16 @@ func _base_management(game: VisualScenario) -> void:
 	await game.key(KEY_Q)
 	var input: CommandInput = game.main.find_children("*", "CommandInput", true, false)[0]
 	_expect(input.is_advancing, "Q kiest een plek om op te rukken")
-	await game.click(game.view_of(goal))
-	_expect(not input.is_advancing, "klik geeft het bevel")
+	_expect(Input.get_current_cursor_shape() == CommandInput.ADVANCE_SHAPE, "cursor van het oprukken")
+	await game.click(game.view_of(goal), MOUSE_BUTTON_RIGHT)
+	_expect(not input.is_advancing, "rechtsklik geeft het bevel")
+	_expect(
+		game.main.simulation.get_team_units(Entity.Team.PLAYER).any(
+			func(unit: Unit) -> bool: return unit.combat.is_assaulting()
+		), "troepen rukken op"
+	)
+	_expect(Input.get_current_cursor_shape() != CommandInput.ADVANCE_SHAPE, "gewone cursor terug")
+	await game.key(KEY_Q)
 	await game.click(game.view_of(barracks.position))
 	var count: int = state.buildings.size()
 	await _press(panel, "Verkopen", true)

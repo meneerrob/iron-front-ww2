@@ -20,8 +20,12 @@ var boarding: Unit
 var entering: Obstacle
 ## Het huis waar deze soldaat in zit, of null. Zie GarrisonSystem.
 var shelter: Obstacle
-## Wie deze hospik nu verzorgt, of null.
+## Wie deze hospik nu verzorgt, of het voertuig dat deze engineer repareert, of null.
 var patient: Unit
+## De brug waar deze engineer aan gaat werken, of een leeg vlak. Zie BridgeSystem.
+var bridge: Rect2i = Rect2i()
+## Of hij daar nu mee bezig is.
+var is_at_bridge: bool = false
 ## Blijft op zijn plek: schiet op wat binnen bereik komt, maar gaat er niet achteraan.
 var is_holding: bool = false
 ## Bevelen die nog komen, in volgorde. Zie OrderQueue.

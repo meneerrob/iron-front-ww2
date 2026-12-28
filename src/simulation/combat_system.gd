@@ -24,7 +24,7 @@ const MAX_ASSAULT_ATTEMPTS: int = 5
 ## Ook een granaat zonder splinterwerking beschadigt huizen vlak naast de inslag.
 const HOUSE_RADIUS: float = 0.8
 const HOUSE_SHARE: float = 0.6
-## Schade die overblijft voor infanterie tussen de bomen. Geldt niet voor wat van
+## Schade die overblijft voor infanterie tussen de bomen of in een loopgraaf. Geldt niet voor wat van
 ## boven komt.
 const COVER_SHARE: float = 0.6
 ## Zo vaak zoekt een stilstaande achtervolger opnieuw een route.
@@ -92,6 +92,14 @@ func strike(at: Vector2, weapon: WeaponType, team: Entity.Team) -> void:
 			_damage_within(entity, at, weapon, null)
 	_damage_houses(at, weapon, null, team)
 	shell_landed.emit(at, weapon)
+
+
+## Een ontploffing die voor iedereen even gevaarlijk is, zoals die van een gashouder.
+func blast(at: Vector2, weapon: WeaponType) -> void:
+	for entity: Entity in _entities:
+		if not entity is Obstacle:
+			_damage_within(entity, at, weapon, null)
+	_damage_houses(at, weapon, null, Entity.Team.NEUTRAL, false)
 
 
 func _drop_lost_target(entity: Entity) -> void:
@@ -334,7 +342,8 @@ func _damage_within(victim: Entity, at: Vector2, weapon: WeaponType, attacker: E
 
 ## Huizen vlak bij een inslag, behalve die waar de eigen partij in zit.
 func _damage_houses(
-	at: Vector2, weapon: WeaponType, direct_target: Entity, team: Entity.Team
+	at: Vector2, weapon: WeaponType, direct_target: Entity, team: Entity.Team,
+	spares_own: bool = true
 ) -> void:
 	var radius: float = maxf(weapon.splash_radius, HOUSE_RADIUS)
 	var reach: Vector2i = Vector2i.ONE * ceili(radius)
@@ -344,7 +353,7 @@ func _damage_houses(
 		var house: Obstacle = _map.get_occupant(cell) as Obstacle
 		if house == null or not house.is_destructible() or house == direct_target:
 			continue
-		if house.team == team:
+		if spares_own and house.team == team:
 			continue
 		if not hit.has(house) and house.distance_from(at) < radius:
 			hit.append(house)
@@ -352,10 +361,10 @@ func _damage_houses(
 		_damage(house, weapon, HOUSE_SHARE, null)
 
 
-## Of dit een soldaat tussen de bomen is.
+## Of dit een soldaat tussen de bomen of in een loopgraaf is.
 func is_in_cover(entity: Entity) -> bool:
 	var unit: Unit = entity as Unit
-	return unit != null and unit.is_on_foot() and _map.is_forest(unit.get_cell())
+	return unit != null and unit.is_on_foot() and _map.gives_cover(unit.get_cell())
 
 
 func _damage(victim: Entity, weapon: WeaponType, share: float, attacker: Entity) -> void:

@@ -15,12 +15,21 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label
 
+import harbour_town as town_plan
 import hills
+import trenches
 from paths import STEP, PathFinder, doors
 from terrain import PIXELS, Canvas, cover, curve, save
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT, PAINT = ROOT / "data/maps", ROOT / "assets/maps"
+
+
+def sizes(along_x):
+    """Voetafdrukken van gebouwen die ook gedraaid bestaan."""
+    return along_x | {f"{kind}_y": (h, w) for kind, (w, h) in along_x.items()}
+
+
 FOOTPRINTS = {
     "farmhouse": (4, 2), "farmhouse_y": (2, 4), "barn": (3, 2), "barn_y": (2, 3), "townhouse_1": (2, 2), "townhouse_1_y": (2, 2),
     "townhouse_2": (2, 2), "townhouse_2_y": (2, 2), "townhouse_3": (2, 2), "townhouse_3_y": (2, 2), "church": (4, 2),
@@ -60,6 +69,14 @@ FOOTPRINTS = {
     "boxcar": (3, 1), "flatcar": (3, 1), "flatcar_shells": (3, 1), "tank_car": (3, 1),
     "hangar": (6, 4), "control_tower": (3, 2), "airfield_fence": (4, 1), "airfield_fence_y": (1, 4), "gate_post": (1, 1), "radar_station": (3, 3),
     "castle": (9, 6), "castle_wall": (4, 1), "castle_wall_y": (1, 4), "wall_tower": (2, 2), "gate_tower": (2, 2), "searchlight": (1, 1), "fuel_dump": (3, 2), "country_station": (4, 2),
+    "warehouse_1": (4, 3), "warehouse_1_y": (3, 4), "warehouse_2": (4, 3), "warehouse_2_y": (3, 4), "harbour_crane": (3, 2), "harbour_crane_y": (2, 3), "lighthouse": (3, 2),
+    **{f"fisher_house_{i}{turn}": (2, 2) for i in (1, 2, 3) for turn in ("", "_y")},
+    "brickworks": (6, 4), "gasholder": (4, 4), "garage": (4, 3),
+    "hospital": (6, 3), "hospital_y": (3, 6), "cinema": (3, 3), "hotel": (4, 3), "hotel_y": (3, 4),
+    **sizes({"harbour_office": (3, 2), "quay_houses_1": (4, 2), "quay_houses_2": (4, 2), "sawmill": (5, 3), "manor": (6, 3), "market_hall": (5, 3), "petrol_pumps": (2, 1),
+             "crypt": (1, 2), "quarry": (10, 3), "stone_blocks": (2, 1), **{f"market_stall_{i}": (2, 1) for i in (1, 2, 3)}}),
+    "shipyard": (6, 4), "power_station": (6, 4), "grand_church": (8, 4), "fort": (7, 7), "abbey": (6, 6), "pumping_station": (4, 3), "watermill": (4, 3), "lock_house": (2, 2),
+    "fountain": (2, 2), "parterre": (3, 3), "graves_1": (2, 2), "graves_2": (2, 2), "graves_3": (2, 2), "derrick": (2, 2), "apple_tree": (1, 1), "snag": (1, 1),
     "stone_ruin_1": (3, 2), "stone_ruin_1_y": (2, 3), "stone_ruin_2": (2, 2), "stone_ruin_2_y": (2, 2),
 }
 
@@ -69,6 +86,8 @@ FOOTPRINTS = {
 LARGE = {"siege": (3, 3), "bunkers": (2, 2), "power": (2, 3), "barracks": (2, 3), "depots": (3, 3), "ammunition": (3, 3), "howitzers": (3, 3), "flaks": (2, 2), "aid_posts": (2, 3), "dumps": (3, 3), "ju88": (4, 3), "ju87": (3, 3), "bf109": (2, 2), "p47s": (3, 3)}
 WET = ("water", "cliff")
 GREEN = ("grass", "dirt")
+# Grond uit de vijfde laag verf.
+WILDS = ("shallow", "heath", "mud", "cinder")
 RAIL = 4
 
 
@@ -89,6 +108,8 @@ class Map:
         self.paved = set()
         # Doorwaadbare plekken in een rivier.
         self.fords = []
+        # Hoeken in celruimte, zie wall().
+        self.walls = []
         # Witte strepen en cijfers op het beton van een vliegveld.
         self.marks = []
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
@@ -178,6 +199,51 @@ class Map:
         shape = lambda c: c.ellipse(x, y, rx, ry or rx, angle) + c.noise(self.seed + 7, 3.5) * (1.1 if kind == "cobble" else 0.5)
         self.shapes.append((kind, shape))
         self.stamp(shape(self.cells), "road" if kind == "cobble" else kind, over=("grass", "dirt", "sand") if kind != "sand" else ("grass", "dirt"))
+
+    def wild(self, x, y, rx, ry, kind, angle=0.0, rough=1.0):
+        """Moeras, heide, modder of sintels met een grillige rand."""
+        cell = "dirt" if kind == "cinder" else kind
+        shape = lambda c: c.ellipse(x, y, rx, ry, angle) + c.noise(self.seed + len(kind), 3.2) * 0.9 * rough
+        self.shapes.append((kind, shape))
+        self.stamp(shape(self.cells), cell, GREEN)
+
+    def wall(self, x, y, w, h):
+        """Droge kant van een kademuur: geen oever, en geen gras waar riet zou groeien."""
+        self.walls.append((x - 0.5, y - 0.5, x + w - 0.5, y + h - 0.5))
+        cells = self.ground[y:y + h, x:x + w]
+        cells[cells == "grass"] = "dirt"
+
+    def quay(self, x0, x1, y):
+        """Kademuur langs x; het water begint op rij y."""
+        assert (x1 - x0) % 4 == 0, "een stuk kade is vier cellen lang"
+        self.wall(x0, y - 2, x1 - x0, 2)
+        self.data["scenery"] += [["quay", x, y] for x in range(x0, x1, 4)]
+
+    def quay_side(self, x, y0, y1):
+        """Kademuur langs y; het water begint op kolom x."""
+        assert (y1 - y0) % 4 == 0, "een stuk kade is vier cellen lang"
+        self.wall(x - 2, y0, 2, y1 - y0)
+        self.data["scenery"] += [["quay_y", x, y] for y in range(y0, y1, 4)]
+
+    def coping_side(self, x, y0, y1):
+        """Overkant van een kanaal langs y, waar de muur zelf niet te zien is; x is de eerste kolom land."""
+        assert (y1 - y0) % 4 == 0, "een kaderand is vier cellen lang"
+        self.wall(x, y0, 2, y1 - y0)
+        self.data["scenery"] += [["coping_y", x, y] for y in range(y0, y1, 4)]
+
+    def trench(self, name, x, y):
+        """Loopgraaf met de achterste hoek van zijn voetafdruk op x, y. Zie trenches.py."""
+        w, h = trenches.footprint(name)
+        assert np.isin(self.ground[y:y + h, x:x + w], (*GREEN, "mud", "heath")).all(), f"{self.name}: {name} ligt niet op open grond"
+        for i, j in trenches.cells(name):
+            self.ground[y + j, x + i] = "trench"
+        self.taken[y:y + h, x:x + w] = True
+        self.data["scenery"].append([name, x, y])
+
+    def cobbles(self, distance):
+        """Bestraat vlak; de cellen tellen als weg."""
+        self.shapes.append(("cobble", distance))
+        self.stamp(distance(self.cells), "road", ("grass", "dirt", "sand"))
 
     def shape(self, kind, distance, over=("grass", "dirt")):
         """Vlak uit een functie die van een canvas de afstand geeft."""
@@ -508,7 +574,7 @@ class Map:
     def paint(self):
         """Grondverf op zes pixels per cel. Zie terrain.gdshader voor de kanalen."""
         c, far = self.fine, np.full(self.fine.x.shape, 14.0)
-        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble", "path", "slabs", "concrete")}
+        layers = {k: far.copy() for k in ("dirt", "road", "water", "cliff", "wheat", "plough", "sand", "cobble", "path", "slabs", "concrete", *WILDS)}
         lane, angle, nearest = far.copy(), np.zeros(far.shape), far.copy()
         for kind, distance in self.shapes:
             layers[kind] = np.minimum(layers[kind], distance(c))
@@ -524,6 +590,9 @@ class Map:
             shallow = 0.02 + c.noise(self.seed + 18, 1.1) * 0.09
             # Naar de randen toe wordt het geleidelijk dieper.
             layers["water"] = np.maximum(layers["water"], shallow - np.clip(ford(c) + 0.7, 0, None) * 0.55)
+        for x0, y0, x1, y1 in self.walls:
+            is_dry = (c.x > x0) & (c.x < x1) & (c.y > y0) & (c.y < y1)
+            layers["water"] = np.where(is_dry, np.maximum(layers["water"], 2.0), layers["water"])
         for name, x, y in self.cliffs:
             layers["cliff"] = np.minimum(layers["cliff"], hills.distance(name, c.x - x + 0.5, c.y - y + 0.5)[0] + 0.2)
         for kind, distance, turn in self.fields:
@@ -541,6 +610,10 @@ class Map:
         save(PAINT / f"{self.name}_a.png", cover(layers["dirt"]), cover(layers["road"]), cover(layers["water"], 1.5), cover(layers["cliff"]))
         save(PAINT / f"{self.name}_b.png", cover(layers["wheat"]), cover(layers["plough"]), cover(layers["sand"], 1.5), cover(layers["cobble"]))
         save(PAINT / f"{self.name}_c.png", np.clip(lane / 4, 0, 1), angle / math.pi, shade, floor)
+        extra = PAINT / f"{self.name}_e.png"
+        if any((layers[kind] < 0).any() for kind in WILDS):
+            shallow, heath, mud, cinder = (cover(layers[kind], 1.6) for kind in WILDS)
+            save(extra, shallow, heath, mud, 1 - 0.9 * cinder)
         path = cover(layers["path"], 0.5)
         channels = [path, cover(layers["slabs"]), self.surf(layers)]
         concrete = cover(layers["concrete"], 0.7)
@@ -558,8 +631,15 @@ class Map:
         sand = (layers["sand"] < 0) & ~water
         if not sand.any() or not water.any():
             return np.zeros(water.shape)
+        # Zand op de hei heeft geen branding.
+        if distance_transform_edt(~water)[sand].min() > 2 * self.fine.pixels:
+            return np.zeros(water.shape)
         reach = np.where(water, distance_transform_edt(~sand), -distance_transform_edt(~water)) / self.fine.pixels
-        return np.clip(gaussian_filter(reach, 1.5) / 12 + 0.5, 0, 1)
+        tide = np.clip(gaussian_filter(reach, 1.5) / 12 + 0.5, 0, 1)
+        if self.walls:
+            # Een kanaal of vijver achter het strand heeft geen branding.
+            tide[distance_transform_edt(~sand) > np.where(water, 7, 1) * self.fine.pixels] = 0
+        return tide
 
     def paint_paths(self, layers):
         """Van elk erf een karrenspoor en van elke voordeur een paadje naar de weg."""
@@ -568,7 +648,7 @@ class Map:
         price = 1 + 40 * (walls < 0.12) + 6 * np.clip(0.5 - plants, 0, 0.5) + 3 * (np.minimum(layers["wheat"], layers["plough"]) < 0.3)
         price += 1000 * (np.minimum(layers["water"], layers["cliff"]) < 0.3)
         price += 1000 * (c.mask(self.ground == "rail") < 0.2)
-        roads = np.minimum(layers["road"], layers["cobble"])
+        roads = np.minimum(np.minimum(layers["road"], layers["cobble"]), layers["cinder"])
         for line, width, kind in self.roads:
             if kind == "dirt":
                 roads = np.minimum(roads, c.line(line) - width / 2)
@@ -639,7 +719,7 @@ class Map:
         from PIL import Image, ImageDraw
         c = 9
         colors = {"grass": (88, 104, 48), "dirt": (126, 100, 68), "road": (150, 130, 100), "water": (50, 90, 105), "cliff": (140, 135, 120),
-                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44), "sand": (214, 194, 148), "rail": (60, 56, 60)}
+                  "bridge": (120, 85, 55), "wheat": (205, 175, 85), "plough": (96, 68, 44), "sand": (214, 194, 148), "rail": (60, 56, 60), "shallow": (90, 120, 100), "mud": (80, 62, 44), "heath": (140, 96, 120), "trench": (50, 38, 26)}
         image = Image.new("RGB", (self.w * c, self.h * c))
         draw = ImageDraw.Draw(image)
         for j in range(self.h):
@@ -894,7 +974,7 @@ def sainte_marguerite():
     roads = village_region(m, (45000, 40000, 35000, 35000, 40000, 35000, 35000, 0))
     m.entries(north=(59, -26), west=(1, 45), northwest=(22, -26), resistance=(130, 15))
     m.side("player", (14, 72), riflemen=[(21, 69), (22, 69), (23, 69), (21, 70), (22, 70), (23, 70)], bazookas=[(21, 71), (22, 71), (23, 71)],
-           greyhounds=[(24, 76)], shermans=[(26, 73), (26, 77)])
+           greyhounds=[(24, 76)], stuarts=[(26, 73), (26, 77)])
     m.side("enemy", None,
            west_bunkers=[(45, 41), (45, 48)], west_posts=[(43, 43)], west_guns=[(47, 42), (44, 50), (51, 46)], south_posts=[(60, 67)],
            south_bunkers=[(66, 62)], south_guns=[(65, 66), (62, 59)],
@@ -908,6 +988,8 @@ def sainte_marguerite():
            supply_posts=[(33, 53)], supply_soldiers=[(28, 58), (32, 58), (29, 53), (26, 29), (22, 30), (27, 26)],
            hard=[(47, 44), (55, 43), (60, 54), (65, 47), (61, 43), (74, 47), (62, 62), (45, 52)])
     village_life(m, roads)
+    # Rond de hoeve van het verzet; hier zit de vijand in (VillageScenario.GUARD_HOUSES).
+    m.place(("stone_house_1", 122, 12), ("stone_house_3", 124, 19), ("stone_house_2", 131, 21))
     return m
 
 
@@ -1302,7 +1384,12 @@ def castle():
     return m
 
 
-BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield, castle)
+def harbour_town():
+    """Vrij gevecht: de testkaart met alle nieuwe gebouwen en landschappen. Zie harbour_town.py."""
+    return town_plan.build(Map("harbour_town", (152, 126), 44))
+
+
+BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield, castle, harbour_town)
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)

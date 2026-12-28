@@ -18,6 +18,11 @@ const GERMAN_MEDIC: UnitType = preload("res://data/units/german_medic.tres")
 const GERMAN_HALFTRACK: UnitType = preload("res://data/units/sdkfz_251.tres")
 const MORTAR: UnitType = preload("res://data/units/german_mortar.tres")
 
+## Scherpschutters: houtzagerij, houwitsers, uitkijktoren, kruispunt, open plek in het zuiden.
+const SNIPER_POSTS: Array[Vector2i] = [
+	Vector2i(66, 70), Vector2i(116, 18), Vector2i(72, 31), Vector2i(94, 52), Vector2i(74, 102),
+	Vector2i(118, 23),
+]
 const TRUCK: UnitType = preload("res://data/units/german_truck.tres")
 
 const CREDITS: int = 4500
@@ -108,7 +113,7 @@ func get_epilogue(has_won: bool) -> String:
 
 
 func get_later_products() -> Array[String]:
-	return ["command_post", "anti_air_gun", "radar_post", "p47", "engineering_centre", "m12_gmc"]
+	return ["command_post", "anti_air_gun", "radar_post", "p47", "m12_gmc"]
 
 
 func get_start_credits() -> int:
@@ -136,6 +141,7 @@ func create_units() -> Array[Unit]:
 		_thin_out(units, 5)
 	elif difficulty == Difficulty.Level.HARD:
 		_add_units(units, "enemy", "hard", GERMAN)
+	_post_snipers(units, SNIPER_POSTS)
 	_add_ambush_support(units)
 	for unit: Unit in units:
 		unit.combat.is_hidden = _get_ambush_cells().has(unit.get_cell())
@@ -312,9 +318,11 @@ func _create_raid(index: int) -> EnemyWave:
 		soldiers += 2
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
-		+ _repeat(GERMAN_HALFTRACK, 0 if difficulty == Difficulty.Level.EASY else index / 3 % 2)
-		+ _repeat(PANZER, maxi(0, index - 2) / 2)
+		_with_engineer(
+			_squad(soldiers) + _scouts(mini(2, (index + 1) / 2))
+			+ _repeat(GERMAN_HALFTRACK, 0 if difficulty == Difficulty.Level.EASY else index / 3 % 2)
+			+ _repeat(PANZER, maxi(0, index - 2) / 2)
+		)
 	)
 	return EnemyWave.new(FIRST_RAID + index * RAID_INTERVAL, ["west"] as Array[String], types)
 
@@ -368,8 +376,10 @@ func _refill(simulation: Simulation, index: int) -> void:
 		return
 	var types: Array[UnitType] = []
 	types.assign(
-		_squad(3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2)
-		+ _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
+		_with_engineer(
+			_squad(3 + 2 * int(difficulty)) + _repeat(PANZER, index % 2)
+			+ _repeat(GERMAN_MEDIC, mini(1, int(difficulty)))
+		)
 	)
 	simulation.spawn_group(ENEMY, types, layout.get_entry("east"), GUN_CENTER)
 

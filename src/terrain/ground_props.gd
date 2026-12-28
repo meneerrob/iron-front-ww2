@@ -9,6 +9,7 @@ const ANCHOR: Vector2 = Vector2(52, 40)
 const SEED: int = 1942
 ## Frames in de volgorde van tools/art/ground.py.
 const REEDS: Array[int] = [0, 1, 2, 0, 1, 2, 17, 18]
+const MARSH: Array[int] = [0, 1, 2, 0, 1, 2, 17, 18, 11, 12]
 const LILIES: Array[int] = [3]
 const VEGETABLES: Array[int] = [4, 5, 6, 7]
 const FLOWERS: Array[int] = [8, 9, 10]
@@ -28,6 +29,7 @@ const PIT_ANCHOR: Vector2 = Vector2(55, 40)
 const PIT_VARIANTS: int = 4
 const PIT_CHANCE: float = 0.07
 const REED_CHANCE: float = 0.62
+const MARSH_CHANCE: float = 0.42
 const LILY_CHANCE: float = 0.1
 const VEGETABLE_CHANCE: float = 0.11
 const FLOWER_CHANCE: float = 0.14
@@ -81,6 +83,8 @@ static func choose(map: MapData, cell: Vector2i, chance: float) -> Array[int]:
 		return LILIES if is_quiet and chance < LILY_CHANCE else NO_FRAMES
 	if id == TerrainCatalog.Id.SAND:
 		return _choose_on_beach(map, cell, chance)
+	if id == TerrainCatalog.Id.SHALLOW:
+		return MARSH if chance < MARSH_CHANCE and map.get_occupant(cell) == null else NO_FRAMES
 	if id != TerrainCatalog.Id.GRASS:
 		return NO_FRAMES
 	if map.is_forest(cell):

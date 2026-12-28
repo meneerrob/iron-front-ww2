@@ -19,6 +19,8 @@ func create_simulation(scenario: Scenario, catalog: TerrainCatalog) -> Simulatio
 	for area: Rect2i in _data.get("blown_bridges", []):
 		simulation.map.remove_bridge(area)
 		simulation.blown_bridges.append(area)
+	simulation.bridges.progress.assign(_data.get("bridge_work", {}))
+	_restore_captures(simulation)
 	for entry: Dictionary in _data["entities"]:
 		_entities.append(_create_entity(entry, simulation))
 	_restore_garrisons(simulation)
@@ -122,6 +124,14 @@ func _restore_obstacles(simulation: Simulation) -> void:
 			simulation.map.vacate(obstacle.get_area())
 
 
+func _restore_captures(simulation: Simulation) -> void:
+	var captures: Dictionary = _data.get("captures", {})
+	for point: CapturePoint in simulation.captures.points:
+		var index: int = simulation.map.obstacles.find(point.house)
+		if captures.has(index):
+			_apply(point, captures[index], SimulationWriter.CAPTURE_FIELDS)
+
+
 ## Voordat units hun plek krijgen, want wie binnen zit, heeft er geen.
 func _restore_garrisons(simulation: Simulation) -> void:
 	var garrisons: Dictionary = _data.get("garrisons", {})
@@ -181,6 +191,7 @@ func _link(entity: Entity, entry: Dictionary, simulation: Simulation) -> void:
 	var goal: int = entry.get("entering", -1)
 	unit.entering = simulation.map.obstacles[goal] if goal >= 0 else null
 	unit.is_holding = entry.get("is_holding", false)
+	unit.bridge = entry.get("bridge", Rect2i())
 	for data: Dictionary in entry.get("orders", []):
 		var order: QueuedOrder = QueuedOrder.new()
 		_apply(order, data, SimulationWriter.ORDER_FIELDS)

@@ -89,7 +89,41 @@ func test_advance_order_needs_armed_units() -> void:
 	input.advance_to(Vector2i(30, 20), false)
 	check(commands.size() == 1 and commands[0] is AttackMoveCommand, "rukt op")
 	check(not input.is_advancing, "daarna klaar")
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_Q
+	key.pressed = true
+	input._handle_key(key)
+	check(input.is_advancing, "Q zet het oprukken aan")
+	input._handle_key(key)
+	check(not input.is_advancing, "nog eens Q zet het uit")
+	input.start_advance()
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	check(not input._handle_advance(click), "een linkermuisklik gaat door naar de selectie")
+	check(not input.is_advancing and commands.size() == 1, "en geeft geen bevel")
 	input.free()
+
+
+func test_the_minimap_advances_with_the_same_button() -> void:
+	var minimap: Minimap = Minimap.new()
+	minimap._simulation = _create(0)
+	var orders: Array[String] = []
+	minimap.order_requested.connect(
+		func(_cell: Vector2i, _is_queued: bool) -> void: orders.append("gaan")
+	)
+	minimap.advance_requested.connect(
+		func(_cell: Vector2i, _is_queued: bool) -> void: orders.append("oprukken")
+	)
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.pressed = true
+	click.position = minimap.to_minimap(Vector2(10, 10))
+	minimap._gui_input(click)
+	minimap.is_advancing = true
+	minimap._gui_input(click)
+	check_equal(orders, ["gaan", "oprukken"] as Array[String], "rechts geeft steeds het bevel")
+	minimap.free()
 
 
 func test_computer_repairs_its_base() -> void:

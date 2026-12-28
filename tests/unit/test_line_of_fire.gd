@@ -47,6 +47,26 @@ func test_houses_block_but_fences_do_not() -> void:
 		)
 
 
+func test_rock_hills_stop_shots() -> void:
+	var scenario: SkirmishRiverScenario = SkirmishRiverScenario.new()
+	var map: MapData = scenario.create_map(load(CATALOG_PATH) as TerrainCatalog)
+	var line: LineOfFire = LineOfFire.new(map)
+	var rocks: int = 0
+	for hill: Obstacle in scenario.create_scenery():
+		if not hill.type.blocks_fire:
+			continue
+		var area: Rect2 = Rect2(hill.get_area())
+		var middle: float = area.get_center().y
+		rocks += 1
+		check(
+			line.get_blocked_length(
+				Vector2(area.position.x - 1.0, middle), Vector2(area.end.x + 1.0, middle)
+			) > 2.0,
+			"dwars door de rots"
+		)
+	check(rocks > 3, "rotsheuvels: %d" % rocks)
+
+
 func test_an_ordered_attack_goes_around_the_wall() -> void:
 	for type: UnitType in [SHERMAN, RIFLEMAN]:
 		var simulation: Simulation = _create()

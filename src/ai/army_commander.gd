@@ -13,6 +13,8 @@ const RALLY_RADIUS: float = 7.0
 const PATIENCE_SECONDS: float = 45.0
 ## Vanaf zoveel soldaten loont een hospik of een halftrack.
 const SQUAD_SIZE: int = 6
+## Eén engineer per zoveel voertuigen.
+const VEHICLES_PER_ENGINEER: int = 3
 ## Zoveel tanks horen er te zijn voor elke houwitser; anders staat hij er onbeschermd bij.
 const TANKS_PER_HOWITZER: int = 1
 ## Zo lang mag een groep onderweg zijn naar een andere kant, daarna valt ze aan.
@@ -39,6 +41,7 @@ var last_side: int = -1
 var dice: int = 0
 var flanks: FlankPlanner
 var raids: RaidPlanner
+var outposts: OutpostPlanner
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -55,6 +58,7 @@ func _init(simulation: Simulation, team: Entity.Team, profile: AiProfile) -> voi
 	houses = HousePlanner.new(simulation, team)
 	flanks = FlankPlanner.new(simulation, team)
 	raids = RaidPlanner.new(simulation, team, profile)
+	outposts = OutpostPlanner.new(simulation, team)
 	for unit: Unit in simulation.get_team_units(team):
 		garrison[unit] = true
 
@@ -82,14 +86,27 @@ func think(elapsed: float, rally: Vector2i, reserved_credits: int) -> void:
 	if _is_time_to_attack(elapsed, group.size()):
 		_launch(elapsed, group)
 		return
-	var stragglers: Array[Unit] = (reserve + get_waiting_medics()).filter(
+	var stragglers: Array[Unit] = (reserve + get_waiting_helpers()).filter(
 		func(unit: Unit) -> bool:
 			return _is_free(unit) and _is_outside(unit) and unit.position.distance_to(rally) > RALLY_RADIUS
-	)
+	).filter(func(unit: Unit) -> bool: return not outposts.is_capturing(unit))
 	_order(stragglers, rally)
+	_restore_bridges()
+	outposts.think(elapsed, reserve.filter(_is_free).filter(_is_outside), rally)
 	houses.think(
 		reserve.filter(_is_free).filter(_is_outside), rally, _profile.held_houses, _profile.house_squad
 	)
+
+
+## Wachtende engineers leggen opgeblazen bruggen weer neer.
+func _restore_bridges() -> void:
+	if not _simulation.bridges.is_enabled or _simulation.blown_bridges.is_empty():
+		return
+	var engineers: Array[Unit] = get_waiting_helpers().filter(
+		func(unit: Unit) -> bool: return BridgeSystem.can_work(unit) and _is_free(unit)
+	)
+	if not engineers.is_empty():
+		_simulation.execute(BridgeCommand.new(engineers, _simulation.blown_bridges[0]))
 
 
 ## Nieuwe units die nog niet zijn uitgestuurd.
@@ -139,10 +156,10 @@ func pick_group(reserve: Array[Unit], elapsed: float) -> Array[Unit]:
 	return group
 
 
-## Hospikken die niet met een aanval mee zijn.
-func get_waiting_medics() -> Array[Unit]:
+## Hospikken en engineers die niet met een aanval mee zijn.
+func get_waiting_helpers() -> Array[Unit]:
 	return _simulation.get_team_units(_team).filter(
-		func(unit: Unit) -> bool: return unit.type.heal_rate > 0.0 and not attackers.has(unit)
+		func(unit: Unit) -> bool: return unit.type.is_helper() and not attackers.has(unit)
 	)
 
 
@@ -183,11 +200,13 @@ func _train(has_room: bool, reserved_credits: int, elapsed: float) -> void:
 				return
 		else:
 			_train_vehicles(counts, soldiers, reserved_credits)
-	var has_mortars: bool = elapsed >= _profile.mortar_seconds
+	var has_mortars: bool = _profile.mortar != null and elapsed >= _profile.mortar_seconds
 	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
 		_enqueue(_profile.mortar, reserved_credits)
 	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):
 		_enqueue(_profile.medic, reserved_credits)
+	if _needs_engineer(counts):
+		_enqueue(_profile.engineer, reserved_credits)
 	if _needs(_profile.sniper, _profile.max_snipers, soldiers, counts):
 		_enqueue(_profile.sniper, reserved_credits)
 	if soldiers >= _profile.base_infantry + tanks * _profile.infantry_per_tank:
@@ -270,6 +289,13 @@ func _needs(
 	return type != null and counts.get(type, 0) < mini(most, soldiers / SQUAD_SIZE)
 
 
+func _needs_engineer(counts: Dictionary[UnitType, int]) -> bool:
+	if _profile.engineer == null or not _simulation.production.is_unlocked(_team, _profile.engineer):
+		return false
+	var most: int = mini(_profile.max_engineers, _count_vehicles(counts) / VEHICLES_PER_ENGINEER)
+	return counts.get(_profile.engineer, 0) < most
+
+
 func _enqueue(type: UnitType, reserved_credits: int) -> void:
 	if banned.has(type):
 		return
@@ -296,14 +322,14 @@ func _is_overdue(elapsed: float) -> bool:
 
 
 func _launch(elapsed: float, group: Array[Unit]) -> void:
-	var medics: Array[Unit] = get_waiting_medics()
+	var helpers: Array[Unit] = get_waiting_helpers()
 	attackers.append_array(group)
-	attackers.append_array(medics)
+	attackers.append_array(helpers)
 	var earlier: int = marches.size()
 	for column: Array[Unit] in _plan_columns(elapsed, group):
 		transports.load_group(column)
 	if marches.size() > earlier:
-		marches[-1].units.append_array(medics)
+		marches[-1].units.append_array(helpers)
 	if not routes.is_empty():
 		_order(group, routes[launches % routes.size()])
 	launches += 1
@@ -454,7 +480,7 @@ func _is_outside(unit: Unit) -> bool:
 
 
 func _is_free(unit: Unit) -> bool:
-	if TransportPlanner.is_busy(unit, _simulation) or unit.patient != null:
+	if TransportPlanner.is_busy(unit, _simulation) or unit.patient != null or unit.bridge.has_area():
 		return false
 	return (
 		unit.combat.target == null and not unit.combat.is_assaulting() and unit.movement.is_idle()

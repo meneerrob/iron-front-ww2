@@ -15,11 +15,14 @@ var _capture_cells: Dictionary[GDScript, Vector2i] = {
 	BridgeheadScenario: Vector2i(68, 43),
 	SkirmishRiverScenario: Vector2i(31, 53),
 	SkirmishCoastScenario: Vector2i(68, 43),
+	SkirmishHarbourScenario: Vector2i(38, 34),
 }
 var _script: GDScript = SkirmishScenario
 var _late_ticks: int = 0
 ## Een ander getal geeft een ander gevecht: -- skirmish 1 7
 var _dice: int = 0
+## Een oneven getal laat de speler in missie 3 eerst het kruispunt nemen.
+var _is_crossroads_first: bool = false
 
 
 func _initialize() -> void:
@@ -30,6 +33,7 @@ func _initialize() -> void:
 	if arguments.size() > 2:
 		_late_ticks = roundi(float(arguments[2]) / Simulation.TICK_SECONDS)
 		_dice = int(arguments[2])
+		_is_crossroads_first = _dice % 2 == 1
 	var later_missions: Dictionary[String, GDScript] = {
 		"forest": ForestScenario, "station": StationScenario, "airfield": AirfieldScenario,
 		"castle": CastleScenario, "village": VillageScenario, "last_stand": LastStandScenario,
@@ -52,6 +56,7 @@ func _initialize() -> void:
 	var maps: Dictionary[String, GDScript] = {
 		"skirmish": SkirmishScenario, "skirmish_river": SkirmishRiverScenario,
 		"skirmish_coast": SkirmishCoastScenario, "first_strike": FirstStrikeScenario,
+		"skirmish_harbour": SkirmishHarbourScenario,
 	}
 	if not arguments.is_empty() and maps.has(arguments[0]):
 		_script = maps[arguments[0]]
@@ -170,6 +175,9 @@ func _play_village(level: Difficulty.Level) -> void:
 		func(team: Entity.Team) -> void:
 			if team == Entity.Team.PLAYER:
 				state["result"] = "BASIS KWIJT"
+			else:
+				# In het spel eindigt het gevecht dan ook, wat de doelen ook zeggen.
+				state["result"] = "VIJANDELIJKE BASIS WEG"
 	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	simulation.air.raid_announced.connect(_dodge_raid.bind(simulation))
@@ -411,6 +419,10 @@ func _advance_to_square(simulation: Simulation, army: Array[Unit]) -> void:
 	if is_defending:
 		goal = LastStandScenario.SQUARE_CENTER
 		village = LastStandScenario.SQUARE.grow(6)
+	elif _is_crossroads_first and not simulation.zones[1].is_held():
+		# Eerst de aanvoer van het dorp afsnijden, zoals de briefing aanraadt.
+		goal = VillageScenario.CROSSROADS.get_center()
+		village = VillageScenario.CROSSROADS
 	var enemies: Array[Entity] = []
 	enemies.append_array(simulation.teams[Entity.Team.ENEMY].buildings)
 	enemies.append_array(simulation.get_team_units(Entity.Team.ENEMY))
@@ -482,6 +494,11 @@ func _play(
 	var simulation: Simulation = ScenarioLoader.create_simulation(scenario, load(CATALOG_PATH))
 	var enemy: AiProfile = scenario.create_enemy_profile()
 	var ai: AiPlayer = AiPlayer.new(simulation, Entity.Team.ENEMY, enemy, scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	runner.message_sent.connect(
+		func(message: RadioMessage) -> void:
+			print("    %4d s  radio: %s" % [simulation.get_seconds(), message.text])
+	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	ai.army.dice = _dice
 	var player: AiPlayer = null
@@ -507,6 +524,7 @@ func _play(
 		for i: int in range(TICKS_PER_MINUTE):
 			var before: int = Time.get_ticks_usec()
 			simulation.tick()
+			runner.tick()
 			ai.tick()
 			if player != null and simulation.combat.tick_count > _late_ticks:
 				player.tick()
@@ -557,7 +575,9 @@ func _create_player_profile() -> AiProfile:
 	var is_free_battle: bool = (
 		_script == FirstStrikeScenario or _script in SkirmishScenario.get_maps()
 	)
-	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
+	if is_free_battle or _script in [
+		LastStandScenario, ForestScenario, StationScenario, AirfieldScenario, CastleScenario
+	]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:
 		order.insert(4, load("res://data/buildings/anti_air_gun.tres"))
@@ -566,8 +586,9 @@ func _create_player_profile() -> AiProfile:
 		order.append(load("res://data/buildings/radar_post.tres"))
 	if is_free_battle or _script in [StationScenario, AirfieldScenario]:
 		order.append(load("res://data/buildings/command_post.tres"))
-	var has_howitzers: bool = is_free_battle or _script == CastleScenario
-	if has_howitzers:
+	var has_howitzers: bool = is_free_battle or _script in [AirfieldScenario, CastleScenario]
+	var has_engineers: bool = has_howitzers or _script in [ForestScenario, StationScenario]
+	if has_engineers:
 		order.append(load("res://data/buildings/engineering_centre.tres"))
 	profile.howitzer = load("res://data/units/m12_gmc.tres") if has_howitzers else null
 	profile.build_order = order
@@ -581,12 +602,20 @@ func _create_player_profile() -> AiProfile:
 	profile.light_tank = TestScenario.STUART if is_free_battle else null
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
 	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
+	profile.engineer = load("res://data/units/engineer.tres") if has_engineers else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
+	if _script == VillageScenario:
+		profile.tank = TestScenario.STUART
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.
 		profile.tank = null
+		profile.mortar = null
 		profile.base_infantry = 20
 		profile.build_order = order.filter(
-			func(type: BuildingType) -> bool: return not type.resource_path.contains("gun_turret")
+			func(type: BuildingType) -> bool:
+				return (
+					not type.resource_path.contains("gun_turret")
+					and not type.resource_path.contains("ammunition_depot")
+				)
 		)
 	return profile

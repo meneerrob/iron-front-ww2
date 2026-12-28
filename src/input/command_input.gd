@@ -1,18 +1,23 @@
 class_name CommandInput
 extends Node2D
 ## Vertaalt de rechtermuisknop naar een bevel voor de selectie, afhankelijk van
-## wat er onder de muis ligt. Met Q kiest de speler een plek om naar op te rukken:
-## units vechten dan onderweg met alles wat ze tegenkomen. Met F kiest hij het
-## doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
-## het schip. Met Shift komt een bevel achter de vorige bevelen aan. X laat units stoppen
-## en met C houden ze hun positie.
+## wat er onder de muis ligt. Na Q is dat een bevel om op te rukken: units vechten dan onderweg
+## met alles wat ze tegenkomen. De linkermuisknop kiest gewoon weer troepen. Met F kiest hij
+## het doel van een luchtaanval, met G dat van de boordwapens en met H dat van de houwitsers of
+## het schip. Met B wijst hij een brug aan voor engineers. Met Shift komt een bevel achter de vorige bevelen aan. X laat units stoppen en
+## met C houden ze hun positie.
 
 signal command_issued(command: Command)
 
-enum Support { NONE, AIR, GUNS, ARTILLERY }
+enum Support { NONE, AIR, GUNS, ARTILLERY, BRIDGE }
 
 const STRIKE_COLOR: Color = Color(1.0, 0.45, 0.25)
+const REPAIR_COLOR: Color = Color(0.55, 1.0, 0.45)
 const LANE_WIDTH: float = 3.2
+## Eigen muisaanwijzer bij het oprukken, op een vorm die verder nergens gebruikt wordt.
+const ADVANCE_CURSOR: Texture2D = preload("res://assets/ui/cursor_advance.png")
+const ADVANCE_SHAPE: Input.CursorShape = Input.CURSOR_MOVE
+const ADVANCE_HOTSPOT: Vector2 = Vector2(2, 2)
 const FLAK_COLOR: Color = Color(1.0, 0.16, 0.12)
 
 var is_advancing: bool = false
@@ -28,6 +33,7 @@ var _simulation: Simulation
 func setup(selection: Selection, simulation: Simulation) -> void:
 	_selection = selection
 	_simulation = simulation
+	Input.set_custom_mouse_cursor(ADVANCE_CURSOR, ADVANCE_SHAPE, ADVANCE_HOTSPOT)
 
 
 ## Of de speler een doel voor steun aanwijst.
@@ -51,6 +57,8 @@ func _draw() -> void:
 			_draw_strike(strike)
 		if support == Support.AIR and _simulation.map.has_bridge_at(goal):
 			_draw_note(goal, "Dit vernielt de brug")
+	elif support == Support.BRIDGE:
+		_draw_bridge(goal)
 	elif support == Support.ARTILLERY:
 		var ring: PackedVector2Array = _get_ring(goal, ArtillerySupport.RADIUS + 0.5)
 		draw_colored_polygon(ring.slice(0, 64), Color(STRIKE_COLOR, 0.16))
@@ -76,6 +84,23 @@ func _draw_note(cell: Vector2i, text: String) -> void:
 	draw_set_transform(Vector2.ZERO)
 	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 34, 10, Color.BLACK)
 	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 34, STRIKE_COLOR)
+
+
+func _draw_bridge(cell: Vector2i) -> void:
+	var area: Rect2i = _simulation.bridges.find_bridge(cell)
+	if not area.has_area():
+		_draw_note(cell, "Wijs een brug aan")
+		return
+	var is_blown: bool = _simulation.bridges.is_blown(area)
+	var from: Vector2 = Vector2(area.position) - Vector2(0.5, 0.5)
+	var to: Vector2 = from + Vector2(area.size)
+	var outline: PackedVector2Array = PackedVector2Array()
+	for corner: Vector2 in [from, Vector2(to.x, from.y), to, Vector2(from.x, to.y), from]:
+		outline.append(IsoMath.cell_to_screen(corner))
+	var color: Color = REPAIR_COLOR if is_blown else STRIKE_COLOR
+	draw_colored_polygon(outline.slice(0, 4), Color(color, 0.2))
+	draw_polyline(outline, color, 4.0, true)
+	_draw_note(cell, "Brug herstellen" if is_blown else "Brug opblazen")
 
 
 ## De strook grond die de boordwapens raken.
@@ -127,6 +152,15 @@ func start_artillery() -> void:
 		_start_targeting(Support.ARTILLERY)
 
 
+func start_bridge() -> void:
+	if _simulation.bridges.is_enabled and not _get_engineers().is_empty():
+		_start_targeting(Support.BRIDGE)
+
+
+func _get_engineers() -> Array[Unit]:
+	return _selection.get_units().filter(BridgeSystem.can_work)
+
+
 func _start_targeting(chosen: Support) -> void:
 	stop_advance()
 	support = chosen
@@ -170,7 +204,7 @@ func start_advance() -> void:
 	is_advancing = _selection.get_units().any(
 		func(unit: Unit) -> bool: return unit.type.weapon != null
 	)
-	_show_cursor(is_advancing)
+	_show_cursor(false)
 
 
 func stop_advance() -> void:
@@ -223,13 +257,19 @@ func _handle_key(key: InputEventKey) -> void:
 		return
 	match key.physical_keycode:
 		KEY_Q:
-			start_advance()
+			# Nog een keer Q zet het oprukken weer uit.
+			if is_advancing:
+				stop_advance()
+			else:
+				start_advance()
 		KEY_F:
 			start_strike()
 		KEY_G:
 			start_strafing()
 		KEY_H:
 			start_artillery()
+		KEY_B:
+			start_bridge()
 		KEY_U:
 			unload(key.shift_pressed)
 		KEY_X:
@@ -248,6 +288,10 @@ func _handle_support(event: InputEvent) -> bool:
 		if _simulation.map.is_in_bounds(goal):
 			if chosen == Support.ARTILLERY:
 				command_issued.emit(ArtilleryCommand.new(Entity.Team.PLAYER, goal))
+			elif chosen == Support.BRIDGE:
+				var area: Rect2i = _simulation.bridges.find_bridge(goal)
+				if area.has_area():
+					command_issued.emit(BridgeCommand.new(_get_engineers(), area))
 			else:
 				var has_guns: bool = chosen == Support.GUNS
 				command_issued.emit(AirStrikeCommand.new(Entity.Team.PLAYER, goal, has_guns))
@@ -268,14 +312,15 @@ func _handle_advance(event: InputEvent) -> bool:
 		return true
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed:
-		if button.button_index == MOUSE_BUTTON_LEFT:
+		if button.button_index == MOUSE_BUTTON_RIGHT:
 			advance_to(
 				_cell_at(button.position), button.shift_pressed, _attackable_at(button.position)
 			)
 			return true
-		if button.button_index == MOUSE_BUTTON_RIGHT:
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			# De klik zelf gaat door naar SelectionInput.
 			stop_advance()
-			return true
+			return false
 	if event.is_action_pressed("ui_cancel"):
 		stop_advance()
 		return true
@@ -288,18 +333,32 @@ func _create_command(view_position: Vector2) -> Command:
 	if enemy != null:
 		return AttackCommand.new(units, enemy)
 
+	var damaged: Unit = _repairable_at(view_position)
+	if damaged != null:
+		return MoveCommand.new(units, damaged.get_cell())
 	var transport: Unit = _transport_at(view_position)
 	if transport != null:
 		return BoardCommand.new(units, transport)
 	var house: Obstacle = _shelter_at(view_position)
 	if house != null:
 		return EnterCommand.new(units, house)
+	var broken: Rect2i = _broken_bridge_at(view_position)
+	if broken.has_area():
+		return BridgeCommand.new(units, broken)
 	var supply: RefCounted = _supply_at(view_position)
 	if supply is SupplyPoint:
 		return HarvestCommand.new(units, supply as SupplyPoint)
 	if supply is Building:
 		return HarvestCommand.new(units, null, supply as Building)
 	return MoveCommand.new(units, _cell_at(view_position))
+
+
+## Een opgeblazen brug onder de muis, als er een engineer is gekozen. Anders een leeg vlak.
+func _broken_bridge_at(view_position: Vector2) -> Rect2i:
+	if not _simulation.bridges.is_enabled or _get_engineers().is_empty():
+		return Rect2i()
+	var area: Rect2i = _simulation.bridges.find_bridge(_cell_at(view_position))
+	return area if _simulation.bridges.is_blown(area) else Rect2i()
 
 
 ## De voorraad of het depot onder de muis, als er een vrachtwagen is gekozen.
@@ -329,16 +388,32 @@ func _update_cursor(view_position: Vector2) -> void:
 	) != null
 	var can_use: bool = (
 		_transport_at(view_position) != null or _supply_at(view_position) != null
-		or _shelter_at(view_position) != null
+		or _shelter_at(view_position) != null or _repairable_at(view_position) != null
+		or _broken_bridge_at(view_position).has_area()
 	)
 	if can_use and not can_attack and not is_advancing and not is_targeting():
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
 		return
-	_show_cursor(can_attack or is_advancing or is_targeting())
+	_show_cursor(can_attack or is_targeting())
 
 
+## Zolang de speler oprukt, blijft de cursor van het oprukken staan.
 func _show_cursor(is_cross: bool) -> void:
+	if is_advancing:
+		Input.set_default_cursor_shape(ADVANCE_SHAPE)
+		return
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if is_cross else Input.CURSOR_ARROW)
+
+
+## Een beschadigd eigen voertuig, als er alleen engineers zijn gekozen. Anders null.
+func _repairable_at(view_position: Vector2) -> Unit:
+	var units: Array[Unit] = _selection.get_units()
+	if units.is_empty() or units.any(func(unit: Unit) -> bool: return unit.type.repair_rate <= 0.0):
+		return null
+	return UnitPicker.pick(
+		_simulation.get_team_units(Entity.Team.PLAYER).filter(HealSystem.is_damaged),
+		_to_world(view_position)
+	)
 
 
 ## Een eigen voertuig met plek voor de geselecteerde soldaten, of null.
