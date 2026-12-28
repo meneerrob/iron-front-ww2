@@ -171,8 +171,9 @@ func test_air_strike_needs_a_depot_and_time() -> void:
 func test_older_missions_keep_their_own_rules() -> void:
 	for scenario: MissionScenario in [VillageScenario.new(), LastStandScenario.new()]:
 		check(not scenario.has_air_support(), "geen luchtsteun in %s" % scenario.get_key())
-		check(scenario.get_later_products().has("medic"), "nog geen hospik")
-	check(not ForestScenario.new().get_later_products().has("medic"), "in het bos wel")
+	check(VillageScenario.new().get_later_products().has("medic"), "nog geen hospik")
+	for scenario: MissionScenario in [LastStandScenario.new(), ForestScenario.new()]:
+		check(not scenario.get_later_products().has("medic"), "wel in %s" % scenario.get_key())
 
 
 func test_the_forest_fits_and_can_be_reached() -> void:

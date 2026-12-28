@@ -109,17 +109,16 @@ func test_hits_a_whole_group() -> void:
 		check(unit.combat.health < unit.type.max_health, "iedereen geraakt")
 
 
-func test_only_free_battles_and_the_castle_offer_it() -> void:
+func test_free_battles_and_the_last_two_missions_offer_it() -> void:
 	for scenario: Scenario in [
 		SkirmishScenario.new(), SkirmishCoastScenario.new(), SkirmishRiverScenario.new(),
-		FirstStrikeScenario.new(), CastleScenario.new(),
+		FirstStrikeScenario.new(), AirfieldScenario.new(), CastleScenario.new(),
 	]:
 		for file_name: String in ["engineering_centre", "m12_gmc"]:
 			check(not scenario.get_later_products().has(file_name), "%s te bouwen" % file_name)
 	for scenario: Scenario in [
 		BeachScenario.new(), BridgeheadScenario.new(), VillageScenario.new(),
 		LastStandScenario.new(), ForestScenario.new(), StationScenario.new(),
-		AirfieldScenario.new(),
 	]:
 		check(scenario.get_later_products().has("m12_gmc"), "M12 nog niet")
 

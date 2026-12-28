@@ -16,7 +16,7 @@ const SNIPERS: Array[int] = [2, 4, 6]
 func get_later_products() -> Array[String]:
 	return [
 		"medic", "sniper", "first_aid_post", "command_post", "anti_air_gun", "radar_post",
-		"p47", "m12_gmc",
+		"p47", "m12_gmc", "engineering_centre", "engineer",
 	]
 
 

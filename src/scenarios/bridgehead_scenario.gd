@@ -8,6 +8,7 @@ extends MissionScenario
 const ENEMY_PROFILE: AiProfile = preload("res://data/ai/bridgehead.tres")
 const GREYHOUND: UnitType = preload("res://data/units/m8_greyhound.tres")
 const POWER: BuildingType = preload("res://data/buildings/power_plant.tres")
+const MORTAR: UnitType = preload("res://data/units/mortar_infantry.tres")
 const HALFTRACK: UnitType = preload("res://data/units/m3_halftrack.tres")
 const DEPOT: BuildingType = preload("res://data/buildings/supply_depot.tres")
 const BARRACKS: BuildingType = preload("res://data/buildings/barracks.tres")
@@ -15,6 +16,8 @@ const FACTORY: BuildingType = preload("res://data/buildings/war_factory.tres")
 const MG_POST: BuildingType = preload("res://data/buildings/mg_post.tres")
 const FUEL_DUMP: BuildingType = preload("res://data/buildings/german_fuel_dump.tres")
 const SOLDIER_COUNT: int = 12
+## Te maken zijn ze hier nog niet, maar tegen het geschut van de vijand gaan er twee mee.
+const MORTAR_CELLS: Array[Vector2i] = [Vector2i(41, 62), Vector2i(41, 63)]
 const HOME: Rect2i = Rect2i(22, 46, 32, 34)
 ## De overkant van de beek, waar de vijandelijke basis ligt.
 const FAR_SIDE: Rect2i = Rect2i(118, 0, 32, 32)
@@ -38,6 +41,8 @@ const EASY_ATTACK_SIZE: int = 8
 const EASY_ARMY: int = 11
 const EASY_ARMY_PER_MINUTE: float = 0.8
 const EASY_FIRST_ATTACK_SECONDS: float = 450.0
+## Evenveel soldaten als de vijand op Moeilijk eerder mortieren had.
+const HARD_EXTRA_INFANTRY: int = 4
 
 ## Of de zuidelijke brug eerder in dit spel is afgesloten.
 var _was_guarded: bool = false
@@ -90,17 +95,12 @@ func get_epilogue(has_won: bool) -> String:
 	return "De Duitsers dringen Fox Company terug naar het strand. De beek kleurt grijs van de rook."
 
 
+## Het Ammunition Depot, en daarmee de mortier, komt pas in missie 3.
 func get_available_products() -> Array[String]:
 	return [
-		"power_plant", "supply_depot", "barracks", "war_factory", "ammunition_depot", "mg_post",
-		"rifle_infantry", "bazooka_infantry", "mortar_infantry", "m8_greyhound", "m3_halftrack",
-		"supply_truck",
+		"power_plant", "supply_depot", "barracks", "war_factory", "mg_post",
+		"rifle_infantry", "bazooka_infantry", "m8_greyhound", "m3_halftrack", "supply_truck",
 	]
-
-
-## De vijand heeft hier geen tanks en geen engineers; die komen vanaf missie 3.
-func get_later_products() -> Array[String]:
-	return super() + (["engineering_centre", "engineer"] as Array[String])
 
 
 func get_enemy_profile() -> AiProfile:
@@ -114,6 +114,9 @@ func create_enemy_profile() -> AiProfile:
 		profile.max_army = EASY_ARMY
 		profile.first_attack_seconds = EASY_FIRST_ATTACK_SECONDS
 		profile.army_per_minute = EASY_ARMY_PER_MINUTE
+	elif difficulty == Difficulty.Level.HARD:
+		# Zonder mortieren is het leger anders te klein voor een tweede aanval.
+		profile.base_infantry += HARD_EXTRA_INFANTRY
 	return profile
 
 
@@ -128,6 +131,8 @@ func create_units() -> Array[Unit]:
 	_add_units(units, "enemy", "fuel_soldiers", GERMAN)
 	_add_units(units, "enemy", "patrol", GERMAN)
 	_add_units(units, "player", "greyhounds", GREYHOUND)
+	for cell: Vector2i in MORTAR_CELLS:
+		units.append(Unit.new(MORTAR, cell, Vector2.RIGHT))
 	return units
 
 
@@ -201,6 +206,11 @@ func create_events() -> Array[MissionEvent]:
 		say(
 			SERGEANT, "Daar ligt hun basis. Mortieren eerst op het geschut, dan de rest erin.",
 			_is_at_enemy_base, 1.0
+		),
+		say(
+			CAPTAIN,
+			"Ik stuur je nog vier mortieren, luitenant. Ze komen naar je basis. Wees er zuinig op.",
+			_is_at_enemy_base, 9.0, _send_mortars
 		),
 		say(
 			CAPTAIN,
@@ -331,6 +341,12 @@ static func _get_south_houses(simulation: Simulation) -> Array[Obstacle]:
 
 ## Een halftrack van de speler, met geweren en bazooka's aan boord, rijdt van het strand naar
 ## de brug en laat daar iedereen uitstappen.
+## Nieuwe mortieren voor de aanval op de basis, want maken kan de speler ze hier niet.
+func _send_mortars(simulation: Simulation) -> void:
+	var types: Array[UnitType] = [MORTAR, MORTAR, MORTAR, MORTAR]
+	simulation.spawn_group(PLAYER, types, RELIEF_ENTRY, MORTAR_CELLS[0])
+
+
 static func _send_relief(simulation: Simulation) -> void:
 	var cells: Array[Vector2i] = simulation.find_free_cells(RELIEF_ENTRY, 1)
 	if cells.is_empty():

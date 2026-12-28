@@ -109,6 +109,14 @@ func get_epilogue(has_won: bool) -> String:
 	)
 
 
+## De verdedigers kunnen hier voor het eerst een hulppost bouwen.
+func get_later_products() -> Array[String]:
+	return [
+		"sniper", "command_post", "anti_air_gun", "radar_post", "p47", "m12_gmc",
+		"engineering_centre", "engineer",
+	]
+
+
 func get_start_credits() -> int:
 	return CREDITS
 

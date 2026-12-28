@@ -193,7 +193,7 @@ func _train(has_room: bool, reserved_credits: int, elapsed: float) -> void:
 				return
 		else:
 			_train_vehicles(counts, soldiers, reserved_credits)
-	var has_mortars: bool = elapsed >= _profile.mortar_seconds
+	var has_mortars: bool = _profile.mortar != null and elapsed >= _profile.mortar_seconds
 	if has_mortars and mortars < _profile.max_mortars and mortars < soldiers:
 		_enqueue(_profile.mortar, reserved_credits)
 	if _needs(_profile.medic, _profile.max_medics, soldiers, counts):

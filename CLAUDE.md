@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.41.1 – Hogere heuvels met rotswanden, missie 8 hersteld
+- **Huidige release:** 0.42.0 – Logischer vrijspelen in de campagne
 
 ## Commando's
 
@@ -267,3 +267,6 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | In missie 5, 6 en 7 heeft de vijand 2, 4 of 6 scherpschutters, op de plek van gewone soldaten (`SNIPER_POSTS`) | Akkoord van Rob; aantallen en plekken zijn keuzes van Claude. In proefgevechten bleven de missies even zwaar |
 | 2026-12-28 | De heuvels op Heuvelland zijn bijna twee keer zo hoog (0.41.0), met kale rots op de steilste kanten en een slagschaduw. De kant van de kijker af blijft flauw; troepen rijden ook over de rots | Keuze van Rob uit drie proefbeelden: door de kijkhoek oogden ze te plat |
 | 2026-12-28 | Het zware kanon in missie 8 telt niet als basis (`is_bystander`) | Het was het enige vijandelijke gebouw dat als basis telde, dus de missie was gewonnen zodra het kapot was |
+| 2026-12-28 | Vrijspelen in de campagne: Ammunition Depot en mortier vanaf missie 3, First Aid Post en hospik vanaf 4, Engineering Centre en engineer vanaf 5, M12 vanaf 7. In missie 2 staan er twee mortieren bij het begin | Goedgekeurd voorstel van Rob: missie 2 gaf bijna de helft in één keer. Vervangt eerdere besluiten over de engineer (vanaf 3), de hospik (vanaf 5) en de M12 (alleen missie 8) |
+| 2026-12-28 | De briefing noemt wat nieuw is; `Campaign.get_new_products` leidt dat af uit de bouwmenu's van alle missies. Te lange opdrachten krijgen kleinere letters | Nieuwe eenheden werden nergens aangekondigd; zo kan de lijst niet verouderen |
+| 2026-12-28 | In missie 2 heeft ook de vijand geen Ammunition Depot en geen mortieren, en stuurt Walker vier nieuwe mortieren zodra de speler bij de vijandelijke basis is. Op Moeilijk komen er bij de vijand vier soldaten voor in de plaats | Keuze van Claude: zonder eigen mortierbouw won de testspeler de missie niet binnen 36 minuten |

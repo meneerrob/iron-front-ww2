@@ -188,9 +188,64 @@ func test_the_bridgehead_has_a_short_build_menu() -> void:
 	check(limited.units.size() < faction.units.size(), "minder dan normaal")
 	check(not limited.units.has(TestScenario.SHERMAN), "geen zware tanks")
 	check(limited.units.has(BridgeheadScenario.HALFTRACK), "wel een halftrack")
+	check(not limited.units.has(BridgeheadScenario.MORTAR), "nog geen mortieren te maken")
+	var given: Array[Unit] = BridgeheadScenario.new().create_units().filter(
+		func(unit: Unit) -> bool: return unit.type == BridgeheadScenario.MORTAR
+	)
+	check_equal(given.size(), 2, "wel twee bij het begin")
 	for later: Scenario in [VillageScenario.new(), LastStandScenario.new()]:
 		check(not later.get_later_products().has("m3_halftrack"), "ook in missie 3 en 4")
 	check_equal(faction.limited_to([]), faction, "zonder lijst blijft alles beschikbaar")
+
+
+func test_the_bridgehead_sends_new_mortars_for_the_attack() -> void:
+	var scenario: BridgeheadScenario = BridgeheadScenario.new()
+	for level: Difficulty.Level in Difficulty.NAMES:
+		scenario.difficulty = level
+		check(scenario.create_enemy_profile().mortar == null, "ook de vijand maakt ze hier niet")
+	var simulation: Simulation = _create(scenario)
+	var runner: MissionRunner = MissionRunner.new(scenario, simulation)
+	var count: Callable = func() -> int:
+		return simulation.get_team_units(PLAYER).filter(
+			func(unit: Unit) -> bool: return unit.type == BridgeheadScenario.MORTAR
+		).size()
+	_advance(simulation, runner, 400)
+	check_equal(count.call(), 2, "eerst alleen die van het begin")
+	for unit: Unit in simulation.get_team_units(ENEMY):
+		unit.combat.health = 0.0
+	for cell: Vector2i in simulation.find_free_cells(Vector2i(122, 28), 3):
+		simulation.add_unit(Unit.new(TestScenario.RIFLEMAN, cell, Vector2.RIGHT, PLAYER))
+	_advance(simulation, runner, 400)
+	check_equal(count.call(), 6, "bij de aanval op de basis vier erbij")
+
+
+func test_every_mission_unlocks_a_little_more() -> void:
+	var expected: Dictionary[String, Array] = {
+		"beach": [],
+		"bridgehead": [
+			"power_plant", "supply_depot", "barracks", "war_factory", "mg_post", "rifle_infantry",
+			"bazooka_infantry", "m8_greyhound", "m3_halftrack", "supply_truck",
+		],
+		"village": ["ammunition_depot", "gun_turret", "mortar_infantry", "m5_stuart"],
+		"last_stand": ["first_aid_post", "medic", "m4_sherman"],
+		"forest": ["engineering_centre", "engineer", "sniper"],
+		"station": ["command_post"],
+		"airfield": ["anti_air_gun", "m12_gmc"],
+		"castle": ["radar_post", "p47"],
+	}
+	var total: int = 0
+	for key: String in expected:
+		var names: Array = Campaign.get_new_products(key).map(
+			func(product: ProductType) -> String:
+				return product.resource_path.get_file().get_basename()
+		)
+		total += names.size()
+		names.sort()
+		expected[key].sort()
+		check_equal(names, expected[key], key)
+	var faction: Faction = Campaign.FACTION
+	check_equal(total, faction.buildings.size() + faction.units.size(), "alles komt een keer vrij")
+	check(Campaign.get_new_products("skirmish").is_empty(), "niet buiten de campagne")
 
 
 func test_the_bridgehead_enemy_attacks_without_tanks() -> void:

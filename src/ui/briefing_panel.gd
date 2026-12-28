@@ -18,6 +18,9 @@ const PHOTO_AREAS: Array[Rect2] = [Rect2(52, 726, 390, 284), Rect2(432, 754, 372
 const PHOTO_ANGLES: Array[float] = [-3.5, 4.0]
 const BUTTON_AREA: Rect2 = Rect2(1290, 1004, 474, 58)
 const TEXT_MARGIN: float = 58.0
+## Zoveel papier blijft er onderaan vrij, en zoveel stappen mogen de letters kleiner.
+const BOTTOM_MARGIN: float = 28.0
+const MAX_SHRINK: int = 4
 const INK: Color = Color(0.16, 0.13, 0.1)
 const INK_DIM: Color = Color(0.36, 0.3, 0.23)
 const INK_RED: Color = Color(0.62, 0.14, 0.09)
@@ -110,11 +113,51 @@ func _write_orders(scenario: Scenario, objectives: Array[Objective]) -> void:
 		_write(column, scenario.get_date_line(), 23, INK_DIM, beside)
 	column.add_child(_create_line(width))
 	_write(column, scenario.get_briefing(), 25, INK, width)
+	_write_new_products(column, scenario, width)
 	column.add_child(_create_line(width))
 	var heading: Label = _write(column, "DOELEN", 25, INK_RED, width)
 	heading.add_theme_font_override("font", UiStyle.TITLE_FONT)
 	for i: int in range(objectives.size()):
 		_write(column, "%d.  %s" % [i + 1, objectives[i].text], 25, INK, width)
+	_shrink_to_fit(column)
+
+
+## Een lange opdracht krijgt iets kleinere letters, zodat alles op het papier blijft.
+func _shrink_to_fit(column: VBoxContainer) -> void:
+	var room: float = PAPER_AREA.size.y - TEXT_MARGIN - BOTTOM_MARGIN
+	for i: int in range(MAX_SHRINK):
+		if _measure(column) <= room:
+			return
+		for child: Node in column.get_children():
+			var size_now: int = child.get_theme_font_size("font_size") if child is Label else 0
+			if size_now > 20 and size_now <= 25:
+				child.add_theme_font_size_override("font_size", size_now - 1)
+
+
+func _measure(column: VBoxContainer) -> float:
+	var height: float = column.get_theme_constant("separation") * (column.get_child_count() - 1.0)
+	for child: Control in column.get_children():
+		if child is Label:
+			var label: Label = child
+			var font_size: int = label.get_theme_font_size("font_size")
+			var font: Font = label.get_theme_font("font")
+			var text_size: Vector2 = font.get_multiline_string_size(
+				label.text, HORIZONTAL_ALIGNMENT_LEFT, label.custom_minimum_size.x, font_size
+			)
+			var lines: int = roundi(text_size.y / font.get_height(font_size))
+			height += text_size.y + (lines - 1.0) * label.get_theme_constant("line_spacing")
+		else:
+			height += child.custom_minimum_size.y
+	return height
+
+
+## In de campagne: wat de speler hier voor het eerst kan maken.
+func _write_new_products(column: VBoxContainer, scenario: Scenario, width: float) -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for product: ProductType in Campaign.get_new_products(scenario.get_key()):
+		names.append(product.display_name)
+	if not names.is_empty():
+		_write(column, "Nieuw in deze missie: %s." % ", ".join(names), 23, INK_RED, width)
 
 
 func _write(column: VBoxContainer, text: String, font_size: int, color: Color, width: float) -> Label:

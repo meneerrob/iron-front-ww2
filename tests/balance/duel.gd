@@ -574,7 +574,9 @@ func _create_player_profile() -> AiProfile:
 	var is_free_battle: bool = (
 		_script == FirstStrikeScenario or _script in SkirmishScenario.get_maps()
 	)
-	if is_free_battle or _script in [ForestScenario, StationScenario, AirfieldScenario, CastleScenario]:
+	if is_free_battle or _script in [
+		LastStandScenario, ForestScenario, StationScenario, AirfieldScenario, CastleScenario
+	]:
 		order.append(load("res://data/buildings/first_aid_post.tres"))
 	if _script == AirfieldScenario:
 		order.insert(4, load("res://data/buildings/anti_air_gun.tres"))
@@ -583,8 +585,9 @@ func _create_player_profile() -> AiProfile:
 		order.append(load("res://data/buildings/radar_post.tres"))
 	if is_free_battle or _script in [StationScenario, AirfieldScenario]:
 		order.append(load("res://data/buildings/command_post.tres"))
-	var has_howitzers: bool = is_free_battle or _script == CastleScenario
-	if has_howitzers:
+	var has_howitzers: bool = is_free_battle or _script in [AirfieldScenario, CastleScenario]
+	var has_engineers: bool = has_howitzers or _script in [ForestScenario, StationScenario]
+	if has_engineers:
 		order.append(load("res://data/buildings/engineering_centre.tres"))
 	profile.howitzer = load("res://data/units/m12_gmc.tres") if has_howitzers else null
 	profile.build_order = order
@@ -598,15 +601,20 @@ func _create_player_profile() -> AiProfile:
 	profile.light_tank = TestScenario.STUART if is_free_battle else null
 	profile.medic = load("res://data/units/medic.tres") if is_free_battle else null
 	profile.sniper = load("res://data/units/sniper.tres") if is_free_battle else null
-	profile.engineer = load("res://data/units/engineer.tres") if has_howitzers else null
+	profile.engineer = load("res://data/units/engineer.tres") if has_engineers else null
 	profile.transport = load("res://data/units/m3_halftrack.tres") if is_free_battle else null
 	if _script == VillageScenario:
 		profile.tank = TestScenario.STUART
 	if _script == BridgeheadScenario:
 		# Wat deze missie niet aanbiedt.
 		profile.tank = null
+		profile.mortar = null
 		profile.base_infantry = 20
 		profile.build_order = order.filter(
-			func(type: BuildingType) -> bool: return not type.resource_path.contains("gun_turret")
+			func(type: BuildingType) -> bool:
+				return (
+					not type.resource_path.contains("gun_turret")
+					and not type.resource_path.contains("ammunition_depot")
+				)
 		)
 	return profile

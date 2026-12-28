@@ -69,16 +69,19 @@ func test_the_engineering_centre_unlocks_him() -> void:
 	check(_simulation.production.enqueue(PLAYER, ENGINEER), "te bestellen")
 
 
-func test_missions_offer_him_from_the_third_on() -> void:
+func test_missions_offer_him_from_the_forest_on() -> void:
 	for scenario: Scenario in [
-		VillageScenario.new(), LastStandScenario.new(), ForestScenario.new(), StationScenario.new(),
+		ForestScenario.new(), StationScenario.new(),
 		AirfieldScenario.new(), CastleScenario.new(), FirstStrikeScenario.new(), SkirmishScenario.new(),
 	]:
 		for file_name: String in ["engineering_centre", "engineer"]:
 			check(not scenario.get_later_products().has(file_name), "%s te bouwen" % file_name)
 			check(scenario.get_available_products().is_empty(), "geen beperkt menu")
 	for file_name: String in ["engineering_centre", "engineer"]:
-		check(BridgeheadScenario.new().get_later_products().has(file_name), "nog niet in missie 2")
+		for earlier: Scenario in [
+			BridgeheadScenario.new(), VillageScenario.new(), LastStandScenario.new()
+		]:
+			check(earlier.get_later_products().has(file_name), "nog niet: %s" % earlier.get_title())
 
 
 func test_he_lands_on_the_beach() -> void:

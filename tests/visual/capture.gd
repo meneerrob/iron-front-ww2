@@ -32,7 +32,7 @@ func _run() -> void:
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
 		"hills": [SkirmishHillsScenario, _hills],
-		"engineers": [VillageScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
+		"engineers": [ForestScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
 	}
 	for part: String in parts:
 		if chosen.is_empty() or chosen.has(part):
@@ -575,7 +575,7 @@ func _artillery(game: VisualScenario) -> void:
 
 
 ## Zet een eigen gebouw op de eerste vrije plek rond een cel, of geeft null.
-## Een engineer bestellen in missie 3 en met de muis naar een kapotte tank sturen. Ernaast
+## Een engineer bestellen in missie 5 en met de muis naar een kapotte tank sturen. Ernaast
 ## repareert een pionier een Panzer.
 func _engineers(game: VisualScenario) -> void:
 	var simulation: Simulation = game.main.simulation
@@ -589,7 +589,7 @@ func _engineers(game: VisualScenario) -> void:
 		_expect(_add_near(simulation, file_name, near) != null, "%s past" % file_name)
 	await game.wait(0.3)
 	_expect(game.button_of("engineering_centre") != Vector2.ZERO, "gebouw in het menu")
-	_expect(game.button_of("m12_gmc") == Vector2.ZERO, "geen M12 in missie 3")
+	_expect(game.button_of("m12_gmc") == Vector2.ZERO, "geen M12 in missie 5")
 	_expect(_add_near(simulation, "engineering_centre", near) != null, "engineering_centre past")
 	await game.wait(0.3)
 	await game.click(game.button_of("engineer"))
