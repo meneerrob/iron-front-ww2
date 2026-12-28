@@ -110,21 +110,9 @@ func _drop_lost_target(entity: Entity) -> void:
 		combat.clear_target()
 
 
-## Wie duidelijk hoger staat dan zijn doel, reikt verder. Een mortier heeft daar niets aan.
-func _is_in_reach(entity: Entity, target: Entity, distance: float) -> bool:
-	var reach: float = entity.get_attack_range()
-	if distance <= reach:
-		return true
-	if _map.relief == null or distance > reach + Relief.EXTRA_REACH:
-		return false
-	if entity.get_weapon().is_indirect:
-		return false
-	return distance <= reach + _map.relief.get_extra_reach(entity.position, target.position)
-
-
 ## Of dit wapen het doel vanaf hier kan raken: dichtbij genoeg en geen muur ertussen.
 func _can_hit(entity: Entity, target: Entity) -> bool:
-	if not _is_in_reach(entity, target, _get_distance(entity, target)):
+	if _get_distance(entity, target) > entity.get_attack_range():
 		return false
 	return line_of_fire.is_clear(entity, target)
 
@@ -194,7 +182,7 @@ func _find_target(entity: Entity, only_threats: bool = false) -> Entity:
 			continue
 		var distance: float = _get_distance(entity, other)
 		var weapon: WeaponType = entity.get_weapon()
-		if not _is_in_reach(entity, other, distance) or distance < weapon.min_range:
+		if distance > entity.get_attack_range() or distance < weapon.min_range:
 			continue
 		var is_house: bool = other is Obstacle
 		if is_house and not _shoots_at_houses(entity):

@@ -207,7 +207,6 @@ func _show_aircraft() -> void:
 
 func _show_world() -> void:
 	Season.change_to(scenario.get_season())
-	IsoMath.relief = simulation.map.relief
 	_object_layer.setup(simulation.map)
 	_terrain_layer.show_map(simulation.map, scenario.get_paint(), scenario.has_calm_water())
 	_ground_details.setup(simulation.map)
@@ -425,7 +424,7 @@ func _on_train_added(train: Train) -> void:
 
 ## Een zware klap slaat het graan eromheen plat.
 func _on_ground_shaken(at: Vector2, strength: float) -> void:
-	_crops.trample(IsoMath.screen_to_ground(at), 0.4 + strength)
+	_crops.trample(IsoMath.screen_to_cell(at), 0.4 + strength)
 
 
 func _on_building_ready(team: Entity.Team, _type: BuildingType) -> void:

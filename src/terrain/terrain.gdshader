@@ -31,15 +31,6 @@ uniform float autumn = 0.0;
 // Gelijk aan REACH in outskirts.gd.
 const float REACH = 26.0;
 
-// Heuvels, zie relief.gd. Lift is hoeveel cellen verder naar voren de grond ligt die hier te
-// zien is. Shade is licht, hoogte en steilte. Beide lopen RELIEF_BORDER cellen buiten de kaart door.
-uniform bool has_relief = false;
-uniform sampler2D relief_lift : filter_linear, repeat_disable;
-uniform sampler2D relief_shade : filter_linear, repeat_disable;
-const float RELIEF_BORDER = 32.0;
-// Hoogte in cellen bij groen = 1, gelijk aan HIGHEST in relief.py.
-const float HIGHEST = 10.0;
-
 varying vec2 world;
 
 void vertex() {
@@ -154,12 +145,6 @@ vec3 fallen_leaves(vec3 ground, vec2 cell, float amount) {
 
 void fragment() {
 	vec2 cell = vec2(world.x / 64.0 + world.y / 32.0, world.y / 32.0 - world.x / 64.0) * 0.5;
-	vec3 land = vec3(0.5, 0.0, 0.0);
-	if (has_relief) {
-		vec2 whole = map_size + 2.0 * RELIEF_BORDER;
-		cell += texture(relief_lift, (cell + 0.5 + RELIEF_BORDER) / whole).r;
-		land = texture(relief_shade, (cell + 0.5 + RELIEF_BORDER) / whole).rgb;
-	}
 
 	// Deze shader kleurt elke pixel van het beeld. Elke ruiswaarde kost rekenkracht,
 	// dus wordt van iedere meting zoveel mogelijk van de drie kanalen gebruikt.
@@ -186,22 +171,6 @@ void fragment() {
 	color = mix(color, rgb(56, 72, 32), clamp(small * 0.5 - 0.35, 0.0, 1.0));
 	color = mix(color, rgb(104, 122, 48), clamp(middle.r * 0.45 - 0.3, 0.0, 0.7));
 	color *= 1.0 + grain * 0.05 + blades * 0.06;
-
-	if (has_relief) {
-		// Boven is het gras korter en droger, en op een steile helling komt de aarde erdoor.
-		float high = smoothstep(0.1, 0.4, land.g + medium * 0.02);
-		color = mix(color, mix(rgb(140, 128, 72), rgb(116, 116, 58), clamp(0.5 + small * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.06 + blades * 0.05), high * 0.62);
-		float worn_slope = smoothstep(0.3, 0.52, land.b + small * 0.05 + medium * 0.05);
-		color = mix(color, mix(rgb(124, 104, 70), rgb(98, 84, 58), clamp(0.5 + medium * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.09), worn_slope * clamp(0.5 + small * 0.4, 0.0, 0.85));
-		// Op de steilste kanten ligt de rots bloot, in lagen boven elkaar.
-		float rock = smoothstep(0.55, 0.66, land.b + small * 0.08 + medium * 0.07);
-		float bed = fract(land.g * HIGHEST * 1.6 + large * 0.5 + medium * 0.22 + small * 0.05);
-		vec3 stone = mix(rgb(112, 102, 84), rgb(156, 145, 120), clamp(0.5 + small * 0.4 + large * 0.4, 0.0, 1.0));
-		stone *= 1.0 - 0.42 * smoothstep(0.6, 0.97, bed) + 0.16 * smoothstep(0.25, 0.0, bed);
-		// Gras en mos in de naden.
-		stone = mix(stone, rgb(92, 98, 50), smoothstep(0.6, 1.2, medium + small * 0.5) * 0.5);
-		color = mix(color, stone * (1.0 + grain * 0.1), rock * 0.95);
-	}
 
 	if (autumn > 0.0) {
 		// Dorre plekken in vaal gras.
@@ -375,9 +344,6 @@ void fragment() {
 	water = mix(water, water * 0.72, coast * waves * broken * smoothstep(0.9, 1.0, behind));
 	water = mix(water, rgb(232, 234, 224), clamp(coast * waves * broken * (crest * (0.85 + 0.2 * chop) + froth * 0.6), 0.0, 0.93));
 	color = mix(color, water, clamp((neat.b - 0.5) / 0.12 + 0.5, 0.0, 1.0));
-
-	// De schaduwkant krijgt alleen het koele licht van de lucht.
-	color *= mix(vec3(0.94, 0.99, 1.12), vec3(1.02, 1.0, 0.95), smoothstep(0.3, 0.6, land.r)) * land.r * 2.0;
 
 	// Buiten de kaart: eerst iets donkerder, dan steeds meer nevel met grillige slierten.
 	vec2 past = max(-0.5 - cell, cell - map_size + 0.5);

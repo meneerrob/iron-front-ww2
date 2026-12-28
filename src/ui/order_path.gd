@@ -41,7 +41,7 @@ func _get_start(units: Array[Unit]) -> PackedVector2Array:
 		target += Vector2(unit.movement.target) if unit.movement.has_target else unit.position
 	if count == 0:
 		return PackedVector2Array()
-	return [IsoMath.ground_to_screen(center / count), IsoMath.ground_to_screen(target / count)]
+	return [IsoMath.cell_to_screen(center / count), IsoMath.cell_to_screen(target / count)]
 
 
 func _draw() -> void:
@@ -52,7 +52,7 @@ func _draw() -> void:
 	for order: QueuedOrder in _goals:
 		var is_attack: bool = order.kind in [QueuedOrder.Kind.ADVANCE, QueuedOrder.Kind.ATTACK]
 		var color: Color = OrderMarker.ATTACK_COLOR if is_attack else OrderMarker.MOVE_COLOR
-		var next: Vector2 = IsoMath.ground_to_screen(order.goal)
+		var next: Vector2 = IsoMath.cell_to_screen(order.goal)
 		draw_line(last, next, Color(color, ALPHA), WIDTH, true)
 		draw_set_transform(next, 0.0, Vector2(1.0, 0.5))
 		draw_circle(Vector2.ZERO, DOT, Color(color, ALPHA))

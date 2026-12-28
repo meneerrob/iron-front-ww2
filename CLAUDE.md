@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.42.1 – Logischer vrijspelen in de campagne, eerlijker Machine Gun Post
+- **Huidige release:** 0.43.0 – Heuvelland en de begaanbare heuvels verwijderd
 
 ## Commando's
 
@@ -45,7 +45,7 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | Datum | Besluit | Reden |
 |---|---|---|
 | 2026-12-23 | Godot 4.8 vastgezet | Nieuw project, dus geen migratielast |
-| 2026-12-23 | Vlakke kaart, kliffen als obstakel (vervallen voor kaarten met heuvels, zie 0.40.0) | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
+| 2026-12-23 | Vlakke kaart, kliffen als obstakel | Hoogte raakt grid, diepte, pathfinding en schootsafstand |
 | 2026-12-23 | Units bewegen over het grid, zonder physics-engine | Voorspelbaar en goed testbaar |
 | 2026-12-23 | Units kiezen zelf hun animatieframe; AnimationPlayer voor gebouwen en UI | Lichter bij honderden units |
 | 2026-12-23 | Resources voor speldata, JSON voor instellingen | Typecontrole in de editor |
@@ -257,17 +257,14 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | In missie 3 tot en met 8 is op Gemiddeld en Moeilijk bij elke aanval met een Panzer één soldaat een pionier (`_with_engineer`); in vrij gevecht en First Strike traint de computer er hoogstens 1, 2 of 3, na zijn Engineering Centre | Wens van Rob dat de vijand hem ook heeft; aantallen zijn keuzes van Claude, en er komt in de missies niemand bij |
 | 2026-12-27 | In missie 2 brengt een halftrack na de verovering van de zuidelijke post vijf geweren en drie bazooka's, die twee huizen bij de brug bezetten. De vijand mijdt die brug alleen zolang daar iemand van de speler in een huis zit | Wens van Rob: eerst was er geen zichtbare reden, en zo leert de speler huizen bezetten. Dat de brug weer opengaat als de huizen leeg zijn, bedacht Claude en vond Rob goed, mits de briefing en de radio het duidelijk zeggen |
 | 2026-12-27 | De halftrack is te bouwen vanaf missie 2, dus ook in missie 3 en 4 | Wens van Rob voor missie 2; missie 3 en 4 zijn een keuze van Claude, anders verdwijnt hij weer uit het menu |
-| 2026-12-27 | Heuvels waar je overheen rijdt (`Relief`, 0.40.0) alleen op kaarten met `relief` in het bestand; de andere kaarten blijven vlak | Rob wil eerst op Heuvelland proberen hoe het speelt |
-| 2026-12-27 | Vanaf de top schiet een direct wapen één cel verder, omhoog gaat een kwart langzamer, bouwen kan alleen op vlakke grond | Keuzes van Rob |
-| 2026-12-27 | Een heuvel houdt schoten tegen, maar wat erachter staat blijft zichtbaar; rotsheuvels op alle kaarten houden ook schoten tegen, kliffen aan het strand niet | Keuze van Rob; op de kliffen staat geschut dat naar beneden schiet |
-| 2026-12-27 | Een helling van de kijker af is hooguit 0,62 cel per cel (`relief.py` controleert dat) | Anders verdwijnt er grond achter de top en is een klik niet meer één cel |
+| 2026-12-27 | Rotsheuvels houden op alle kaarten schoten tegen, kliffen aan het strand niet | Keuze van Rob; op de kliffen staat geschut dat naar beneden schiet |
 | 2026-12-27 | In missie 3 is de M4 Sherman er nog niet: niet bij het begin (twee M5 Stuarts) en niet in het bouwmenu. Hij komt in missie 4 | Wens van Rob: de M4 was hier te sterk |
 | 2026-12-27 | Vier huizen rond de hoeve van het verzet zijn bezet door 2, 3 of 4 man (`VillageScenario.GUARD_HOUSES`); drie ervan zijn nieuw op de kaart. De hoeve zelf blijft leeg | Wens van Rob: het verzet bevrijden was te makkelijk |
 | 2026-12-27 | In missie 3 komt er elke 140 seconden (Makkelijk) of 120 seconden (Gemiddeld en Moeilijk) een aanval op de basis, tot het dorp leeg is. Elke derde is een offensief van twee kanten, en een aanval blijft onderweg bij elkaar | Wens van Rob: vaker en meer aanvallen. De getallen zijn keuzes van Claude, afgesteld met proefgevechten zonder M4 |
 | 2026-12-27 | In missie 5, 6 en 7 heeft de vijand 2, 4 of 6 scherpschutters, op de plek van gewone soldaten (`SNIPER_POSTS`) | Akkoord van Rob; aantallen en plekken zijn keuzes van Claude. In proefgevechten bleven de missies even zwaar |
-| 2026-12-28 | De heuvels op Heuvelland zijn bijna twee keer zo hoog (0.41.0), met kale rots op de steilste kanten en een slagschaduw. De kant van de kijker af blijft flauw; troepen rijden ook over de rots | Keuze van Rob uit drie proefbeelden: door de kijkhoek oogden ze te plat |
 | 2026-12-28 | Het zware kanon in missie 8 telt niet als basis (`is_bystander`) | Het was het enige vijandelijke gebouw dat als basis telde, dus de missie was gewonnen zodra het kapot was |
 | 2026-12-28 | Vrijspelen in de campagne: Ammunition Depot en mortier vanaf missie 3, First Aid Post en hospik vanaf 4, Engineering Centre en engineer vanaf 5, M12 vanaf 7. In missie 2 staan er twee mortieren bij het begin | Goedgekeurd voorstel van Rob: missie 2 gaf bijna de helft in één keer. Vervangt eerdere besluiten over de engineer (vanaf 3), de hospik (vanaf 5) en de M12 (alleen missie 8) |
 | 2026-12-28 | De briefing noemt wat nieuw is; `Campaign.get_new_products` leidt dat af uit de bouwmenu's van alle missies. Te lange opdrachten krijgen kleinere letters | Nieuwe eenheden werden nergens aangekondigd; zo kan de lijst niet verouderen |
 | 2026-12-28 | In missie 2 heeft ook de vijand geen Ammunition Depot en geen mortieren, en stuurt Walker vier nieuwe mortieren zodra de speler bij de vijandelijke basis is. Op Moeilijk komen er bij de vijand vier soldaten voor in de plaats | Keuze van Claude: zonder eigen mortierbouw won de testspeler de missie niet binnen 36 minuten |
 | 2026-12-28 | Een mitrailleurpost heeft een eigen pantserklasse (`Armor.POST`, `is_open_post`): zware mitrailleurs op voertuigen en bazooka's doen er veel meer schade aan, en de post doet minder dan de helft tegen lichte voertuigen. Voor beide partijen gelijk; bunkers blijven zoals ze waren | Klacht van Rob: één post vernielde zes Greyhounds en doodde bazooka's te snel. De getallen zijn keuzes van Claude |
+| 2026-12-28 | De heuvels waar je overheen rijdt en de kaart Heuvelland (0.40.0 en 0.41.0) zijn weer weg; hoogte bestaat alleen als rotsheuvel of klif, waar niemand overheen kan | Rob vond ze na twee keer spelen niet mooi. Niet opnieuw voorstellen |

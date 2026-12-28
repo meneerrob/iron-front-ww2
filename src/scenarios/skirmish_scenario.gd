@@ -28,7 +28,7 @@ func get_briefing_map() -> Texture2D:
 
 ## De kaarten waar de speler uit kan kiezen.
 static func get_maps() -> Array[GDScript]:
-	return [SkirmishScenario, SkirmishRiverScenario, SkirmishCoastScenario, SkirmishHillsScenario]
+	return [SkirmishScenario, SkirmishRiverScenario, SkirmishCoastScenario]
 
 
 ## Lichte tanks: de zware moet je eerst verdienen.

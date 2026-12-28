@@ -201,7 +201,7 @@ func _start_step(unit: Unit, next: Vector2i) -> void:
 	movement.next_cell = next
 	movement.is_stepping = true
 	movement.wait_ticks = 0
-	movement.step_cost = _map.get_step_cost(movement.cell, next)
+	movement.step_cost = _map.get_movement_cost(next)
 	unit.facing = Vector2(next - movement.cell)
 	_grid.reserve(next, unit)
 

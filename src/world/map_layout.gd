@@ -41,8 +41,6 @@ func create_map(catalog: TerrainCatalog) -> MapData:
 	for obstacle: Obstacle in create_scenery():
 		if obstacle.type.blocks_fire:
 			map.add_rocks(obstacle.get_area())
-	if _data.get("relief", false):
-		map.relief = Relief.load_map(_name, map.size)
 	return map
 
 

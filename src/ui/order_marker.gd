@@ -12,7 +12,7 @@ var _color: Color = MOVE_COLOR
 
 func show_at(cell: Vector2i, color: Color) -> void:
 	_color = color
-	position = IsoMath.ground_to_screen(cell)
+	position = IsoMath.cell_to_screen(cell)
 	_time_left = DURATION
 	queue_redraw()
 

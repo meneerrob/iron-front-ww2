@@ -9,7 +9,7 @@ var hovered_cell: Vector2i = Vector2i.MIN
 
 # Elke frame, omdat de cel ook verandert als de camera beweegt en de muis niet.
 func _process(_delta: float) -> void:
-	var cell: Vector2i = IsoMath.screen_to_ground_id(get_global_mouse_position())
+	var cell: Vector2i = IsoMath.screen_to_cell_id(get_global_mouse_position())
 	if cell != hovered_cell:
 		hovered_cell = cell
 		hovered_cell_changed.emit(cell)

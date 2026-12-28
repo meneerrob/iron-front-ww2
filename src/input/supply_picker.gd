@@ -13,7 +13,7 @@ const STEP: int = 8
 static func pick(map: MapData, point: Vector2) -> RefCounted:
 	# Muren en kisten steken omhoog, dus kijk ook lager in beeld.
 	for height: int in range(0, DEPOT_HEIGHT + 1, STEP):
-		var cell: Vector2i = IsoMath.screen_to_ground_id(point + Vector2(0.0, height))
+		var cell: Vector2i = IsoMath.screen_to_cell_id(point + Vector2(0.0, height))
 		var occupant: RefCounted = map.get_occupant(cell)
 		if occupant is SupplyPoint and height <= SUPPLY_HEIGHT:
 			return occupant

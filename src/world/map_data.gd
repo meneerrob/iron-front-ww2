@@ -13,8 +13,6 @@ const CRUSH_COST: float = 20.0
 var size: Vector2i
 var catalog: TerrainCatalog
 var obstacles: Array[Obstacle] = []
-## De heuvels, of null op een vlakke kaart.
-var relief: Relief = null
 
 var _rocks: Dictionary[Vector2i, bool] = {}
 
@@ -83,16 +81,6 @@ func is_crushable(cell: Vector2i) -> bool:
 
 func get_movement_cost(cell: Vector2i) -> float:
 	return get_terrain(cell).movement_cost * (FOREST_COST if is_forest(cell) else 1.0)
-
-
-## Tijd voor een stap naar een buurcel, met terrein en helling.
-func get_step_cost(from: Vector2i, to: Vector2i) -> float:
-	return get_movement_cost(to) * (1.0 if relief == null else relief.get_climb_cost(from, to))
-
-
-## Of een gebied vlak genoeg is voor een gebouw.
-func is_level(area: Rect2i) -> bool:
-	return relief == null or relief.is_level(area)
 
 
 func is_area_walkable(area: Rect2i) -> bool:

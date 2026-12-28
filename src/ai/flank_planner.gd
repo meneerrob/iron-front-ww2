@@ -15,8 +15,6 @@ const LEG: int = 20
 const MAX_DETOUR: float = 2.2
 ## Een route die niet dichter bij het verzamelpunt komt dan dit, telt niet.
 const ARRIVAL: float = 2.0
-## Zoveel cellen verder kijkt een groep of ze zich op een heuvel kan verzamelen.
-const HILL_SEARCH: int = 8
 
 var _simulation: Simulation
 var _team: Entity.Team
@@ -92,22 +90,13 @@ func _find_staging_cell(area: Rect2i, side: int, closed: Array[Vector2i]) -> Vec
 	for cell: Vector2i in closed:
 		is_closed[cell] = true
 	var steps: int = maxi(map.size.x, map.size.y)
-	var best: Vector2i = Vector2i.MIN
-	var best_height: float = -INF
-	var searched: int = 0
 	for step: int in range(steps):
 		var cell: Vector2i = Vector2i((Vector2(area.get_center()) + direction * step).round())
-		if not field.has_point(cell) or searched > HILL_SEARCH:
-			break
-		searched += 1 if best != Vector2i.MIN else 0
+		if not field.has_point(cell):
+			return Vector2i.MIN
 		if not is_closed.has(cell) and map.is_area_walkable(Rect2i(cell, Vector2i.ONE).grow(1)):
-			if map.relief == null:
-				return cell
-			# Vanaf een heuvel begint een aanval beter.
-			if map.relief.get_height(cell) > best_height:
-				best = cell
-				best_height = map.relief.get_height(cell)
-	return best
+			return cell
+	return Vector2i.MIN
 
 
 func _get_base_area() -> Rect2i:

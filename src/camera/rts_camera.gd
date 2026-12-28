@@ -32,7 +32,7 @@ func setup(map_size: Vector2i, start_cell: Vector2) -> void:
 	_map_size = map_size
 	_target_zoom = start_zoom
 	zoom = Vector2.ONE * start_zoom
-	position = IsoMath.ground_to_screen(start_cell)
+	position = IsoMath.cell_to_screen(start_cell)
 
 
 ## Zet plek en zoom uit een opgeslagen spel terug.
@@ -44,14 +44,14 @@ func restore(at: Vector2, saved_zoom: float) -> void:
 
 ## Springt meteen naar een plek op de kaart.
 func center_on(cell: Vector2) -> void:
-	position = CameraMath.clamp_to_map(IsoMath.ground_to_screen(cell), _map_size)
+	position = CameraMath.clamp_to_map(IsoMath.cell_to_screen(cell), _map_size)
 	_velocity = Vector2.ZERO
 
 
 ## Of deze cel nu in beeld is.
 func can_see(cell: Vector2) -> bool:
 	var view: Vector2 = get_viewport_rect().size / zoom
-	return Rect2(position - view * 0.5, view).has_point(IsoMath.ground_to_screen(cell))
+	return Rect2(position - view * 0.5, view).has_point(IsoMath.cell_to_screen(cell))
 
 
 ## Trilt harder naarmate de klap dichterbij is. At is een plek in de wereld.

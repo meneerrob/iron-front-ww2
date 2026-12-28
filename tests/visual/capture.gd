@@ -31,7 +31,6 @@ func _run() -> void:
 		"station": [StationScenario, _station], "airfield": [AirfieldScenario, _airfield],
 		"castle": [CastleScenario, _castle], "garrisons": [VillageScenario, _garrisons],
 		"artillery": [SkirmishScenario, _artillery], "flanks": [TestScenario, _flanks],
-		"hills": [SkirmishHillsScenario, _hills],
 		"engineers": [ForestScenario, _engineers], "full_menu": [CastleScenario, _full_menu],
 	}
 	for part: String in parts:
@@ -174,35 +173,6 @@ func _orders(game: VisualScenario) -> void:
 	await game.screenshot("83-bevestigen")
 	await game.key(KEY_P)
 	_expect(not pause.visible and not paused, "P gaat weer verder")
-
-
-## Tanks rijden een heuvel op, en een gebouw past niet op de helling.
-func _hills(game: VisualScenario) -> void:
-	var simulation: Simulation = game.main.simulation
-	var relief: Relief = simulation.map.relief
-	var camera: Camera2D = game.main.get_node("Camera")
-	var top: Vector2i = Vector2i(29, 36)
-	var tanks: Array[Unit] = []
-	for i: int in range(4):
-		var tank: Unit = Unit.new(TestScenario.SHERMAN, Vector2i(18 + 2 * (i % 2), 42 + 2 * (i / 2)), Vector2.RIGHT)
-		_expect(simulation.add_unit(tank), "tank past onderaan de heuvel")
-		tanks.append(tank)
-	game.main.selection.replace(tanks)
-	camera.position = IsoMath.ground_to_screen(Vector2(26, 38))
-	await game.wait(0.3)
-	await game.screenshot("95-heuvel-onderaan")
-	await game.click(game.view_of(top), MOUSE_BUTTON_RIGHT)
-	_expect(tanks[0].movement.target.distance_to(top) < 3.0, "klik op de top geeft de top: %s" % tanks[0].movement.target)
-	await game.wait(3.5)
-	await game.screenshot("95-heuvel-klimmen")
-	await game.wait(9.0)
-	for tank: Unit in tanks:
-		_expect(relief.get_height(tank.position) > 3.0, "tank staat boven: %f" % relief.get_height(tank.position))
-	await game.screenshot("95-heuvel-top")
-	for place: Array in [["rug", 63, 64], ["dorp", 76, 42], ["oosten", 100, 58], ["zuiden", 104, 92], ["basis", 24, 82]]:
-		camera.position = IsoMath.ground_to_screen(Vector2(place[1], place[2]))
-		await game.wait(0.4)
-		await game.screenshot("95-heuvel-%s" % place[0])
 
 
 func _mission(game: VisualScenario) -> void:

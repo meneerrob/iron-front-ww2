@@ -35,23 +35,18 @@ static func add_whole(
 
 
 ## Losse schaduw voor de grondlaag. Schaduwen zijn op enkele grootte gerenderd.
-static func create_shadow(
-	texture: Texture2D, anchor: Vector2, cell: Vector2i, footprint: Vector2i = Vector2i.ONE
-) -> Sprite2D:
+static func create_shadow(texture: Texture2D, anchor: Vector2, cell: Vector2i) -> Sprite2D:
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.texture = Season.dress(texture)
 	sprite.centered = false
 	sprite.offset = -anchor
-	sprite.position = get_corner(cell, footprint)
+	sprite.position = get_corner(cell)
 	return sprite
 
 
-## Schermpositie van de achterste hoek van een voetafdruk. Op een heuvel telt de hoogte van
-## het midden, want een gebouw staat overal even hoog.
-static func get_corner(cell: Vector2i, footprint: Vector2i = Vector2i.ONE) -> Vector2:
-	var middle: Vector2 = Vector2(cell) + Vector2(footprint - Vector2i.ONE) * 0.5
-	var lift: Vector2 = IsoMath.ground_to_screen(middle) - IsoMath.cell_to_screen(middle)
-	return IsoMath.cell_to_screen(Vector2(cell) - Vector2(0.5, 0.5)) + lift
+## Schermpositie van de achterste hoek van een voetafdruk.
+static func get_corner(cell: Vector2i) -> Vector2:
+	return IsoMath.cell_to_screen(Vector2(cell) - Vector2(0.5, 0.5))
 
 
 static func _create(

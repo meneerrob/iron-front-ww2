@@ -52,7 +52,7 @@ func setup(air_strike: AirStrike, ground: Node2D) -> void:
 ## Extra is de tijd sinds de laatste simulatietik.
 func refresh(extra: float) -> void:
 	position = IsoMath.cell_to_screen(strike.get_position(extra))
-	_shadow.position = IsoMath.ground_to_screen(strike.get_position(extra))
+	_shadow.position = position
 	_elapsed = strike.elapsed + extra
 	visible = _elapsed > -APPEAR_SECONDS
 	_shadow.visible = visible
@@ -84,7 +84,7 @@ func _draw() -> void:
 		if left <= 0.0 or left > FALL_SECONDS:
 			continue
 		var fallen: float = 1.0 - left / FALL_SECONDS
-		var from: Vector2 = IsoMath.ground_to_screen(
+		var from: Vector2 = IsoMath.cell_to_screen(
 			strike.get_impact(i) - strike.heading * AirStrike.SPEED * left * 0.6
 		)
 		var at: Vector2 = from - Vector2(0.0, ALTITUDE * (1.0 - fallen * fallen)) - position
@@ -101,7 +101,7 @@ func _draw_guns() -> void:
 		var gun: Vector2 = _plane.position + IsoMath.cell_to_screen(
 			strike.heading.orthogonal() * side * 0.5 + strike.heading * 0.4
 		)
-		var goal: Vector2 = IsoMath.ground_to_screen(strike.get_impact(i)) - position
+		var goal: Vector2 = IsoMath.cell_to_screen(strike.get_impact(i)) - position
 		var part: float = 1.0 - left / BURST_SECONDS
 		var from: Vector2 = gun.lerp(goal, part)
 		draw_line(from, gun.lerp(goal, minf(1.0, part + 0.24)), TRACER_COLOR, 4.0, true)

@@ -281,7 +281,6 @@ func can_place(team: Entity.Team, type: BuildingType, cell: Vector2i) -> bool:
 	var area: Rect2i = Rect2i(cell, type.get_size())
 	return (
 		map.is_area_walkable(area)
-		and map.is_level(area)
 		and not air.runway.intersects(area)
 		and _is_free_of_enemies(area, team)
 		and is_near_base(team, type, cell)

@@ -26,18 +26,18 @@ func _draw() -> void:
 	# Alleen de voorkant, want de achterkant ligt achter het gebouw.
 	draw_polyline(
 		[
-			IsoMath.ground_to_screen(Vector2(area.position.x, area.end.y)),
-			IsoMath.ground_to_screen(area.end),
-			IsoMath.ground_to_screen(Vector2(area.end.x, area.position.y)),
+			IsoMath.cell_to_screen(Vector2(area.position.x, area.end.y)),
+			IsoMath.cell_to_screen(area.end),
+			IsoMath.cell_to_screen(Vector2(area.end.x, area.position.y)),
 		],
 		OUTLINE_COLOR, 4.0, true
 	)
 	if _state.rally_points.has(_building.type.produces):
-		_draw_flag(IsoMath.ground_to_screen(_state.rally_points[_building.type.produces]))
+		_draw_flag(IsoMath.cell_to_screen(_state.rally_points[_building.type.produces]))
 
 
 func _draw_flag(at: Vector2) -> void:
-	var start: Vector2 = IsoMath.ground_to_screen(_building.position)
+	var start: Vector2 = IsoMath.cell_to_screen(_building.position)
 	draw_dashed_line(start, at, Color(FLAG_COLOR, 0.55), 3.0, 14.0)
 	var top: Vector2 = at - Vector2(0.0, FLAG_HEIGHT)
 	draw_line(at, top, Color(0.25, 0.2, 0.14), 4.0, true)

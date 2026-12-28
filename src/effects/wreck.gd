@@ -36,7 +36,7 @@ var _fire: LoopedSheet
 
 
 func setup(unit: Unit, sprites: Array[Sprite2D]) -> void:
-	position = IsoMath.ground_to_screen(unit.position)
+	position = IsoMath.cell_to_screen(unit.position)
 	_is_vehicle = unit.type.is_vehicle()
 	cell = unit.position
 	_time_left = INF if _is_vehicle else SOLDIER_SECONDS
@@ -47,7 +47,6 @@ func setup(unit: Unit, sprites: Array[Sprite2D]) -> void:
 			unit.type.wreck_texture, VEHICLE_DIRECTIONS, VEHICLE_ANCHOR
 		)
 		burnt.frame = Facing.to_index(unit.facing, VEHICLE_DIRECTIONS)
-		burnt.transform = IsoMath.get_tilt(unit.position) * burnt.transform
 		add_child(burnt)
 		_add_fire()
 	else:

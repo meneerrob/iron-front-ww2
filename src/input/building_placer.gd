@@ -72,15 +72,12 @@ func _draw() -> void:
 	if _type == null:
 		return
 	var area: Rect2i = Rect2i(_cell, _type.get_size())
-	var is_near: bool = (
-		_simulation.is_near_base(Entity.Team.PLAYER, _type, _cell)
-		and _simulation.map.is_level(area)
-	)
+	var is_near: bool = _simulation.is_near_base(Entity.Team.PLAYER, _type, _cell)
 	for cell: Vector2i in MapData.cells_in(area):
 		var is_valid: bool = is_near and _simulation.is_cell_buildable(cell)
 		var outline: PackedVector2Array = PackedVector2Array()
 		for point: Vector2 in IsoMath.cell_outline():
-			outline.append(IsoMath.ground_to_screen(Vector2(cell) + IsoMath.screen_to_cell(point) * 0.96))
+			outline.append(point * 0.96 + IsoMath.cell_to_screen(cell))
 		draw_colored_polygon(outline, VALID_COLOR if is_valid else INVALID_COLOR)
 	_draw_ghost(_type, _cell)
 	if _type.weapon != null:
@@ -88,7 +85,7 @@ func _draw() -> void:
 
 
 func _draw_ghost(type: BuildingType, cell: Vector2i) -> void:
-	var at: Vector2 = StripSprites.get_corner(cell, type.footprint) - type.anchor
+	var at: Vector2 = StripSprites.get_corner(cell) - type.anchor
 	var ghost: Rect2 = Rect2(at, type.texture.get_size() * Art.SCALE)
 	draw_texture_rect(type.texture, ghost, false, GHOST_COLOR)
 
@@ -98,7 +95,7 @@ func _draw_range(radius: float) -> void:
 	var center: Vector2 = Vector2(_cell) + Vector2(_type.footprint - Vector2i.ONE) * 0.5
 	var points: PackedVector2Array = PackedVector2Array()
 	for i: int in range(65):
-		points.append(IsoMath.ground_to_screen(center + Vector2.from_angle(TAU * i / 64) * radius))
+		points.append(IsoMath.cell_to_screen(center + Vector2.from_angle(TAU * i / 64) * radius))
 	draw_polyline(points, RANGE_COLOR, 2.0, true)
 
 
@@ -106,5 +103,5 @@ func _draw_range(radius: float) -> void:
 func _update_cell(view_position: Vector2) -> void:
 	var world: Vector2 = get_canvas_transform().affine_inverse() * view_position
 	var offset: Vector2 = Vector2(_type.footprint - Vector2i.ONE) * 0.5
-	_cell = Vector2i((IsoMath.screen_to_ground(world) - offset).round())
+	_cell = Vector2i((IsoMath.screen_to_cell(world) - offset).round())
 	queue_redraw()

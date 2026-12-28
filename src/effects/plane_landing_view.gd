@@ -35,7 +35,7 @@ func setup(plane_landing: PlaneLanding, ground: Node2D) -> void:
 ## Extra is de tijd sinds de laatste simulatietik.
 func refresh(extra: float) -> void:
 	_time += get_process_delta_time()
-	position = IsoMath.ground_to_screen(landing.get_position(extra))
+	position = IsoMath.cell_to_screen(landing.get_position(extra))
 	var height: float = landing.get_height(extra)
 	z_index = 3 if height > 0.0 else 0
 	_plane.position.y = -GEAR - ALTITUDE * height

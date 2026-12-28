@@ -158,7 +158,7 @@ func _own_garrison_at(world: Vector2) -> Array[Unit]:
 func _own_building_at(world: Vector2) -> Building:
 	# Muren en daken steken omhoog, dus kijk ook lager in beeld.
 	for height: int in range(0, 97, 16):
-		var cell: Vector2i = IsoMath.screen_to_ground_id(world + Vector2(0.0, height))
+		var cell: Vector2i = IsoMath.screen_to_cell_id(world + Vector2(0.0, height))
 		var building: Building = _simulation.map.get_occupant(cell) as Building
 		if building == null or building.type.anchor.y * 0.6 < height:
 			continue

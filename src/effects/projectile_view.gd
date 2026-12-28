@@ -16,9 +16,6 @@ var _height: float = 0.0
 var _offset: Vector2 = Vector2.ZERO
 var _since_smoke: float = 0.0
 var _total_distance: float = 1.0
-## Hoogte van de grond bij de schutter en bij het doel, in pixels.
-var _start_lift: float = 0.0
-var _goal_lift: float = 0.0
 
 
 func setup(for_projectile: Projectile) -> void:
@@ -26,7 +23,6 @@ func setup(for_projectile: Projectile) -> void:
 	projectile = for_projectile
 	_height = projectile.shooter.get_muzzle().y
 	_total_distance = maxf(projectile.position.distance_to(projectile.goal), 0.1)
-	_start_lift = _get_lift(projectile.position)
 	refresh(1.0)
 
 
@@ -37,18 +33,11 @@ func refresh(weight: float) -> void:
 	var height: float = lerpf(12.0, _height, left)
 	if projectile.weapon.is_indirect:
 		height += sin(PI * left) * _total_distance * ARC_HEIGHT
-	# Het doel kan intussen een heuvel op rijden. Het schot zelf volgt de grond niet.
-	_goal_lift = _get_lift(projectile.goal)
-	height += lerpf(_goal_lift, _start_lift, left)
 	var next: Vector2 = IsoMath.cell_to_screen(cell_position) + Vector2(0.0, -height)
 	if next != position:
 		_offset = (next - position).normalized()
 	position = next
 	queue_redraw()
-
-
-static func _get_lift(cell: Vector2) -> float:
-	return (IsoMath.cell_to_screen(cell) - IsoMath.ground_to_screen(cell)).y
 
 
 func _process(delta: float) -> void:

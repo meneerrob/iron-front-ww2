@@ -17,7 +17,6 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, label
 
 import hills
 from paths import STEP, PathFinder, doors
-from relief import Relief
 from terrain import PIXELS, Canvas, cover, curve, save
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,8 +93,6 @@ class Map:
         self.marks = []
         self.cells, self.fine = Canvas(self.w, self.h, 1), Canvas(self.w, self.h, PIXELS)
         self.ground = np.full((self.h, self.w), "grass", dtype=object)
-        # Alleen op een kaart met glooiende heuvels, zie relief.py.
-        self.relief = None
 
     def local(self, points):
         return [(x - self.origin[0], y - self.origin[1]) for x, y in points]
@@ -628,8 +625,6 @@ class Map:
         self.data["terrain"] = self.rows()
         self.open_up()
         self.paint()
-        if self.relief:
-            self.shape_land()
         lines = []
         for key, value in self.data.items():
             if isinstance(value, list) and value and isinstance(value[0], list):
@@ -639,28 +634,6 @@ class Map:
                 lines.append(f'  "{key}": {json.dumps(value)}')
         (OUTPUT / f"{self.name}.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
         print(self.name, f"{self.w}x{self.h}", len(self.data["obstacles"]), "obstakels")
-
-    def shape_land(self):
-        """Maakt het land vlak onder wegen, gebouwen en water, en schrijft de hoogte weg."""
-        relief = self.relief
-        for line, width, _ in self.roads:
-            relief.road(line, width)
-        for kind, x, y in self.data["obstacles"]:
-            w, h = FOOTPRINTS[kind]
-            if max(w, h) > 1:
-                relief.level(x, y, w, h)
-        for x, y, _ in self.data["supplies"]:
-            relief.level(x - 1, y - 1, 4, 4)
-        for name in ("player", "enemy"):
-            side = self.data[name]
-            relief.level(side["yard"][0] - 5, side["yard"][1] - 5, 13, 13)
-            for key in ("guns", "posts"):
-                for x, y in side.get(key, []):
-                    relief.level(x, y, 1, 1)
-        for i, j in zip(*np.nonzero(self.ground.T == "water")):
-            relief.level(i, j, 1, 1)
-        relief.build()
-        relief.write(PAINT, self.name)
 
     def preview(self, folder):
         from PIL import Image, ImageDraw
@@ -1048,60 +1021,6 @@ def farmland():
     return m
 
 
-def heights():
-    """Vrij gevecht: twee heuvelruggen met een dal ertussen. De weg gaat door de zadels, maar
-    je kunt overal over de heuvels heen."""
-    m = Map("heights", (128, 112), 91)
-    land = m.relief = Relief(m.w, m.h, m.seed)
-    # De lange rug dwars over de kaart, met een zadel in het midden en een in het zuiden.
-    land.ridge([(16, 27, 2.7, 10.3), (29, 35, 9.0, 17.4), (41, 43, 8.0, 15.9), (52, 53, 1.7, 11.5), (63, 62, 10.1, 18.8), (77, 70, 8.2, 16.7), (90, 80, 1.4, 10.3), (103, 90, 8.8, 17.4), (121, 99, 6.5, 14.5)])
-    # Uitlopers van de rug.
-    land.ridge([(30, 36, 8.2, 15.9), (36, 26, 2.5, 9.2), (41, 18, 1.5, 6.9)])
-    land.ridge([(66, 63, 8.2, 15.9), (60, 74, 2.8, 9.8), (62, 84, 1.5, 6.9)])
-    # De rug aan de kant van de vijand, en die in het oosten.
-    land.ridge([(48, 9, 2.5, 9.2), (60, 18, 8.8, 16.7), (69, 25, 2.1, 9.2)])
-    land.ridge([(90, 45, 2.5, 9.2), (99, 53, 8.8, 16.7), (100, 65, 6.7, 14.5), (110, 73, 1.8, 9.2)])
-    # Heuvels aan de kant van de speler.
-    land.ridge([(34, 90, 2.0, 8.0), (45, 82, 7.6, 15.2), (52, 92, 2.1, 8.6)])
-    land.ridge([(15, 58, 7.6, 15.2), (25, 60, 2.4, 9.2)])
-    # Een heuvel met een vlakke top naast elke basis, groot genoeg om op te bouwen.
-    land.ridge([(30, 78, 3.9, 13.8), (34, 74, 3.9, 13.8)], 5.0)
-    land.ridge([(87, 13, 3.8, 11.5), (88, 17, 3.8, 11.5)], 3.2)
-    m.patch(15, 91, 10, 8)
-    m.patch(107, 14, 10, 8)
-    middle = m.road([(-4, 82), (10, 80), (20, 73), (27, 67), (40, 63), (52, 53), (62, 44), (74, 40), (84, 33), (94, 28), (104, 24), (116, 27), (132, 24)])
-    south = m.road([(20, 116), (24, 102), (38, 100), (56, 100), (72, 90), (90, 80), (106, 80), (118, 68), (117, 50), (112, 36), (112, 27)])
-    north = m.road([(10, 80), (4, 66), (4, 48), (5, 30), (13, 14), (28, 7), (40, 1), (44, -4)])
-    lane = m.road([(74, 40), (78, 50), (86, 58), (88, 68), (90, 80)], 1.4, "dirt")
-    m.road([(24, 102), (22, 94), (25, 86), (20, 73)])
-    m.shape("water", lambda c: c.ellipse(76, 58, 4.6, 2.7, 0.5) + c.noise(m.seed + 2, 3.0) * 0.5)
-    m.data["calm_water"] = True
-    m.data["relief"] = True
-    for x, y, amount in ((5, 100, 25000), (30, 106, 20000), (119, 7, 25000), (97, 5, 20000), (68, 48, 20000), (62, 61, 15000), (22, 17, 20000), (111, 100, 15000), (14, 40, 15000), (84, 95, 20000)):
-        m.supply(x, y, amount)
-    m.side("player", (14, 89), riflemen=[(x, 98) for x in range(14, 20)], bazookas=[(15, 99), (16, 99)])
-    m.side("enemy", (106, 13), posts=[(54, 47), (92, 75)], scouts=[(102, 21)], guns=[(58, 43), (50, 47), (88, 76), (63, 58)],
-           panzers=[(62, 41), (91, 72), (100, 20)],
-           soldiers=[(65, 60), (61, 64), (66, 63), (53, 50), (56, 46), (70, 46), (72, 49), (92, 77), (87, 78), (20, 20), (25, 16), (12, 44), (109, 97), (114, 98), (98, 53), (99, 56), (82, 92), (103, 20)])
-    m.patch(75, 38, 4.5, 3.6, "cobble")
-    m.place(("norman_church", 71, 33), ("windmill", 44, 81), ("windmill", 98, 60), ("well", 77, 37))
-    m.street(middle, NORMAN, *m.span(middle, 63, 85), gap=(1, 2))
-    m.street(lane, NORMAN, *m.span(lane, 42, 52, 1), gap=(1, 3))
-    m.street(south, NORMAN, *m.span(south, 52, 66), gap=(2, 4))
-    for x, y, kind in ((14, 7, 1), (101, 105, 2), (42, 70, 2), (118, 44, 1), (76, 6, 2)):
-        m.farm(x, y, NORMAN_FARM[kind])
-    for x, y, w, h, kind, a in ((36, 55, 9, 7, "wheat", 0.6), (113, 30, 8, 6, "wheat", 0.1), (99, 30, 8, 6, "plough", -0.1),
-                                (66, 7, 10, 6, "wheat", 0), (46, 107, 14, 6, "wheat", 0.05), (72, 103, 12, 8, "plough", 0.1), (28, 95, 8, 5, "wheat", -0.1), (122, 58, 6, 10, "wheat", 0),
-                                (73, 92, 9, 5, "plough", -0.3), (118, 80, 9, 7, "plough", 0.1), (72, 83, 10, 6, "wheat", -0.4), (100, 38, 9, 7, "wheat", 0.1), (38, 102, 7, 5, "plough", 0.05)):
-        m.field(x, y, w, h, kind, a)
-    for x, y, rx, ry in ((38, 38, 6, 4), (22, 31, 5, 4), (74, 73, 6, 4), (70, 67, 3, 3), (105, 93, 6, 5), (59, 13, 5, 4), (102, 66, 4, 5), (94, 48, 4, 4), (16, 55, 5, 4), (48, 87, 4, 4), (122, 104, 5, 6),
-                         (4, 108, 5, 4), (90, 106, 6, 4), (36, 14, 4, 4), (52, 4, 5, 3), (124, 34, 4, 5), (61, 78, 4, 4), (122, 84, 4, 4), (6, 4, 5, 4), (84, 23, 3, 3), (82, 64, 3, 4), (34, 28, 4, 3)):
-        m.forest(x, y, rx, ry)
-    m.roadside()
-    m.lone_trees(70)
-    return m
-
-
 def moved(dx, dy, *cells):
     """Een groep cellen in zijn geheel verschoven."""
     return [(x + dx, y + dy) for x, y in cells]
@@ -1385,7 +1304,7 @@ def castle():
     return m
 
 
-BUILDS = (farmland, first_strike, heights, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield, castle)
+BUILDS = (farmland, first_strike, beach, bridgehead, sainte_marguerite, last_stand, forest, station, airfield, castle)
 
 if __name__ == "__main__":
     OUTPUT.mkdir(parents=True, exist_ok=True)

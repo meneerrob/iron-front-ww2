@@ -161,7 +161,7 @@ func add_wreck(unit: Unit, sprites: Array[Sprite2D]) -> void:
 	_wrecks.append(wreck)
 	wreck.tree_exiting.connect(_forget_wreck.bind(wreck))
 	if unit.type.is_vehicle():
-		var at: Vector2 = IsoMath.ground_to_screen(unit.position)
+		var at: Vector2 = IsoMath.cell_to_screen(unit.position)
 		_add_blast(at, 0.62)
 		_add_debris(at, 9, 250.0)
 		_add_crater(at, 1.0)
@@ -184,13 +184,13 @@ func add_building_explosion(building: Building) -> void:
 ## Losse granaten en vaten die na de klap nog afgaan.
 func _add_shell_bursts(cell: Vector2) -> void:
 	for i: int in range(7):
-		var at: Vector2 = IsoMath.ground_to_screen(cell) + _get_scatter(130.0)
+		var at: Vector2 = IsoMath.cell_to_screen(cell) + _get_scatter(130.0)
 		_after(0.35 + i * 0.22, _add_blast.bind(at, randf_range(0.4, 0.8)))
 		_after(0.35 + i * 0.22, _add_debris.bind(at, 5, 340.0))
 
 
 func add_obstacle_destruction(obstacle: Obstacle) -> void:
-	var at: Vector2 = IsoMath.ground_to_screen(obstacle.position)
+	var at: Vector2 = IsoMath.cell_to_screen(obstacle.position)
 	if obstacle.type.is_forest:
 		for i: int in range(obstacle.type.footprint.x * 2):
 			_after(0.75 + i * 0.05, add_dust.bind(at + _get_scatter(70.0)))
@@ -211,14 +211,14 @@ func add_bridge_explosion(area: Rect2i) -> void:
 ## Op het water blijven geen kraters achter.
 func _add_collapse(area: Rect2i, size: float, leaves_marks: bool = true) -> void:
 	var center: Vector2 = Vector2(area.position) + Vector2(area.size - Vector2i.ONE) * 0.5
-	var middle: Vector2 = IsoMath.ground_to_screen(center)
+	var middle: Vector2 = IsoMath.cell_to_screen(center)
 	_add_blast(middle, size, leaves_marks)
 	_add_debris(middle, 22, 380.0 * size)
 	ground_shaken.emit(middle, size)
 	var cells: Array[Vector2i] = MapData.cells_in(area)
 	cells.shuffle()
 	for i: int in range(cells.size()):
-		var at: Vector2 = IsoMath.ground_to_screen(cells[i])
+		var at: Vector2 = IsoMath.cell_to_screen(cells[i])
 		var wait: float = 0.1 + i * 0.08
 		_after(wait, _add_explosion.bind(at, randf_range(0.7, 1.2)))
 		_after(wait + 0.1, _add_smoke.bind(at + Vector2(0.0, -20.0), 2.4))
@@ -272,7 +272,7 @@ func _on_barrage_added(barrage: Barrage) -> void:
 ## Vuurflits en rook aan de loop van een houwitser.
 func _on_gun_fired(gun: Building) -> void:
 	var direction: Vector2 = Vector2.from_angle(gun.combat.turret_angle)
-	var from: Vector2 = IsoMath.ground_to_screen(gun.position + direction * gun.type.muzzle.x)
+	var from: Vector2 = IsoMath.cell_to_screen(gun.position + direction * gun.type.muzzle.x)
 	from.y -= gun.type.muzzle.y
 	_add_howitzer_shot(from, gun.position)
 
@@ -281,7 +281,7 @@ func _add_howitzer_shot(from: Vector2, cell: Vector2) -> void:
 	_add_flash(from, 260.0, 0.3, 0.95)
 	for i: int in range(4):
 		_after(i * 0.07, _add_smoke.bind(from + _get_scatter(16.0), 1.8))
-	add_dust(IsoMath.ground_to_screen(cell))
+	add_dust(IsoMath.cell_to_screen(cell))
 	ground_shaken.emit(from, 0.3)
 
 
@@ -312,7 +312,7 @@ func _on_flak_fired(gun: Building, strike: AirStrike) -> void:
 	if plane == null:
 		return
 	var direction: Vector2 = Vector2.from_angle(gun.combat.turret_angle)
-	var from: Vector2 = IsoMath.ground_to_screen(gun.position + direction * gun.type.muzzle.x)
+	var from: Vector2 = IsoMath.cell_to_screen(gun.position + direction * gun.type.muzzle.x)
 	from.y -= gun.type.muzzle.y
 	var at: Vector2 = plane.get_plane_position() + _get_scatter(85.0)
 	var tracer: Tracer = Tracer.new()
@@ -354,7 +354,7 @@ func _leave_smoke_trail(reference: WeakRef) -> void:
 
 
 func _on_strike_crashed(strike: AirStrike) -> void:
-	var at: Vector2 = IsoMath.ground_to_screen(strike.get_position())
+	var at: Vector2 = IsoMath.cell_to_screen(strike.get_position())
 	_add_blast(at, 0.7)
 	_add_debris(at, 10, 260.0)
 	_add_crater(at, 1.1)
@@ -372,12 +372,12 @@ func _on_unit_treated(patient: Unit) -> void:
 	if patient.type.is_vehicle():
 		var wrench: RepairMark = RepairMark.new()
 		var top: float = patient.type.body_rect.position.y
-		wrench.position = IsoMath.ground_to_screen(patient.position) + Vector2(randf_range(-10.0, 10.0), top)
+		wrench.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-10.0, 10.0), top)
 		wrench.z_index = 1
 		_layer.add_child(wrench)
 		return
 	var mark: HealMark = HealMark.new()
-	mark.position = IsoMath.ground_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
+	mark.position = IsoMath.cell_to_screen(patient.position) + Vector2(randf_range(-8.0, 8.0), -46.0)
 	mark.z_index = 1
 	_layer.add_child(mark)
 
@@ -385,12 +385,12 @@ func _on_unit_treated(patient: Unit) -> void:
 ## Een donkere stip op de grond groeit tot de granaat inslaat.
 func _on_shell_announced(at: Vector2, seconds: float, glow: float = 0.0) -> void:
 	var mark: ShellMark = ShellMark.new()
-	mark.setup(IsoMath.ground_to_screen(at), seconds, glow)
+	mark.setup(IsoMath.cell_to_screen(at), seconds, glow)
 	_layer.add_child(mark)
 
 
 func _on_shell_landed(at: Vector2, weapon: WeaponType) -> void:
-	var place: Vector2 = IsoMath.ground_to_screen(at)
+	var place: Vector2 = IsoMath.cell_to_screen(at)
 	if weapon == AirSupport.STRAFE:
 		_add_bullets(place)
 		return
@@ -428,7 +428,7 @@ func _on_projectile_launched(projectile: Projectile) -> void:
 
 
 func _on_projectile_hit(projectile: Projectile) -> void:
-	var at: Vector2 = IsoMath.ground_to_screen(projectile.position)
+	var at: Vector2 = IsoMath.cell_to_screen(projectile.position)
 	if projectile.weapon.is_heavy_shell():
 		_add_shell_impact(at)
 	elif projectile.weapon.is_indirect:
@@ -441,7 +441,7 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 		_add_scorch(at, 0.4)
 	var leaves_crater: bool = projectile.weapon.splash_radius > 0.0 or randf() < 0.35
 	if leaves_crater and not projectile.weapon.is_heavy_shell():
-		_add_crater(IsoMath.ground_to_screen(projectile.position), randf_range(0.4, 0.6))
+		_add_crater(IsoMath.cell_to_screen(projectile.position), randf_range(0.4, 0.6))
 	for view: ProjectileView in _projectiles:
 		if view.projectile == projectile:
 			_projectiles.erase(view)
@@ -451,7 +451,7 @@ func _on_projectile_hit(projectile: Projectile) -> void:
 
 ## Extra brokstukken en pijltjes laten zien dat omtrekken loont.
 func _on_flank_hit(victim: Entity, face: FlankArmor.Face) -> void:
-	var at: Vector2 = IsoMath.ground_to_screen(victim.position)
+	var at: Vector2 = IsoMath.cell_to_screen(victim.position)
 	var is_rear: bool = face == FlankArmor.Face.REAR
 	_add_flash(at, 170.0 if is_rear else 130.0, 0.2, 0.8)
 	_add_debris(at, 7 if is_rear else 4, 240.0)
@@ -464,8 +464,8 @@ func _on_flank_hit(victim: Entity, face: FlankArmor.Face) -> void:
 func _get_hit_point(shooter: Entity, target: Entity) -> Vector2:
 	if target is Obstacle:
 		var wall: Vector2 = target.get_closest_point(shooter.position)
-		return IsoMath.ground_to_screen(wall) + Vector2(randf_range(-24.0, 24.0), -WINDOW_HEIGHT)
-	return IsoMath.ground_to_screen(target.position) + Vector2(0.0, -20.0)
+		return IsoMath.cell_to_screen(wall) + Vector2(randf_range(-24.0, 24.0), -WINDOW_HEIGHT)
+	return IsoMath.cell_to_screen(target.position) + Vector2(0.0, -20.0)
 
 
 ## Een raam in de muur aan de kant van het doel; iedereen in het huis heeft een eigen raam.
@@ -476,7 +476,7 @@ func _get_window(soldier: Unit, target: Entity) -> Vector2:
 	var is_along_x: bool = is_equal_approx(wall.y, area.position.y) or is_equal_approx(wall.y, area.end.y)
 	var step: float = (soldier.shelter.occupants.find(soldier) - 1.5) * WINDOW_SPACING
 	wall += Vector2(step, 0.0) if is_along_x else Vector2(0.0, step)
-	return IsoMath.ground_to_screen(wall.clamp(area.position, area.end)) - Vector2(0.0, WINDOW_HEIGHT)
+	return IsoMath.cell_to_screen(wall.clamp(area.position, area.end)) - Vector2(0.0, WINDOW_HEIGHT)
 
 
 func _get_muzzle(shooter: Entity, target: Entity) -> Vector2:
@@ -485,7 +485,7 @@ func _get_muzzle(shooter: Entity, target: Entity) -> Vector2:
 		return _get_window(soldier, target)
 	var direction: Vector2 = (target.position - shooter.position).normalized()
 	var muzzle: Vector2 = shooter.get_muzzle()
-	var ground: Vector2 = IsoMath.ground_to_screen(shooter.position + direction * muzzle.x)
+	var ground: Vector2 = IsoMath.cell_to_screen(shooter.position + direction * muzzle.x)
 	return ground - Vector2(0.0, muzzle.y)
 
 
