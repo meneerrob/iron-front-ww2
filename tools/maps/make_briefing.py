@@ -75,9 +75,9 @@ class Sheet:
             land = np.asarray(Image.open(ROOT / f"assets/maps/{self.name}_s.png"), float)[skip:, skip:] / 255
             land = land[(v[inside] * relief.PIXELS).astype(int), (u[inside] * relief.PIXELS).astype(int)]
             color *= 1 + (land[:, 0:1] - 0.5) * 1.5
-            height = land[:, 1] * 5
+            height = land[:, 1] * relief.HIGHEST
             steep = np.maximum(land[:, 2], 0.05)
-            line = np.abs(height * 2 - np.round(height * 2)) / 2 / steep < 0.13
+            line = np.abs(height - np.round(height)) / 1 / steep < 0.13
             color[line & (height > 0.3)] *= 0.8
             color = color.clip(0, 255)
         data = np.asarray(self.image).copy()

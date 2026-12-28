@@ -37,6 +37,8 @@ uniform bool has_relief = false;
 uniform sampler2D relief_lift : filter_linear, repeat_disable;
 uniform sampler2D relief_shade : filter_linear, repeat_disable;
 const float RELIEF_BORDER = 32.0;
+// Hoogte in cellen bij groen = 1, gelijk aan HIGHEST in relief.py.
+const float HIGHEST = 10.0;
 
 varying vec2 world;
 
@@ -187,10 +189,18 @@ void fragment() {
 
 	if (has_relief) {
 		// Boven is het gras korter en droger, en op een steile helling komt de aarde erdoor.
-		float high = smoothstep(0.2, 0.7, land.g + medium * 0.03);
+		float high = smoothstep(0.1, 0.4, land.g + medium * 0.02);
 		color = mix(color, mix(rgb(140, 128, 72), rgb(116, 116, 58), clamp(0.5 + small * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.06 + blades * 0.05), high * 0.62);
 		float worn_slope = smoothstep(0.3, 0.52, land.b + small * 0.05 + medium * 0.05);
 		color = mix(color, mix(rgb(124, 104, 70), rgb(98, 84, 58), clamp(0.5 + medium * 0.4, 0.0, 1.0)) * (1.0 + grain * 0.09), worn_slope * clamp(0.5 + small * 0.4, 0.0, 0.85));
+		// Op de steilste kanten ligt de rots bloot, in lagen boven elkaar.
+		float rock = smoothstep(0.55, 0.66, land.b + small * 0.08 + medium * 0.07);
+		float bed = fract(land.g * HIGHEST * 1.6 + large * 0.5 + medium * 0.22 + small * 0.05);
+		vec3 stone = mix(rgb(112, 102, 84), rgb(156, 145, 120), clamp(0.5 + small * 0.4 + large * 0.4, 0.0, 1.0));
+		stone *= 1.0 - 0.42 * smoothstep(0.6, 0.97, bed) + 0.16 * smoothstep(0.25, 0.0, bed);
+		// Gras en mos in de naden.
+		stone = mix(stone, rgb(92, 98, 50), smoothstep(0.6, 1.2, medium + small * 0.5) * 0.5);
+		color = mix(color, stone * (1.0 + grain * 0.1), rock * 0.95);
 	}
 
 	if (autumn > 0.0) {

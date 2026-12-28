@@ -5,7 +5,7 @@ Klassieke isometrische 2D-RTS in de Tweede Wereldoorlog. Eigen assets en namen; 
 - **Engine:** Godot 4.8 (standaardversie, niet .NET), alleen patches binnen 4.8.x overnemen
 - **Taal:** GDScript met expliciete types
 - **Platformen:** Windows en macOS
-- **Huidige release:** 0.40.0 – Heuvels waar je overheen rijdt
+- **Huidige release:** 0.41.0 – Hogere heuvels met rotswanden
 
 ## Commando's
 
@@ -265,3 +265,4 @@ GitHub Actions speelt daarnaast de echte game met nagebootste invoer (`tests/vis
 | 2026-12-27 | Vier huizen rond de hoeve van het verzet zijn bezet door 2, 3 of 4 man (`VillageScenario.GUARD_HOUSES`); drie ervan zijn nieuw op de kaart. De hoeve zelf blijft leeg | Wens van Rob: het verzet bevrijden was te makkelijk |
 | 2026-12-27 | In missie 3 komt er elke 140 seconden (Makkelijk) of 120 seconden (Gemiddeld en Moeilijk) een aanval op de basis, tot het dorp leeg is. Elke derde is een offensief van twee kanten, en een aanval blijft onderweg bij elkaar | Wens van Rob: vaker en meer aanvallen. De getallen zijn keuzes van Claude, afgesteld met proefgevechten zonder M4 |
 | 2026-12-27 | In missie 5, 6 en 7 heeft de vijand 2, 4 of 6 scherpschutters, op de plek van gewone soldaten (`SNIPER_POSTS`) | Akkoord van Rob; aantallen en plekken zijn keuzes van Claude. In proefgevechten bleven de missies even zwaar |
+| 2026-12-28 | De heuvels op Heuvelland zijn bijna twee keer zo hoog (0.41.0), met kale rots op de steilste kanten en een slagschaduw. De kant van de kijker af blijft flauw; troepen rijden ook over de rots | Keuze van Rob uit drie proefbeelden: door de kijkhoek oogden ze te plat |

@@ -21,6 +21,8 @@ const EXTRA_REACH: float = 1.0
 ## Vanaf deze helling is klimmen het zwaarst: het tempo zakt dan met een kwart.
 const STEEP: float = 0.3
 const CLIMB_COST: float = 1.0 / 3.0
+## Schever dan dit staat een voertuig nooit, anders ziet het er uitgerekt uit.
+const MOST_TILT: float = 0.7
 
 ## Voor de shader: hoeveel cellen verder naar voren de zichtbare grond ligt.
 var lift: Texture2D
@@ -118,6 +120,7 @@ func flatten(point: Vector2) -> Vector2:
 
 ## Maakt een sprite scheef, zodat hij met zijn onderkant op de helling ligt.
 static func get_tilt(slope: Vector2) -> Transform2D:
+	slope = slope.limit_length(MOST_TILT)
 	# Wat plat op de grond ligt, volgt de helling precies. Naar boven toe minder, want een
 	# voertuig is ook hoog en rekt anders uit.
 	var across: float = -(slope.x - slope.y) * PIXELS_PER_HEIGHT / IsoMath.TILE_SIZE.x

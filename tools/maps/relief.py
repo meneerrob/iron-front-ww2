@@ -28,6 +28,11 @@ LIFT = 78.0
 STEEPEST = 0.62
 # Zon links op het scherm, net als de schaduwen van de sprites.
 SUN = np.array([-0.62, 0.38, 0.69])
+# Voor de slagschaduw staat de zon lager: zo valt de hoogte beter op.
+SHADOW_RISE = 0.38
+SHADOW_REACH = 24
+# De shader kent de hoogte als deel van dit aantal cellen, zie HIGHEST in terrain.gdshader.
+HIGHEST = 10.0
 
 
 class Relief:
@@ -77,7 +82,7 @@ class Relief:
     def _soften(height):
         """Verlaagt alles wat te steil is. De kant naar de kijker toe mag het steilst zijn, want
         daar verdwijnt niets uit beeld."""
-        slopes = {-2: 0.42, -1: 0.42, 0: 0.56, 1: 0.64, 2: 0.74}
+        slopes = {-2: 0.42, -1: 0.42, 0: 0.85, 1: 1.1, 2: 1.3}
         steps = [(dy, dx, math.hypot(dx, dy) * slopes[dx + dy] / PIXELS) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
         for _ in range(48):
             wide = np.pad(height, 1, mode="edge")
@@ -203,13 +208,24 @@ class Relief:
         facing = (-right * SUN[0] - down * SUN[1] + SUN[2]) / np.sqrt(1 + right ** 2 + down ** 2) / SUN[2]
         # Een dal is iets donkerder dan een rug.
         hollow = np.clip((gaussian_filter(wide, 3.5 * PIXELS) - wide) * 0.28, -0.08, 0.16)
-        light = (facing - 1) * 1.3 - hollow
+        light = (facing - 1) * 1.3 - hollow - 0.3 * _cast_shadow(wide)
         # Nooit helemaal zwart of wit: troepen moeten zichtbaar blijven.
         light = 1 + np.where(light < 0, 0.5 * np.tanh(light / 0.5), 0.45 * np.tanh(light / 0.45))
-        layers = [np.clip(light / 2, 0, 1), np.clip(wide / 5, 0, 1), np.clip(np.hypot(right, down), 0, 1)]
+        layers = [np.clip(light / 2, 0, 1), np.clip(wide / HIGHEST, 0, 1), np.clip(np.hypot(right, down), 0, 1)]
         # Een beetje ruis tegen banen in de kleurovergang.
         grain = np.random.default_rng(1).uniform(-0.5, 0.5, wide.shape)
         Image.fromarray(np.stack([np.clip(layer * 255 + grain, 0, 255).round().astype(np.uint8) for layer in layers], -1)).save(path)
+
+
+def _cast_shadow(wide):
+    """Waar een heuvel de zon wegneemt, van 0 tot 1 met een zachte rand."""
+    rows, columns = np.mgrid[0:wide.shape[0], 0:wide.shape[1]].astype(float)
+    down, right = SUN[1::-1] / np.hypot(SUN[0], SUN[1])
+    above = np.full(wide.shape, -np.inf)
+    for t in np.arange(0.5, SHADOW_REACH, 0.5):
+        there = map_coordinates(wide, [rows + down * t * PIXELS, columns + right * t * PIXELS], order=1, mode="nearest")
+        above = np.maximum(above, there - wide - t * SHADOW_RISE)
+    return gaussian_filter(np.clip(above / 0.35, 0, 1), 1.6)
 
 
 def _save_numbers(path, field):
