@@ -174,6 +174,9 @@ func _play_village(level: Difficulty.Level) -> void:
 		func(team: Entity.Team) -> void:
 			if team == Entity.Team.PLAYER:
 				state["result"] = "BASIS KWIJT"
+			else:
+				# In het spel eindigt het gevecht dan ook, wat de doelen ook zeggen.
+				state["result"] = "VIJANDELIJKE BASIS WEG"
 	)
 	simulation.barrage_added.connect(_dodge.bind(simulation))
 	simulation.air.raid_announced.connect(_dodge_raid.bind(simulation))

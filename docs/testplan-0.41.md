@@ -5,3 +5,7 @@
 - [ ] Een voertuig op de rots staat scheef, maar ziet er niet uitgerekt uit.
 - [ ] Bij beide bases is genoeg vlakke grond om te bouwen.
 - [ ] Een opgeslagen spel van Heuvelland uit 0.40.0 is niet meer te laden; andere kaarten wel.
+
+## 0.41.1: missie 8
+
+- [ ] Het zware kanon vernietigen vinkt alleen het extra doel af; de missie gaat door tot het kasteel veroverd is.

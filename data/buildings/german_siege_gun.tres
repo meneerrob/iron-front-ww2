@@ -9,6 +9,7 @@
 script = ExtResource("1_x")
 display_name = "Zwaar kanon"
 category = 1
+is_bystander = true
 cost = 1500
 build_time = 20.0
 icon = ExtResource("2_x")
